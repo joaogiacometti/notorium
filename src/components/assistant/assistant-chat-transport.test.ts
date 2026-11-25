@@ -90,7 +90,7 @@ describe("createAssistantChatTransport", () => {
   });
 
   it("starts the trimmed history at a user message", async () => {
-    // Trimming 25 alternating messages to 20 would start on a reply.
+    // Trimming an odd count of alternating messages to the cap would start on a reply.
     const { messages: sent } = await sendChat(LIMITS.assistantMaxMessages + 5);
 
     expect(sent[0]?.role).toBe("user");

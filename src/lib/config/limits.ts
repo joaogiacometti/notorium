@@ -1,12 +1,12 @@
 export const LIMITS = {
-  maxFolders: 50,
+  maxFolders: 500,
   maxChildFoldersPerFolder: 50,
   maxFolderNestingDepth: 4,
-  maxNotesPerFolder: 100,
-  maxPdfsPerFolder: 20,
+  maxNotesPerFolder: 1000,
+  maxPdfsPerFolder: 200,
   maxAttachmentsPerNote: 20,
   maxAttachmentsPerFlashcard: 10,
-  maxFlashcardsPerFolder: 2000,
+  maxFlashcardsPerFolder: 10000,
 
   noteTitleMax: 200,
   noteContentMax: 100000,
@@ -71,7 +71,7 @@ export const LIMITS = {
   aiAssistantRateLimitPerDay: 300,
   // The whole chat is resent each turn (it is not persisted), so these caps
   // bound the prompt size of every assistant request.
-  assistantMaxMessages: 20,
+  assistantMaxMessages: 40,
   assistantMessageMaxChars: 4000,
   // Far above what `AI_LIMITS.assistantMaxOutputTokens` can produce at any
   // tokenizer ratio: a reply over it would make every later turn fail.
