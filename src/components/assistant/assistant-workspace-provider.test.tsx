@@ -25,7 +25,6 @@ function NestedCardEditor() {
 
 function DraftHarness() {
   const workspace = useAssistantWorkspace();
-  const [documentId, setDocumentId] = useState("underlying-note");
   const [pdfExcerpt, setPdfExcerpt] = useState<string | null>(null);
   useStudyContext(
     pdfExcerpt
@@ -40,7 +39,6 @@ function DraftHarness() {
         }
       : {
           kind: "note",
-          documentId,
           title: "Underlying note",
           content: "Background",
           partial: false,
@@ -134,17 +132,11 @@ function DraftHarness() {
       <button type="button" onClick={() => setGeneration(generation + 1)}>
         Reset draft
       </button>
-      <button type="button" onClick={() => setDocumentId("another-note")}>
-        Navigate document
-      </button>
       <button type="button" onClick={() => setPdfExcerpt("First excerpt")}>
         Select PDF
       </button>
       <button type="button" onClick={() => setPdfExcerpt("Another excerpt")}>
         Change selection
-      </button>
-      <button type="button" onClick={() => void workspace?.send()}>
-        Retry
       </button>
       <button type="button" onClick={() => workspace?.reset()}>
         New chat
@@ -234,36 +226,6 @@ describe("shared assistant flashcard editing", () => {
     expect(transport.requests.at(-1)?.body).toMatchObject({
       context: { selectionChanged: true },
     });
-  });
-
-  it("captures the document source on the user turn only when document context is active", async () => {
-    await click("Send");
-    expect(
-      transport.requests[0].messages.findLast(
-        (message) => message.role === "user",
-      )?.metadata?.source,
-    ).toBeUndefined();
-    await click("Close");
-    await click("Send");
-    expect(
-      transport.requests
-        .at(-1)
-        ?.messages.findLast((message) => message.role === "user")?.metadata
-        ?.source,
-    ).toEqual({ kind: "note", id: "underlying-note" });
-  });
-
-  it("refreshes the source when retrying from another document", async () => {
-    await click("Close");
-    await click("Send");
-    await click("Navigate document");
-    await click("Retry");
-    expect(
-      transport.requests
-        .at(-1)
-        ?.messages.findLast((message) => message.role === "user")?.metadata
-        ?.source,
-    ).toEqual({ kind: "note", id: "another-note" });
   });
 
   it("uses current unsaved content and independently accepts/discards fields", async () => {

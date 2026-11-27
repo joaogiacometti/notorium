@@ -50,7 +50,7 @@ function AssistantConversationPanel({
   embedded,
   onMinimize,
 }: Readonly<AssistantConversationPanelProps>) {
-  const { chat, proposals } = workspace;
+  const { chat } = workspace;
   const busy = isAssistantReplyInFlight(chat.status);
   return (
     <AssistantPanelFrame
@@ -137,7 +137,6 @@ function AssistantConversationPanel({
       <AssistantMessageList
         messages={chat.messages}
         status={chat.status}
-        proposals={proposals}
         onAnswer={(text) => workspace.send(text)}
         onOpenLibraryHit={() => minimizeOnCompactLayout(onMinimize)}
       />

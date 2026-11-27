@@ -7,7 +7,6 @@ import { createAssistantChatTransport } from "@/components/assistant/assistant-c
 import { AssistantWorkspaceContext } from "@/components/assistant/assistant-workspace-context";
 import { useDocumentEditWorkspace } from "@/components/assistant/use-document-edit-workspace";
 import { useFlashcardEditWorkspace } from "@/components/assistant/use-flashcard-edit-workspace";
-import { useFlashcardProposalOutcomes } from "@/components/assistant/use-flashcard-proposal-outcomes";
 import { flashcardDraftSchema } from "@/features/assistant/edit-contract";
 import {
   type StudyContext,
@@ -17,8 +16,6 @@ import type { AssistantUIMessage } from "@/features/assistant/types";
 import {
   isAssistantReplyInFlight,
   prepareDraftForAssistant,
-  readStudyContextSource,
-  stampLastUserMetadata,
 } from "@/features/assistant/utils";
 
 const sharedTransport = createAssistantChatTransport();
@@ -81,7 +78,6 @@ export function AssistantWorkspaceProvider({
     target: HTMLElement;
     fallback: HTMLElement;
   } | null>(null);
-  const proposals = useFlashcardProposalOutcomes(chat);
   const flashcards = useFlashcardEditWorkspace(chat);
   const documents = useDocumentEditWorkspace(
     chat,
@@ -172,7 +168,6 @@ export function AssistantWorkspaceProvider({
       flashcards.capture(draft ?? null);
       await flashcards.settle();
       await documents.settle();
-      await proposals.skipOpenCards();
       if (generation !== chatGeneration.current) return false;
       if (studyContext?.kind === "review" && studyContext.hiddenBack) {
         setAssistedRecallFront(studyContext.front);
@@ -204,21 +199,9 @@ export function AssistantWorkspaceProvider({
               : { context: requestContext }),
         },
       };
-      const metadata = {
-        source: readStudyContextSource(
-          draft
-            ? undefined
-            : (contexts.current.at(-1)?.snapshot() ?? undefined),
-        ),
-      };
-      if (text === undefined) {
-        chat.setMessages((messages) =>
-          stampLastUserMetadata(messages, metadata),
-        );
-      }
       const sending =
         text !== undefined
-          ? chat.sendMessage({ text, metadata }, options)
+          ? chat.sendMessage({ text }, options)
           : chat.regenerate(options);
       lastPdfSelection.current = selection;
       void sending.catch(() => {
@@ -243,7 +226,6 @@ export function AssistantWorkspaceProvider({
     lastPdfSelection.current = null;
     chat.clearError();
     chat.setMessages([]);
-    proposals.reset();
     setNotice(null);
     setComposerDraft("");
     setBypassLearning(false);
@@ -265,7 +247,6 @@ export function AssistantWorkspaceProvider({
         registerPortalTarget,
         composerDraft,
         setComposerDraft,
-        proposals,
         context,
         assistedRecallFront,
         ...contextCallbacks,

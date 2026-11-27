@@ -6,37 +6,26 @@ import { createFlashcard } from "@/app/actions/flashcards";
 import { useFlashcardDialogState } from "@/components/flashcards/dialogs/use-flashcard-dialog-state";
 import { useCreateInlineFolderPicker } from "@/components/shared/use-create-inline-folder-picker";
 import { getCreateFlashcardResetValues } from "@/features/flashcards/create-reset";
-import type { FlashcardSource } from "@/features/flashcards/source-contract";
 import {
   type FlashcardFormValues,
   flashcardFormSchema,
 } from "@/features/flashcards/validation";
-import { emptyDocument, type RichTextDocument } from "@/lib/editor/document";
+import { emptyDocument } from "@/lib/editor/document";
 import type { FlashcardEntity } from "@/lib/server/api-contracts";
 
-/** Rich-text front and back that prefill a new card, such as an AI proposal. */
-export interface CreateFlashcardInitialCard {
-  front: RichTextDocument;
-  back: RichTextDocument;
-  source?: FlashcardSource;
-}
-
 /**
- * Create-flashcard form values, optionally pre-selecting a folder and
- * prefilling the card.
+ * Empty create-flashcard form values, optionally pre-selecting a folder.
  *
  * @example
- * getCreateFlashcardFormValues("folder-1", { front: "<p>Q</p>", back: "<p>A</p>" });
+ * getCreateFlashcardFormValues("folder-1");
  */
 export function getCreateFlashcardFormValues(
   folderId?: string | null,
-  initialCard?: CreateFlashcardInitialCard,
 ): FlashcardFormValues {
   return {
     folderId: folderId ?? "",
-    ...(initialCard?.source ? { source: initialCard.source } : {}),
-    front: initialCard?.front ?? emptyDocument(),
-    back: initialCard?.back ?? emptyDocument(),
+    front: emptyDocument(),
+    back: emptyDocument(),
   };
 }
 
@@ -45,7 +34,6 @@ interface UseCreateFlashcardFormOptions {
   onOpenChange: (open: boolean) => void;
   onCreated?: (flashcard: FlashcardEntity) => void;
   folderId?: string;
-  initialCard?: CreateFlashcardInitialCard;
 }
 
 /**
@@ -61,11 +49,10 @@ export function useCreateFlashcardForm({
   onOpenChange,
   onCreated,
   folderId,
-  initialCard,
 }: Readonly<UseCreateFlashcardFormOptions>) {
   const form = useForm<FlashcardFormValues>({
     resolver: zodResolver(flashcardFormSchema),
-    defaultValues: getCreateFlashcardFormValues(folderId, initialCard),
+    defaultValues: getCreateFlashcardFormValues(folderId),
   });
   const { folders, handleCreateFolder } = useCreateInlineFolderPicker({
     open,
@@ -81,7 +68,7 @@ export function useCreateFlashcardForm({
     mode: "create",
     open,
     onOpenChange,
-    values: getCreateFlashcardFormValues(folderId, initialCard),
+    values: getCreateFlashcardFormValues(folderId),
     form,
     onSubmitAction: (values) => createFlashcard(values),
     onSuccess: (flashcard) => {

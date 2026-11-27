@@ -1,14 +1,12 @@
-import { z } from "zod";
 import type { DocumentKind } from "@/features/documents/types";
-import { idSchema } from "@/lib/validations/schemas";
 
-/** Stable document identity captured when requesting flashcards. */
-export const flashcardSourceSchema = z.object({
-  kind: z.literal("note") satisfies z.ZodType<DocumentKind>,
-  id: idSchema,
-});
-export type FlashcardSource = z.infer<typeof flashcardSourceSchema>;
-export type FlashcardSourceLink = FlashcardSource & {
+/**
+ * Note a card was originally made from, resolved to its current title and
+ * location. New cards no longer record one; existing links are still shown.
+ */
+export interface FlashcardSourceLink {
+  kind: Extract<DocumentKind, "note">;
+  id: string;
   title: string;
   folderId: string;
-};
+}

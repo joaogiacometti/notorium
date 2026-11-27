@@ -10,7 +10,7 @@ type AssistantContextInput = Pick<
 
 // Restated after the request: models read the end of a prompt most closely,
 // and the open material sits right before the request, where a follow-up such
-// as "make a card for it" otherwise resolved against the material instead of
+// as "explain it again" otherwise resolved against the material instead of
 // the conversation.
 const REQUEST_REMINDER =
   "Answer the user_request above. Words such as it, this, or that refer to the latest conversation topic, not to open material. They refer to Current material only when the user names it or a PDF selection just changed.";
@@ -25,6 +25,9 @@ const LEARNING_SUPPORT_OFF =
   "Off for this chat. Do exactly what was asked. Do not end with a question, check, offer, or study advice. A bare /bypass asks you to carry out their previous request now. Proposal approval, hidden review answers, safety, and scope rules still apply.";
 const BYPASS_REMINDER =
   "Unless they ask for depth or the task needs more, stay under about 150 words.";
+// Restates MATH_RULE where the reply starts; without it, some models drift to
+// \(...\) delimiters, which chat does not render.
+const MATH_REMINDER = "Write math with $...$ or $...$ only.";
 const TEACHING_REMINDER =
   "If you are teaching, stay under about 80 words and ask only one question, as the last sentence. A quick fact gets only the answer.";
 
@@ -33,14 +36,12 @@ const TEACHING_REMINDER =
  * words tagged as the request, and a short
  * reminder last. Earlier turns stay unchanged, so they remain a cacheable
  * prefix and context never accumulates on resend.
- * @example assembleAssistantMessages(request, folderPaths);
+ * @example assembleAssistantMessages(request);
  */
 export function assembleAssistantMessages(
   input: AssistantContextInput,
-  folderPaths: string[],
 ): AssistantChatRequest["messages"] {
   const contextParts = [
-    contextTextPart("Available folder paths", folderPaths),
     contextTextPart("Current material", describeAssistantMaterial(input)),
     ...(input.historyTruncated
       ? [
@@ -64,7 +65,7 @@ export function assembleAssistantMessages(
             ...message.parts.map(tagUserRequest),
             {
               type: "text" as const,
-              text: `${REQUEST_REMINDER} ${input.bypassLearning ? BYPASS_REMINDER : TEACHING_REMINDER}`,
+              text: `${REQUEST_REMINDER} ${input.bypassLearning ? BYPASS_REMINDER : TEACHING_REMINDER} ${MATH_REMINDER}`,
             },
           ],
         }

@@ -16,18 +16,6 @@ import {
   readStreamedText,
 } from "@/test/fake-streaming-model";
 
-/** Folder store standing in for the DB; records whose folders were read. */
-class FakeFolderPathStore {
-  readonly requestedUserIds: string[] = [];
-
-  constructor(private readonly paths: string[]) {}
-
-  load = async (userId: string): Promise<string[]> => {
-    this.requestedUserIds.push(userId);
-    return this.paths;
-  };
-}
-
 /** Library search standing in for the DB; records each user's search. */
 class FakeLibrarySearch {
   readonly calls: Array<{ userId: string; input: LibrarySearchInput }> = [];
@@ -95,7 +83,6 @@ describe("streamAssistantReplyForUser", () => {
     const result = await streamAssistantReplyForUser({
       userId: "user-1",
       messages,
-      loadFolderPaths: new FakeFolderPathStore([]).load,
     });
 
     expect(result.success).toBe(true);
@@ -132,10 +119,9 @@ describe("streamAssistantReplyForUser", () => {
     expect(getAiModelMock).not.toHaveBeenCalled();
   });
 
-  it("offers the flashcard tool and the user's folder paths", async () => {
-    const model = createFakeStreamingModel("Here is a card.");
+  it("offers search and answer choices but no flashcard creation", async () => {
+    const model = createFakeStreamingModel("Here is an answer.");
     getAiModelMock.mockReturnValue(model);
-    const folders = new FakeFolderPathStore(["Biology::Cells"]);
     const { streamAssistantReplyForUser } = await import(
       "@/features/assistant/service"
     );
@@ -143,19 +129,13 @@ describe("streamAssistantReplyForUser", () => {
     const result = await streamAssistantReplyForUser({
       userId: "user-1",
       messages,
-      loadFolderPaths: folders.load,
     });
     if (result.success) await result.response.text();
 
-    const call = model.doStreamCalls[0];
-    expect(folders.requestedUserIds).toEqual(["user-1"]);
-    expect(call?.tools?.map((tool) => tool.name)).toEqual([
-      "proposeFlashcards",
+    expect(model.doStreamCalls[0]?.tools?.map((tool) => tool.name)).toEqual([
       "searchLibrary",
       "showAnswerChoices",
     ]);
-    expect(JSON.stringify(call?.prompt[0])).not.toContain("Biology::Cells");
-    expect(JSON.stringify(call?.prompt.at(-1))).toContain("Biology::Cells");
   });
 
   it.each([true, false])(
@@ -187,7 +167,6 @@ describe("streamAssistantReplyForUser", () => {
           },
         ],
         bypassLearning,
-        loadFolderPaths: new FakeFolderPathStore([]).load,
       });
       if (result.success) await result.response.text();
 
@@ -231,7 +210,6 @@ describe("streamAssistantReplyForUser", () => {
           parts: [{ type: "text", text: "Give me options" }],
         },
       ],
-      loadFolderPaths: new FakeFolderPathStore([]).load,
     });
     if (!result.success) throw new Error("Expected a streamed reply");
     const body = await result.response.text();
@@ -266,7 +244,6 @@ describe("streamAssistantReplyForUser", () => {
     const result = await streamAssistantReplyForUser({
       userId: "user-1",
       messages,
-      loadFolderPaths: new FakeFolderPathStore([]).load,
       searchLibrary: library.search,
     });
     if (!result.success) throw new Error("Expected a streamed reply");
@@ -286,7 +263,7 @@ describe("streamAssistantReplyForUser", () => {
   });
 
   it("sends global language and card policies once without promoting source content", async () => {
-    const model = createFakeStreamingModel("A proposed card.");
+    const model = createFakeStreamingModel("A proposed edit.");
     getAiModelMock.mockReturnValue(model);
     const { streamAssistantReplyForUser } = await import(
       "@/features/assistant/service"
@@ -300,7 +277,6 @@ describe("streamAssistantReplyForUser", () => {
         front: "O que é ATP?",
         back: "Transporta energia.",
       },
-      loadFolderPaths: new FakeFolderPathStore(["Biologia"]).load,
     });
     if (!result.success) throw new Error("Expected a streamed reply");
     await result.response.text();
@@ -341,7 +317,6 @@ describe("streamAssistantReplyForUser", () => {
     const result = await streamAssistantReplyForUser({
       userId: "user-1",
       messages,
-      loadFolderPaths: new FakeFolderPathStore([]).load,
       searchLibrary: library.search,
     });
     if (!result.success) throw new Error("Expected a streamed reply");
@@ -371,7 +346,6 @@ describe("streamAssistantReplyForUser", () => {
         mode: "exam",
         front: "Current visible question",
       },
-      loadFolderPaths: new FakeFolderPathStore([]).load,
     });
     if (result.success) await result.response.text();
     const prompt = model.doStreamCalls[0].prompt;
@@ -383,11 +357,12 @@ describe("streamAssistantReplyForUser", () => {
     expect(latest).not.toContain('"back"');
   });
 
-  it("keeps a skipped card and its correction in history when the review card changes", async () => {
-    const model = createFakeStreamingModel("A revised card.");
+  it("keeps a skipped edit and its correction in history when the review card changes", async () => {
+    const model = createFakeStreamingModel("A revised edit.");
     getAiModelMock.mockReturnValue(model);
-    const card = {
-      front: "What does evaporation do?",
+    const edit = {
+      sessionId: "card-1",
+      revision: 0,
       back: "Changes liquid into gas.",
     };
     const request = assistantChatRequestSchema.parse({
@@ -396,7 +371,7 @@ describe("streamAssistantReplyForUser", () => {
           id: "u1",
           role: "user",
           parts: [
-            { type: "text", text: "Create one flashcard about evaporation." },
+            { type: "text", text: "Rewrite the back about evaporation." },
           ],
         },
         {
@@ -404,11 +379,11 @@ describe("streamAssistantReplyForUser", () => {
           role: "assistant",
           parts: [
             {
-              type: "tool-proposeFlashcards",
+              type: "tool-proposeFlashcardEdits",
               toolCallId: "proposal-1",
               state: "output-available",
-              input: { cards: [card] },
-              output: { outcomes: ["skipped"] },
+              input: edit,
+              output: { back: "skipped" },
             },
           ],
         },
@@ -418,7 +393,7 @@ describe("streamAssistantReplyForUser", () => {
           parts: [
             {
               type: "text",
-              text: "Inverse: put drying clothes on the front and ask which process it shows.",
+              text: "Mention drying clothes as an example instead.",
             },
           ],
         },
@@ -442,7 +417,6 @@ describe("streamAssistantReplyForUser", () => {
     const result = await streamAssistantReplyForUser({
       ...request,
       userId: "user-1",
-      loadFolderPaths: new FakeFolderPathStore([]).load,
     });
     if (!result.success) throw new Error("Expected a streamed reply");
     await result.response.text();
@@ -462,7 +436,7 @@ describe("streamAssistantReplyForUser", () => {
         {
           type: "tool-call",
           toolCallId: "proposal-1",
-          input: { cards: [card] },
+          input: edit,
         },
       ],
     });
@@ -493,7 +467,6 @@ describe("streamAssistantReplyForUser", () => {
           partial: true,
           blocks: [{ id: "b0", markdown }],
         },
-        loadFolderPaths: new FakeFolderPathStore([]).load,
       });
       if (result.success) await result.response.text();
     }
@@ -521,7 +494,6 @@ describe("streamAssistantReplyForUser", () => {
         userId: "user-1",
         messages,
         draft: { sessionId: "d", revision: 0, front: "Question", back },
-        loadFolderPaths: new FakeFolderPathStore([]).load,
       });
       if (result.success) await result.response.text();
     }
@@ -559,7 +531,6 @@ describe("streamAssistantReplyForUser", () => {
         front: "Explain alpha",
         back: "",
       },
-      loadFolderPaths: new FakeFolderPathStore([]).load,
     });
     if (result.success) await result.response.text();
     const finalTurn = model.doStreamCalls[0].prompt.at(-1);
@@ -616,12 +587,10 @@ describe("streamAssistantReplyForUser", () => {
     const result = await streamAssistantReplyForUser({
       ...request,
       userId: "user-1",
-      loadFolderPaths: new FakeFolderPathStore([]).load,
     });
     if (result.success) await result.response.text();
     const call = model.doStreamCalls[0];
     expect(call.tools?.map((tool) => tool.name)).toEqual([
-      "proposeFlashcards",
       "searchLibrary",
       "showAnswerChoices",
     ]);
@@ -650,7 +619,6 @@ describe("streamAssistantReplyForUser", () => {
       userId: "user-1",
       messages,
       chatId: "chat-1",
-      loadFolderPaths: new FakeFolderPathStore([]).load,
     });
     if (result.success) await result.response.text();
 

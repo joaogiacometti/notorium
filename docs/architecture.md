@@ -39,7 +39,7 @@ Client read: component -> typed read-api fetcher -> GET route -> feature query
 Client write: component -> Server Action -> feature mutation -> database
 AI message: assistant workspace -> POST /api/assistant/chat -> assistant service
             -> shared AI streaming layer -> OpenRouter
-AI proposal acceptance: editor/create controls -> normal client write flow
+AI proposal acceptance: editor controls -> normal client write flow
 Scheduled job: authenticated HTTP route -> feature operation
 ```
 
@@ -77,7 +77,7 @@ verification gaps live in [Behavior Contracts](./behavior-contracts.md).
   Private reads check ownership and support byte ranges for PDF loading.
 - **AI streaming has one entry point.** The assistant service owns prompts and tools;
   [the AI layer](../src/lib/ai/) owns provider access and streaming. A streaming route
-  avoids holding the Server Action queue for an entire reply. Creation/edit tools
+  avoids holding the Server Action queue for an entire reply. Edit tools
   propose changes rather than writing; user approval returns through normal writes.
 - **Assistant state belongs to the app shell.** Editors and study surfaces register
   context with one workspace; moving its presentation into a dialog does not create

@@ -318,14 +318,6 @@ test("flashcard mutations reject foreign IDs, mixed-owner batches, destinations 
         errorCode: "folders.notFound",
       });
     expect(
-      await createFlashcardForUser(userId, {
-        folderId: own.folderId,
-        front: testDocument("injected"),
-        back: testDocument("answer"),
-        source: { kind: "note", id: foreign.noteId },
-      }),
-    ).toMatchObject({ success: false, errorCode: "notes.notFound" });
-    expect(
       await Promise.all(
         isolation.accounts.map((account) =>
           snapshotIsolationData(account.user.userId),

@@ -12,12 +12,10 @@ export function buildDocumentContext(
   title: string,
   folderPath: string,
   content: RichTextDocument,
-  documentId?: string,
 ): Extract<StudyContext, { kind: "note" }> {
   const text = studyRichText(content);
   return {
     kind,
-    ...(documentId ? { documentId } : {}),
     title,
     folderPath,
     content: text.slice(0, STUDY_CONTEXT_MAX_CHARS),

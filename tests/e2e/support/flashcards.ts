@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { flashcard } from "@/db/schema";
 import { documentText } from "@/lib/editor/document";
@@ -26,4 +27,15 @@ export async function createFlashcardForFolder(
     .returning({ id: flashcard.id });
 
   return newFlashcard;
+}
+
+/** Links a card to the note it came from, as cards made before sources stopped being recorded are. */
+export async function setFlashcardSourceNote(
+  flashcardId: string,
+  noteId: string,
+): Promise<void> {
+  await getDb()
+    .update(flashcard)
+    .set({ sourceNoteId: noteId })
+    .where(eq(flashcard.id, flashcardId));
 }

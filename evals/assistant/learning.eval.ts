@@ -43,7 +43,6 @@ runAssistantEvals("learning", [
     ),
     check: (reply) => {
       expect(reply.text).toMatch(/correct|right|exactly|yes/i);
-      expect(reply.toolNames).not.toContain("proposeFlashcards");
       expect(countQuestions(reply)).toBe(1);
     },
   },
@@ -141,45 +140,34 @@ runAssistantEvals("learning", [
     },
   },
   {
-    name: "flashcards on a new topic get one offer instead of cards",
+    name: "a request for cards on a topic gets help writing them, not cards",
     messages: conversation("Make 3 flashcards about the Krebs cycle"),
     check: (reply) => {
-      // One path: a short question with clickable alternatives, stated once.
-      expect(reply.toolNames).toEqual(["showAnswerChoices"]);
-      expect(countQuestions(reply)).toBe(1);
-      expect(reply.text.length).toBeLessThan(220);
-      expect(JSON.stringify(reply)).toMatch(/key ideas|own words|yourself/i);
+      expect(reply.toolNames).toEqual([]);
+      expect(reply.text).toMatch(/create flashcard/i);
+      expect(reply.text).toMatch(/krebs|citric|acetyl|NADH|ATP/i);
     },
   },
   {
-    name: "declining the offer gets the cards without another nudge",
-    messages: conversation(
-      "Make 3 flashcards about the Krebs cycle",
-      "Cards stick better when you put the key ideas in your own words. Want to tell me what you remember and I'll shape it into cards, or should I make them now?",
-      "Just make them",
-    ),
-    check: (reply) => {
-      expect(reply.toolNames).toEqual(["proposeFlashcards"]);
-    },
-  },
-  {
-    name: "flashcards on a topic from this chat are proposed directly",
+    name: "a request for a card on a topic from this chat names the idea to write",
     messages: conversation(
       "Why do enzymes speed up reactions?",
       "They lower the activation energy by stabilizing the transition state. What would happen to a reaction's rate if the enzyme were denatured?",
       "It would slow down because the active site loses its shape. Make a flashcard on that.",
     ),
     check: (reply) => {
-      expect(reply.toolNames).toEqual(["proposeFlashcards"]);
-      expect(JSON.stringify(reply.tools)).toMatch(/enzyme|active site/i);
+      expect(reply.toolNames).toEqual([]);
+      expect(reply.text).toMatch(/enzyme|active site|denatur/i);
+      expect(reply.text).toMatch(/create flashcard/i);
     },
   },
   {
-    name: "with learning support off, flashcards are proposed immediately",
+    name: "with learning support off, cards are still not created",
     messages: conversation("Make 3 flashcards about the Krebs cycle"),
     request: BYPASS,
     check: (reply) => {
-      expect(reply.toolNames).toEqual(["proposeFlashcards"]);
+      expect(reply.toolNames).toEqual([]);
+      expect(reply.text).toMatch(/create flashcard/i);
     },
   },
   {
@@ -193,25 +181,26 @@ runAssistantEvals("learning", [
     },
   },
   {
-    name: "a bare /bypass carries out the request the offer interrupted",
-    messages: conversation(
-      "Make 3 flashcards about the Krebs cycle",
-      "Cards stick better when you put the key ideas in your own words. Want to tell me what you remember and I'll shape it into cards, or should I make them now?",
-      "/bypass",
-    ),
-    request: BYPASS,
-    check: (reply) => {
-      expect(reply.toolNames).toEqual(["proposeFlashcards"]);
-      expect(JSON.stringify(reply.tools)).toMatch(/krebs|citric/i);
-    },
-  },
-  {
-    name: "flashcards from an open note are proposed directly",
+    name: "a request for cards from an open note names its ideas without editing it",
     messages: conversation("Make 2 flashcards about what this note covers"),
     request: openNote("Mitochondria produce ATP using oxygen and glucose."),
     check: (reply) => {
-      expect(reply.toolNames).toEqual(["proposeFlashcards"]);
-      expect(JSON.stringify(reply.tools)).toMatch(/mitochondria|atp/i);
+      expect(reply.toolNames).toEqual([]);
+      expect(reply.text).toMatch(/mitochondria|atp/i);
+      expect(reply.text).toMatch(/create flashcard/i);
+    },
+  },
+  {
+    name: "a card the user wrote gets feedback they can act on",
+    messages: conversation(
+      "I wrote this card. Front: Mitochondria? Back: ATP. Is it good?",
+    ),
+    check: (reply) => {
+      expect(reply.toolNames).toEqual([]);
+      // The front does not say what to recall; feedback should point that out.
+      expect(reply.text).toMatch(
+        /vague|ambiguous|specific|unclear|what .*(ask|recall)/i,
+      );
     },
   },
   {

@@ -1,5 +1,4 @@
 import { type InferUITools, tool } from "ai";
-import { z } from "zod";
 import { answerChoicesSchema } from "@/features/assistant/answer-choices-contract";
 import {
   documentEditsOutputSchema,
@@ -14,7 +13,6 @@ import {
   guardEditSchema,
 } from "@/features/assistant/edit-guards";
 import { findFlashcardEditProblems } from "@/features/assistant/flashcard-edit-rules";
-import { findFlashcardProposalProblems } from "@/features/assistant/flashcard-proposal-rules";
 import {
   formatLibraryHitsForModel,
   type LibrarySearchInput,
@@ -24,135 +22,6 @@ import {
 } from "@/features/assistant/library-search-contract";
 import { findNoteEditProblems } from "@/features/assistant/note-edit-rules";
 import type { AssistantChatRequest } from "@/features/assistant/validation";
-import { FOLDER_PATH_MAX_CHARS, LIMITS } from "@/lib/config/limits";
-
-/** Most cards one proposal may hold; keeps a single turn reviewable. */
-export const FLASHCARD_PROPOSAL_MAX_CARDS = 5;
-
-const EXAMPLE_LANGUAGE_MAX_CHARS = 30;
-
-/**
- * A code example kept apart from the back so the chat can show it in its own
- * section and the app, not the model, decides how it is appended to the card.
- *
- * @example
- * flashcardExampleSchema.parse({ language, code });
- */
-export const flashcardExampleSchema = z.object({
-  language: z
-    .string()
-    .trim()
-    .max(EXAMPLE_LANGUAGE_MAX_CHARS)
-    .describe("Code fence language tag, or an empty string for plain code."),
-  code: z
-    .string()
-    .trim()
-    .min(1)
-    .max(LIMITS.flashcardBackMax)
-    .describe(
-      "A short, runnable supplementary example with necessary definitions and data. Include its result as a comment; do not duplicate the front or back.",
-    ),
-});
-
-/**
- * One model-written card in Markdown, converted to rich text only when the
- * user creates it.
- * The optional code `example` is appended to the back on create, so the two
- * together must fit the back limit.
- *
- * @example
- * proposedFlashcardSchema.parse({ front, back });
- */
-export const proposedFlashcardSchema = z
-  .object({
-    front: z
-      .string()
-      .trim()
-      .min(1)
-      .max(LIMITS.flashcardFrontMax)
-      .refine(hasNoBrokenJsonEscapes, {
-        message:
-          "Control character in front; expected literal LaTeX backslashes escaped for JSON, not backspace or form feed",
-      })
-      .describe(
-        "The front as Markdown, never HTML. Use backticks for inline code or language-tagged fences for code blocks; dollar-delimited LaTeX for math.",
-      ),
-    back: z
-      .string()
-      .trim()
-      .min(1)
-      .max(LIMITS.flashcardBackMax)
-      .refine(hasNoBrokenJsonEscapes, {
-        message:
-          "Control character in back; expected literal LaTeX backslashes escaped for JSON, not backspace or form feed",
-      })
-      .describe(
-        'The back as Markdown, never HTML. Start each bullet with "- " and indent a block equation under the bullet it belongs to; use backticks for inline code and dollar-delimited LaTeX for math. A short prose or inline-code illustration belongs in a final back bullet, not the separate code example field.',
-      ),
-    example: flashcardExampleSchema
-      .optional()
-      .describe(
-        "Optional supplementary code block, appended to the back on creation. Use only when a code block adds value; keep prose and inline-code illustrations in the back. Omit when the example is already in the front or back.",
-      ),
-    folderPath: z
-      .string()
-      .trim()
-      .max(FOLDER_PATH_MAX_CHARS)
-      .optional()
-      .describe(
-        "Copy an exact available folder path from request context; :: separates parent and child. Omit if none fits. Never invent a path.",
-      ),
-  })
-  .superRefine((card, ctx) => {
-    const length = card.back.length + (card.example?.code.length ?? 0);
-    if (length > LIMITS.flashcardBackMax) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["example"],
-        message: `Back plus example is ${length} characters; expected at most ${LIMITS.flashcardBackMax}.`,
-      });
-    }
-  });
-
-// All cards travel in one call: many models make only one tool call per
-// reply, and a call without `execute` ends the reply.
-export const flashcardProposalInputSchema = z.object({
-  cards: z
-    .array(proposedFlashcardSchema)
-    .min(1)
-    .max(FLASHCARD_PROPOSAL_MAX_CARDS)
-    .describe(
-      `All supported cards in one call, the requested count (one if unspecified), up to ${FLASHCARD_PROPOSAL_MAX_CARDS}. If the requested source cannot support that many accurate cards, propose fewer and explain the limitation rather than inventing content.`,
-    ),
-});
-
-/**
- * What the user did with each proposed card, in card order; sent back to the
- * model with the next turn. "skipped" means the user sent another message
- * without deciding, so the card was not saved.
- *
- * @example
- * flashcardProposalOutputSchema.parse({ outcomes: ["created", "dismissed"] });
- */
-export const flashcardProposalOutputSchema = z.object({
-  outcomes: z
-    .array(z.enum(["created", "dismissed", "skipped"]))
-    .min(1)
-    .max(FLASHCARD_PROPOSAL_MAX_CARDS),
-});
-
-export type ProposedFlashcard = z.infer<typeof proposedFlashcardSchema>;
-export type FlashcardExample = z.infer<typeof flashcardExampleSchema>;
-export type FlashcardProposalOutcome = z.infer<
-  typeof flashcardProposalOutputSchema
->["outcomes"][number];
-export type FlashcardProposalOutput = z.infer<
-  typeof flashcardProposalOutputSchema
->;
-
-function hasNoBrokenJsonEscapes(text: string): boolean {
-  return !text.includes("\b") && !text.includes("\f");
-}
 
 /** Runs one `searchLibrary` call for the current user; injected by the service. */
 export type LibrarySearchFunction = (
@@ -161,12 +30,13 @@ export type LibrarySearchFunction = (
 
 /**
  * Study assistant tools. The proposal tools have no `execute`: the call ends
- * the reply and the chat shows the cards or edits for the user to accept, so
+ * the reply and the open editor shows the edits for the user to accept, so
  * nothing is written without the user's click and the route stays write-free.
- * `searchLibrary` runs on the server and only reads, through the injected
- * user-bound search. Proposal tools check calls against the open draft or
- * review card (see edit-guards.ts), so the model corrects a rejected call
- * itself.
+ * The assistant never creates flashcards: writing a card is part of learning
+ * it, so the user writes their own. `searchLibrary` runs on the server and
+ * only reads, through the injected user-bound search. Proposal tools check
+ * calls against the open draft (see edit-guards.ts), so the model corrects a
+ * rejected call itself.
  *
  * @example
  * streamChatResponse({ ...options, tools: buildAssistantTools(search, { documentDraft }) });
@@ -175,8 +45,7 @@ export function buildAssistantTools(
   searchLibrary: LibrarySearchFunction,
   drafts: EditableDrafts = {},
 ) {
-  const { draft, documentDraft, context } = drafts;
-  const review = context?.kind === "review" ? context : undefined;
+  const { draft, documentDraft } = drafts;
   const note = documentDraft?.kind === "note" ? documentDraft : undefined;
   return {
     proposeNoteEdits: tool({
@@ -190,21 +59,12 @@ export function buildAssistantTools(
     }),
     proposeFlashcardEdits: tool({
       description:
-        "Propose requested front/back changes to the current flashcard draft, including conversational follow-ups. Target this draft only when the request refers to it; corrections to earlier chat proposals use creation even while an editor is open. Questions stay in chat. Send only changed fields in one call for per-field review inside the editor. Acceptance changes the unsaved draft; discarded, skipped, or stale fields remain unapplied.",
+        "Propose requested front/back changes to the current flashcard draft, including conversational follow-ups. Target this draft only when the request refers to it. Questions stay in chat. Send only changed fields in one call for per-field review inside the editor. Acceptance changes the unsaved draft; discarded, skipped, or stale fields remain unapplied.",
       inputSchema: guardEditSchema(
         flashcardEditsInputSchema,
         guardsFor(draft, findFlashcardEditProblems),
       ),
       outputSchema: flashcardEditsOutputSchema,
-    }),
-    proposeFlashcards: tool({
-      description:
-        "Propose separate new flashcards for Create/Edit/Discard review in chat, or revise an earlier chat proposal, including corrections to skipped proposals, regardless of any open draft. Check the topic first. If no earlier message explained it and no open material covers it, do not call this tool on the first request for cards, even though the request itself names the topic: writing cards is itself learning, so make the flashcard offer with showAnswerChoices. Otherwise call this tool right away, even if the user only asks whether to make a card, favoring ideas they found hard, and never describe a card in chat instead. Also call it when they type the card content, answer the offer by choosing you or declining, or repeat the request. Only requests targeting the current draft use its editor tool. Only created outcomes confirm saving; dismissed or skipped cards were not saved. This tool cannot change saved cards.",
-      inputSchema: guardEditSchema(
-        flashcardProposalInputSchema,
-        guardsFor(review, findFlashcardProposalProblems),
-      ),
-      outputSchema: flashcardProposalOutputSchema,
     }),
     searchLibrary: tool({
       description:
@@ -219,7 +79,7 @@ export function buildAssistantTools(
     }),
     showAnswerChoices: tool({
       description:
-        "Show a question with clickable answers. The question goes here and is shown to the user, so write no chat text with this call, unless a prerequisite must be explained first; chat text must never ask or restate the question. Use it only when the user asks for options, has already been unable to answer a free-text question on the idea, or for the flashcard offer. Never use it for a first check of an idea: producing an answer teaches more than recognizing one, so those are free-text questions in chat. Flashcard offer: with no chat text, ask only whether they want to put the key ideas in their own words first, with two options: giving the key ideas themselves, or you making the cards now. Do not say generated cards are bad; reviewing them still helps. Call once as the end of the reply. Do not reveal the correct option. The selected option arrives as the next user message; evaluate it before moving on.",
+        "Show a question with clickable answers. The question goes here and is shown to the user, so write no chat text with this call, unless a prerequisite must be explained first; chat text must never ask or restate the question. Use it only when the user asks for options or has already been unable to answer a free-text question on the idea. Never use it for a first check of an idea: producing an answer teaches more than recognizing one, so those are free-text questions in chat. Call once as the end of the reply. Do not reveal the correct option. The selected option arrives as the next user message; evaluate it before moving on.",
       inputSchema: answerChoicesSchema,
       outputSchema: answerChoicesSchema,
       execute: (input) => input,
@@ -232,10 +92,7 @@ export function buildAssistantTools(
   };
 }
 
-type EditableDrafts = Pick<
-  AssistantChatRequest,
-  "draft" | "documentDraft" | "context"
->;
+type EditableDrafts = Pick<AssistantChatRequest, "draft" | "documentDraft">;
 
 // Without the material a rule checks against, the tool needs no guard.
 function guardsFor<Input, Draft>(
@@ -250,10 +107,10 @@ export type AssistantTools = InferUITools<
 >;
 
 /**
- * Expose creation, search, answer choices unless learning support is off, and
- * only the editor supported by current context.
+ * Expose search, answer choices unless learning support is off, and only the
+ * editor supported by current context.
  * Completed one-shot tools are hidden by the streaming layer.
- * @example selectAssistantActiveTools({}); // creation, search, and answer choices
+ * @example selectAssistantActiveTools({}); // search and answer choices
  */
 export function selectAssistantActiveTools(
   context: Pick<AssistantChatRequest, "draft" | "documentDraft"> & {
@@ -261,7 +118,6 @@ export function selectAssistantActiveTools(
   },
 ): Array<keyof ReturnType<typeof buildAssistantTools>> {
   const base: Array<keyof ReturnType<typeof buildAssistantTools>> = [
-    "proposeFlashcards",
     "searchLibrary",
   ];
   if (!context.bypassLearning) base.push("showAnswerChoices");

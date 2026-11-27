@@ -20,9 +20,12 @@ export async function seedIsolationData(userId: string, name: string) {
     folderId: home.id,
     front: testDocument(`<p>${name} question</p>`),
     back: testDocument(`<p>${name} private answer</p>`),
-    source: { kind: "note", id: createdNote.id },
   });
   if (!card.success) throw new Error("Could not seed isolation flashcard");
+  await getDb()
+    .update(flashcard)
+    .set({ sourceNoteId: createdNote.id })
+    .where(eq(flashcard.id, card.flashcard.id));
   const media = MEDIA_STORAGE_CONTEXTS.map((context) => ({
     pathname: `notorium/${context}/${userId}/${name}.${context === "pdfs" ? "pdf" : "png"}`,
     bytes:

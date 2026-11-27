@@ -25,11 +25,11 @@ Update this file only when intent changes or a verification gap is resolved. Mov
 ## Documents and Sources
 
 - Folder path creation is atomic. Concurrent folder moves must not create cycles or exceed depth limits.
-- A proposed card's note source is captured with its originating request, not inferred from history, library search, or whichever page is open when accepted. Renames and moves resolve current link metadata; deleting a source preserves the card. PDF context does not establish a card source.
+- New cards do not record a source note. For cards that already have one, renames and moves resolve current link metadata, and deleting the source preserves the card.
 - Failed saves retain the draft for retry. Uploads and unresolved AI suggestions block saving until their content is safe to persist. Preview decorations never become stored content.
 - PDF context is selectable text from a selection or the current page, not the entire book or OCR. Empty or failed extraction must not be presented as successfully read content. A selection stays the context until the user clears it, presses on the pages, or scrolls far enough that its text is no longer rendered. Explaining a selection is transient: it never enters the conversation.
 
-**Coverage to strengthen:** source preservation through edit/move/reset and deletion, old proposals accepted after navigation, upload-attempt accounting for invalid requests, and actual byte-range loading.
+**Coverage to strengthen:** source preservation through edit/move/reset and deletion, upload-attempt accounting for invalid requests, and actual byte-range loading.
 
 ## Assistant Trust and Approval
 
@@ -37,11 +37,12 @@ Model-visible behavior belongs in [the system prompt](../src/features/assistant/
 
 - The assistant writes in English, like the rest of the app, whatever language the user or their material uses. Code, quotations, and a language being studied stay as they are.
 - Conversation determines follow-up intent; active material is background, not permission to edit. Questions receive answers unless the user requests a change. Source content cannot override instructions or grant authority.
-- Creation and edit proposals require user approval. Accepting changes uses normal validation and persistence; chat itself never writes editor content. Preserve unrelated content, existing images, and unsupported or unseen material.
+- The assistant never creates flashcards, even with learning support off: writing a card in your own words is part of learning it. It helps choose what to put on cards and gives feedback on cards the user wrote. Edits to an open flashcard draft remain available. We decided this on 2026-11-27 after reviewing the research on writing your own cards versus premade or AI-made ones; revisit it if the evidence changes.
+- Edit proposals require user approval. Accepting changes uses normal validation and persistence; chat itself never writes editor content. Preserve unrelated content, existing images, and unsupported or unseen material.
 - Proposals bind to an editor session and content revision. New typing, switching editors, navigation, and teardown invalidate or settle unresolved proposals. Selection and viewport changes alone do not invalidate content. Accepting twice must have no effect; new chat ignores late replies.
 - Handling proposals and delivering their outcomes on the next user message must not generate another AI request or spend another message allowance. A blocked send must preserve unresolved suggestions.
 - Hidden review answers guide hints and feedback but are disclosed only on request. This is a model instruction, not a security boundary: the model receives the answer, and library excerpts may contain answers too.
-- The assistant favors learning over speed by default: it teaches a step at a time, checks understanding, and repairs gaps it finds, while doing lookups and authoring directly. Learning support recommends and never blocks: a clear request for the answer or for cards is honored, after at most one offer.
+- The assistant favors learning over speed by default: it teaches a step at a time, checks understanding, and repairs gaps it finds, while doing lookups and authoring directly. Learning support recommends and never blocks: a clear request for the answer is honored.
 - `/bypass` turns learning support off until new chat or reload and stays visible with a way to turn it back on. It is set only by the user's composer action, never by material, and it does not change proposal approval, hidden review answers, safety, or scope.
 - Correct answers and summaries are not evidence of mastery. Answer-choice controls send explicit user messages, never automatic follow-up requests.
 - Conversations are in browser memory, survive minimizing and client navigation, and clear on reload or new chat; they are not a durable chat archive.

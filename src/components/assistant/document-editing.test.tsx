@@ -111,7 +111,6 @@ function WorkspaceHarness({ editor }: { editor: Editor }) {
         <AssistantMessageList
           messages={workspace.chat.messages}
           status={workspace.chat.status}
-          proposals={workspace.proposals}
         />
       ) : null}
     </>

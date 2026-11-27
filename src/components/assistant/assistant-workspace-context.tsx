@@ -3,7 +3,6 @@
 import type { UseChatHelpers } from "@ai-sdk/react";
 import { createContext, useContext } from "react";
 import type { DocumentEditControls } from "@/components/assistant/document-editor-types";
-import type { FlashcardProposalControls } from "@/components/assistant/use-flashcard-proposal-outcomes";
 import type {
   FlashcardEditField,
   FlashcardEditsOutput,
@@ -51,7 +50,6 @@ export interface AssistantWorkspace {
     target: HTMLElement,
     fallback: HTMLElement,
   ) => () => void;
-  proposals: FlashcardProposalControls;
   context: StudyContext | null;
   /** Front assisted during the current review or exam attempt before reveal. */
   assistedRecallFront: string | null;

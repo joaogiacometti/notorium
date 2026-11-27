@@ -5,11 +5,6 @@ class FakeUniqueConstraintError extends Error {
   readonly code = "23505";
 }
 
-const readOwnedFlashcardSourceMock = vi.fn();
-vi.mock("@/features/flashcards/source-queries", () => ({
-  readOwnedFlashcardSource: readOwnedFlashcardSourceMock,
-}));
-
 const insertReturningMock = vi.fn();
 const insertValuesMock = vi.fn(() => ({
   returning: insertReturningMock,
@@ -98,53 +93,6 @@ describe("createFlashcardForUser", () => {
     });
   });
 
-  it("rejects a missing or unowned note source before inserting", async () => {
-    readOwnedFlashcardSourceMock.mockResolvedValueOnce(null);
-    const { createFlashcardForUser } = await import(
-      "@/features/flashcards/mutations"
-    );
-    const result = await createFlashcardForUser("user-1", {
-      folderId: "deck-1",
-      front: testDocument("<p>Q</p>"),
-      back: testDocument("<p>A</p>"),
-      source: { kind: "note", id: "foreign" },
-    });
-    expect(result).toMatchObject({
-      success: false,
-      errorCode: "notes.notFound",
-    });
-    expect(readOwnedFlashcardSourceMock).toHaveBeenCalledWith("user-1", {
-      kind: "note",
-      id: "foreign",
-    });
-    expect(insertMock).not.toHaveBeenCalled();
-  });
-
-  it("persists an owned note source independently of the card folder", async () => {
-    readOwnedFlashcardSourceMock.mockResolvedValueOnce({
-      id: "doc-1",
-      kind: "note",
-      folderId: "other-folder",
-    });
-    insertReturningMock.mockResolvedValueOnce([{ id: "card-1" }]);
-    const { createFlashcardForUser } = await import(
-      "@/features/flashcards/mutations"
-    );
-    expect(
-      await createFlashcardForUser("user-1", {
-        folderId: "deck-1",
-        front: testDocument("<p>Q</p>"),
-        back: testDocument("<p>A</p>"),
-        source: { kind: "note", id: "doc-1" },
-      }),
-    ).toMatchObject({ success: true });
-    expect(insertValuesMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        sourceNoteId: "doc-1",
-      }),
-    );
-  });
-
   it("returns duplicate error when the normalized front already exists", async () => {
     insertReturningMock.mockRejectedValueOnce(new FakeUniqueConstraintError());
 
@@ -206,7 +154,6 @@ describe("createFlashcardForUser", () => {
       frontText: "Front",
       backText: "Back",
       back: testDocument("<p>Back</p>"),
-      sourceNoteId: null,
       state: "new",
       dueAt: new Date("2026-03-18T10:00:00.000Z"),
       stability: null,

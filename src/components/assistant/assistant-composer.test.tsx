@@ -210,11 +210,11 @@ describe("assistant composer", () => {
 
   it("sends the request following /bypass without the command", async () => {
     const submission = await renderComposer();
-    await typeDraft("/bypass make 3 cards");
+    await typeDraft("/bypass summarize this note");
     expect(container.querySelector('[role="listbox"]')).toBeNull();
     await pressKey("Enter");
     expect(submission.bypasses).toBe(1);
-    expect(submission.messages).toEqual(["make 3 cards"]);
+    expect(submission.messages).toEqual(["summarize this note"]);
     expect(container.querySelector("textarea")?.value).toBe("");
   });
 
@@ -239,12 +239,12 @@ describe("assistant composer", () => {
 
   it("keeps a /bypass request in the composer while a reply is running", async () => {
     const submission = await renderComposer(true, true, { chatEmpty: false });
-    await typeDraft("/bypass make 3 cards");
+    await typeDraft("/bypass summarize this note");
     await pressKey("Enter");
     expect(submission.bypasses).toBe(0);
     expect(submission.messages).toEqual([]);
     expect(container.querySelector("textarea")?.value).toBe(
-      "/bypass make 3 cards",
+      "/bypass summarize this note",
     );
   });
 
@@ -258,11 +258,11 @@ describe("assistant composer", () => {
 
   it("keeps a /bypass request when preflight declines it", async () => {
     const submission = await renderComposer(false, false);
-    await typeDraft("/bypass make 3 cards");
+    await typeDraft("/bypass summarize this note");
     await pressKey("Enter");
-    expect(submission.messages).toEqual(["make 3 cards"]);
+    expect(submission.messages).toEqual(["summarize this note"]);
     expect(container.querySelector("textarea")?.value).toBe(
-      "/bypass make 3 cards",
+      "/bypass summarize this note",
     );
   });
 

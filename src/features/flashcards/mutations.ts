@@ -7,7 +7,6 @@ import {
   getFlashcardByIdForUser,
   getFlashcardRecordForUser,
 } from "@/features/flashcards/queries";
-import { readOwnedFlashcardSource } from "@/features/flashcards/source-queries";
 import type {
   CreateFlashcardForm,
   DeleteFlashcardForm,
@@ -46,10 +45,9 @@ async function validateCreateFlashcardInput(
 > {
   const frontNormalized = documentUniquenessText(data.front);
 
-  const [existingFolder, currentCount, ownedSource] = await Promise.all([
+  const [existingFolder, currentCount] = await Promise.all([
     getFolderRecordForUser(userId, data.folderId),
     countFlashcardsByFolderForUser(userId, data.folderId),
-    data.source ? readOwnedFlashcardSource(userId, data.source) : null,
   ]);
 
   if (!existingFolder) {
@@ -62,10 +60,6 @@ async function validateCreateFlashcardInput(
         errorParams: { max: LIMITS.maxFlashcardsPerFolder },
       }),
     };
-  }
-
-  if (data.source && !ownedSource) {
-    return { error: actionError(`${data.source.kind}s.notFound`) };
   }
 
   return { folderId: data.folderId, frontNormalized };
@@ -89,7 +83,6 @@ async function createFlashcardRecord(
       frontNormalized,
       back: data.back,
       backText: documentText(data.back),
-      sourceNoteId: data.source?.kind === "note" ? data.source.id : null,
       state: schedulingState.state,
       dueAt: schedulingState.dueAt,
       stability: schedulingState.stability,

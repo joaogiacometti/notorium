@@ -3,10 +3,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { note } from "@/db/schema";
 import type { FlashcardSourceLink } from "@/features/flashcards/source-contract";
-import {
-  attachFlashcardSources,
-  readOwnedFlashcardSource,
-} from "@/features/flashcards/source-queries";
+import { attachFlashcardSources } from "@/features/flashcards/source-queries";
 
 type DocumentRow = Omit<FlashcardSourceLink, "kind">;
 const state = vi.hoisted(() => ({
@@ -43,22 +40,6 @@ describe("flashcard source reads", () => {
   beforeEach(() => {
     database = new FakeSourceDatabase();
     state.database = database;
-  });
-
-  it("validates note source ownership and returns only link fields", async () => {
-    const document = { id: "doc-1", title: "Cells", folderId: "biology" };
-    database.notes = [document];
-    expect(
-      await readOwnedFlashcardSource("owner", { kind: "note", id: "doc-1" }),
-    ).toEqual({ ...document, kind: "note" });
-    expect(database.filters[0].params).toEqual(["owner", "doc-1"]);
-    expect(database.filters[0].sql).toContain('"user_id"');
-  });
-
-  it("returns null for a missing or inaccessible source", async () => {
-    expect(
-      await readOwnedFlashcardSource("owner", { kind: "note", id: "missing" }),
-    ).toBeNull();
   });
 
   it("resolves renamed and moved documents in batches, keeping cards with missing sources", async () => {

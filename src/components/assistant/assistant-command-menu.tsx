@@ -49,7 +49,7 @@ export function matchAssistantCommands(draft: string): AssistantCommandName[] {
 
 /**
  * The request following a typed `/bypass`: empty when bare, null for other text.
- * @example readBypassRequest("/bypass make 3 cards"); // "make 3 cards"
+ * @example readBypassRequest("/bypass summarize this note"); // "summarize this note"
  */
 export function readBypassRequest(text: string): string | null {
   const match = /^\/bypass(?:\s+([\s\S]*))?$/.exec(text.trim());

@@ -1,24 +1,10 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { note } from "@/db/schema";
-import type {
-  FlashcardSource,
-  FlashcardSourceLink,
-} from "@/features/flashcards/source-contract";
+import type { FlashcardSourceLink } from "@/features/flashcards/source-contract";
 
 interface SourceReferences {
   sourceNoteId?: string | null;
-}
-
-/** Validate a source against ownership without loading its content.
- * @example await readOwnedFlashcardSource(userId, { kind: "note", id: "n1" });
- */
-export async function readOwnedFlashcardSource(
-  userId: string,
-  source: FlashcardSource,
-): Promise<FlashcardSourceLink | null> {
-  const [owned] = await readSourceDocuments(userId, [source.id]);
-  return owned ?? null;
 }
 
 /** Resolve current titles and locations in batches; missing sources have no link.

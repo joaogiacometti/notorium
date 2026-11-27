@@ -2,10 +2,7 @@
 
 import { CreateFlashcardForm } from "@/components/flashcards/dialogs/create-flashcard-form";
 import { FlashcardEditorDialogContent } from "@/components/flashcards/dialogs/flashcard-editor-dialog-content";
-import {
-  type CreateFlashcardInitialCard,
-  useCreateFlashcardForm,
-} from "@/components/flashcards/dialogs/use-create-flashcard-form";
+import { useCreateFlashcardForm } from "@/components/flashcards/dialogs/use-create-flashcard-form";
 import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import type { FlashcardEntity } from "@/lib/server/api-contracts";
@@ -16,8 +13,6 @@ interface CreateFlashcardDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated?: (flashcard: FlashcardEntity) => void;
-  /** Prefills front and back each time the dialog opens. */
-  initialCard?: CreateFlashcardInitialCard;
 }
 
 export function CreateFlashcardDialog({
@@ -26,14 +21,12 @@ export function CreateFlashcardDialog({
   open,
   onOpenChange,
   onCreated,
-  initialCard,
 }: Readonly<CreateFlashcardDialogProps>) {
   const { folders, form, dialog, handleCreateFolder } = useCreateFlashcardForm({
     open,
     onOpenChange,
     onCreated,
     folderId,
-    initialCard,
   });
 
   return (

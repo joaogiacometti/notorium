@@ -8,12 +8,10 @@ import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import { AssistantWorkspaceProvider } from "@/components/assistant/assistant-workspace-provider";
 import { StudyAssistant } from "@/components/assistant/study-assistant";
 import { useStudyContext } from "@/components/assistant/use-study-context";
-import type { ProposedFlashcard } from "@/features/assistant/tools";
 import type { AssistantUIMessage } from "@/features/assistant/types";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { documentToHtml } from "@/lib/editor/document-html";
 import { testDocument } from "@/test/document";
-import { FakeReadApiFetch } from "@/test/fake-read-api-fetch";
 
 // Stands in for the Tiptap editor, which needs a real layout engine. While
 // `ready` is false it behaves like an editor that has not been created yet.
@@ -47,12 +45,11 @@ type FakeReply =
   | { text: string }
   | { streaming: true }
   | { errorBody: unknown }
-  | { proposal: ProposedFlashcard[] }
   | { searchThenWait: true };
 
 /**
  * In-memory chat backend: answers each request with the next queued reply,
- * a flashcard proposal, or rejects with the queued route error body.
+ * or rejects with the queued route error body.
  */
 class FakeAssistantChatTransport implements ChatTransport<AssistantUIMessage> {
   readonly requests: SendMessagesOptions[] = [];
@@ -70,11 +67,6 @@ class FakeAssistantChatTransport implements ChatTransport<AssistantUIMessage> {
 
   streamReply(): this {
     this.replies.push({ streaming: true });
-    return this;
-  }
-
-  proposeWith(proposal: ProposedFlashcard[]): this {
-    this.replies.push({ proposal });
     return this;
   }
 
@@ -97,9 +89,6 @@ class FakeAssistantChatTransport implements ChatTransport<AssistantUIMessage> {
     if ("chunks" in reply) return streamOfChunks(reply.chunks);
     if ("errorBody" in reply) {
       throw new Error(JSON.stringify(reply.errorBody));
-    }
-    if ("proposal" in reply) {
-      return streamOfChunks(proposalChunks(reply.proposal));
     }
     if ("searchThenWait" in reply) {
       return new ReadableStream({
@@ -156,19 +145,6 @@ function textChunks(text: string): UIMessageChunk[] {
     { type: "text-start", id: "t1" },
     { type: "text-delta", id: "t1", delta: text },
     { type: "text-end", id: "t1" },
-    { type: "finish" },
-  ];
-}
-
-function proposalChunks(proposal: ProposedFlashcard[]): UIMessageChunk[] {
-  return [
-    { type: "start" },
-    {
-      type: "tool-input-available",
-      toolCallId: "call-1",
-      toolName: "proposeFlashcards",
-      input: { cards: proposal },
-    },
     { type: "finish" },
   ];
 }
@@ -318,34 +294,6 @@ describe("study assistant", () => {
     expect(container.textContent).toContain("Thinking…");
   });
 
-  it("shows a proposed flashcard and sends its outcome with the next turn", async () => {
-    new FakeReadApiFetch()
-      .install()
-      .replyJson(200, [{ id: "bio", name: "Biology", path: "Biology" }]);
-    const transport = new FakeAssistantChatTransport()
-      .proposeWith([{ front: "What is ATP?", back: "Energy carrier." }])
-      .replyWith("Done.");
-    await renderPanel(transport);
-
-    await sendMessage("Make a card about ATP");
-    expect(container.textContent).toContain("Energy carrier.");
-    await act(async () => {
-      [...container.querySelectorAll("button")]
-        .find((button) => button.textContent?.includes("Discard"))
-        ?.click();
-    });
-    await sendMessage("Thanks");
-
-    expect(container.textContent).toContain("Discarded:What is ATP?");
-    expect(transport.requests[1]?.messages[1]?.parts).toContainEqual(
-      expect.objectContaining({
-        type: "tool-proposeFlashcards",
-        state: "output-available",
-        output: { outcomes: ["dismissed"] },
-      }),
-    );
-  });
-
   it("shows clickable choices under the question and prevents duplicate or stale answers", async () => {
     const question = { question: "What is 2 + 3?", options: ["4", "5", "6"] };
     const transport = new FakeAssistantChatTransport()
@@ -390,28 +338,6 @@ describe("study assistant", () => {
     ).toBe(true);
   });
 
-  it("tells the assistant about cards left open when the next message is sent", async () => {
-    new FakeReadApiFetch()
-      .install()
-      .replyJson(200, [{ id: "bio", name: "Biology", path: "Biology" }]);
-    const transport = new FakeAssistantChatTransport()
-      .proposeWith([{ front: "What is ATP?", back: "Energy carrier." }])
-      .replyWith("Sure.");
-    await renderPanel(transport);
-
-    await sendMessage("Make a card about ATP");
-    await sendMessage("Use a formula instead");
-
-    expect(container.textContent).toContain("Skipped:What is ATP?");
-    expect(transport.requests[1]?.messages[1]?.parts).toContainEqual(
-      expect.objectContaining({
-        type: "tool-proposeFlashcards",
-        state: "output-available",
-        output: { outcomes: ["skipped"] },
-      }),
-    );
-  });
-
   function sentBypass(transport: FakeAssistantChatTransport, index: number) {
     return (transport.requests[index]?.body as { bypassLearning?: boolean })
       ?.bypassLearning;
@@ -425,7 +351,7 @@ describe("study assistant", () => {
 
   it("keeps learning support off for the chat until the user turns it back on", async () => {
     const transport = new FakeAssistantChatTransport()
-      .replyWith("Here are the cards.")
+      .replyWith("Osmosis moves water.")
       .replyWith("Direct answer.")
       .replyWith("Back to teaching.");
     await renderPanel(transport);
@@ -433,9 +359,9 @@ describe("study assistant", () => {
     await sendMessage("Explain osmosis");
     expect(container.textContent).not.toContain("Learning support off");
     expect(sentBypass(transport, 0)).toBeUndefined();
-    await sendMessage("/bypass make 3 cards");
+    await sendMessage("/bypass just give me the answer");
     expect(transport.requests[1]?.messages.at(-1)?.parts).toEqual([
-      { type: "text", text: "make 3 cards" },
+      { type: "text", text: "just give me the answer" },
     ]);
     expect(sentBypass(transport, 1)).toBe(true);
     expect(container.textContent).toContain("Learning support off");
@@ -472,7 +398,7 @@ describe("study assistant", () => {
       .replyWith("Recovered.");
     await renderPanel(transport);
 
-    await sendMessage("/bypass make 3 cards");
+    await sendMessage("/bypass summarize this note");
     await act(async () => findButton("Retry")?.click());
 
     expect(transport.requests).toHaveLength(2);

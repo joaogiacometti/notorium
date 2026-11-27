@@ -5,7 +5,6 @@ import { idSchema } from "@/lib/validations/schemas";
 
 export const STUDY_CONTEXT_MAX_CHARS = 12_000;
 const documentFields = {
-  documentId: idSchema.optional(),
   title: z.string().max(200),
   folderPath: z.string().max(FOLDER_PATH_MAX_CHARS).optional(),
   content: z.string().max(STUDY_CONTEXT_MAX_CHARS),
@@ -22,6 +21,7 @@ export const studyContextSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("pdf"),
     ...documentFields,
+    documentId: idSchema.optional(),
     page: z.number().int().positive(),
     scope: z.enum(["selection", "page"]),
     selectionChanged: z.boolean().optional(),

@@ -98,13 +98,7 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
     blocked: isImageUploading,
   });
   useStudyContext(
-    buildDocumentContext(
-      "note",
-      watchedTitle,
-      folderName,
-      watchedContent,
-      note.id,
-    ),
+    buildDocumentContext("note", watchedTitle, folderName, watchedContent),
   );
   useEffect(() => {
     const nextValues = getEditValues(note);

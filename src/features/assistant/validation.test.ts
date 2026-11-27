@@ -193,13 +193,14 @@ describe("assistantChatRequestSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  describe("flashcard proposals", () => {
-    function proposalPart(state: string, extra: Record<string, unknown> = {}) {
+  describe("draft edit proposals", () => {
+    const input = { sessionId: "card", revision: 0, back: "Energy carrier." };
+    function editsPart(state: string, extra: Record<string, unknown> = {}) {
       return {
-        type: "tool-proposeFlashcards",
+        type: "tool-proposeFlashcardEdits",
         toolCallId: "call-1",
         state,
-        input: { cards: [{ front: "What is ATP?", back: "Energy carrier." }] },
+        input,
         ...extra,
       };
     }
@@ -207,40 +208,36 @@ describe("assistantChatRequestSchema", () => {
     function chatWithReplyParts(parts: unknown[]) {
       return {
         messages: [
-          userMessage("m1", "Make a card about ATP"),
+          userMessage("m1", "Shorten the back"),
           { id: "m2", role: "assistant", parts },
           userMessage("m3", "Thanks"),
         ],
       };
     }
 
-    it("keeps answered proposals with their outcome", () => {
+    it("keeps answered edits with their outcome", () => {
       const parsed = assistantChatRequestSchema.parse(
         chatWithReplyParts([
-          { type: "text", text: "Here is a card." },
-          proposalPart("output-available", {
-            output: { outcomes: ["created"] },
-          }),
+          { type: "text", text: "Here is a shorter back." },
+          editsPart("output-available", { output: { back: "accepted" } }),
         ]),
       );
 
       expect(parsed.messages[1]?.parts).toEqual([
-        { type: "text", text: "Here is a card." },
+        { type: "text", text: "Here is a shorter back." },
         {
-          type: "tool-proposeFlashcards",
+          type: "tool-proposeFlashcardEdits",
           toolCallId: "call-1",
           state: "output-available",
-          input: {
-            cards: [{ front: "What is ATP?", back: "Energy carrier." }],
-          },
-          output: { outcomes: ["created"] },
+          input,
+          output: { back: "accepted" },
         },
       ]);
     });
 
     it("drops pending proposals and replies left empty by them", () => {
       const parsed = assistantChatRequestSchema.parse(
-        chatWithReplyParts([proposalPart("input-available")]),
+        chatWithReplyParts([editsPart("input-available")]),
       );
 
       expect(parsed.messages.map((message) => message.id)).toEqual([
@@ -252,32 +249,20 @@ describe("assistantChatRequestSchema", () => {
     it("drops proposals the SDK rejected for invalid model input", () => {
       const parsed = assistantChatRequestSchema.parse(
         chatWithReplyParts([
-          { type: "text", text: "Here are your cards." },
-          proposalPart("output-error", { errorText: "Invalid input" }),
+          { type: "text", text: "Here is a shorter back." },
+          editsPart("output-error", { errorText: "Invalid input" }),
         ]),
       );
 
       expect(parsed.messages[1]?.parts).toEqual([
-        { type: "text", text: "Here are your cards." },
+        { type: "text", text: "Here is a shorter back." },
       ]);
     });
 
-    it("rejects an answered proposal with an unknown outcome", () => {
+    it("rejects outcomes that do not match the proposed fields", () => {
       const result = assistantChatRequestSchema.safeParse(
         chatWithReplyParts([
-          proposalPart("output-available", { output: { outcomes: ["saved"] } }),
-        ]),
-      );
-
-      expect(result.success).toBe(false);
-    });
-
-    it("rejects outcomes that do not match the proposed cards", () => {
-      const result = assistantChatRequestSchema.safeParse(
-        chatWithReplyParts([
-          proposalPart("output-available", {
-            output: { outcomes: ["created", "created"] },
-          }),
+          editsPart("output-available", { output: { front: "accepted" } }),
         ]),
       );
 
@@ -291,13 +276,27 @@ describe("assistantChatRequestSchema", () => {
             id: "m1",
             role: "user",
             parts: [
-              proposalPart("output-available", {
-                output: { outcomes: ["created"] },
-              }),
+              editsPart("output-available", { output: { back: "accepted" } }),
             ],
           },
         ],
       });
+
+      expect(result.success).toBe(false);
+    });
+
+    it("rejects flashcard creation proposals, which the assistant no longer makes", () => {
+      const result = assistantChatRequestSchema.safeParse(
+        chatWithReplyParts([
+          {
+            type: "tool-proposeFlashcards",
+            toolCallId: "call-2",
+            state: "output-available",
+            input: { cards: [{ front: "What is ATP?", back: "Energy." }] },
+            output: { outcomes: ["created"] },
+          },
+        ]),
+      );
 
       expect(result.success).toBe(false);
     });

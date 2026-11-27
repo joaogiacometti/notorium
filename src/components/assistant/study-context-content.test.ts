@@ -111,18 +111,6 @@ describe("study context snapshots", () => {
   });
 });
 
-it("captures document identity alongside the live content", () => {
-  expect(
-    buildDocumentContext(
-      "note",
-      "Cells",
-      "Biology",
-      testDocument("<p>ATP</p>"),
-      "note-1",
-    ),
-  ).toMatchObject({ documentId: "note-1", kind: "note" });
-});
-
 describe("PDF study context", () => {
   const pdf = { id: "pdf-1", title: "Cell biology" };
 

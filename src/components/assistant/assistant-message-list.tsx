@@ -7,20 +7,16 @@ import {
   AssistantDocumentProposal,
   readDocumentProposalParts,
 } from "@/components/assistant/assistant-document-proposal";
-import { AssistantFlashcardProposal } from "@/components/assistant/assistant-flashcard-proposal";
 import { AssistantLibraryResults } from "@/components/assistant/assistant-library-results";
 import {
   AssistantPlainReply,
   AssistantRichReply,
   preloadAssistantRichReply,
 } from "@/components/assistant/assistant-rich-reply";
-import type { FlashcardProposalControls } from "@/components/assistant/use-flashcard-proposal-outcomes";
 import type { AssistantUIMessage } from "@/features/assistant/types";
 import {
   isAssistantReplyInFlight,
-  readFlashcardProposalParts,
   readLibrarySearchParts,
-  readProposalSource,
 } from "@/features/assistant/utils";
 import { splitDollarMath } from "@/lib/math/dollar-math";
 import { cn } from "@/lib/utils";
@@ -28,7 +24,6 @@ import { cn } from "@/lib/utils";
 interface AssistantMessageListProps {
   messages: AssistantUIMessage[];
   status: ChatStatus;
-  proposals: FlashcardProposalControls;
   onOpenLibraryHit?: () => void;
   onAnswer?: (text: string) => Promise<boolean>;
 }
@@ -36,7 +31,6 @@ interface AssistantMessageListProps {
 export function AssistantMessageList({
   messages,
   status,
-  proposals,
   onOpenLibraryHit,
   onAnswer,
 }: Readonly<AssistantMessageListProps>) {
@@ -116,15 +110,6 @@ export function AssistantMessageList({
                 proposal={proposal}
               />
             ))}
-            {readFlashcardProposalParts(message).map((proposal) => (
-              <AssistantFlashcardProposal
-                key={proposal.toolCallId}
-                proposal={proposal}
-                source={readProposalSource(messages, message.id)}
-                disabled={busy}
-                controls={proposals}
-              />
-            ))}
           </div>
         ))}
       {awaitingFirstToken ? (
@@ -182,7 +167,6 @@ function hasVisibleContent(
 ): boolean {
   return (
     readMessageText(message) !== "" ||
-    readFlashcardProposalParts(message).length > 0 ||
     readLibrarySearchParts(message).length > 0 ||
     readDocumentProposalParts(message, replyInFlight).length > 0 ||
     message.parts.some(

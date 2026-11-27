@@ -15,10 +15,6 @@ import {
   librarySearchOutputSchema,
 } from "@/features/assistant/library-search-contract";
 import { studyContextSchema } from "@/features/assistant/study-context";
-import {
-  flashcardProposalInputSchema,
-  flashcardProposalOutputSchema,
-} from "@/features/assistant/tools";
 import { LIMITS } from "@/lib/config/limits";
 
 const userTextPartSchema = z.object({
@@ -37,7 +33,7 @@ const replyTextPartSchema = z.object({
 const stepStartPartSchema = z.object({ type: z.literal("step-start") });
 
 // An answered tool call goes back to the model with its result: a handled
-// proposal (created, dismissed, or skipped cards) so later turns know what
+// edit proposal (accepted, discarded, or skipped) so later turns know what
 // happened to it, and a finished library search so follow-up questions
 // ("open the second one") know what was found.
 function answeredToolPartSchema<
@@ -53,14 +49,6 @@ function answeredToolPartSchema<
     output,
   });
 }
-
-const answeredProposalPartSchema = answeredToolPartSchema(
-  "tool-proposeFlashcards",
-  flashcardProposalInputSchema,
-  flashcardProposalOutputSchema,
-).refine((part) => part.output.outcomes.length === part.input.cards.length, {
-  message: "A proposal needs one outcome per proposed card",
-});
 
 const answeredEditsPartSchema = answeredToolPartSchema(
   "tool-proposeFlashcardEdits",
@@ -88,7 +76,6 @@ const answeredLibrarySearchPartSchema = answeredToolPartSchema(
 // accepted and dropped instead of failing every later request.
 const unansweredToolPartSchema = z.object({
   type: z.enum([
-    "tool-proposeFlashcards",
     "tool-proposeFlashcardEdits",
     "tool-proposeNoteEdits",
     "tool-searchLibrary",
@@ -100,7 +87,6 @@ const unansweredToolPartSchema = z.object({
 const replyPartSchema = z.union([
   replyTextPartSchema,
   stepStartPartSchema,
-  answeredProposalPartSchema,
   answeredEditsPartSchema,
   answeredLibrarySearchPartSchema,
   answeredToolPartSchema(
@@ -137,7 +123,7 @@ const userMessageSchema = z.object({
 const replyMessageSchema = z.object({
   id: z.string().min(1).max(100),
   role: z.literal("assistant"),
-  // Room for text, step markers, a search, and a few flashcard proposals.
+  // Room for text, step markers, a search, and a few edit proposals.
   parts: z
     .array(replyPartSchema)
     .max(16)
@@ -163,8 +149,8 @@ function dropEmptyReplies(messages: ChatMessage[]): ChatMessage[] {
  * Request body of `POST /api/assistant/chat`: the `useChat` id and the whole
  * non-persistent chat, oldest first, ending with the user's new message. The
  * id is optional so a tab loaded before it was sent keeps working. Only user
- * text, assistant text, answered flashcard proposals, and library searches
- * are accepted, so a client cannot inject system messages or other parts.
+ * text, assistant text, answered edit proposals, answer choices, and library
+ * searches are accepted, so a client cannot inject system messages or other parts.
  *
  * @example
  * assistantChatRequestSchema.safeParse({

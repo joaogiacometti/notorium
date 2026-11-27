@@ -1,12 +1,7 @@
 import type { Page } from "@playwright/test";
-import {
-  countFlashcardsByFolderForUser,
-  getFlashcardsManagePageForUser,
-} from "@/features/flashcards/queries";
 import { getNoteConnectionsForUser } from "@/features/notes/queries";
 import { documentToHtml } from "@/lib/editor/document-html";
 import { getNoteDetailHref } from "@/lib/navigation/detail-page-back-link";
-import { AssistantChatFixture } from "./support/assistant-chat-fixture";
 import { expect, test } from "./support/authenticated-test";
 import { getPrefixedValue } from "./support/data";
 import {
@@ -17,6 +12,10 @@ import {
   getNoteById,
   updateNoteContent,
 } from "./support/db";
+import {
+  createFlashcardForFolder,
+  setFlashcardSourceNote,
+} from "./support/flashcards";
 import {
   clickFolderDocumentsMenuItem,
   expandFolderSidebarRow,
@@ -223,71 +222,30 @@ test("can delete a note", async ({ page, e2eUser }) => {
   }
 });
 
-test("creates a flashcard from the open note through the assistant after confirmation", async ({
+test("links a card to its source note and keeps the card when the note is deleted", async ({
   page,
   e2eUser,
 }) => {
-  const folderName = getUniqueFolderName("assistant-flashcards");
-  const noteTitle = getUniqueNoteTitle("assistant-flashcards");
-  const content =
-    "Active recall and spaced repetition are core study practices.";
+  const folderName = getUniqueFolderName("card-source");
+  const noteTitle = getUniqueNoteTitle("card-source");
   const front = "What does active recall strengthen?";
   const folder = await createFolder(e2eUser.userId, folderName);
-  const assistant = new AssistantChatFixture([
-    { front, back: "Retrieval through practice.", folderPath: folderName },
-  ]);
-  await assistant.install(page);
 
   try {
     const note = await createNote(
       e2eUser.userId,
       folder.id,
       noteTitle,
-      content,
+      "Active recall and spaced repetition are core study practices.",
     );
-    await page.goto(`/folders/${folder.id}/documents/notes/${note.id}`);
-    await page
-      .locator("#form-edit-note-content")
-      .fill(`${content} Retrieval improves with practice.`);
-    await page.getByRole("button", { name: "Open assistant" }).click();
-    const composer = page.getByRole("textbox", {
-      name: "Message the assistant",
-    });
-    await composer.fill("Create a flashcard from this note");
-    await composer.press("Enter");
-
-    await expect(page.getByText(front, { exact: true })).toBeVisible();
-    expect(assistant.requests.at(-1)?.documentDraft).toMatchObject({
-      kind: "note",
-      title: noteTitle,
-      folderPath: folderName,
-      blocks: [
-        {
-          id: "b0",
-          markdown: `${content} Retrieval improves with practice.`,
-        },
-      ],
-      partial: false,
-    });
-    expect(
-      await countFlashcardsByFolderForUser(e2eUser.userId, folder.id),
-    ).toBe(0);
-
-    await page.getByRole("button", { name: "Create", exact: true }).click();
-    await expect(
-      page.getByText("Flashcard created:", { exact: true }),
-    ).toBeVisible();
-    expect(
-      await countFlashcardsByFolderForUser(e2eUser.userId, folder.id),
-    ).toBe(1);
-    await page.goto(`/flashcards?view=manage&folderId=${folder.id}`);
-    await expect(page.getByTitle(front, { exact: true })).toBeVisible();
-    const savedCards = await getFlashcardsManagePageForUser(e2eUser.userId, {
-      pageIndex: 0,
-      pageSize: 25,
-      folderId: folder.id,
-    });
-    const cardUrl = `/flashcards/${savedCards.items[0].id}`;
+    const card = await createFlashcardForFolder(
+      e2eUser.userId,
+      folder.id,
+      front,
+      "Retrieval through practice.",
+    );
+    await setFlashcardSourceNote(card.id, note.id);
+    const cardUrl = `/flashcards/${card.id}`;
     await page.goto(cardUrl);
     const sourceLink = page.getByRole("link", {
       name: `Source note: ${noteTitle}`,
@@ -297,7 +255,6 @@ test("creates a flashcard from the open note through the assistant after confirm
       "href",
       `/folders/${folder.id}/documents/notes/${note.id}`,
     );
-    await page.reload();
     await sourceLink.click();
     await expect(page.locator("#form-edit-note-title")).toHaveValue(noteTitle);
     await openNoteActions(page);

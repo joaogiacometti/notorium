@@ -153,27 +153,3 @@ describe("flashcardsManageQuerySchema", () => {
     expect(result.success).toBe(true);
   });
 });
-
-describe("flashcard source validation", () => {
-  const card = {
-    folderId: "s1",
-    front: testDocument("<p>Q</p>"),
-    back: testDocument("<p>A</p>"),
-  };
-  it("preserves a valid note source", () => {
-    expect(
-      createFlashcardSchema.parse({
-        ...card,
-        source: { kind: "note", id: "doc-1" },
-      }).source,
-    ).toEqual({ kind: "note", id: "doc-1" });
-  });
-  it.each([
-    { kind: "note", id: "" },
-    { kind: "url", id: "https://example.com" },
-  ])("rejects invalid source %j", (source) => {
-    expect(createFlashcardSchema.safeParse({ ...card, source }).success).toBe(
-      false,
-    );
-  });
-});
