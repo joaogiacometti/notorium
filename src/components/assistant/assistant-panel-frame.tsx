@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
 
 interface AssistantPanelFrameProps {
   /** Header buttons, right-aligned next to the title. */
   actions?: ReactNode;
   children: ReactNode;
   busy?: boolean;
-  embedded?: boolean;
 }
 
 /**
@@ -21,18 +19,12 @@ export function AssistantPanelFrame({
   actions,
   children,
   busy = false,
-  embedded = false,
 }: Readonly<AssistantPanelFrameProps>) {
   return (
     <section
       aria-label="Assistant"
       aria-busy={busy}
-      className={cn(
-        "flex min-h-0 flex-col overflow-hidden bg-card",
-        embedded
-          ? "h-full w-full"
-          : "h-[min(36rem,calc(100svh-6rem))] w-[calc(100vw-2rem)] rounded-lg border shadow-lg sm:w-96",
-      )}
+      className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-card"
     >
       <header className="flex h-14 shrink-0 items-center gap-1 border-b pr-3 pl-4">
         <h2 className="flex-1 text-sm font-semibold">Assistant</h2>

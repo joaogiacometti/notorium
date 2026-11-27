@@ -21,7 +21,6 @@ const dangerTone = getStatusToneClasses("danger");
 interface AssistantPanelProps {
   /** Hides the panel; the launcher keeps it mounted, so the chat survives. */
   onMinimize: () => void;
-  embedded?: boolean;
 }
 
 /**
@@ -47,14 +46,12 @@ interface AssistantConversationPanelProps extends AssistantPanelProps {
 
 function AssistantConversationPanel({
   workspace,
-  embedded,
   onMinimize,
 }: Readonly<AssistantConversationPanelProps>) {
   const { chat } = workspace;
   const busy = isAssistantReplyInFlight(chat.status);
   return (
     <AssistantPanelFrame
-      embedded={embedded}
       actions={
         <div className="flex items-center gap-1">
           <Button

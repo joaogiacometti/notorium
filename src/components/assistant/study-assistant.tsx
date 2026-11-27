@@ -10,6 +10,7 @@ import {
 } from "@/components/assistant/assistant-workspace-context";
 import { useAssistantPortalTarget } from "@/components/assistant/use-assistant-portal-target";
 import { useAssistantToggleShortcut } from "@/components/assistant/use-assistant-toggle-shortcut";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 function loadAssistantPanel() {
@@ -92,7 +93,7 @@ function StudyAssistantSurface({
             open ? "flex" : "hidden",
           )}
         >
-          <AssistantPanel embedded onMinimize={minimize} />
+          <AssistantPanel onMinimize={minimize} />
         </aside>
       ) : null}
     </aside>
@@ -108,12 +109,15 @@ function StudyAssistantSurface({
   );
 }
 
+// Mirrors the loaded panel (empty chat above the composer) so nothing shifts
+// when the chunk arrives.
 function AssistantPanelPlaceholder() {
   return (
     <AssistantPanelFrame busy>
-      <p className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-        Loading…
-      </p>
+      <div className="flex-1" />
+      <div className="shrink-0 border-t p-3">
+        <Skeleton className="h-11 rounded-lg" />
+      </div>
     </AssistantPanelFrame>
   );
 }
