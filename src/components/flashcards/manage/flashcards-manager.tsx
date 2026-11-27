@@ -3,8 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Lock } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useMemo, useTransition } from "react";
+import { useMemo } from "react";
 import { DeleteFlashcardDialog } from "@/components/flashcards/dialogs/delete-flashcard-dialog";
 import { LazyCreateFlashcardDialog as CreateFlashcardDialog } from "@/components/flashcards/dialogs/lazy-create-flashcard-dialog";
 import { ResetFlashcardDialog } from "@/components/flashcards/dialogs/reset-flashcard-dialog";
@@ -42,8 +41,6 @@ export function FlashcardsManager({
   initialPageSize,
 }: Readonly<FlashcardsManagerProps>) {
   const warningTone = getStatusToneClasses("warning");
-  const router = useRouter();
-  const [, startNavTransition] = useTransition();
   const queryClient = useQueryClient();
   const { isCopying, copyFlashcardsById, copySelectedFlashcards } =
     useFlashcardCopy();
@@ -85,18 +82,6 @@ export function FlashcardsManager({
     () => (moveTarget ? [moveTarget.id] : null),
     [moveTarget],
   );
-
-  function openFlashcardDetail(flashcardId: string) {
-    startNavTransition(() =>
-      router.push(
-        getFlashcardDetailHref(flashcardId, {
-          from: "flashcards-manage",
-          view: "manage",
-          folderId: selectedFolderId,
-        }),
-      ),
-    );
-  }
 
   const renderMainContent = () => {
     if (managePageQuery.isError) {
@@ -140,7 +125,13 @@ export function FlashcardsManager({
             })
           }
           onSelectedFlashcardIdsChange={setSelectedFlashcardIds}
-          onRowClick={(row) => openFlashcardDetail(row.id)}
+          getRowHref={(row) =>
+            getFlashcardDetailHref(row.id, {
+              from: "flashcards-manage",
+              view: "manage",
+              folderId: selectedFolderId,
+            })
+          }
         />
       </Card>
     );

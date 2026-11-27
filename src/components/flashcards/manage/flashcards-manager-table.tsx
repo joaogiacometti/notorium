@@ -1,6 +1,7 @@
 "use client";
 
 import { Archive, Clock, Flame } from "lucide-react";
+import Link from "next/link";
 import { useMemo } from "react";
 import { FlashcardsTableRowActions } from "@/components/flashcards/manage/flashcards-table-row-actions";
 import type { FlashcardTarget } from "@/components/flashcards/manage/use-flashcards-manager-controller";
@@ -30,7 +31,7 @@ interface FlashcardsManagerTableProps {
   onStudyLaterToggleRequested: (flashcard: FlashcardManageItem) => void;
   onArchiveToggleRequested: (flashcard: FlashcardManageItem) => void;
   onSelectedFlashcardIdsChange: (ids: string[]) => void;
-  onRowClick?: (flashcard: FlashcardManageItem) => void;
+  getRowHref: (flashcard: FlashcardManageItem) => string;
 }
 
 interface FlashcardRowActionHandlers {
@@ -83,11 +84,13 @@ const markerClassName = "size-3.5 shrink-0 text-muted-foreground";
 // Marked cards lead with their mark's icon. A card is at most one of the two:
 // archiving clears study later. Archived cards also read as set aside (muted).
 function FrontCell({
+  href,
   excerpt,
   title,
   archived,
   studyLater,
 }: Readonly<{
+  href: string;
   excerpt: string;
   title: string | null;
   archived: boolean;
@@ -105,15 +108,19 @@ function FrontCell({
           aria-label="Study later"
         />
       ) : null}
-      <span
+      {/* The row's real link: keyboard, screen reader, and context-menu users
+          open the card here; the row click is only a mouse shortcut. Not
+          prefetched, as a full page of rows would fetch every card. */}
+      <Link
+        href={href}
+        prefetch={false}
         className={cn(
-          "min-w-0 truncate text-sm font-semibold leading-6",
+          "min-w-0 truncate rounded-sm text-sm font-semibold leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           archived ? "text-muted-foreground" : "text-foreground/95",
         )}
-        title={title ?? undefined}
       >
-        {excerpt}
-      </span>
+        <span title={title ?? undefined}>{excerpt}</span>
+      </Link>
     </div>
   );
 }
@@ -126,6 +133,7 @@ const lapseCountColumn: ManagerColumnDef<FlashcardManageItem> = {
 };
 
 function getColumns(
+  getRowHref: (flashcard: FlashcardManageItem) => string,
   {
     onCopyRequested,
     onMoveRequested,
@@ -144,6 +152,7 @@ function getColumns(
       header: () => <TableHeaderLabel>Front</TableHeaderLabel>,
       cell: ({ row }) => (
         <FrontCell
+          href={getRowHref(row.original)}
           excerpt={row.original.frontExcerpt}
           title={row.original.frontTitle}
           archived={row.original.archivedAt !== null}
@@ -224,12 +233,13 @@ export function FlashcardsManagerTable({
   onStudyLaterToggleRequested,
   onArchiveToggleRequested,
   onSelectedFlashcardIdsChange,
-  onRowClick,
+  getRowHref,
 }: Readonly<FlashcardsManagerTableProps>) {
   const hasSelection = selectedFlashcardIds.length > 0;
   const columns = useMemo(
     () =>
       getColumns(
+        getRowHref,
         {
           onCopyRequested,
           onMoveRequested,
@@ -242,6 +252,7 @@ export function FlashcardsManagerTable({
         showLapseCount,
       ),
     [
+      getRowHref,
       hasSelection,
       showLapseCount,
       onCopyRequested,
@@ -280,7 +291,7 @@ export function FlashcardsManagerTable({
       nextLabel="Next"
       emptyLabel="No flashcards match your filters."
       getRowId={(row) => row.id}
-      onRowClick={onRowClick}
+      getRowHref={getRowHref}
       tableClassName="w-full"
       getHeaderCellClassName={getColumnClassName}
       getBodyCellClassName={(columnId) =>

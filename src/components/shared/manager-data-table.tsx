@@ -7,7 +7,12 @@ import {
   type RowSelectionState,
   useTable,
 } from "@tanstack/react-table";
-import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import {
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  useTransition,
+} from "react";
 import {
   getSelectColumn,
   readSelectAllCheckedState,
@@ -44,16 +49,19 @@ interface ManagerDataTableProps<TRow extends RowData> {
   columns: ManagerColumnDef<TRow>[];
   emptyLabel: string;
   getRowId: (row: TRow) => string;
-  getRowAriaLabel?: (row: TRow) => string;
   getRowClassName?: (row: TRow) => string;
   nextLabel: string;
-  onRowClick?: (row: TRow) => void;
+  /**
+   * Makes a click anywhere on the row open this URL. It is a mouse shortcut
+   * only: a cell must also render a real link to it for keyboard, screen
+   * reader, and context-menu users.
+   */
+  getRowHref?: (row: TRow) => string;
   onPageIndexChange: (pageIndex: number) => void;
   pageIndex: number;
   pageLabel: (current: number, total: number) => string;
   prevLabel: string;
   controlsClassName?: string;
-  exposeRowNavigationRole?: boolean;
   footerClassName?: string;
   footerLeading?: ReactNode;
   getBodyCellClassName?: (columnId: string) => string;
@@ -82,17 +90,15 @@ export function ManagerDataTable<TRow extends RowData>({
   columns,
   emptyLabel,
   getRowId,
-  getRowAriaLabel,
   getRowClassName,
   nextLabel,
-  onRowClick,
+  getRowHref,
   onPageIndexChange,
   onPageSizeChange,
   pageIndex,
   pageLabel,
   prevLabel,
   controlsClassName,
-  exposeRowNavigationRole = true,
   footerClassName,
   footerLeading,
   getBodyCellClassName,
@@ -114,6 +120,8 @@ export function ManagerDataTable<TRow extends RowData>({
   tableClassName,
   wrapperClassName,
 }: Readonly<ManagerDataTableProps<TRow>>) {
+  const router = useRouter();
+  const [, startNavTransition] = useTransition();
   const showLoadingSkeleton = useSmoothedLoadingState(isLoading, {
     delayMs: loadingDelayMs,
     minimumVisibleMs: loadingMinimumVisibleMs,
@@ -168,22 +176,20 @@ export function ManagerDataTable<TRow extends RowData>({
     showLoadingSkeleton && loadingSkeleton,
   );
   const isEmpty = table.getRowModel().rows.length === 0;
-  const shouldExposeRowNavigationRole = Boolean(
-    onRowClick && exposeRowNavigationRole,
-  );
-
-  function handleRowClick(
+  // Clicks on the row's own link (or other controls) are left to the browser;
+  // the rest of the row mirrors that link: Ctrl/Cmd and middle-click open a
+  // new tab.
+  function openRow(
     event: ReactMouseEvent<HTMLTableRowElement>,
     row: TRow,
+    inNewTab: boolean,
   ) {
-    if (
-      !onRowClick ||
-      shouldIgnoreRowClick(event.target, event.currentTarget)
-    ) {
+    if (!getRowHref || shouldIgnoreRowClick(event.target, event.currentTarget))
       return;
-    }
-
-    onRowClick(row);
+    event.preventDefault();
+    const href = getRowHref(row);
+    if (inNewTab) window.open(href, "_blank", "noopener");
+    else startNavTransition(() => router.push(href));
   }
 
   function handleSelectAllClick() {
@@ -289,44 +295,27 @@ export function ManagerDataTable<TRow extends RowData>({
                       className={cn(
                         "group border-b transition-colors duration-150 hover:bg-muted/50",
                         row.getIsSelected() ? "bg-muted" : null,
-                        onRowClick
-                          ? "cursor-pointer focus-visible:bg-muted/50 focus-visible:outline-none"
+                        getRowHref
+                          ? "cursor-pointer focus-within:bg-muted/50"
                           : null,
                         getRowClassName?.(row.original),
                       )}
                       data-selected={row.getIsSelected() ? "true" : undefined}
-                      tabIndex={shouldExposeRowNavigationRole ? 0 : undefined}
-                      role={shouldExposeRowNavigationRole ? "link" : undefined}
-                      aria-label={
-                        shouldExposeRowNavigationRole
-                          ? getRowAriaLabel?.(row.original)
-                          : undefined
-                      }
                       onClick={
-                        onRowClick
-                          ? (event) => handleRowClick(event, row.original)
+                        getRowHref
+                          ? (event) =>
+                              openRow(
+                                event,
+                                row.original,
+                                event.ctrlKey || event.metaKey,
+                              )
                           : undefined
                       }
-                      onKeyDown={
-                        shouldExposeRowNavigationRole
+                      onAuxClick={
+                        getRowHref
                           ? (event) => {
-                              if (
-                                shouldIgnoreRowClick(
-                                  event.target,
-                                  event.currentTarget,
-                                )
-                              ) {
-                                return;
-                              }
-
-                              if (
-                                event.key === "Enter" ||
-                                event.key === " " ||
-                                event.key === "Spacebar"
-                              ) {
-                                event.preventDefault();
-                                onRowClick?.(row.original);
-                              }
+                              if (event.button === 1)
+                                openRow(event, row.original, true);
                             }
                           : undefined
                       }

@@ -524,7 +524,7 @@ test("study later defers a card in review and lists it in manage", async ({
     await page.getByRole("option", { name: "Study later" }).click();
     await expect(page).toHaveURL(/filter=studyLater/);
     const deferredRow = page
-      .getByRole("link")
+      .getByRole("row")
       .filter({ has: page.getByTitle(deferredFront, { exact: true }) });
     await expect(deferredRow).toBeVisible();
     await expect(page.getByTitle(otherFront, { exact: true })).toHaveCount(0);

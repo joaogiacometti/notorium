@@ -153,10 +153,15 @@ describe("Mermaid code blocks", () => {
       Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
     });
 
-    // Tiptap moves focus on the next animation frame.
+    // Tiptap moves focus in an animation frame, and the redraw it triggers
+    // runs on a zero-delay timer. Waiting for that frame (not a fixed delay,
+    // which a busy run can outlast) and then for timers queued in it keeps
+    // the order deterministic.
     async function nextFrame() {
       await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => setTimeout(resolve, 0)),
+        );
       });
     }
 

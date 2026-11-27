@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ManagerDataTable } from "@/components/shared/manager-data-table";
 import type { ManagerColumnDef } from "@/components/shared/manager-table-features";
 
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
 };
@@ -79,6 +83,8 @@ describe("ManagerDataTable", () => {
   });
 
   afterEach(async () => {
+    router.push.mockReset();
+    vi.restoreAllMocks();
     await act(async () => {
       root.unmount();
     });
@@ -128,7 +134,6 @@ describe("ManagerDataTable", () => {
   });
 
   it("toggles selection from the select cell without triggering row navigation", async () => {
-    const onRowClick = vi.fn();
     const onSelectedRowIdsChange = vi.fn();
 
     await act(async () => {
@@ -140,7 +145,7 @@ describe("ManagerDataTable", () => {
           getRowId={(row) => row.id}
           nextLabel="Next"
           onPageIndexChange={() => {}}
-          onRowClick={onRowClick}
+          getRowHref={(row) => `/rows/${row.id}`}
           onSelectedRowIdsChange={onSelectedRowIdsChange}
           pageIndex={0}
           pageLabel={(current, total) => `Page ${current} of ${total}`}
@@ -164,12 +169,10 @@ describe("ManagerDataTable", () => {
     });
 
     expect(onSelectedRowIdsChange).toHaveBeenCalledWith(["row-1"]);
-    expect(onRowClick).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("keeps row navigation on regular cells when selection is enabled", async () => {
-    const onRowClick = vi.fn();
-
     await act(async () => {
       root.render(
         <ManagerDataTable
@@ -179,7 +182,7 @@ describe("ManagerDataTable", () => {
           getRowId={(row) => row.id}
           nextLabel="Next"
           onPageIndexChange={() => {}}
-          onRowClick={onRowClick}
+          getRowHref={(row) => `/rows/${row.id}`}
           onSelectedRowIdsChange={() => {}}
           pageIndex={0}
           pageLabel={(current, total) => `Page ${current} of ${total}`}
@@ -202,8 +205,103 @@ describe("ManagerDataTable", () => {
       );
     });
 
-    expect(onRowClick).toHaveBeenCalledWith({ id: "row-1", label: "Alpha" });
+    expect(router.push).toHaveBeenCalledWith("/rows/row-1");
   });
+
+  it.each([
+    ["Ctrl-click", "click", { ctrlKey: true }],
+    ["Cmd-click", "click", { metaKey: true }],
+    ["middle-click", "auxclick", { button: 1 }],
+  ] as const)("opens the row in a new tab on %s", async (_, type, init) => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    await renderNavigableRow();
+
+    await act(async () => {
+      readLabelCell()?.dispatchEvent(
+        new MouseEvent(type, { bubbles: true, cancelable: true, ...init }),
+      );
+    });
+
+    expect(open).toHaveBeenCalledWith("/rows/row-1", "_blank", "noopener");
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("leaves clicks on a link inside the row to the browser", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    await act(async () => {
+      root.render(
+        <ManagerDataTable
+          data={[{ id: "row-1", label: "Alpha" }]}
+          columns={[
+            {
+              id: "label",
+              cell: ({ row }) => (
+                <a href={`/rows/${row.original.id}`}>{row.original.label}</a>
+              ),
+            },
+          ]}
+          emptyLabel="No rows"
+          getRowId={(row) => row.id}
+          getRowHref={(row) => `/rows/${row.id}`}
+          nextLabel="Next"
+          onPageIndexChange={() => {}}
+          pageIndex={0}
+          pageLabel={(current, total) => `Page ${current} of ${total}`}
+          prevLabel="Previous"
+        />,
+      );
+    });
+    const link = container.querySelector('[data-slot="table-body"] a');
+    const click = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      ctrlKey: true,
+    });
+
+    // Read after React's handlers, then stop jsdom's unimplemented navigation.
+    let preventedByTable = true;
+    window.addEventListener(
+      "click",
+      (event) => {
+        preventedByTable = event.defaultPrevented;
+        event.preventDefault();
+      },
+      { once: true },
+    );
+
+    await act(async () => {
+      link?.dispatchEvent(click);
+    });
+
+    expect(preventedByTable).toBe(false);
+    expect(open).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  async function renderNavigableRow() {
+    await act(async () => {
+      root.render(
+        <ManagerDataTable
+          data={[{ id: "row-1", label: "Alpha" }]}
+          columns={columns}
+          emptyLabel="No rows"
+          getRowId={(row) => row.id}
+          getRowHref={(row) => `/rows/${row.id}`}
+          nextLabel="Next"
+          onPageIndexChange={() => {}}
+          pageIndex={0}
+          pageLabel={(current, total) => `Page ${current} of ${total}`}
+          prevLabel="Previous"
+        />,
+      );
+    });
+  }
+
+  function readLabelCell() {
+    return container.querySelector(
+      '[data-slot="table-body"] [data-slot="table-row"] [data-slot="table-cell"]',
+    );
+  }
 
   it("marks selected rows for action visibility styling", async () => {
     await act(async () => {

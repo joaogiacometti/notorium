@@ -9,6 +9,8 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
 };
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 vi.mock("@/components/flashcards/manage/flashcards-table-row-actions", () => ({
   FlashcardsTableRowActions: () => null,
 }));
@@ -56,6 +58,18 @@ describe("FlashcardsManagerTable", () => {
     await renderTable([createFlashcard()]);
 
     expect(container.textContent).toContain(
+      "Very long front content for a flashcard manager row",
+    );
+  });
+
+  it("links each front to its card, so it opens in a new tab like any link", async () => {
+    await renderTable([createFlashcard({ id: "card-7" })]);
+
+    const link = container.querySelector<HTMLAnchorElement>(
+      '[data-slot="table-body"] a',
+    );
+    expect(link?.getAttribute("href")).toBe("/flashcards/card-7");
+    expect(link?.textContent).toBe(
       "Very long front content for a flashcard manager row",
     );
   });
@@ -119,6 +133,7 @@ describe("FlashcardsManagerTable", () => {
           onStudyLaterToggleRequested={() => {}}
           onArchiveToggleRequested={() => {}}
           onSelectedFlashcardIdsChange={() => {}}
+          getRowHref={(flashcard) => `/flashcards/${flashcard.id}`}
         />,
       );
     });
