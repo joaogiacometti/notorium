@@ -300,6 +300,24 @@ describe("NoteDetail", () => {
     expect(findButton(container, "Retry save")).toBeUndefined();
   });
 
+  it("shows an invalid title without a retry and clears it once the title is valid", async () => {
+    await act(async () => renderNoteDetail(root));
+    await act(async () => changeFormControlValue(getTitleInput(container), ""));
+    await waitForAutosave();
+    expect(container.textContent).toContain("Title is required.");
+    expect(findButton(container, "Retry save")).toBeUndefined();
+    expect(container.textContent).toContain("Not saved");
+
+    await act(async () =>
+      changeFormControlValue(getTitleInput(container), "Restored title"),
+    );
+
+    expect(container.textContent).not.toContain("Title is required.");
+    expect(getTitleInput(container)?.getAttribute("aria-invalid")).toBe(
+      "false",
+    );
+  });
+
   it("keeps newer local content when saved note props refresh", async () => {
     await act(async () => {
       renderNoteDetail(root);

@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { documentSnapshot } from "@/lib/editor/document-snapshot";
 import { useBeforeUnload } from "@/lib/editor/use-before-unload";
 
+/** "invalid": the draft can't be saved as is, so retrying without an edit is pointless. */
+export type AutosaveOutcome = "saved" | "invalid" | "failed";
+
 interface DocumentAutosaveOptions<T> {
   documentId: string;
   value: T;
   initialValue: T;
   blocked?: boolean;
-  persist: (value: T) => Promise<boolean>;
+  persist: (value: T) => Promise<AutosaveOutcome>;
   onError: () => void;
 }
 
@@ -20,8 +23,9 @@ interface AutosaveSession<T> {
   blocked: boolean;
   saving: boolean;
   failed: boolean;
+  invalid: boolean;
   mounted: boolean;
-  persist: (value: T) => Promise<boolean>;
+  persist: (value: T) => Promise<AutosaveOutcome>;
   onError: () => void;
   notify: () => void;
 }
@@ -29,6 +33,7 @@ interface AutosaveSession<T> {
 interface DocumentAutosaveState {
   isSaving: boolean;
   hasError: boolean;
+  isInvalid: boolean;
   retry: () => void;
 }
 
@@ -45,6 +50,7 @@ export function useDocumentAutosave<T>(
   return {
     isSaving: session.saving,
     hasError: session.failed,
+    isInvalid: session.invalid,
     retry: () => void flushDocumentSession(session),
   };
 }
@@ -75,6 +81,7 @@ function createAutosaveSession<T>(
     savedSnapshot: documentSnapshot(options.initialValue),
     saving: false,
     failed: false,
+    invalid: false,
     mounted: false,
     notify,
   };
@@ -117,10 +124,11 @@ async function flushDocumentSession<T>(
   session.saving = true;
   session.failed = false;
   if (session.mounted) session.notify();
-  const succeeded = await persistDocumentSnapshot(session, value);
+  const outcome = await persistDocumentSnapshot(session, value);
   session.saving = false;
-  session.failed = !succeeded;
-  if (succeeded) session.savedSnapshot = snapshot;
+  session.failed = outcome === "failed";
+  session.invalid = outcome === "invalid";
+  if (outcome === "saved") session.savedSnapshot = snapshot;
   if (session.mounted) session.notify();
   if (documentSnapshot(session.value) !== snapshot)
     await flushDocumentSession(session);
@@ -129,11 +137,11 @@ async function flushDocumentSession<T>(
 async function persistDocumentSnapshot<T>(
   session: AutosaveSession<T>,
   value: T,
-): Promise<boolean> {
+): Promise<AutosaveOutcome> {
   try {
     return await session.persist(value);
   } catch {
     session.onError();
-    return false;
+    return "failed";
   }
 }

@@ -4,14 +4,23 @@ import { Button } from "@/components/ui/button";
 interface DocumentAutosaveFeedbackProps {
   isSaving: boolean;
   hasError: boolean;
+  isInvalid: boolean;
   retry: () => void;
 }
 
 export function DocumentAutosaveFeedback({
   isSaving,
   hasError,
+  isInvalid,
   retry,
 }: Readonly<DocumentAutosaveFeedbackProps>) {
+  // Retrying can't save an invalid draft; the field error says what to fix.
+  if (isInvalid && !isSaving)
+    return (
+      <p role="status" className="text-sm leading-10 text-muted-foreground">
+        Not saved
+      </p>
+    );
   if (!isSaving && !hasError) return null;
   return (
     <div role="status" className="text-sm text-muted-foreground">

@@ -67,6 +67,9 @@ export function FlashcardDetail({
   const form = useForm<FlashcardFormValues>({
     resolver: zodResolver(flashcardFormSchema),
     defaultValues: getEditFlashcardFormValues(flashcard),
+    // Autosave never submits, so the default onSubmit mode would leave a
+    // rejected save's error on screen after the field becomes valid.
+    mode: "onChange",
   });
 
   const watchedFront = form.watch("front");
@@ -90,17 +93,15 @@ export function FlashcardDetail({
     },
     blocked: isImageUploading || review.blocked,
     persist: async (values) => {
-      if (!flashcardFormSchema.safeParse(values).success) {
-        await form.trigger();
-        return false;
-      }
+      // onChange validation already shows why; nothing to save yet.
+      if (!flashcardFormSchema.safeParse(values).success) return "invalid";
       const result = await editFlashcard({ ...values, id: flashcard.id });
       if (!result.success) {
         toast.error(t(result.errorCode, result.errorParams));
-        return false;
+        return "failed";
       }
       await invalidateFlashcardViews(queryClient);
-      return true;
+      return "saved";
     },
     onError: () => toast.error("Could not save the flashcard."),
   });

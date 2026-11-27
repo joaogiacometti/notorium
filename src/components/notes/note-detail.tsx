@@ -86,6 +86,9 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
   const form = useForm<EditNoteForm>({
     resolver: zodResolver(editNoteSchema),
     defaultValues: getEditValues(note),
+    // Autosave never submits, so the default onSubmit mode would leave a
+    // rejected save's error on screen after the field becomes valid.
+    mode: "onChange",
   });
   const watchedTitle = form.watch("title");
   const watchedContent = form.watch("content") ?? emptyDocument();
@@ -125,19 +128,17 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
     value: { id: note.id, title: watchedTitle, content: watchedContent },
     blocked: isImageUploading,
     persist: async (values) => {
-      if (!editNoteSchema.safeParse(values).success) {
-        await form.trigger();
-        return false;
-      }
+      // onChange validation already shows why; nothing to save yet.
+      if (!editNoteSchema.safeParse(values).success) return "invalid";
       const result = await editNote(values);
       if (!result.success) {
         toast.error(t(result.errorCode, result.errorParams));
-        return false;
+        return "failed";
       }
       if (form.getValues("id") === values.id)
         lastSavedValuesRef.current = values;
       await invalidateDocumentViews(queryClient, [note.folderId]);
-      return true;
+      return "saved";
     },
     onError: () => toast.error("Couldn't save the note"),
   });

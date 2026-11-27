@@ -124,6 +124,13 @@ export function FlashcardCardEditor<TValues extends FlashcardFormValues>({
           key={side}
           name={side as FieldPath<TValues>}
           control={form.control}
+          // The shared attachment limit reports on back, so front edits
+          // must recheck it.
+          rules={
+            side === "front"
+              ? { deps: "back" as FieldPath<TValues> }
+              : undefined
+          }
           render={({ field, fieldState }) => {
             const id = `${idPrefix}-${side}`;
             const sideError = side === "front" ? frontError : null;

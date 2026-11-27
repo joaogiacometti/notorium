@@ -1,7 +1,10 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { useDocumentAutosave } from "@/lib/editor/use-document-autosave";
+import {
+  type AutosaveOutcome,
+  useDocumentAutosave,
+} from "@/lib/editor/use-document-autosave";
 
 class FakeDocumentPersistence {
   writes: string[] = [];
@@ -9,14 +12,14 @@ class FakeDocumentPersistence {
   release: (() => void) | undefined;
   hold = false;
 
-  async persist(value: string): Promise<boolean> {
+  async persist(value: string): Promise<AutosaveOutcome> {
     this.writes.push(value);
     if (this.hold)
       await new Promise<void>((resolve) => {
         this.release = resolve;
       });
     if (this.fail) throw new Error("Connection unavailable");
-    return true;
+    return "saved";
   }
 }
 
@@ -168,13 +171,28 @@ it("flushes the old document separately when the document changes", async () => 
 });
 
 it("does not mark rejected typed results as saved or retry them in a loop", async () => {
-  vi.spyOn(persistence, "persist").mockResolvedValue(false);
+  vi.spyOn(persistence, "persist").mockResolvedValue("failed");
   await renderDraft("latest");
   await advanceAutosave();
   await advanceAutosave();
   expect(persistence.persist).toHaveBeenCalledTimes(1);
   expect(container.textContent).toBe("Retry");
   expect(failures).toBe(0);
+});
+
+it("keeps an invalid draft unsaved without offering a retry", async () => {
+  vi.spyOn(persistence, "persist").mockResolvedValueOnce("invalid");
+  await renderDraft("invalid");
+  await advanceAutosave();
+  await advanceAutosave();
+  expect(persistence.persist).toHaveBeenCalledTimes(1);
+  expect(container.textContent).toBe("Ready");
+  const unload = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(unload);
+  expect(unload.defaultPrevented).toBe(true);
+  await renderDraft("valid");
+  await advanceAutosave();
+  expect(persistence.writes).toEqual(["valid"]);
 });
 
 it("restores the original snapshot when an in-flight edit is reverted", async () => {
@@ -204,7 +222,7 @@ function NativeHarness({ value, writes }: { value: object; writes: object[] }) {
     value,
     persist: async (next) => {
       writes.push(next);
-      return true;
+      return "saved";
     },
     onError: () => {},
   });
