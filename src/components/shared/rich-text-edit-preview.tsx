@@ -34,7 +34,7 @@ export function RichTextEditPreview({
   const editor = useEditor(
     {
       extensions: [
-        ...buildDocumentExtensions(),
+        ...buildDocumentExtensions({ keepDiagramSource: true }),
         buildRichTextReviewExtension(documentToNode(original), segments),
       ],
       content: replacement,

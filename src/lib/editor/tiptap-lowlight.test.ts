@@ -26,4 +26,15 @@ describe("tiptapLowlight", () => {
   ])("keeps common language support for %s", (language) => {
     expect(tiptapLowlight.registered(language)).toBe(true);
   });
+
+  it("shows Mermaid source without guessed syntax colors", () => {
+    const highlighted = tiptapLowlight.highlight(
+      "mermaid",
+      "classDiagram\n  Animal <|-- Dog",
+    );
+
+    expect(highlighted.children).toEqual([
+      { type: "text", value: "classDiagram\n  Animal <|-- Dog" },
+    ]);
+  });
 });

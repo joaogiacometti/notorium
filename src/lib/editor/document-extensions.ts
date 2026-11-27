@@ -1,5 +1,4 @@
 import type { AnyExtension } from "@tiptap/core";
-import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
 import { OrderedList } from "@tiptap/extension-list";
@@ -9,6 +8,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { tiptapLowlight } from "@/lib/editor/tiptap-lowlight";
 import type { MathExtensionOptions } from "@/lib/editor/tiptap-math-extensions";
 import { buildMathExtensions } from "@/lib/editor/tiptap-math-extensions";
+import { MermaidCodeBlock } from "@/lib/editor/tiptap-mermaid-code-block";
 import { NoteLink } from "@/lib/editor/tiptap-note-link";
 import { buildTableExtensions } from "@/lib/editor/tiptap-table-extensions";
 
@@ -43,6 +43,7 @@ export function buildDocumentExtensions(
     editable?: boolean;
     math?: MathExtensionOptions;
     noteLink?: AnyExtension;
+    keepDiagramSource?: boolean;
   } = {},
 ) {
   return [
@@ -58,10 +59,11 @@ export function buildDocumentExtensions(
         enableClickSelection: true,
       },
     }),
-    CodeBlockLowlight.configure({
+    MermaidCodeBlock.configure({
       defaultLanguage: "plaintext",
       enableTabIndentation: Boolean(options.editable),
       lowlight: tiptapLowlight,
+      keepDiagramSource: Boolean(options.keepDiagramSource),
     }),
     Highlight,
     Image.configure({

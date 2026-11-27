@@ -427,6 +427,31 @@
   @apply bg-transparent p-0;
 }
 
+:is(.tiptap-content, .tiptap-wrapper .tiptap) .mermaid-block {
+  @apply mb-3 flex flex-col gap-2 last:mb-0;
+}
+
+:is(.tiptap-content, .tiptap-wrapper .tiptap) .mermaid-block > pre {
+  @apply mb-0;
+}
+
+:is(.tiptap-content, .tiptap-wrapper .tiptap) .mermaid-diagram {
+  @apply flex justify-center overflow-x-auto rounded-lg p-2;
+}
+
+/* The drawing opens its source on click in editors. */
+.tiptap-wrapper .tiptap .mermaid-diagram {
+  @apply cursor-pointer transition-colors hover:bg-muted/50;
+}
+
+:is(.tiptap-content, .tiptap-wrapper .tiptap) .mermaid-diagram svg {
+  @apply h-auto max-h-112 max-w-full;
+}
+
+:is(.tiptap-content, .tiptap-wrapper .tiptap) .mermaid-error {
+  @apply text-xs text-destructive;
+}
+
 .tiptap-content .hljs,
 .tiptap-wrapper .tiptap .hljs {
   @apply block overflow-x-auto bg-transparent text-foreground;
