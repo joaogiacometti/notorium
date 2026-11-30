@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   // AGENTS.md is hand-maintained; stop `next dev` from appending its own rules block.
   agentRules: false,
+  // `next dev` prints every Server Action's arguments, including passwords
+  // sent to the auth actions; keep them out of the terminal.
+  logging: {
+    serverFunctions: false,
+  },
   turbopack: {
     root: __dirname,
   },
