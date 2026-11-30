@@ -16,13 +16,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { FlashcardReviewState } from "@/features/flashcard-review/types";
 import type { ReviewGrade } from "@/features/flashcards/fsrs";
-import type {
-  FlashcardEntity,
-  FlashcardReviewState,
-  FolderEntity,
-  FolderOption,
-} from "@/lib/server/api-contracts";
+import type { FlashcardEntity } from "@/features/flashcards/types";
+import type { FolderEntity, FolderOption } from "@/features/folders/types";
 import { isFolderOption } from "@/lib/utils";
 
 type ReviewCard = FlashcardReviewState["cards"][number];

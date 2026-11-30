@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { DocumentListItem } from "@/features/documents/types";
+import type { FolderTreeNode } from "@/features/folders/types";
 import {
   getDocumentDeleteRedirectHref,
   getFolderDeleteRedirectHref,
 } from "@/lib/navigation/delete-redirects";
-import type { FolderTreeNode } from "@/lib/server/api-contracts";
 
 const noteItem: DocumentListItem = {
   id: "note-1",

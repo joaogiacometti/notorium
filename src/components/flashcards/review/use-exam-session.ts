@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { shuffleExamCards } from "@/features/flashcard-review/exam";
+import type { FlashcardReviewEntity } from "@/features/flashcard-review/types";
 import type { ReviewGrade } from "@/features/flashcards/fsrs";
-import type { FlashcardReviewEntity } from "@/lib/server/api-contracts";
 
 type ExamCardPatch = Pick<FlashcardReviewEntity, "id"> &
   Partial<FlashcardReviewEntity>;

@@ -1,7 +1,7 @@
 import type {
   ReviewActivityPoint,
   ReviewActivityStreak,
-} from "@/lib/server/api-contracts";
+} from "@/features/flashcard-review/types";
 
 /**
  * Compute current and longest study streaks from chronologically ordered daily

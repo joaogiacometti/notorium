@@ -6,12 +6,12 @@ import { createFlashcard } from "@/app/actions/flashcards";
 import { useFlashcardDialogState } from "@/components/flashcards/dialogs/use-flashcard-dialog-state";
 import { useCreateInlineFolderPicker } from "@/components/shared/use-create-inline-folder-picker";
 import { getCreateFlashcardResetValues } from "@/features/flashcards/create-reset";
+import type { FlashcardEntity } from "@/features/flashcards/types";
 import {
   type FlashcardFormValues,
   flashcardFormSchema,
 } from "@/features/flashcards/validation";
 import { emptyDocument } from "@/lib/editor/document";
-import type { FlashcardEntity } from "@/lib/server/api-contracts";
 
 /**
  * Empty create-flashcard form values, optionally pre-selecting a folder.

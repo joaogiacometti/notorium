@@ -13,12 +13,12 @@ import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import type { AccountSettings } from "@/features/account/types";
 import {
   type UpdateAccountForm,
   updateAccountSchema,
 } from "@/features/account/validation";
 import { invalidateAccountSettings } from "@/lib/client-cache/invalidation";
-import type { AccountSettings } from "@/lib/server/api-contracts";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 type AccountProfileCardProps = Pick<

@@ -68,7 +68,6 @@ describe("POST /api/attachments/image", () => {
   it("rejects exhausted quota before reading the body", async () => {
     consumeUploadQuotaMock.mockResolvedValueOnce({
       limited: true,
-      errorCode: "auth.rateLimited",
     });
     const { POST } = await import("./route");
     const request = buildRequest(buildForm());

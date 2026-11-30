@@ -1,4 +1,4 @@
-import type { ActionErrorResult } from "@/lib/server/server-action-errors";
+import type { ActionResult } from "@/lib/server/server-action-errors";
 
 export const DOCUMENT_KINDS = ["note", "pdf"] as const;
 
@@ -20,9 +20,10 @@ export interface MoveDocumentMutationInput {
  * Result of moving a document to a different folder. Carries both the
  * destination and origin folder so the caller can revalidate each side.
  */
-export type MoveDocumentResult =
-  | { success: true; folderId: string; previousFolderId: string }
-  | ActionErrorResult;
+export type MoveDocumentResult = ActionResult<{
+  folderId: string;
+  previousFolderId: string;
+}>;
 
 /**
  * A folder document is a note or PDF surfaced in the folder "Documents"

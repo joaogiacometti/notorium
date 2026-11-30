@@ -5,11 +5,11 @@ import { CreateFolderDialog } from "@/components/folders/create-folder-dialog";
 import type { ContextFreeDialog } from "@/components/navbar/search-commands";
 import { CreateNoteTitleDialog } from "@/components/notes/create-note-title-dialog";
 import { CreatePdfDialog } from "@/components/pdfs/create-pdf-dialog";
+import type { FolderOption } from "@/features/folders/types";
 import {
   getDocumentDetailHref,
   getNoteDetailHref,
 } from "@/lib/navigation/detail-page-back-link";
-import type { FolderOption } from "@/lib/server/api-contracts";
 
 export type ActiveCreateDialog = ContextFreeDialog;
 

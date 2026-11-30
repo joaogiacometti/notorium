@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type {
   ReviewActivityPoint,
   ReviewActivityStreak,
-} from "@/lib/server/api-contracts";
+} from "@/features/flashcard-review/types";
 
 interface ReviewActivityCardProps {
   heatmap: ReviewActivityPoint[];

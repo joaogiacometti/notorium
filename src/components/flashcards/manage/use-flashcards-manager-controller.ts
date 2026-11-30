@@ -4,12 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useManagerPageState } from "@/components/shared/use-manager-page-state";
+import type { FlashcardManagePage } from "@/features/flashcards/types";
 import type { FlashcardManageFilter } from "@/features/flashcards/validation";
 import { flashcardsManageQuery } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination/page-size";
-import type { FlashcardManagePage } from "@/lib/server/api-contracts";
 
 const flashcardManagerSearchDebounceMs = 200;
 const emptyManageItems: FlashcardManagePage["items"] = [];

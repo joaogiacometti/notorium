@@ -21,26 +21,19 @@ import {
   normalizeSettings,
   selectFsrsSettingsRow,
 } from "@/features/flashcards/fsrs/settings-queries";
+import type {
+  FlashcardOptimizationResult,
+  FlashcardSchedulerSettingsEntity,
+} from "@/features/flashcards/fsrs/types";
 import {
   releaseUserExpiringLock,
   tryAcquireUserExpiringLock,
 } from "@/lib/rate-limit/user-rate-limit";
-import type { FlashcardSchedulerSettingsEntity } from "@/lib/server/api-contracts";
 import { actionError } from "@/lib/server/server-action-errors";
 
 const fsrsOptimizationLockPrefix = "lock:fsrs-optimize";
 const fsrsOptimizationLockTtlSeconds = 45;
 const automaticOptimizationIntervalDays = 30;
-
-export interface FsrsOptimizationSuccess {
-  success: true;
-  optimizedReviewCount: number;
-  lastOptimizedAt: Date;
-}
-
-export type FsrsOptimizationResult =
-  | FsrsOptimizationSuccess
-  | ReturnType<typeof actionError>;
 
 export interface AutomaticFsrsOptimizationSummary {
   attempted: number;
@@ -128,7 +121,7 @@ export async function ensureFsrsSettings(
  */
 export async function optimizeFsrsParametersForUser(
   userId: string,
-): Promise<FsrsOptimizationResult> {
+): Promise<FlashcardOptimizationResult> {
   const [settings, reviewCount] = await Promise.all([
     ensureFsrsSettings(userId),
     getFlashcardReviewLogCount(userId),
@@ -145,7 +138,7 @@ async function runFsrsOptimization(
   userId: string,
   settings: FsrsSettings,
   reviewCount: number,
-): Promise<FsrsOptimizationResult> {
+): Promise<FlashcardOptimizationResult> {
   const acquiredLock = await tryAcquireUserExpiringLock({
     prefix: fsrsOptimizationLockPrefix,
     userId,

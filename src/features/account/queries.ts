@@ -1,10 +1,10 @@
 import { timeZoneOptions } from "@/features/account/time-zones";
+import type { AccountSettings } from "@/features/account/types";
 import {
   getFsrsOptimizationSettings,
   readFsrsSettings,
 } from "@/features/flashcards/fsrs/settings-queries";
 import { formatDateLong } from "@/lib/dates/format";
-import type { AccountSettings } from "@/lib/server/api-contracts";
 
 interface AccountSettingsUser {
   id: string;

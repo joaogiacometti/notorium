@@ -1,5 +1,5 @@
+import type { AccountSettings } from "@/features/account/types";
 import { fetchReadApi } from "@/lib/read-api/read-api-client";
-import type { AccountSettings } from "@/lib/server/api-contracts";
 
 /**
  * Load the account settings dialog data.

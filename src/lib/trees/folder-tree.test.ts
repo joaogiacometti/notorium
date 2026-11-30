@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FolderTreeNode } from "@/lib/server/api-contracts";
+import type { FolderTreeNode } from "@/features/folders/types";
 import {
   findFolderTreeNode,
   getFolderAncestorIds,

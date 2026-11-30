@@ -1,6 +1,7 @@
 import { decodeReadPayload } from "@/lib/read-api/read-payload";
 import {
   type ActionErrorResult,
+  type ErrorCode,
   toActionErrorResult,
 } from "@/lib/server/server-action-errors";
 
@@ -14,9 +15,9 @@ type ReadApiResponse =
 /** A read route answered a non-2xx status; `errorCode` comes from its body. */
 export class ReadApiError extends Error {
   readonly status: number;
-  readonly errorCode: string;
+  readonly errorCode: ErrorCode;
 
-  constructor(path: string, status: number, errorCode: string) {
+  constructor(path: string, status: number, errorCode: ErrorCode) {
     super(`GET ${path} failed with status ${status} (${errorCode})`);
     this.name = "ReadApiError";
     this.status = status;

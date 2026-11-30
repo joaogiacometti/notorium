@@ -3,13 +3,11 @@ import { getDb } from "@/db/index";
 import { user } from "@/db/schema";
 import { isAdminUser } from "@/lib/auth/access-control";
 import {
-  type ActionErrorResult,
   actionError,
+  type MutationResult,
 } from "@/lib/server/server-action-errors";
 import type { AppTheme } from "@/lib/theme";
 import type { UpdateUserAccessInput } from "@/lib/validations/access-control";
-
-export type UserMutationResult = { success: true } | ActionErrorResult;
 
 export async function updateUserTimeZoneForUser(
   userId: string,
@@ -31,10 +29,10 @@ export async function updateUserThemeForUser(
 export async function updateUserAccessStatusForUser(
   adminUserId: string,
   data: UpdateUserAccessInput,
-): Promise<UserMutationResult> {
+): Promise<MutationResult> {
   const isAdmin = await isAdminUser(adminUserId);
   if (!isAdmin) {
-    return actionError("auth.unauthorized");
+    return actionError("auth.forbidden");
   }
 
   const [targetUser] = await getDb()

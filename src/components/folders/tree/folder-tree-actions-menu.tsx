@@ -30,11 +30,11 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { FolderTreeNode } from "@/features/folders/types";
 import {
   getFlashcardReviewSessionHref,
   getFlashcardsHref,
 } from "@/lib/navigation/detail-page-back-link";
-import type { FolderTreeNode } from "@/lib/server/api-contracts";
 
 interface FolderActionsMenuProps {
   node: FolderTreeNode;

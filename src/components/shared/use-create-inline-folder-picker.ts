@@ -4,9 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { createFolder } from "@/app/actions/folders";
+import type { FolderOption } from "@/features/folders/types";
 import { invalidateFolderViews } from "@/lib/client-cache/invalidation";
 import { folderOptionsQuery } from "@/lib/client-cache/queries";
-import type { FolderOption } from "@/lib/server/api-contracts";
 import { t } from "@/lib/server/server-action-errors";
 
 interface UseCreateInlineFolderPickerOptions {

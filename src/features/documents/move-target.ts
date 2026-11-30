@@ -6,12 +6,13 @@ import { getFolderRecordForUser } from "@/features/folders/queries";
 import {
   type ActionErrorResult,
   actionError,
+  type ErrorCode,
 } from "@/lib/server/server-action-errors";
 
 export interface DocumentCapacityRule {
   countInFolder: (userId: string, folderId: string) => Promise<number>;
   max: number;
-  limitErrorCode: string;
+  limitErrorCode: ErrorCode;
 }
 
 /**
@@ -45,7 +46,7 @@ export async function checkDocumentFolderCapacity(
 export interface DocumentMoveSpec {
   /** Folder currently holding the user's document, or null when not owned. */
   findFolderId: (userId: string, id: string) => Promise<string | null>;
-  notFoundCode: string;
+  notFoundCode: ErrorCode;
   rule: DocumentCapacityRule;
   reparent: (userId: string, id: string, folderId: string) => Promise<void>;
 }

@@ -2,8 +2,8 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { flashcard } from "@/db/schema";
 import { getFlashcardRecordsForUser } from "@/features/flashcards/queries";
+import type { SetFlashcardsArchivedResult } from "@/features/flashcards/types";
 import type { SetFlashcardsArchivedForm } from "@/features/flashcards/validation";
-import type { SetFlashcardsArchivedResult } from "@/lib/server/api-contracts";
 import { actionError } from "@/lib/server/server-action-errors";
 
 /**

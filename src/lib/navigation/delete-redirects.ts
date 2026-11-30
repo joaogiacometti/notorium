@@ -1,7 +1,7 @@
 import type { DocumentListItem } from "@/features/documents/types";
+import type { FolderTreeNode } from "@/features/folders/types";
 import { getDocumentDetailHref } from "@/lib/navigation/detail-page-back-link";
 import { getFolderIdFromPathname } from "@/lib/navigation/folder-path";
-import type { FolderTreeNode } from "@/lib/server/api-contracts";
 import { isFolderDescendant } from "@/lib/trees/folder-tree";
 
 /**

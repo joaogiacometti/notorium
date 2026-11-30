@@ -16,8 +16,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import type { FlashcardsView } from "@/features/flashcards/view";
+import type { FolderOption } from "@/features/folders/types";
 import { useSmoothedLoadingState } from "@/lib/react/use-smoothed-loading-state";
-import type { FolderOption } from "@/lib/server/api-contracts";
 import { cn } from "@/lib/utils";
 
 interface FolderScopeFilterProps {

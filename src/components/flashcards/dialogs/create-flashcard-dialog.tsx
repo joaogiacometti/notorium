@@ -5,7 +5,7 @@ import { FlashcardEditorDialogContent } from "@/components/flashcards/dialogs/fl
 import { useCreateFlashcardForm } from "@/components/flashcards/dialogs/use-create-flashcard-form";
 import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import type { FlashcardEntity } from "@/lib/server/api-contracts";
+import type { FlashcardEntity } from "@/features/flashcards/types";
 
 interface CreateFlashcardDialogProps {
   folderId?: string;

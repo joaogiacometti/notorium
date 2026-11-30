@@ -4,6 +4,7 @@ import { getFlashcardReviewStateForUser } from "@/features/flashcard-review/quer
 import { resolveScopedFolderId } from "@/features/flashcards/scope";
 import { getAllFoldersWithPathsForUser } from "@/features/folders/queries";
 import { requireSession } from "@/lib/auth/auth";
+import { LIMITS } from "@/lib/config/limits";
 import { getFlashcardsHref } from "@/lib/navigation/detail-page-back-link";
 
 interface FlashcardReviewPageProps {
@@ -21,7 +22,7 @@ export default async function FlashcardReviewPage({
   const initialState = await getFlashcardReviewStateForUser(
     session.user.id,
     session.user.timeZone,
-    { folderId: scopedFolderId, limit: 50 },
+    { folderId: scopedFolderId, limit: LIMITS.reviewDueLimitDefault },
   );
 
   if (initialState.summary.dueCount === 0) {

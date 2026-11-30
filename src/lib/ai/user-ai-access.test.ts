@@ -33,10 +33,7 @@ describe("user AI access", () => {
   it("grants the settings and spends one unit of the daily limit", async () => {
     const { acquireUserAiSettings } = await import("@/lib/ai/user-ai-access");
 
-    const access = await acquireUserAiSettings("user-1", {
-      ...dailyLimit,
-      errorCode: "limits.testPerDay",
-    });
+    const access = await acquireUserAiSettings("user-1", dailyLimit);
 
     expect(access).toEqual({ granted: true, settings });
     expect(limiter.current?.calls).toEqual([

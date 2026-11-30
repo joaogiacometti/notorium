@@ -14,11 +14,11 @@ import {
 } from "@/components/flashcards/review/flashcard-review-client-test-support";
 import { FlashcardReviewSession } from "@/components/flashcards/review/flashcard-review-session";
 import { QueryProvider } from "@/components/shared/query-provider";
-import { fetchFlashcardReviewState } from "@/lib/read-api/flashcards";
 import type {
   FlashcardReviewEntity,
   FlashcardReviewState,
-} from "@/lib/server/api-contracts";
+} from "@/features/flashcard-review/types";
+import { fetchFlashcardReviewState } from "@/lib/read-api/flashcards";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;

@@ -2,10 +2,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReviewSessionScreen } from "@/components/flashcards/review/review-session-screen";
+import type { FlashcardReviewEntity } from "@/features/flashcard-review/types";
 import { formatFlashcardsAsMarkdown } from "@/lib/clipboard/flashcard-content";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { documentToHtml } from "@/lib/editor/document-html";
-import type { FlashcardReviewEntity } from "@/lib/server/api-contracts";
 import { testDocument } from "@/test/document";
 import { FakeClipboard } from "@/test/fake-clipboard";
 

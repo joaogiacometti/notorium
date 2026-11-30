@@ -3,8 +3,8 @@
 import { Layers, type LucideIcon } from "lucide-react";
 import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
+import type { SearchData } from "@/features/search/types";
 import { LIMITS } from "@/lib/config/limits";
-
 import { documentText } from "@/lib/editor/document";
 import {
   getDocumentDetailHref,
@@ -15,7 +15,6 @@ import {
   buildSearchMatchSnippet,
   renderSearchHighlightedText,
 } from "@/lib/search/highlight";
-import type { SearchData } from "@/lib/server/api-contracts";
 
 type SearchNote = SearchData["notes"][number];
 type SearchPdf = SearchData["pdfs"][number];

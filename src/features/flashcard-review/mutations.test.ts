@@ -174,7 +174,6 @@ describe("reviewFlashcardForUser", () => {
       success: false,
       errorCode: "flashcards.review.notDue",
       errorParams: undefined,
-      errorMessage: undefined,
     });
     expect(transactionMock).not.toHaveBeenCalled();
   });
@@ -321,7 +320,6 @@ describe("reviewFlashcardForUser", () => {
       success: false,
       errorCode: "flashcards.review.unavailable",
       errorParams: undefined,
-      errorMessage: undefined,
     });
   });
 

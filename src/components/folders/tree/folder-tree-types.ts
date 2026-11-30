@@ -1,5 +1,5 @@
 import type { DocumentKind } from "@/features/documents/types";
-import type { FolderEditDto } from "@/lib/server/api-contracts";
+import type { FolderEditDto } from "@/features/folders/types";
 
 /** Folder passed to the rename dialog from a tree row. */
 export type FolderEditTarget = FolderEditDto;

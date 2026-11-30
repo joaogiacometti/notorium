@@ -12,7 +12,7 @@ import {
   type NoteLinkPickerSession,
 } from "@/components/shared/note-link-picker";
 import { TiptapEditor } from "@/components/shared/tiptap-editor";
-import type { NoteConnections } from "@/lib/server/api-contracts";
+import type { NoteConnections } from "@/features/notes/types";
 import { testDocument } from "@/test/document";
 
 const fetchNoteConnections = vi.hoisted(() => vi.fn());

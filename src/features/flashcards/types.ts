@@ -1,0 +1,71 @@
+import type { InferSelectModel } from "drizzle-orm";
+import type { flashcard } from "@/db/schema";
+import type { FlashcardSourceLink } from "@/features/flashcards/source-contract";
+import type { RichTextDocument } from "@/lib/editor/document";
+import type { ActionResult } from "@/lib/server/server-action-errors";
+
+export type FlashcardEntity = Omit<
+  InferSelectModel<typeof flashcard>,
+  "frontText" | "backText"
+>;
+/** A stored card plus its resolved source link. */
+type FlashcardWithSourceEntity = FlashcardEntity & {
+  source: FlashcardSourceLink | null;
+};
+export type FlashcardDetailEntity = FlashcardWithSourceEntity & {
+  folderName: string;
+  folderPath: string;
+};
+export type FlashcardManageItem = Pick<
+  FlashcardEntity,
+  "id" | "folderId" | "updatedAt" | "studyLaterAt" | "archivedAt" | "lapseCount"
+> & {
+  front: RichTextDocument;
+  frontExcerpt: string;
+  frontTitle: string | null;
+  folderName: string;
+  folderPath: string;
+};
+/** A card's full content plus its folder, as copy reads it. */
+export type FlashcardContentItem = Pick<
+  FlashcardEntity,
+  "id" | "front" | "back" | "folderId"
+> & {
+  folderName: string;
+  folderPath: string;
+};
+export interface FlashcardManagePage {
+  items: FlashcardManageItem[];
+  total: number;
+  folderCardCount: number | null;
+}
+
+/** Cards a bulk write changed and the folders they were in. */
+type BulkFlashcardsChange = { ids: string[]; folderIds: string[] };
+
+export type CreateFlashcardResult = ActionResult<{
+  flashcard: FlashcardEntity;
+}>;
+export type EditFlashcardResult = ActionResult<{
+  flashcard: FlashcardEntity;
+  previousFolderId: string | null;
+}>;
+export type DeleteFlashcardResult = ActionResult<{
+  id: string;
+  folderId: string | null;
+}>;
+export type ResetFlashcardResult = ActionResult<{ flashcard: FlashcardEntity }>;
+export type BulkDeleteFlashcardsResult = ActionResult<BulkFlashcardsChange>;
+export type BulkResetFlashcardsResult = ActionResult<BulkFlashcardsChange>;
+export type BulkMoveFlashcardsResult = ActionResult<{
+  ids: string[];
+  folderId: string;
+  previousFolderIds: string[];
+}>;
+export type SetFlashcardStudyLaterResult = ActionResult<{
+  studyLaterAt: Date | null;
+}>;
+export type BulkSetFlashcardsStudyLaterResult = SetFlashcardStudyLaterResult;
+export type SetFlashcardsArchivedResult = ActionResult<{
+  archivedAt: Date | null;
+}>;

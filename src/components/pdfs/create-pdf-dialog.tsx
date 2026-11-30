@@ -24,6 +24,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import type { FolderOption } from "@/features/folders/types";
 import { getPdfFileProblem, pdfTitleFromFileName } from "@/features/pdfs/utils";
 import {
   type CreatePdfFormValues,
@@ -33,7 +34,6 @@ import {
 import { uploadPdfDocument } from "@/lib/attachments/upload-pdf-document";
 import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
 import { LIMITS } from "@/lib/config/limits";
-import type { FolderOption } from "@/lib/server/api-contracts";
 import { t } from "@/lib/server/server-action-errors";
 import { validationMessage } from "@/lib/validations/validation-messages";
 

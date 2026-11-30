@@ -110,7 +110,6 @@ describe("createFlashcardForUser", () => {
       success: false,
       errorCode: "flashcards.duplicateFront",
       errorParams: undefined,
-      errorMessage: undefined,
     });
     expect(insertMock).toHaveBeenCalledOnce();
   });

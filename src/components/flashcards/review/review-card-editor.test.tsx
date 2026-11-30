@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { editFlashcard } from "@/app/actions/flashcards";
 import { ReviewCardEditor } from "@/components/flashcards/review/review-card-editor";
 import { QueryProvider } from "@/components/shared/query-provider";
-import type { FlashcardReviewEntity } from "@/lib/server/api-contracts";
+import type { FlashcardReviewEntity } from "@/features/flashcard-review/types";
 import { testDocument } from "@/test/document";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {

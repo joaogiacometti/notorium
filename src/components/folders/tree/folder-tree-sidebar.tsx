@@ -18,10 +18,10 @@ import {
   useFolderDragAndDrop,
 } from "@/components/folders/tree/use-folder-drag-and-drop";
 import { Button } from "@/components/ui/button";
+import type { FolderTreeNode } from "@/features/folders/types";
 import { getFolderDeleteRedirectHref } from "@/lib/navigation/delete-redirects";
 import { getDocumentDetailHref } from "@/lib/navigation/detail-page-back-link";
 import { getDocumentFolderIdFromPathname } from "@/lib/navigation/folder-path";
-import type { FolderTreeNode } from "@/lib/server/api-contracts";
 import {
   getFolderAncestorIds,
   moveFolderTreeNode,

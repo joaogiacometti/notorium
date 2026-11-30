@@ -1,12 +1,12 @@
+import type { FlashcardReviewState } from "@/features/flashcard-review/types";
 import type { FlashcardReviewStateQueryInput } from "@/features/flashcard-review/validation";
-import type { FlashcardsManageQueryInput } from "@/features/flashcards/validation";
-import { LIMITS } from "@/lib/config/limits";
-import { fetchReadApi } from "@/lib/read-api/read-api-client";
 import type {
   FlashcardContentItem,
   FlashcardManagePage,
-  FlashcardReviewState,
-} from "@/lib/server/api-contracts";
+} from "@/features/flashcards/types";
+import type { FlashcardsManageQueryInput } from "@/features/flashcards/validation";
+import { LIMITS } from "@/lib/config/limits";
+import { fetchReadApi } from "@/lib/read-api/read-api-client";
 
 /**
  * Load one page of the flashcard manage table.

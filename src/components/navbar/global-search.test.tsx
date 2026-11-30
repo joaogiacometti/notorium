@@ -12,7 +12,7 @@ import {
 } from "vitest";
 import { GlobalSearch } from "@/components/navbar/global-search";
 import { ShortcutsDialogOpenProvider } from "@/components/shortcuts/shortcuts-suspension-context";
-import type { SearchData } from "@/lib/server/api-contracts";
+import type { SearchData } from "@/features/search/types";
 import { testDocument } from "@/test/document";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {

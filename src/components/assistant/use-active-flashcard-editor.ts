@@ -14,9 +14,9 @@ import type {
   NativeFlashcardDraft,
 } from "@/features/assistant/edit-contract";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
+import type { FolderOption } from "@/features/folders/types";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { documentSnapshot } from "@/lib/editor/document-snapshot";
-import type { FolderOption } from "@/lib/server/api-contracts";
 
 interface ActiveFlashcardEditorOptions<TValues extends FlashcardFormValues> {
   form: UseFormReturn<TValues>;

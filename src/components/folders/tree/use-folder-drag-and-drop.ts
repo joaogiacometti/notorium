@@ -6,11 +6,11 @@ import { toast } from "sonner";
 import { moveDocument } from "@/app/actions/documents";
 import { moveFolder } from "@/app/actions/folders";
 import type { DocumentKind } from "@/features/documents/types";
+import type { FolderTreeNode } from "@/features/folders/types";
 import {
   invalidateDocumentViews,
   invalidateFolderViews,
 } from "@/lib/client-cache/invalidation";
-import type { FolderTreeNode } from "@/lib/server/api-contracts";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 import {
   findFolderTreeNode,

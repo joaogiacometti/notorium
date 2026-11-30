@@ -15,6 +15,7 @@ import {
   getFolderTreeRecordForUser,
   isFolderAncestorOf,
 } from "@/features/folders/queries";
+import type { MoveFolderResult } from "@/features/folders/types";
 import type {
   CreateFolderForm,
   DeleteFolderForm,
@@ -22,9 +23,9 @@ import type {
   MoveFolderForm,
 } from "@/features/folders/validation";
 import { LIMITS } from "@/lib/config/limits";
-import type { MoveFolderResult } from "@/lib/server/api-contracts";
 import {
   type ActionErrorResult,
+  type ActionResult,
   actionError,
 } from "@/lib/server/server-action-errors";
 
@@ -32,12 +33,7 @@ type FolderMoveTransaction = Parameters<
   Parameters<ReturnType<typeof getDb>["transaction"]>[0]
 >[0];
 
-export type FolderMutationResult =
-  | {
-      success: true;
-      folderId?: string;
-    }
-  | ActionErrorResult;
+export type FolderMutationResult = ActionResult<{ folderId?: string }>;
 
 function getFolderMutationValues(values: Pick<CreateFolderForm, "name">) {
   return {

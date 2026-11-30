@@ -27,7 +27,6 @@ describe("action runner", () => {
       success: false,
       errorCode: "folders.invalidData",
       errorParams: undefined,
-      errorMessage: undefined,
     });
     expect(action).not.toHaveBeenCalled();
   });
@@ -76,7 +75,6 @@ describe("action runner", () => {
       success: false,
       errorCode: "ServerErrors.common.invalidRequest",
       errorParams: undefined,
-      errorMessage: undefined,
     });
     expect(action).not.toHaveBeenCalled();
     expect(getAuthenticatedUserIdMock).not.toHaveBeenCalled();

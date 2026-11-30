@@ -159,7 +159,6 @@ describe("account actions", () => {
       success: false,
       errorCode: "account.updateFailed",
       errorParams: undefined,
-      errorMessage: undefined,
     });
   });
 
@@ -186,7 +185,6 @@ describe("account actions", () => {
       success: false,
       errorCode: "flashcards.fsrsOptimization.updateFailed",
       errorParams: undefined,
-      errorMessage: undefined,
     });
   });
 });

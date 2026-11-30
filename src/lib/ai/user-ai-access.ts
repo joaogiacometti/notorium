@@ -6,7 +6,6 @@ import { consumeUserDailyRateLimit } from "@/lib/rate-limit/user-rate-limit";
 interface UserAiDailyLimit {
   prefix: string;
   limit: number;
-  errorCode: string;
 }
 
 type UserAiAccess =
@@ -21,7 +20,6 @@ type UserAiAccess =
  * const access = await acquireUserAiSettings("user-1", {
  *   prefix: LIMITS.aiAssistantRateLimitPrefix,
  *   limit: LIMITS.aiAssistantRateLimitPerDay,
- *   errorCode: "limits.aiAssistantPerDay",
  * });
  * if (!access.granted) return limited();
  */
@@ -33,7 +31,6 @@ export async function acquireUserAiSettings(
     prefix: dailyLimit.prefix,
     userId,
     limit: dailyLimit.limit,
-    errorCode: dailyLimit.errorCode,
   });
 
   if (limitResult.limited) {

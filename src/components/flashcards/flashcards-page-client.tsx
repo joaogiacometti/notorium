@@ -6,17 +6,15 @@ import { FlashcardsManager } from "@/components/flashcards/manage/flashcards-man
 import { FlashcardReviewLoadingBody } from "@/components/flashcards/review/flashcard-review-loading";
 import { ReviewHubView } from "@/components/flashcards/review/review-hub-view";
 import { FolderScopeFilter } from "@/components/flashcards/shared/folder-scope-filter";
+import type { FlashcardReviewSummary } from "@/features/flashcard-review/types";
+import type { FlashcardManagePage } from "@/features/flashcards/types";
 import type { FlashcardManageFilter } from "@/features/flashcards/validation";
 import type { FlashcardsView } from "@/features/flashcards/view";
+import type { FolderOption } from "@/features/folders/types";
 import {
   getFlashcardExamSessionHref,
   getFlashcardReviewSessionHref,
 } from "@/lib/navigation/detail-page-back-link";
-import type {
-  FlashcardManagePage,
-  FlashcardReviewSummary,
-  FolderOption,
-} from "@/lib/server/api-contracts";
 
 interface FlashcardsPageClientProps {
   currentView: FlashcardsView;

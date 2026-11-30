@@ -28,13 +28,13 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { FlashcardDetailEntity } from "@/features/flashcards/types";
 import {
   type FlashcardFormValues,
   flashcardFormSchema,
 } from "@/features/flashcards/validation";
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
 import { useDocumentAutosave } from "@/lib/editor/use-document-autosave";
-import type { FlashcardDetailEntity } from "@/lib/server/api-contracts";
 import { t } from "@/lib/server/server-action-errors";
 
 interface FlashcardDetailProps {

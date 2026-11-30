@@ -22,7 +22,7 @@ import type {
 import { LIMITS } from "@/lib/config/limits";
 import { documentText, emptyDocument } from "@/lib/editor/document";
 import {
-  type ActionErrorResult,
+  type ActionResult,
   actionError,
 } from "@/lib/server/server-action-errors";
 
@@ -32,20 +32,12 @@ const noteCapacityRule: DocumentCapacityRule = {
   limitErrorCode: "limits.noteLimit",
 };
 
-export type CreateNoteMutationResult =
-  | {
-      success: true;
-      folderId: string;
-      noteId: string;
-    }
-  | ActionErrorResult;
+export type CreateNoteMutationResult = ActionResult<{
+  folderId: string;
+  noteId: string;
+}>;
 
-export type NoteMutationResult =
-  | {
-      success: true;
-      folderId: string;
-    }
-  | ActionErrorResult;
+export type NoteMutationResult = ActionResult<{ folderId: string }>;
 
 function getNoteMutationValues(
   values: Pick<CreateNoteForm, "title" | "content">,

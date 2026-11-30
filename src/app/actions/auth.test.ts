@@ -117,7 +117,6 @@ describe("password reset actions", () => {
         prefix: LIMITS.passwordResetRateLimitPrefix,
         userId: "user-1",
         limit: LIMITS.passwordResetRateLimitPerDay,
-        errorCode: "auth.rateLimited",
       });
       expect(requestPasswordResetMock).toHaveBeenCalledWith({
         body: {
@@ -132,7 +131,6 @@ describe("password reset actions", () => {
       async (email) => {
         consumeUserDailyRateLimitMock.mockResolvedValueOnce({
           limited: true,
-          errorCode: "auth.rateLimited",
           remaining: 0,
           resetAt: "2026-04-30T00:00:00.000Z",
         });

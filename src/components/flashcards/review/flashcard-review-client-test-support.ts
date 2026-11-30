@@ -1,8 +1,8 @@
-import { getDefaultFsrsWeights } from "@/features/flashcards/fsrs";
 import type {
   FlashcardReviewEntity,
   FlashcardReviewState,
-} from "@/lib/server/api-contracts";
+} from "@/features/flashcard-review/types";
+import { getDefaultFsrsWeights } from "@/features/flashcards/fsrs";
 import { testDocument } from "@/test/document";
 
 const scheduler = {

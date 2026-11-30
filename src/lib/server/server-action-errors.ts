@@ -4,29 +4,35 @@ export type ActionErrorParams = Record<string, string | number>;
 
 export type ActionErrorResult = {
   success?: false;
-  errorCode: string;
+  errorCode: ErrorCode;
   errorParams?: ActionErrorParams;
-  errorMessage?: string;
 };
 
+/**
+ * A Server Action outcome: `success: true` plus the fields of `TData`, or a
+ * typed error the client resolves to a message.
+ *
+ * @example
+ * type MoveNoteResult = ActionResult<{ folderId: string }>;
+ */
+export type ActionResult<TData extends object = Record<never, never>> =
+  | ({ success: true } & TData)
+  | ActionErrorResult;
+
+/** A write that reports only whether it succeeded. */
+export type MutationResult = ActionResult;
+
 export function actionError(
-  errorCode: string,
-  options: {
-    errorParams?: ActionErrorParams;
-    errorMessage?: string;
-  } = {},
+  errorCode: ErrorCode,
+  options: { errorParams?: ActionErrorParams } = {},
 ): ActionErrorResult {
-  return {
-    success: false,
-    errorCode,
-    errorParams: options.errorParams,
-    errorMessage: options.errorMessage,
-  };
+  return { success: false, errorCode, errorParams: options.errorParams };
 }
 
 /**
  * Narrow an untrusted response body to an `ActionErrorResult`, falling back to
- * `common.generic` when it is not one (an HTML error page, a network proxy).
+ * `common.generic` when it is not one (an HTML error page, a network proxy, or
+ * a code this client does not know).
  *
  * @example
  * toActionErrorResult(await response.json()); // { success: false, errorCode: ... }
@@ -36,7 +42,7 @@ export function toActionErrorResult(body: unknown): ActionErrorResult {
     typeof body === "object" &&
     body !== null &&
     "errorCode" in body &&
-    typeof body.errorCode === "string"
+    isErrorCode(body.errorCode)
   ) {
     return body as ActionErrorResult;
   }
@@ -46,7 +52,7 @@ export function toActionErrorResult(body: unknown): ActionErrorResult {
 
 type ErrorMessageEntry = string | ((params?: ActionErrorParams) => string);
 
-const ERROR_MESSAGES: Record<string, ErrorMessageEntry> = {
+const ERROR_MESSAGES = {
   "common.generic": "Something went wrong. Please try again.",
   "ServerErrors.common.invalidRequest": "Invalid request.",
   "auth.rateLimited": "Too many attempts. Please try again later.",
@@ -64,6 +70,7 @@ const ERROR_MESSAGES: Record<string, ErrorMessageEntry> = {
   "account.invalidData": "Invalid account data.",
   "account.updateFailed": "Failed to update account.",
   "account.deleteFailed": "Failed to delete account.",
+  "theme.invalidData": "Invalid theme.",
   "attachments.invalidData": "Invalid attachment data.",
   "attachments.uploadFailed": "Failed to upload attachment.",
   "attachments.mimeTypeNotAllowed": "File type is not allowed.",
@@ -129,19 +136,25 @@ const ERROR_MESSAGES: Record<string, ErrorMessageEntry> = {
   "folders.cannotMoveIntoSelf": "A folder cannot be moved into itself.",
   "folders.wouldCreateCycle":
     "This move would create a circular folder hierarchy.",
-};
+} satisfies Record<string, ErrorMessageEntry>;
 
-export function t(key: string, values?: ActionErrorParams): string {
-  const entry = ERROR_MESSAGES[key];
-  if (typeof entry === "function") {
-    return entry(values);
+/** Every code an `ActionErrorResult` may carry; each has a message. */
+export type ErrorCode = keyof typeof ERROR_MESSAGES;
+
+function isErrorCode(value: unknown): value is ErrorCode {
+  return typeof value === "string" && Object.hasOwn(ERROR_MESSAGES, value);
+}
+
+export function t(key: ErrorCode, values?: ActionErrorParams): string {
+  // Untyped bodies are checked by `toActionErrorResult`; this keeps a code
+  // that still slips through from rendering as an empty message.
+  if (!isErrorCode(key)) {
+    return ERROR_MESSAGES["common.generic"];
   }
-  return entry ?? "Something went wrong. Please try again.";
+  const entry: ErrorMessageEntry = ERROR_MESSAGES[key];
+  return typeof entry === "function" ? entry(values) : entry;
 }
 
 export function resolveActionErrorMessage(error: ActionErrorResult): string {
-  if (error.errorMessage) {
-    return error.errorMessage;
-  }
   return t(error.errorCode, error.errorParams);
 }

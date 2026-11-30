@@ -1,11 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { SearchData } from "@/features/search/types";
 import { libraryKeys } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
 import { useDebouncedValue } from "@/lib/react/use-debounced-value";
 import { fetchSearchData } from "@/lib/read-api/search";
-import type { SearchData } from "@/lib/server/api-contracts";
 
 const NO_SEARCH_DATA: SearchData = { notes: [], pdfs: [], flashcards: [] };
 

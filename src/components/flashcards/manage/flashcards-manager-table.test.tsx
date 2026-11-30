@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FlashcardsManagerTable } from "@/components/flashcards/manage/flashcards-manager-table";
-import type { FlashcardManageItem } from "@/lib/server/api-contracts";
+import type { FlashcardManageItem } from "@/features/flashcards/types";
 import { testDocument } from "@/test/document";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   actionError,
+  type ErrorCode,
   resolveActionErrorMessage,
   t,
   toActionErrorResult,
@@ -17,8 +18,12 @@ describe("t", () => {
     );
   });
 
-  it("returns generic fallback for unknown key", () => {
-    expect(t("unknown.key")).toBe("Something went wrong. Please try again.");
+  // Codes typed as ErrorCode can still be unknown at runtime, such as one a
+  // newer deploy added that this bundle has no message for.
+  it("returns the generic message for a code it has no message for", () => {
+    expect(t("unknown.key" as ErrorCode)).toBe(
+      "Something went wrong. Please try again.",
+    );
   });
 });
 
@@ -27,16 +32,6 @@ describe("resolveActionErrorMessage", () => {
     const result = resolveActionErrorMessage(actionError("auth.loginFailed"));
 
     expect(result).toBe("Login failed.");
-  });
-
-  it("returns errorMessage if provided on actionError", () => {
-    const result = resolveActionErrorMessage(
-      actionError("auth.loginFailed", {
-        errorMessage: "Custom message",
-      }),
-    );
-
-    expect(result).toBe("Custom message");
   });
 });
 
@@ -52,6 +47,12 @@ describe("toActionErrorResult", () => {
       errorCode: "common.generic",
     });
     expect(toActionErrorResult({ errorCode: 42 })).toMatchObject({
+      errorCode: "common.generic",
+    });
+  });
+
+  it("falls back to the generic error for a code it has no message for", () => {
+    expect(toActionErrorResult({ errorCode: "unknown.key" })).toMatchObject({
       errorCode: "common.generic",
     });
   });

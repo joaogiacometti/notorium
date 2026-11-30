@@ -1,11 +1,11 @@
 "use client";
 
+import type { UploadAttachmentImageResult } from "@/features/attachments/types";
 import type { UploadImageContext } from "@/features/attachments/validation";
-import type { ActionErrorResult } from "@/lib/server/server-action-errors";
-
-export type UploadAttachmentImageResponse =
-  | { success: true; url: string; pathname: string }
-  | ActionErrorResult;
+import {
+  actionError,
+  toActionErrorResult,
+} from "@/lib/server/server-action-errors";
 
 /**
  * Uploads one image to the attachment store through the POST
@@ -23,7 +23,7 @@ export type UploadAttachmentImageResponse =
 export async function uploadAttachmentImage(
   file: File,
   context: UploadImageContext,
-): Promise<UploadAttachmentImageResponse> {
+): Promise<UploadAttachmentImageResult> {
   const body = new FormData();
   body.append("file", file);
   body.append("context", context);
@@ -33,8 +33,13 @@ export async function uploadAttachmentImage(
       method: "POST",
       body,
     });
-    return (await response.json()) as UploadAttachmentImageResponse;
+    const result: unknown = await response.json();
+    // A 2xx body is the route's contract, as with read routes; anything else
+    // may come from a proxy, so its error code is checked.
+    return response.ok
+      ? (result as UploadAttachmentImageResult)
+      : toActionErrorResult(result);
   } catch {
-    return { success: false, errorCode: "attachments.uploadFailed" };
+    return actionError("attachments.uploadFailed");
   }
 }

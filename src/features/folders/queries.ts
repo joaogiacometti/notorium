@@ -6,7 +6,7 @@ import type {
   FolderDeletionSummary,
   FolderEntity,
   FolderOption,
-} from "@/lib/server/api-contracts";
+} from "@/features/folders/types";
 
 type FolderReadExecutor = Pick<ReturnType<typeof getDb>, "select" | "execute">;
 

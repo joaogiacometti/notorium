@@ -5,6 +5,7 @@ import { logServerFailure } from "@/lib/server/action-failure";
 import {
   type ActionErrorResult,
   actionError,
+  type ErrorCode,
 } from "@/lib/server/server-action-errors";
 
 interface ReadRouteUser {
@@ -25,7 +26,7 @@ interface UserReadRouteOptions<TSchema extends z.ZodType, TResult> {
   input: unknown;
   read: (user: ReadRouteUser, data: z.infer<TSchema>) => Promise<TResult>;
   /** When set, a `null` read result becomes a 404 with this error code. */
-  notFoundErrorCode?: string;
+  notFoundErrorCode?: ErrorCode;
 }
 
 interface SearchParamShape {

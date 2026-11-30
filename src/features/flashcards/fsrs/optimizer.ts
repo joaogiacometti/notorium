@@ -1,4 +1,4 @@
-import type { FlashcardReviewLogEntity } from "@/lib/server/api-contracts";
+import type { FlashcardReviewLogEntity } from "@/features/flashcard-review/types";
 
 export const minimumOptimizationReviewCount = 64;
 

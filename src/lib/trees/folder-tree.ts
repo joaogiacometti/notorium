@@ -1,4 +1,4 @@
-import type { FolderTreeNode } from "@/lib/server/api-contracts";
+import type { FolderTreeNode } from "@/features/folders/types";
 
 export function normalizeFolderTree(
   nodes: FolderTreeNode[],

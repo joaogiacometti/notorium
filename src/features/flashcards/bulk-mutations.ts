@@ -7,17 +7,17 @@ import {
   getFlashcardRecordsForUser,
 } from "@/features/flashcards/queries";
 import type {
+  BulkDeleteFlashcardsResult,
+  BulkMoveFlashcardsResult,
+  BulkResetFlashcardsResult,
+} from "@/features/flashcards/types";
+import type {
   BulkDeleteFlashcardsForm,
   BulkMoveFlashcardsForm,
   BulkResetFlashcardsForm,
 } from "@/features/flashcards/validation";
 import { getFolderRecordForUser } from "@/features/folders/queries";
 import { LIMITS } from "@/lib/config/limits";
-import type {
-  BulkDeleteFlashcardsResult,
-  BulkMoveFlashcardsResult,
-  BulkResetFlashcardsResult,
-} from "@/lib/server/api-contracts";
 import { actionError } from "@/lib/server/server-action-errors";
 import { uniqueItems } from "@/lib/utils";
 

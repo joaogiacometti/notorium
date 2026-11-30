@@ -12,14 +12,12 @@ import { FlashcardSourceReference } from "@/components/flashcards/shared/flashca
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog";
 import { Button } from "@/components/ui/button";
+import type { FlashcardReviewState } from "@/features/flashcard-review/types";
+import type { FlashcardEntity } from "@/features/flashcards/types";
 import {
   type FlashcardFormValues,
   flashcardFormSchema,
 } from "@/features/flashcards/validation";
-import type {
-  FlashcardEntity,
-  FlashcardReviewState,
-} from "@/lib/server/api-contracts";
 
 type ReviewCard = FlashcardReviewState["cards"][number];
 

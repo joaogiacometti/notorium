@@ -1,4 +1,7 @@
-import type { FlashcardEntity } from "@/lib/server/api-contracts";
+import type { InferSelectModel } from "drizzle-orm";
+import type { flashcardSchedulerSettings } from "@/db/schema";
+import type { FlashcardEntity } from "@/features/flashcards/types";
+import type { ActionResult } from "@/lib/server/server-action-errors";
 
 export const reviewGradeValues = ["again", "hard", "good", "easy"] as const;
 export type ReviewGrade = (typeof reviewGradeValues)[number];
@@ -56,3 +59,19 @@ export interface FsrsSchedulerValidationInput {
   weights: readonly number[];
   maxNewCardEasyIntervalDays?: number;
 }
+
+export type FlashcardSchedulerSettingsEntity = InferSelectModel<
+  typeof flashcardSchedulerSettings
+>;
+
+export interface FlashcardOptimizationSettings {
+  automaticOptimizationEnabled: boolean;
+  lastOptimizedAt: string | null;
+  optimizedReviewCount: number;
+  reviewCount: number;
+}
+
+export type FlashcardOptimizationResult = ActionResult<{
+  optimizedReviewCount: number;
+  lastOptimizedAt: Date;
+}>;

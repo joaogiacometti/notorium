@@ -25,13 +25,13 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import type { FolderOption } from "@/features/folders/types";
 import {
   type CreateNoteForm,
   createNoteSchema,
 } from "@/features/notes/validation";
 import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
 import { emptyDocument } from "@/lib/editor/document";
-import type { FolderOption } from "@/lib/server/api-contracts";
 import { t } from "@/lib/server/server-action-errors";
 
 interface CreateNoteTitleDialogProps {

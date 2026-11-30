@@ -27,10 +27,9 @@ export async function POST(request: Request): Promise<Response> {
     prefix: LIMITS.attachmentUploadRateLimitPrefix,
     userId: session.user.id,
     limit: LIMITS.attachmentUploadRateLimitPerDay,
-    errorCode: "auth.rateLimited",
   });
   if (quota.limited) {
-    return Response.json(actionError(quota.errorCode), { status: 429 });
+    return Response.json(actionError("auth.rateLimited"), { status: 429 });
   }
 
   let form: FormData;

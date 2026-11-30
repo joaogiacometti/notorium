@@ -21,17 +21,17 @@ vi.mock("@/components/flashcards/manage/flashcards-manager", () => ({
   FlashcardsManager: () => <div data-testid="flashcards-manager" />,
 }));
 
-const mockManagePageData: import("@/lib/server/api-contracts").FlashcardManagePage =
+const mockManagePageData: import("@/features/flashcards/types").FlashcardManagePage =
   {
     items: [],
     total: 0,
     folderCardCount: null,
   };
 
-const mockReviewSummary: import("@/lib/server/api-contracts").FlashcardReviewSummary =
+const mockReviewSummary: import("@/features/flashcard-review/types").FlashcardReviewSummary =
   { dueCount: 3, totalCount: 10 };
 
-const mockFolders: import("@/lib/server/api-contracts").FolderOption[] = [
+const mockFolders: import("@/features/folders/types").FolderOption[] = [
   {
     id: "folder-1",
     name: "Database 1",

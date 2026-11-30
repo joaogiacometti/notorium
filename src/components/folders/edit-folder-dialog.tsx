@@ -2,8 +2,8 @@
 
 import { editFolder } from "@/app/actions/folders";
 import { FolderDialogForm } from "@/components/folders/folder-dialog-form";
+import type { FolderEditDto } from "@/features/folders/types";
 import type { EditFolderForm } from "@/features/folders/validation";
-import type { FolderEditDto } from "@/lib/server/api-contracts";
 
 interface EditFolderDialogProps {
   folder: FolderEditDto;

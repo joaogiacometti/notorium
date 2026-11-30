@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import type { NoteEntity } from "@/features/notes/types";
 import { type EditNoteForm, editNoteSchema } from "@/features/notes/validation";
 import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
 import {
@@ -46,7 +47,6 @@ import {
 import { documentsEqual, emptyDocument } from "@/lib/editor/document";
 import { useDocumentAutosave } from "@/lib/editor/use-document-autosave";
 import { useZenMode } from "@/lib/editor/use-zen-mode";
-import type { NoteEntity } from "@/lib/server/api-contracts";
 import { t } from "@/lib/server/server-action-errors";
 import { cn } from "@/lib/utils";
 

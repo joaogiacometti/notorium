@@ -2,7 +2,6 @@
 
 import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
-import type { AccountMutationResult } from "@/features/account/mutations";
 import { deleteAccountForUser } from "@/features/account/mutations";
 import { timeZoneSchema } from "@/features/account/time-zones";
 import {
@@ -15,6 +14,7 @@ import {
   updateFsrsOptimizationPreferences as updateFsrsOptimizationPreferencesForUser,
   updateNewCardsPerDayForUser,
 } from "@/features/flashcards/fsrs/settings-mutations";
+import type { FlashcardOptimizationResult } from "@/features/flashcards/fsrs/types";
 import {
   type UpdateFsrsOptimizationPreferencesForm,
   type UpdateNewCardsPerDayForm,
@@ -31,12 +31,11 @@ import {
   runValidatedAction,
   runValidatedUserAction,
 } from "@/lib/server/action-runner";
-import type {
-  FlashcardOptimizationResult,
-  MutationResult,
-} from "@/lib/server/api-contracts";
 import { revalidateAppShell } from "@/lib/server/revalidate-views";
-import { actionError } from "@/lib/server/server-action-errors";
+import {
+  actionError,
+  type MutationResult,
+} from "@/lib/server/server-action-errors";
 import {
   type UpdateUserAccessInput,
   updateUserAccessSchema,
@@ -150,7 +149,7 @@ export async function resetFlashcardSchedulerOptimization(): Promise<MutationRes
   }
 }
 
-export async function deleteAccount(): Promise<AccountMutationResult> {
+export async function deleteAccount(): Promise<MutationResult> {
   const userId = await getAuthenticatedUserId();
   return deleteAccountForUser(userId);
 }

@@ -17,7 +17,7 @@ import {
 import type {
   FlashcardReviewEntity,
   FlashcardReviewState,
-} from "@/lib/server/api-contracts";
+} from "@/features/flashcard-review/types";
 import { testDocument } from "@/test/document";
 import {
   makeReviewCard,

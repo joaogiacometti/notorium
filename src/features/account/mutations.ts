@@ -2,15 +2,13 @@ import { headers } from "next/headers";
 import { purgeUserBlobs } from "@/features/attachments/blob-gc";
 import { getAuth } from "@/lib/auth/auth";
 import {
-  type ActionErrorResult,
   actionError,
+  type MutationResult,
 } from "@/lib/server/server-action-errors";
-
-export type AccountMutationResult = { success: true } | ActionErrorResult;
 
 export async function deleteAccountForUser(
   userId: string,
-): Promise<AccountMutationResult> {
+): Promise<MutationResult> {
   try {
     const requestHeaders = await headers();
     await getAuth().api.deleteUser({

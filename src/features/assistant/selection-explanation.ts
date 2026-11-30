@@ -5,6 +5,7 @@ import { OUTPUT_LANGUAGE_RULE } from "@/lib/ai/prompt-rules";
 import { streamChatResponse } from "@/lib/ai/stream-chat";
 import { acquireUserAiSettings } from "@/lib/ai/user-ai-access";
 import { AI_LIMITS, LIMITS } from "@/lib/config/limits";
+import { actionError } from "@/lib/server/server-action-errors";
 
 const EXPLANATION_INSTRUCTIONS = [
   OUTPUT_LANGUAGE_RULE,
@@ -26,10 +27,9 @@ export async function streamSelectionExplanationForUser({
   const access = await acquireUserAiSettings(userId, {
     prefix: LIMITS.aiAssistantRateLimitPrefix,
     limit: LIMITS.aiAssistantRateLimitPerDay,
-    errorCode: "limits.aiAssistantPerDay",
   });
   if (!access.granted) {
-    return { success: false as const, errorCode: "limits.aiAssistantPerDay" };
+    return actionError("limits.aiAssistantPerDay");
   }
 
   const response = await streamChatResponse({

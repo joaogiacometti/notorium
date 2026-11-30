@@ -6,6 +6,7 @@ import { type UseFormReturn, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
 import { shouldSyncFlashcardDialogValues } from "@/features/flashcards/dialog-sync";
+import type { FlashcardEntity } from "@/features/flashcards/types";
 import {
   documentHasContent,
   type FlashcardFormValues as FlashcardFormSchemaValues,
@@ -13,9 +14,7 @@ import {
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
 import { documentsEqual, type RichTextDocument } from "@/lib/editor/document";
 import { useBeforeUnload } from "@/lib/editor/use-before-unload";
-import type { FlashcardEntity } from "@/lib/server/api-contracts";
-import type { ActionErrorResult } from "@/lib/server/server-action-errors";
-import { t } from "@/lib/server/server-action-errors";
+import { type ActionResult, t } from "@/lib/server/server-action-errors";
 
 type FlashcardFormValues = FlashcardFormSchemaValues;
 
@@ -27,9 +26,7 @@ interface UseFlashcardDialogStateOptions<TValues extends FlashcardFormValues> {
   form: UseFormReturn<TValues>;
   onSubmitAction: (
     values: TValues,
-  ) => Promise<
-    { success: true; flashcard?: FlashcardEntity } | ActionErrorResult
-  >;
+  ) => Promise<ActionResult<{ flashcard?: FlashcardEntity }>>;
   onSuccess?: (flashcard?: FlashcardEntity) => void | Promise<void>;
   getSuccessValues: (
     values: TValues,

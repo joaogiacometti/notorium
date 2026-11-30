@@ -4,7 +4,7 @@ import { updateUserThemeForUser } from "@/features/user/mutations";
 import type { UpdateUserThemeForm } from "@/features/user/validation";
 import { updateUserThemeSchema } from "@/features/user/validation";
 import { runValidatedUserAction } from "@/lib/server/action-runner";
-import type { MutationResult } from "@/lib/server/api-contracts";
+import type { MutationResult } from "@/lib/server/server-action-errors";
 
 export async function updateUserTheme(
   data: UpdateUserThemeForm,

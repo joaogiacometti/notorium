@@ -28,8 +28,7 @@ import {
   editFolderSchema,
 } from "@/features/folders/validation";
 import { invalidateFolderViews } from "@/lib/client-cache/invalidation";
-import type { ActionErrorResult } from "@/lib/server/server-action-errors";
-import { t } from "@/lib/server/server-action-errors";
+import { type MutationResult, t } from "@/lib/server/server-action-errors";
 
 type FolderFormValues = CreateFolderForm | EditFolderForm;
 
@@ -41,9 +40,7 @@ interface FolderDialogFormProps {
   values: FolderFormValues;
   /** Overrides the dialog heading, e.g. "Create subfolder". */
   title?: string;
-  onSubmitAction: (
-    values: FolderFormValues,
-  ) => Promise<{ success: true } | ActionErrorResult>;
+  onSubmitAction: (values: FolderFormValues) => Promise<MutationResult>;
   onSuccess?: (values: FolderFormValues) => void;
 }
 

@@ -19,10 +19,10 @@ import { useFlashcardsManagerController } from "@/components/flashcards/manage/u
 import { saveFlashcardsArchived } from "@/components/flashcards/shared/save-flashcard-mark";
 import { toggleStudyLater } from "@/components/flashcards/shared/toggle-study-later";
 import { Card } from "@/components/ui/card";
+import type { FlashcardManagePage } from "@/features/flashcards/types";
 import type { FlashcardManageFilter } from "@/features/flashcards/validation";
 import { LIMITS } from "@/lib/config/limits";
 import { getFlashcardDetailHref } from "@/lib/navigation/detail-page-back-link";
-import type { FlashcardManagePage } from "@/lib/server/api-contracts";
 import { getStatusToneClasses } from "@/lib/ui/status-tones";
 
 interface FlashcardsManagerProps {

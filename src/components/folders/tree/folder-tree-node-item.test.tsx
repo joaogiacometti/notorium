@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FolderTreeNodeItem } from "@/components/folders/tree/folder-tree-node-item";
-import type { FolderTreeNode } from "@/lib/server/api-contracts";
+import type { FolderTreeNode } from "@/features/folders/types";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;

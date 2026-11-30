@@ -4,6 +4,7 @@
 import { count, eq } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { flashcardReviewLog, flashcardSchedulerSettings } from "@/db/schema";
+import type { FlashcardReviewLogEntity } from "@/features/flashcard-review/types";
 import {
   getDefaultFsrsDesiredRetention,
   getDefaultFsrsWeights,
@@ -12,12 +13,11 @@ import {
   normalizeFsrsDesiredRetention,
   parseFsrsWeightsWithValidity,
 } from "@/features/flashcards/fsrs";
-import { LIMITS } from "@/lib/config/limits";
 import type {
   FlashcardOptimizationSettings,
-  FlashcardReviewLogEntity,
   FlashcardSchedulerSettingsEntity,
-} from "@/lib/server/api-contracts";
+} from "@/features/flashcards/fsrs/types";
+import { LIMITS } from "@/lib/config/limits";
 
 export interface FsrsSettings {
   row: FlashcardSchedulerSettingsEntity;

@@ -24,23 +24,23 @@ import {
   localReviewDay,
 } from "@/features/flashcard-review/new-card-limit";
 import { computeReviewStreaks } from "@/features/flashcard-review/streaks";
+import type {
+  FlashcardReviewActivity,
+  FlashcardReviewEntity,
+  FlashcardReviewState,
+  FlashcardReviewSummary,
+  ReviewActivityPoint,
+} from "@/features/flashcard-review/types";
 import { activeFlashcardFilter } from "@/features/flashcards/active-filter";
 import { readFsrsSettings } from "@/features/flashcards/fsrs/settings-queries";
 import { attachFlashcardSources } from "@/features/flashcards/source-queries";
+import type { FlashcardEntity } from "@/features/flashcards/types";
 import {
   getDescendantFolderIds,
   getFolderPathMapForUser,
 } from "@/features/folders/queries";
 import { LIMITS } from "@/lib/config/limits";
 import { calendarDay } from "@/lib/dates/format";
-import type {
-  FlashcardEntity,
-  FlashcardReviewActivity,
-  FlashcardReviewEntity,
-  FlashcardReviewState,
-  FlashcardReviewSummary,
-  ReviewActivityPoint,
-} from "@/lib/server/api-contracts";
 
 type ReviewableFlashcard = Pick<
   FlashcardReviewEntity,

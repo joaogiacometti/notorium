@@ -1,5 +1,5 @@
+import type { FlashcardEntity } from "@/features/flashcards/types";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
-import type { FlashcardEntity } from "@/lib/server/api-contracts";
 
 /**
  * Maps a stored flashcard into the edit form's default values.

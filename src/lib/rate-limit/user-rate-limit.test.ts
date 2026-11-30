@@ -150,7 +150,6 @@ describe("consumeUserDailyRateLimit", () => {
       prefix: "ai",
       userId: "User-123",
       limit: 5,
-      errorCode: "ai_daily_limit",
       now: new Date("2026-03-09T14:15:00Z"),
     });
 
@@ -188,7 +187,6 @@ describe("consumeUserDailyRateLimit", () => {
       prefix: "ai",
       userId: "user-1",
       limit: 5,
-      errorCode: "ai_daily_limit",
       now: new Date("2026-03-09T14:15:00Z"),
     });
 
@@ -215,13 +213,11 @@ describe("consumeUserDailyRateLimit", () => {
       prefix: "ai",
       userId: "user-1",
       limit: 5,
-      errorCode: "ai_daily_limit",
       now: new Date("2026-03-09T14:15:00Z"),
     });
 
     expect(result).toEqual({
       limited: true,
-      errorCode: "ai_daily_limit",
       remaining: 0,
       resetAt: "2026-03-10T00:00:00.000Z",
     });
@@ -248,7 +244,6 @@ describe("consumeUserDailyRateLimit", () => {
       prefix: "ai",
       userId: "user-1",
       limit: 5,
-      errorCode: "ai_daily_limit",
       now: new Date("2026-03-09T14:15:00Z"),
     });
 
@@ -286,7 +281,6 @@ describe("consumeUserDailyRateLimit", () => {
       prefix: "ai",
       userId: "user-1",
       limit: 5,
-      errorCode: "ai_daily_limit",
       now: new Date("2026-03-09T14:15:00Z"),
     });
 
@@ -314,13 +308,11 @@ describe("consumeUserDailyRateLimit", () => {
       prefix: "ai",
       userId: "user-1",
       limit: 5,
-      errorCode: "ai_daily_limit",
       now: new Date("2026-03-09T14:15:00Z"),
     });
 
     expect(result).toEqual({
       limited: true,
-      errorCode: "ai_daily_limit",
       remaining: 0,
       resetAt: "2026-03-10T00:00:00.000Z",
     });
@@ -340,7 +332,6 @@ describe("consumeUserDailyRateLimit", () => {
         prefix: "ai",
         userId: "user-1",
         limit: 5,
-        errorCode: "ai_daily_limit",
       }),
     ).rejects.toThrow("UPSTASH_REDIS_REST_URL");
   });

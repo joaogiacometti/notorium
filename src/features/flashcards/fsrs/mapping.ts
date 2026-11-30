@@ -15,7 +15,7 @@ import type {
   ReviewGrade,
   ScheduleFlashcardReviewInput,
 } from "@/features/flashcards/fsrs/types";
-import type { FlashcardEntity } from "@/lib/server/api-contracts";
+import type { FlashcardEntity } from "@/features/flashcards/types";
 
 type FlashcardState = FlashcardEntity["state"];
 

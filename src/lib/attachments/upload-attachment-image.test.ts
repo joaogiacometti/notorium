@@ -7,9 +7,11 @@ describe("uploadAttachmentImage", () => {
   });
 
   it("posts the file and context as multipart form data and parses the result", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      json: async () => ({ success: true, url: "/u", pathname: "p" }),
-    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        Response.json({ success: true, url: "/u", pathname: "p" }),
+      );
     vi.stubGlobal("fetch", fetchMock);
 
     const file = new File(["x"], "a.png", { type: "image/png" });
@@ -23,6 +25,46 @@ describe("uploadAttachmentImage", () => {
     const body = fetchMock.mock.calls[0][1].body as FormData;
     expect(body.get("context")).toBe("flashcards");
     expect(body.get("file")).toBe(file);
+  });
+
+  it("keeps the route's error result", async () => {
+    const error = {
+      success: false,
+      errorCode: "limits.attachmentSizeLimit",
+      errorParams: { max: 10 },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json(error, { status: 400 })),
+    );
+
+    const result = await uploadAttachmentImage(
+      new File(["x"], "a.png", { type: "image/png" }),
+      "notes",
+    );
+
+    expect(result).toEqual(error);
+  });
+
+  it("returns the generic error for a body that is not an upload result", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({ error: "Bad gateway" }, { status: 502 }),
+        ),
+    );
+
+    const result = await uploadAttachmentImage(
+      new File(["x"], "a.png", { type: "image/png" }),
+      "notes",
+    );
+
+    expect(result).toMatchObject({
+      success: false,
+      errorCode: "common.generic",
+    });
   });
 
   it("returns an upload-failed result when the request throws", async () => {

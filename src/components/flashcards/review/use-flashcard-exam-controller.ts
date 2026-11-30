@@ -4,8 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { useState } from "react";
 import { toggleStudyLater } from "@/components/flashcards/shared/toggle-study-later";
+import type { FlashcardReviewEntity } from "@/features/flashcard-review/types";
 import type { ReviewGrade } from "@/features/flashcards/fsrs";
-import type { FlashcardReviewEntity } from "@/lib/server/api-contracts";
 import { useExamSession } from "./use-exam-session";
 
 interface UseFlashcardExamControllerParams {

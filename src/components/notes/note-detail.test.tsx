@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NoteDetail } from "@/components/notes/note-detail";
-import type { NoteEntity } from "@/lib/server/api-contracts";
+import type { NoteEntity } from "@/features/notes/types";
 import { testDocument, testDocumentHtml } from "@/test/document";
 
 const {

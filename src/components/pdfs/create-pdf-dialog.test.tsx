@@ -3,9 +3,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CreatePdfDialog } from "@/components/pdfs/create-pdf-dialog";
+import type { FolderOption } from "@/features/folders/types";
 import type { CreatePdfResult } from "@/features/pdfs/types";
 import type { UploadPdfDocumentInput } from "@/lib/attachments/upload-pdf-document";
-import type { FolderOption } from "@/lib/server/api-contracts";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;

@@ -1,5 +1,5 @@
+import type { SearchData } from "@/features/search/types";
 import { fetchReadApi } from "@/lib/read-api/read-api-client";
-import type { SearchData } from "@/lib/server/api-contracts";
 
 /**
  * Run a global search; the server returns empty groups for short queries.

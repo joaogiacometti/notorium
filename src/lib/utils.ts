@@ -1,6 +1,6 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
-import type { FolderEntity, FolderOption } from "@/lib/server/api-contracts";
+import type { FolderEntity, FolderOption } from "@/features/folders/types";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

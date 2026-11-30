@@ -2,11 +2,11 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { FlashcardReviewSummary } from "@/features/flashcard-review/types";
 import {
   getFlashcardReviewSessionHref,
   getFlashcardsHref,
 } from "@/lib/navigation/detail-page-back-link";
-import type { FlashcardReviewSummary } from "@/lib/server/api-contracts";
 
 interface FlashcardsDueCardProps {
   summary: FlashcardReviewSummary;

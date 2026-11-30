@@ -15,11 +15,11 @@ import {
   editNoteSchema,
 } from "@/features/notes/validation";
 import { runValidatedUserAction } from "@/lib/server/action-runner";
-import type { MutationResult } from "@/lib/server/api-contracts";
 import {
   revalidateAppShell,
   revalidateDocumentPage,
 } from "@/lib/server/revalidate-views";
+import type { MutationResult } from "@/lib/server/server-action-errors";
 
 export async function createNote(
   data: CreateNoteForm,

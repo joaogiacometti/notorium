@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { FlashcardReviewLogEntity } from "@/features/flashcard-review/types";
 import { optimizeFsrsParameters } from "@/features/flashcards/fsrs/optimizer";
-import type { FlashcardReviewLogEntity } from "@/lib/server/api-contracts";
 
 // Mock the WASM binding so tests verify data-preparation logic, not the
 // optimizer algorithm. The real WASM is tested via the API route integration.

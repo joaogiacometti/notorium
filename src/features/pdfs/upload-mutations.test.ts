@@ -135,7 +135,6 @@ describe("preparePdfUploadForUser", () => {
   it("stops at the daily upload quota", async () => {
     consumeUserDailyRateLimitMock.mockResolvedValue({
       limited: true,
-      errorCode: "limits.pdfUploadsPerDay",
     });
 
     const result = await preparePdfUploadForUser("user-1", {

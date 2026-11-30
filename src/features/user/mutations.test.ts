@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 const limitMock = vi.fn();
 const selectWhereMock = vi.fn(() => ({
@@ -60,7 +61,7 @@ describe("updateUserAccessStatusForUser", () => {
     vi.clearAllMocks();
   });
 
-  it("returns unauthorized when caller is not admin", async () => {
+  it("tells a caller who is not an admin that they are not allowed", async () => {
     vi.doMock("@/lib/auth/access-control", () => ({
       isAdminUser: vi.fn().mockResolvedValue(false),
     }));
@@ -73,8 +74,11 @@ describe("updateUserAccessStatusForUser", () => {
       accessStatus: "approved",
     });
 
-    expect(result).toHaveProperty("success", false);
-    expect(result).toHaveProperty("errorCode", "auth.unauthorized");
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(resolveActionErrorMessage(result)).toBe(
+      "You are not allowed to do this.",
+    );
   });
 
   it("returns error when target user does not exist", async () => {

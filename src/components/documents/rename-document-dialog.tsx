@@ -21,7 +21,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { type ActionErrorResult, t } from "@/lib/server/server-action-errors";
+import { type MutationResult, t } from "@/lib/server/server-action-errors";
 
 interface DocumentTitleForm {
   title: string;
@@ -34,7 +34,7 @@ interface RenameDocumentDialogProps {
   titleSchema: z.ZodType<DocumentTitleForm, DocumentTitleForm>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onRename: (title: string) => Promise<{ success: true } | ActionErrorResult>;
+  onRename: (title: string) => Promise<MutationResult>;
   onSuccess: () => void;
 }
 

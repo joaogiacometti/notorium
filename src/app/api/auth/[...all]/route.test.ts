@@ -109,7 +109,6 @@ describe("public auth HTTP boundary", () => {
     });
     consumeUserDailyRateLimitFake.mockResolvedValue({
       limited: true,
-      errorCode: "auth.rateLimited",
     });
     const { POST } = await import("@/app/api/auth/[...all]/route");
     const response = await POST(resetRequest());
@@ -278,7 +277,6 @@ describe("public auth HTTP boundary", () => {
     getApprovedUserByEmailFake.mockResolvedValue(resetUser);
     consumeUserDailyRateLimitFake.mockResolvedValue({
       limited: true,
-      errorCode: "auth.rateLimited",
     });
     const { requestPasswordResetAction } = await import("@/app/actions/auth");
 

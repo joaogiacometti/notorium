@@ -1,8 +1,8 @@
-import { fetchReadApi } from "@/lib/read-api/read-api-client";
 import type {
   FolderDeletionSummary,
   FolderOption,
-} from "@/lib/server/api-contracts";
+} from "@/features/folders/types";
+import { fetchReadApi } from "@/lib/read-api/read-api-client";
 
 /**
  * Folders with full `path` labels, for the flashcard folder pickers.

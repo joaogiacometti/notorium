@@ -1,6 +1,6 @@
+import type { NoteConnections } from "@/features/notes/types";
 import { getNoteLinkHref } from "@/lib/editor/note-links";
 import { NoteLink } from "@/lib/editor/tiptap-note-link";
-import type { NoteConnections } from "@/lib/server/api-contracts";
 
 const LINK_CLASS =
   "font-medium text-primary underline-offset-4 hover:underline cursor-pointer";

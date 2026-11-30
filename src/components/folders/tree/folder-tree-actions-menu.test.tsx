@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FolderActionsMenu } from "@/components/folders/tree/folder-tree-actions-menu";
-import type { FolderTreeNode } from "@/lib/server/api-contracts";
+import type { FolderTreeNode } from "@/features/folders/types";
 
 vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenu: ({ children }: { children: ReactNode }) => <>{children}</>,

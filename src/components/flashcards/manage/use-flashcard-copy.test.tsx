@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useFlashcardCopy } from "@/components/flashcards/manage/use-flashcard-copy";
-import type { FlashcardContentItem } from "@/lib/server/api-contracts";
+import type { FlashcardContentItem } from "@/features/flashcards/types";
 import { testDocument } from "@/test/document";
 import { FakeClipboard } from "@/test/fake-clipboard";
 

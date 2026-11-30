@@ -434,7 +434,6 @@ describe("optimizeFsrsParametersForUser", () => {
       success: false,
       errorCode: "flashcards.fsrsOptimization.notEnoughHistory",
       errorParams: undefined,
-      errorMessage: undefined,
     });
     expect(tryAcquireUserExpiringLockMock).not.toHaveBeenCalled();
     expect(optimizeFsrsParametersMock).not.toHaveBeenCalled();
@@ -479,7 +478,6 @@ describe("optimizeFsrsParametersForUser", () => {
       success: false,
       errorCode: "flashcards.fsrsOptimization.unavailable",
       errorParams: undefined,
-      errorMessage: undefined,
     });
     expect(releaseUserExpiringLockMock).toHaveBeenCalled();
     expect(updateSetMock).not.toHaveBeenCalled();

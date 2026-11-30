@@ -73,10 +73,9 @@ async function consumePdfUploadQuota(
     prefix: LIMITS.pdfUploadRateLimitPrefix,
     userId,
     limit: LIMITS.pdfUploadRateLimitPerDay,
-    errorCode: "limits.pdfUploadsPerDay",
   });
 
-  return quota.limited ? actionError(quota.errorCode) : null;
+  return quota.limited ? actionError("limits.pdfUploadsPerDay") : null;
 }
 
 async function issuePdfUploadToken(

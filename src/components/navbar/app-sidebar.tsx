@@ -4,7 +4,7 @@ import { FolderTreeSidebar } from "@/components/folders/tree/folder-tree-sidebar
 import { AccountMenu } from "@/components/navbar/account-menu";
 import { AppSidebarNav } from "@/components/navbar/app-sidebar-nav";
 import { SidebarCollapseToggle } from "@/components/shared/sidebar-collapse-toggle";
-import type { FolderTreeNode } from "@/lib/server/api-contracts";
+import type { FolderTreeNode } from "@/features/folders/types";
 
 interface AppSidebarProps {
   tree: FolderTreeNode[];

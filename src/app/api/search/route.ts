@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getSearchDataForUser } from "@/features/search/queries";
+import type { SearchData } from "@/features/search/types";
 import { LIMITS } from "@/lib/config/limits";
-import type { SearchData } from "@/lib/server/api-contracts";
 import { readSearchParams, runUserReadRoute } from "@/lib/server/read-route";
 import { searchQuerySchema } from "@/lib/validations/search";
 

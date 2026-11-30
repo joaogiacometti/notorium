@@ -13,8 +13,8 @@ import type {
 } from "@/components/folders/tree/folder-tree-types";
 import type { DraggedDocument } from "@/components/folders/tree/use-folder-drag-and-drop";
 import { Button } from "@/components/ui/button";
+import type { FolderTreeNode } from "@/features/folders/types";
 import { getFlashcardReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
-import type { FolderTreeNode } from "@/lib/server/api-contracts";
 import { cn } from "@/lib/utils";
 
 interface FolderTreeNodeItemProps {

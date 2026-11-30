@@ -2,6 +2,7 @@ import type { z } from "zod";
 import {
   type ActionErrorResult,
   actionError,
+  type ErrorCode,
 } from "@/lib/server/server-action-errors";
 
 type ActionParseSuccess<TData> = {
@@ -17,7 +18,7 @@ type ActionParseFailure = {
 export function parseActionInput<TSchema extends z.ZodType>(
   schema: TSchema,
   input: unknown,
-  errorCode: string,
+  errorCode: ErrorCode,
 ): ActionParseSuccess<z.infer<TSchema>> | ActionParseFailure {
   const parsed = schema.safeParse(input);
 

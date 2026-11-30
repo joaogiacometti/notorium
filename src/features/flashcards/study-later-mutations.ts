@@ -3,13 +3,13 @@ import { getDb } from "@/db/index";
 import { flashcard } from "@/db/schema";
 import { getFlashcardRecordsForUser } from "@/features/flashcards/queries";
 import type {
+  BulkSetFlashcardsStudyLaterResult,
+  SetFlashcardStudyLaterResult,
+} from "@/features/flashcards/types";
+import type {
   BulkSetFlashcardsStudyLaterForm,
   SetFlashcardStudyLaterForm,
 } from "@/features/flashcards/validation";
-import type {
-  BulkSetFlashcardsStudyLaterResult,
-  SetFlashcardStudyLaterResult,
-} from "@/lib/server/api-contracts";
 import { actionError } from "@/lib/server/server-action-errors";
 
 // Archived cards are out of review, so only active cards can be marked;

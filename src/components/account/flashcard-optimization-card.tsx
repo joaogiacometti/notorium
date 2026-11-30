@@ -15,8 +15,8 @@ import { ActionConfirmationDialog } from "@/components/shared/action-confirmatio
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import type { AccountSettings } from "@/features/account/types";
 import { invalidateAccountSettings } from "@/lib/client-cache/invalidation";
-import type { AccountSettings } from "@/lib/server/api-contracts";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 interface FlashcardOptimizationCardProps {

@@ -5,7 +5,7 @@ import {
   orderReviewQueue,
   setFlashcardStudyLaterInState,
 } from "@/features/flashcard-review/state";
-import type { FlashcardReviewState } from "@/lib/server/api-contracts";
+import type { FlashcardReviewState } from "@/features/flashcard-review/types";
 import { makeReviewCard, makeReviewState } from "@/test/review-state";
 
 describe("review queue order", () => {

@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { setFlashcardStudyLater } from "@/app/actions/flashcards";
 import { saveFlashcardMark } from "@/components/flashcards/shared/save-flashcard-mark";
-import type { FlashcardEntity } from "@/lib/server/api-contracts";
+import type { FlashcardEntity } from "@/features/flashcards/types";
 
 /**
  * Flip a card's study-later mark outside a review session and hand the saved

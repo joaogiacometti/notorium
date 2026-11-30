@@ -1,4 +1,4 @@
-import type { FlashcardReviewEntity } from "@/lib/server/api-contracts";
+import type { FlashcardReviewEntity } from "@/features/flashcard-review/types";
 
 export const LEARN_AHEAD_WINDOW_MS = 20 * 60 * 1000;
 

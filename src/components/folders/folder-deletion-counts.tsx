@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { FolderDeletionSummary } from "@/lib/server/api-contracts";
+import type { FolderDeletionSummary } from "@/features/folders/types";
 
 const COUNT_ROWS = [
   { key: "nestedFolderCount", label: "Nested folders", icon: Folder },

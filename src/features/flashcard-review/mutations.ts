@@ -4,18 +4,18 @@ import { flashcard, flashcardReviewLog } from "@/db/schema";
 import { isCardDueWithLearnAhead } from "@/features/flashcard-review/constants";
 import { getReviewableFlashcardForUser } from "@/features/flashcard-review/queries";
 import { scheduleGradeAt } from "@/features/flashcard-review/state";
-import type { FlashcardReviewSchedulingSnapshot } from "@/features/flashcard-review/types";
+import type {
+  FlashcardReviewEntity,
+  FlashcardReviewSchedulingSnapshot,
+  ReviewFlashcardResult,
+  UndoFlashcardReviewResult,
+} from "@/features/flashcard-review/types";
 import type {
   ReviewFlashcardForm,
   UndoFlashcardReviewForm,
 } from "@/features/flashcard-review/validation";
 import type { scheduleFlashcardReview } from "@/features/flashcards/fsrs";
 import { ensureFsrsSettings } from "@/features/flashcards/fsrs/settings-mutations";
-import type {
-  FlashcardReviewEntity,
-  ReviewFlashcardResult,
-  UndoFlashcardReviewResult,
-} from "@/lib/server/api-contracts";
 import { actionError } from "@/lib/server/server-action-errors";
 
 function getFlashcardReviewUpdateValues(

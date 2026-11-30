@@ -6,7 +6,7 @@ import {
   newFlashcardFilter,
 } from "@/features/flashcard-review/due-filter";
 import { getNewCardAllowanceForToday } from "@/features/flashcard-review/new-card-limit";
-import type { FolderTreeNode } from "@/lib/server/api-contracts";
+import type { FolderTreeNode } from "@/features/folders/types";
 
 /**
  * The user's folders as a name-sorted tree for the app-shell sidebar, with

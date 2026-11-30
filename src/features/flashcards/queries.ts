@@ -15,6 +15,12 @@ import { activeFlashcardFilter } from "@/features/flashcards/active-filter";
 import { attachFlashcardSources } from "@/features/flashcards/source-queries";
 import { buildStrugglingFlashcardFilter } from "@/features/flashcards/struggling-filter";
 import type {
+  FlashcardContentItem,
+  FlashcardDetailEntity,
+  FlashcardEntity,
+  FlashcardManagePage,
+} from "@/features/flashcards/types";
+import type {
   FlashcardManageFilter,
   FlashcardsManageQueryInput,
 } from "@/features/flashcards/validation";
@@ -27,12 +33,6 @@ import { foldedContains } from "@/features/search/match-sql";
 import { documentText } from "@/lib/editor/document";
 import { documentExcerpt } from "@/lib/editor/document-content";
 import { buildContainsSearchPattern } from "@/lib/search/pattern";
-import type {
-  FlashcardContentItem,
-  FlashcardDetailEntity,
-  FlashcardEntity,
-  FlashcardManagePage,
-} from "@/lib/server/api-contracts";
 
 async function resolveScopedFolderIds(
   userId: string,

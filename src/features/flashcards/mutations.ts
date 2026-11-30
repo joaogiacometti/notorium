@@ -8,6 +8,13 @@ import {
   getFlashcardRecordForUser,
 } from "@/features/flashcards/queries";
 import type {
+  CreateFlashcardResult,
+  DeleteFlashcardResult,
+  EditFlashcardResult,
+  FlashcardEntity,
+  ResetFlashcardResult,
+} from "@/features/flashcards/types";
+import type {
   CreateFlashcardForm,
   DeleteFlashcardForm,
   EditFlashcardForm,
@@ -18,24 +25,10 @@ import { LIMITS } from "@/lib/config/limits";
 import { isUniqueViolationError } from "@/lib/db/errors";
 import { documentText } from "@/lib/editor/document";
 import { documentUniquenessText } from "@/lib/editor/document-content";
-import type {
-  CreateFlashcardResult,
-  EditFlashcardResult,
-  FlashcardEntity,
-  ResetFlashcardResult,
-} from "@/lib/server/api-contracts";
 import {
   type ActionErrorResult,
   actionError,
 } from "@/lib/server/server-action-errors";
-
-export type DeleteFlashcardMutationResult =
-  | {
-      success: true;
-      id: string;
-      folderId: string | null;
-    }
-  | ActionErrorResult;
 
 async function validateCreateFlashcardInput(
   userId: string,
@@ -254,7 +247,7 @@ async function updateFlashcardContent(
 export async function deleteFlashcardForUser(
   userId: string,
   data: DeleteFlashcardForm,
-): Promise<DeleteFlashcardMutationResult> {
+): Promise<DeleteFlashcardResult> {
   const existingFlashcard = await getFlashcardByIdForUser(userId, data.id);
 
   if (!existingFlashcard) {

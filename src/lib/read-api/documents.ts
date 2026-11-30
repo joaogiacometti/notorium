@@ -1,9 +1,9 @@
 import type { DocumentListItem } from "@/features/documents/types";
+import type { NoteConnections, NoteEntity } from "@/features/notes/types";
 import {
   fetchReadApi,
   fetchReadApiOrNull,
 } from "@/lib/read-api/read-api-client";
-import type { NoteConnections, NoteEntity } from "@/lib/server/api-contracts";
 
 /**
  * Load the links in and out of a note, or `null` when it no longer exists.

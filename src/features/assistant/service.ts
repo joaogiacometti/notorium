@@ -17,6 +17,10 @@ import { streamChatResponse } from "@/lib/ai/stream-chat";
 import { acquireUserAiSettings } from "@/lib/ai/user-ai-access";
 import { AI_LIMITS, LIMITS } from "@/lib/config/limits";
 import { logServerFailure } from "@/lib/server/action-failure";
+import {
+  type ActionResult,
+  actionError,
+} from "@/lib/server/server-action-errors";
 
 type UserLibrarySearch = (
   userId: string,
@@ -44,12 +48,7 @@ interface StreamAssistantReplyForUserInput {
   searchLibrary?: UserLibrarySearch;
 }
 
-type StreamAssistantReplyForUserResult =
-  | { success: true; response: Response }
-  | {
-      success: false;
-      errorCode: "limits.aiAssistantPerDay";
-    };
+type StreamAssistantReplyForUserResult = ActionResult<{ response: Response }>;
 
 /**
  * Stream one study-assistant reply for a user's chat, spending one unit of the
@@ -76,14 +75,10 @@ export async function streamAssistantReplyForUser({
   const access = await acquireUserAiSettings(userId, {
     prefix: LIMITS.aiAssistantRateLimitPrefix,
     limit: LIMITS.aiAssistantRateLimitPerDay,
-    errorCode: "limits.aiAssistantPerDay",
   });
 
   if (!access.granted) {
-    return {
-      success: false,
-      errorCode: "limits.aiAssistantPerDay",
-    };
+    return actionError("limits.aiAssistantPerDay");
   }
 
   const response = await streamChatResponse({

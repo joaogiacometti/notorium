@@ -30,6 +30,7 @@ import {
   uploadPastedImage,
 } from "@/components/shared/tiptap-helpers";
 import { TiptapTableControls } from "@/components/shared/tiptap-table-controls";
+import type { NoteConnections } from "@/features/notes/types";
 import {
   documentFromJSON,
   documentsEqual,
@@ -44,7 +45,6 @@ import {
 } from "@/lib/editor/tiptap-editable-note-link";
 import { NoteLinkSuggestion } from "@/lib/editor/tiptap-note-link-suggestion";
 import { SlashCommands } from "@/lib/editor/tiptap-slash-commands";
-import type { NoteConnections } from "@/lib/server/api-contracts";
 import { cn } from "@/lib/utils";
 
 /** Note link behavior for editors of a saved note. */

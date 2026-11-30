@@ -100,7 +100,6 @@ describe("createFolderForUser", () => {
       success: false,
       errorCode: "limits.folderLimit",
       errorParams: { max: LIMITS.maxFolders },
-      errorMessage: undefined,
     });
     expect(insertMock).not.toHaveBeenCalled();
   });
@@ -433,7 +432,6 @@ describe("createFolderForUser", () => {
       success: false,
       errorCode: "folders.duplicateName",
       errorParams: undefined,
-      errorMessage: undefined,
     });
   });
 
@@ -474,7 +472,6 @@ describe("editFolderForUser", () => {
       success: false,
       errorCode: "folders.duplicateName",
       errorParams: undefined,
-      errorMessage: undefined,
     });
   });
 });
@@ -497,7 +494,6 @@ describe("deleteFolderForUser", () => {
       success: false,
       errorCode: "folders.notFound",
       errorParams: undefined,
-      errorMessage: undefined,
     });
     expect(deleteMock).not.toHaveBeenCalled();
   });

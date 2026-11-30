@@ -5,11 +5,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { setFlashcardStudyLater } from "@/app/actions/flashcards";
 import { setFlashcardStudyLaterInState } from "@/features/flashcard-review/state";
-import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
 import type {
   FlashcardReviewEntity,
   FlashcardReviewState,
-} from "@/lib/server/api-contracts";
+} from "@/features/flashcard-review/types";
+import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
 import { t } from "@/lib/server/server-action-errors";
 
 interface UseReviewStudyLaterParams {

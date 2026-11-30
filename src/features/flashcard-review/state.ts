@@ -1,13 +1,13 @@
 import { isCardDueWithLearnAhead } from "@/features/flashcard-review/constants";
-import {
-  type ReviewGrade,
-  scheduleFlashcardReview,
-} from "@/features/flashcards/fsrs";
 import type {
   FlashcardReviewEntity,
   FlashcardReviewSchedulerSettings,
   FlashcardReviewState,
-} from "@/lib/server/api-contracts";
+} from "@/features/flashcard-review/types";
+import {
+  type ReviewGrade,
+  scheduleFlashcardReview,
+} from "@/features/flashcards/fsrs";
 
 const defaultReviewRefillThreshold = 5;
 

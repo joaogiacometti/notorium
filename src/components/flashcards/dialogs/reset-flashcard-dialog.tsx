@@ -5,10 +5,10 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { resetFlashcard } from "@/app/actions/flashcards";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
+import type { FlashcardEntity } from "@/features/flashcards/types";
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { documentExcerpt } from "@/lib/editor/document-content";
-import type { FlashcardEntity } from "@/lib/server/api-contracts";
 import { t } from "@/lib/server/server-action-errors";
 
 interface ResetFlashcardDialogProps {

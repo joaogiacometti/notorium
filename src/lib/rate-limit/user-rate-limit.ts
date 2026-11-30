@@ -102,7 +102,6 @@ interface ConsumeUserDailyRateLimitOptions {
   prefix: string;
   userId: string;
   limit: number;
-  errorCode: string;
   now?: Date;
 }
 
@@ -110,11 +109,10 @@ export async function consumeUserDailyRateLimit({
   prefix,
   userId,
   limit,
-  errorCode,
   now = new Date(),
 }: ConsumeUserDailyRateLimitOptions): Promise<
   | { limited: false; remaining: number; resetAt: string }
-  | { limited: true; errorCode: string; remaining: 0; resetAt: string }
+  | { limited: true; remaining: 0; resetAt: string }
 > {
   const normalizedUserId = normalizeRateLimitKeyPart(userId);
   const dayKey = getUtcDayKey(now);
@@ -129,7 +127,6 @@ export async function consumeUserDailyRateLimit({
   if (count > limit) {
     return {
       limited: true,
-      errorCode,
       remaining: 0,
       resetAt: resetAt.toISOString(),
     };

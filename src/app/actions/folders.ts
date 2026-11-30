@@ -7,6 +7,7 @@ import {
   type FolderMutationResult,
   moveFolderForUser,
 } from "@/features/folders/mutations";
+import type { MoveFolderResult } from "@/features/folders/types";
 import {
   type CreateFolderForm,
   createFolderSchema,
@@ -18,11 +19,8 @@ import {
   moveFolderSchema,
 } from "@/features/folders/validation";
 import { runValidatedUserAction } from "@/lib/server/action-runner";
-import type {
-  MoveFolderResult,
-  MutationResult,
-} from "@/lib/server/api-contracts";
 import { revalidateAppShell } from "@/lib/server/revalidate-views";
+import type { MutationResult } from "@/lib/server/server-action-errors";
 
 export async function createFolder(
   data: CreateFolderForm,

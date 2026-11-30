@@ -3,8 +3,8 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCreateInlineFolderPicker } from "@/components/shared/use-create-inline-folder-picker";
+import type { FolderOption } from "@/features/folders/types";
 import { libraryKeys } from "@/lib/client-cache/queries";
-import type { FolderOption } from "@/lib/server/api-contracts";
 
 const createFolderMock = vi.fn();
 const getFolderOptionsMock = vi.fn();

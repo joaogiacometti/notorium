@@ -13,7 +13,7 @@ import { FolderSelect } from "@/components/shared/folder-select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
-import type { FolderOption } from "@/lib/server/api-contracts";
+import type { FolderOption } from "@/features/folders/types";
 import { cn } from "@/lib/utils";
 
 interface CreateFlashcardKeepOptions {

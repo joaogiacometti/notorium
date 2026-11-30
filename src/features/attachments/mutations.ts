@@ -1,4 +1,5 @@
 import { getAttachmentReadUrl } from "@/features/attachments/pathname";
+import type { UploadAttachmentImageResult } from "@/features/attachments/types";
 import {
   isSupportedAttachmentImageMimeType,
   type UploadImageContext,
@@ -6,16 +7,7 @@ import {
 import { LIMITS } from "@/lib/config/limits";
 import { optimizeImageForStorage } from "@/lib/media-storage/optimize-image";
 import { getMediaStorageProvider } from "@/lib/media-storage/provider";
-import type { ActionErrorResult } from "@/lib/server/server-action-errors";
 import { actionError } from "@/lib/server/server-action-errors";
-
-export type UploadAttachmentImageResult =
-  | {
-      success: true;
-      url: string;
-      pathname: string;
-    }
-  | ActionErrorResult;
 
 export interface UploadAttachmentImageInput {
   fileName: string;

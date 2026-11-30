@@ -99,7 +99,6 @@ describe("streamAssistantReplyForUser", () => {
       "consume",
     ).mockResolvedValue({
       limited: true,
-      errorCode: "limits.aiAssistantPerDay",
       remaining: 0,
       resetAt: "2026-01-02T00:00:00.000Z",
     });

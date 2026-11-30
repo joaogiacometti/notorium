@@ -9,12 +9,9 @@ import { useFlashcardExamController } from "@/components/flashcards/review/use-f
 import { useSessionCardView } from "@/components/flashcards/review/use-session-card-view";
 import { useShortcutsDialogOpen } from "@/components/shortcuts/shortcuts-suspension-context";
 import { useFlashcardReviewShortcuts } from "@/features/flashcard-review/shortcuts";
+import type { FlashcardReviewEntity } from "@/features/flashcard-review/types";
+import type { FolderEntity, FolderOption } from "@/features/folders/types";
 import { getFlashcardsHref } from "@/lib/navigation/detail-page-back-link";
-import type {
-  FlashcardReviewEntity,
-  FolderEntity,
-  FolderOption,
-} from "@/lib/server/api-contracts";
 
 interface FlashcardExamSessionProps {
   initialCards: FlashcardReviewEntity[];

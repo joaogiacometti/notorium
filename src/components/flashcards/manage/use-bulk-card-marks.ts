@@ -6,7 +6,7 @@ import {
   saveFlashcardsArchived,
   saveFlashcardsStudyLater,
 } from "@/components/flashcards/shared/save-flashcard-mark";
-import type { FlashcardManageItem } from "@/lib/server/api-contracts";
+import type { FlashcardManageItem } from "@/features/flashcards/types";
 
 /** What the bulk Study later button does; null when no selected card can take it. */
 export type BulkStudyLaterIntent = "mark" | "clear" | null;

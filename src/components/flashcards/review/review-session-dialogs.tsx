@@ -5,7 +5,7 @@ import { ResetFlashcardDialog } from "@/components/flashcards/dialogs/reset-flas
 import type {
   FlashcardReviewEntity,
   FlashcardReviewState,
-} from "@/lib/server/api-contracts";
+} from "@/features/flashcard-review/types";
 
 type ReviewCard = FlashcardReviewState["cards"][number];
 

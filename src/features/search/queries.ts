@@ -3,9 +3,9 @@ import { getDb } from "@/db/index";
 import { flashcard, folder, note, pdfDocument } from "@/db/schema";
 import { getAllFoldersWithPathsForUser } from "@/features/folders/queries";
 import { foldedContains } from "@/features/search/match-sql";
+import type { SearchData } from "@/features/search/types";
 import { LIMITS } from "@/lib/config/limits";
 import { buildContainsSearchPattern } from "@/lib/search/pattern";
-import type { SearchData } from "@/lib/server/api-contracts";
 
 export async function getSearchDataForUser(
   userId: string,

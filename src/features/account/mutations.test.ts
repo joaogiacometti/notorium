@@ -59,7 +59,6 @@ describe("deleteAccountForUser", () => {
       success: false,
       errorCode: "account.deleteFailed",
       errorParams: undefined,
-      errorMessage: undefined,
     });
     expect(purgeUserBlobsMock).not.toHaveBeenCalled();
   });

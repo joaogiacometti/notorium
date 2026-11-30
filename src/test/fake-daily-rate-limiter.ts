@@ -24,7 +24,7 @@ export class FakeDailyRateLimiter {
     this.nextError = error;
   }
 
-  async consume(options: FakeDailyLimitCall & { errorCode: string }) {
+  async consume(options: FakeDailyLimitCall) {
     this.calls.push({
       prefix: options.prefix,
       userId: options.userId,
@@ -40,7 +40,6 @@ export class FakeDailyRateLimiter {
     return count > options.limit
       ? {
           limited: true as const,
-          errorCode: options.errorCode,
           remaining: 0 as const,
           resetAt,
         }

@@ -26,7 +26,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import type { AccountSettings } from "@/lib/server/api-contracts";
+import type { AccountSettings } from "@/features/account/types";
 import { cn } from "@/lib/utils";
 
 interface SettingsDialogProps {

@@ -7,17 +7,19 @@ import {
   getApprovedUserByEmail,
   getUserAccessStatusByEmail,
 } from "@/features/auth/queries";
+import type {
+  AuthRedirectResult,
+  AuthRedirectSuccessResult,
+} from "@/features/auth/types";
 import { getAuth } from "@/lib/auth/auth";
 import { checkAuthRateLimit } from "@/lib/auth/rate-limit";
 import { LIMITS } from "@/lib/config/limits";
 import { consumeUserDailyRateLimit } from "@/lib/rate-limit/user-rate-limit";
 import { runValidatedAction } from "@/lib/server/action-runner";
-import type {
-  AuthRedirectResult,
-  AuthRedirectSuccessResult,
-  MutationResult,
-} from "@/lib/server/api-contracts";
-import { actionError } from "@/lib/server/server-action-errors";
+import {
+  actionError,
+  type MutationResult,
+} from "@/lib/server/server-action-errors";
 import {
   type LoginForm,
   loginSchema,
@@ -53,7 +55,7 @@ export const loginAction = async (
     async (parsedData) => {
       const rateLimit = await checkAuthRateLimit(parsedData.email);
       if (rateLimit.limited) {
-        return actionError(rateLimit.errorCode);
+        return actionError("auth.rateLimited");
       }
 
       const accessStatus = await getUserAccessStatusByEmail(parsedData.email);
@@ -93,7 +95,7 @@ export const signUpAction = async (
     async (parsedData) => {
       const rateLimit = await checkAuthRateLimit(parsedData.email);
       if (rateLimit.limited) {
-        return actionError(rateLimit.errorCode);
+        return actionError("auth.rateLimited");
       }
 
       let createdUserId: string;
@@ -150,11 +152,10 @@ export const requestPasswordResetAction = async (
         prefix: LIMITS.passwordResetRateLimitPrefix,
         userId: approvedUser.id,
         limit: LIMITS.passwordResetRateLimitPerDay,
-        errorCode: "auth.rateLimited",
       });
 
       if (rateLimit.limited) {
-        return actionError(rateLimit.errorCode);
+        return actionError("auth.rateLimited");
       }
 
       try {

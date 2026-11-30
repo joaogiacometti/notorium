@@ -110,7 +110,14 @@ function getRedisClient() {
   return { client: redisClient, connection: redisClientConnection };
 }
 
-async function checkAuthRateLimitWithRedis(ip: string) {
+/** Whether this attempt goes past the auth attempt window's limit. */
+interface AuthRateLimitResult {
+  limited: boolean;
+}
+
+async function checkAuthRateLimitWithRedis(
+  ip: string,
+): Promise<AuthRateLimitResult> {
   const now = Date.now();
   const windowMs = authRateLimitWindowSeconds * 1000;
   const windowStart = now - windowMs;
@@ -152,21 +159,12 @@ return 1
     ],
   });
 
-  if (Number(allowed) === 0) {
-    return {
-      limited: true as const,
-      errorCode: "auth.rateLimited",
-    };
-  }
-
-  return {
-    limited: false as const,
-  };
+  return { limited: Number(allowed) === 0 };
 }
 
 export async function checkAuthRateLimit(
   identifier?: string,
-): Promise<{ limited: false } | { limited: true; errorCode: string }> {
+): Promise<AuthRateLimitResult> {
   const key = await getAuthRateLimitKey(identifier);
   const appEnv = getServerEnv();
 
@@ -182,10 +180,5 @@ export async function checkAuthRateLimit(
   }
 
   const { success } = await rateLimit.limit(key);
-  return success
-    ? { limited: false }
-    : {
-        limited: true,
-        errorCode: "auth.rateLimited",
-      };
+  return { limited: !success };
 }

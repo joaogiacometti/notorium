@@ -35,7 +35,6 @@ describe("parseActionInput", () => {
         success: false,
         errorCode: "folders.invalidData",
         errorParams: undefined,
-        errorMessage: undefined,
       },
     });
   });

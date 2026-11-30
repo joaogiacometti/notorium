@@ -3,8 +3,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FlashcardDetail } from "@/components/flashcards/flashcard-detail";
+import type { FlashcardDetailEntity } from "@/features/flashcards/types";
 import type { RichTextDocument } from "@/lib/editor/document";
-import type { FlashcardDetailEntity } from "@/lib/server/api-contracts";
 import { testDocument, testDocumentHtml } from "@/test/document";
 
 const { editFlashcardMock } = vi.hoisted(() => ({

@@ -1,12 +1,12 @@
 import { and, count, desc, eq, inArray, ne, type SQL, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { folder, note } from "@/db/schema";
-import { extractNoteLinkIds } from "@/lib/editor/note-links";
 import type {
   NoteConnections,
   NoteEntity,
   NoteLinkTarget,
-} from "@/lib/server/api-contracts";
+} from "@/features/notes/types";
+import { extractNoteLinkIds } from "@/lib/editor/note-links";
 
 export async function getNotesByFolderForUser(
   userId: string,

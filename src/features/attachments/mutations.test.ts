@@ -47,7 +47,6 @@ describe("uploadAttachmentImageForUser", () => {
       success: false,
       errorCode: "attachments.mimeTypeNotAllowed",
       errorParams: undefined,
-      errorMessage: undefined,
     });
     expect(getMediaStorageProviderMock).not.toHaveBeenCalled();
   });
@@ -66,7 +65,6 @@ describe("uploadAttachmentImageForUser", () => {
       success: false,
       errorCode: "attachments.invalidData",
       errorParams: undefined,
-      errorMessage: undefined,
     });
     expect(getMediaStorageProviderMock).not.toHaveBeenCalled();
   });
@@ -87,7 +85,6 @@ describe("uploadAttachmentImageForUser", () => {
       success: false,
       errorCode: "limits.attachmentSizeLimit",
       errorParams: { max: LIMITS.attachmentMaxBytes },
-      errorMessage: undefined,
     });
     expect(getMediaStorageProviderMock).not.toHaveBeenCalled();
   });

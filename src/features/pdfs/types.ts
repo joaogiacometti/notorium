@@ -1,6 +1,6 @@
 import type { InferSelectModel } from "drizzle-orm";
 import type { pdfDocument } from "@/db/schema";
-import type { ActionErrorResult } from "@/lib/server/server-action-errors";
+import type { ActionResult } from "@/lib/server/server-action-errors";
 
 export type PdfDocumentEntity = InferSelectModel<typeof pdfDocument>;
 
@@ -10,14 +10,11 @@ export type PdfListItem = Pick<
 >;
 
 /** Token and server-chosen pathname for one direct browser-to-storage upload. */
-export type PreparePdfUploadResult =
-  | { success: true; pathname: string; clientToken: string }
-  | ActionErrorResult;
+export type PreparePdfUploadResult = ActionResult<{
+  pathname: string;
+  clientToken: string;
+}>;
 
-export type CreatePdfResult =
-  | { success: true; folderId: string; pdfId: string }
-  | ActionErrorResult;
+export type CreatePdfResult = ActionResult<{ folderId: string; pdfId: string }>;
 
-export type PdfMutationResult =
-  | { success: true; folderId: string }
-  | ActionErrorResult;
+export type PdfMutationResult = ActionResult<{ folderId: string }>;

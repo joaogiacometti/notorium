@@ -30,7 +30,6 @@ describe("runCatchingActionFailure", () => {
       success: false,
       errorCode: "common.generic",
       errorParams: undefined,
-      errorMessage: undefined,
     });
   });
 

@@ -9,8 +9,8 @@ import { ManagerDataTable } from "@/components/shared/manager-data-table";
 import type { ManagerColumnDef } from "@/components/shared/manager-table-features";
 import { TableHeaderLabel } from "@/components/shared/table-header-label";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
+import type { FlashcardManageItem } from "@/features/flashcards/types";
 import { PAGE_SIZE_OPTIONS } from "@/lib/pagination/page-size";
-import type { FlashcardManageItem } from "@/lib/server/api-contracts";
 import { cn } from "@/lib/utils";
 
 interface FlashcardsManagerTableProps {

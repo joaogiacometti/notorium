@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeReviewStreaks } from "@/features/flashcard-review/streaks";
-import type { ReviewActivityPoint } from "@/lib/server/api-contracts";
+import type { ReviewActivityPoint } from "@/features/flashcard-review/types";
 
 function points(...counts: number[]): ReviewActivityPoint[] {
   return counts.map((count, index) => ({

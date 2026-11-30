@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CreateFlashcardForm } from "@/components/flashcards/dialogs/create-flashcard-form";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
-import type { FolderOption } from "@/lib/server/api-contracts";
+import type { FolderOption } from "@/features/folders/types";
 import { testDocument } from "@/test/document";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {

@@ -14,6 +14,18 @@ import {
   bulkSetFlashcardsStudyLaterForUser,
   setFlashcardStudyLaterForUser,
 } from "@/features/flashcards/study-later-mutations";
+import type {
+  BulkDeleteFlashcardsResult,
+  BulkMoveFlashcardsResult,
+  BulkResetFlashcardsResult,
+  BulkSetFlashcardsStudyLaterResult,
+  CreateFlashcardResult,
+  DeleteFlashcardResult,
+  EditFlashcardResult,
+  ResetFlashcardResult,
+  SetFlashcardStudyLaterResult,
+  SetFlashcardsArchivedResult,
+} from "@/features/flashcards/types";
 import {
   type BulkDeleteFlashcardsForm,
   type BulkMoveFlashcardsForm,
@@ -37,18 +49,6 @@ import {
   setFlashcardsArchivedSchema,
 } from "@/features/flashcards/validation";
 import { runValidatedUserAction } from "@/lib/server/action-runner";
-import type {
-  BulkDeleteFlashcardsResult,
-  BulkMoveFlashcardsResult,
-  BulkResetFlashcardsResult,
-  BulkSetFlashcardsStudyLaterResult,
-  CreateFlashcardResult,
-  DeleteFlashcardResult,
-  EditFlashcardResult,
-  ResetFlashcardResult,
-  SetFlashcardStudyLaterResult,
-  SetFlashcardsArchivedResult,
-} from "@/lib/server/api-contracts";
 import { revalidateAppShell } from "@/lib/server/revalidate-views";
 
 export async function createFlashcard(
@@ -95,19 +95,7 @@ export async function deleteFlashcard(
     deleteFlashcardSchema,
     data,
     "ServerErrors.common.invalidRequest",
-    async (userId, parsedData) => {
-      const mutationResult = await deleteFlashcardForUser(userId, parsedData);
-
-      if (mutationResult.success !== true) {
-        return mutationResult;
-      }
-
-      return {
-        success: true as const,
-        id: parsedData.id,
-        folderId: mutationResult.folderId,
-      };
-    },
+    async (userId, parsedData) => deleteFlashcardForUser(userId, parsedData),
   );
 
   if (result.success) {

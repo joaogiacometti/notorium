@@ -4,6 +4,10 @@ import {
   reviewFlashcardForUser,
   undoFlashcardReviewForUser,
 } from "@/features/flashcard-review/mutations";
+import type {
+  ReviewFlashcardResult,
+  UndoFlashcardReviewResult,
+} from "@/features/flashcard-review/types";
 import {
   type ReviewFlashcardForm,
   reviewFlashcardSchema,
@@ -11,10 +15,6 @@ import {
   undoFlashcardReviewSchema,
 } from "@/features/flashcard-review/validation";
 import { runValidatedUserAction } from "@/lib/server/action-runner";
-import type {
-  ReviewFlashcardResult,
-  UndoFlashcardReviewResult,
-} from "@/lib/server/api-contracts";
 
 // Grades and undo deliberately skip `revalidateAppShell`; the review client
 // refreshes the sidebar once the session settles. See

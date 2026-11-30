@@ -6,9 +6,9 @@ import type { DocumentKind } from "@/features/documents/types";
 import { editNoteSchema } from "@/features/notes/validation";
 import { pdfTitleFormSchema } from "@/features/pdfs/validation";
 import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
-import type { ActionErrorResult } from "@/lib/server/server-action-errors";
+import type { MutationResult } from "@/lib/server/server-action-errors";
 
-type DocumentActionResult = Promise<{ success: true } | ActionErrorResult>;
+type DocumentActionResult = Promise<MutationResult>;
 
 interface DocumentKindActions {
   /** Singular name shown mid-sentence in dialogs, such as "Rename note". */
