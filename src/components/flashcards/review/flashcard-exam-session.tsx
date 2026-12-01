@@ -6,6 +6,7 @@ import { ExamResultsScreen } from "@/components/flashcards/review/exam-results-s
 import { ReviewSessionDialogs } from "@/components/flashcards/review/review-session-dialogs";
 import { ReviewSessionScreen } from "@/components/flashcards/review/review-session-screen";
 import { useFlashcardExamController } from "@/components/flashcards/review/use-flashcard-exam-controller";
+import { usePreloadCardImages } from "@/components/flashcards/review/use-preload-card-images";
 import { useSessionCardView } from "@/components/flashcards/review/use-session-card-view";
 import { useShortcutsDialogOpen } from "@/components/shortcuts/shortcuts-suspension-context";
 import { useFlashcardReviewShortcuts } from "@/features/flashcard-review/shortcuts";
@@ -53,6 +54,7 @@ export function FlashcardExamSession({
     onExit: () => router.push(getFlashcardsHref("review", folderId)),
   });
   const { currentCard, session } = exam;
+  usePreloadCardImages(currentCard, exam.nextCard);
 
   useFlashcardReviewShortcuts({
     shortcutsSuspended,

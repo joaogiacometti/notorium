@@ -100,6 +100,7 @@ export function useFlashcardExamController({
 
   return {
     currentCard: examSession.currentCard,
+    nextCard: examSession.nextCard,
     session: examSession.session,
     progress: examSession.progress,
     sessionComplete: examSession.sessionComplete,

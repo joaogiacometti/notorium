@@ -3,6 +3,7 @@
 import { createDocument } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { type ReactNode, useEffect } from "react";
+import { StatusImage } from "@/components/shared/tiptap-status-image";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { buildDocumentExtensions } from "@/lib/editor/document-extensions";
 import { trimDisplayParagraphs } from "@/lib/editor/trim-display-paragraphs";
@@ -23,7 +24,7 @@ export function TiptapRenderer({
   const editor = useEditor({
     // The trailing empty paragraph only gives editors a place to type
     // after a list or code block; read-only, it renders as a blank gap.
-    extensions: buildDocumentExtensions(),
+    extensions: buildDocumentExtensions({ image: StatusImage }),
     editable: false,
     immediatelyRender: false,
     editorProps: {

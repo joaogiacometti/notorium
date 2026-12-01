@@ -117,6 +117,7 @@ export function useExamSession(initialCards: FlashcardReviewEntity[]) {
   }
 
   const currentCard = session?.cards[session.currentIndex] ?? null;
+  const nextCard = session?.cards[session.currentIndex + 1] ?? null;
   const hasStarted = (session?.ratings.length ?? 0) > 0;
   const sessionComplete = session
     ? session.currentIndex >= session.cards.length
@@ -126,6 +127,7 @@ export function useExamSession(initialCards: FlashcardReviewEntity[]) {
   return {
     session,
     currentCard,
+    nextCard,
     hasStarted,
     sessionComplete,
     progress,

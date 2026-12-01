@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import type {
   FlashcardReviewEntity,
   FlashcardReviewState,
@@ -56,4 +57,31 @@ export function createDeferred<T>() {
     promise,
     resolve: resolvePromise,
   };
+}
+
+/** A card with one image on each face, at `/<id>-front.webp` and `/<id>-back.webp`. */
+export function makeCardWithImages(id: string): FlashcardReviewEntity {
+  return {
+    ...makeCard(id),
+    front: testDocument(`<p>${id} front</p><img src="/${id}-front.webp">`),
+    back: testDocument(`<p>${id} back</p><img src="/${id}-back.webp">`),
+  };
+}
+
+/**
+ * Replaces the browser's `Image` constructor with a fake that records the
+ * image downloads a session starts, and returns that record. Undo with
+ * `vi.unstubAllGlobals()`.
+ */
+export function installFakePreloadImage(): string[] {
+  const requested: string[] = [];
+  vi.stubGlobal(
+    "Image",
+    class FakePreloadImage {
+      set src(value: string) {
+        requested.push(value);
+      }
+    },
+  );
+  return requested;
 }

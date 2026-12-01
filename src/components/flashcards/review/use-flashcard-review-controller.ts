@@ -76,6 +76,7 @@ export function useFlashcardReviewController({
   );
 
   const currentCard = reviewState.cards[0] ?? null;
+  const nextCard = reviewState.cards[1] ?? null;
   const { toggleReviewCardStudyLater, pendingStudyLaterCount } =
     useReviewStudyLater({
       readReviewState: () => reviewStateRef.current,
@@ -423,6 +424,7 @@ export function useFlashcardReviewController({
   return {
     reviewState,
     currentCard,
+    nextCard,
     isPending,
     hasPendingWrites:
       unsavedWrites.pendingCount > 0 ||

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ReviewSessionDialogs } from "@/components/flashcards/review/review-session-dialogs";
 import { ReviewSessionScreen } from "@/components/flashcards/review/review-session-screen";
 import { useFlashcardReviewController } from "@/components/flashcards/review/use-flashcard-review-controller";
+import { usePreloadCardImages } from "@/components/flashcards/review/use-preload-card-images";
 import { useSessionCardView } from "@/components/flashcards/review/use-session-card-view";
 import { useShortcutsDialogOpen } from "@/components/shortcuts/shortcuts-suspension-context";
 import { useFlashcardReviewShortcuts } from "@/features/flashcard-review/shortcuts";
@@ -51,8 +52,9 @@ export function FlashcardReviewSession({
     folderId,
     resetCardViewState,
   });
-  const { reviewState, currentCard, hasPendingWrites } = controller;
+  const { reviewState, currentCard, nextCard, hasPendingWrites } = controller;
   const { dueCount, totalCount } = reviewState.summary;
+  usePreloadCardImages(currentCard, nextCard);
 
   useEffect(() => {
     if (exitRequested && !hasPendingWrites) {

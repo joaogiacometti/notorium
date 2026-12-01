@@ -3,8 +3,13 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setFlashcardStudyLater } from "@/app/actions/flashcards";
 import { FlashcardExamSession } from "@/components/flashcards/review/flashcard-exam-session";
-import { makeCard } from "@/components/flashcards/review/flashcard-review-client-test-support";
+import {
+  installFakePreloadImage,
+  makeCard,
+  makeCardWithImages,
+} from "@/components/flashcards/review/flashcard-review-client-test-support";
 import { QueryProvider } from "@/components/shared/query-provider";
+import type { FlashcardReviewEntity } from "@/features/flashcard-review/types";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -130,6 +135,7 @@ describe("FlashcardExamSession", () => {
       root.unmount();
     });
     container.remove();
+    vi.unstubAllGlobals();
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
   });
 
@@ -139,12 +145,18 @@ describe("FlashcardExamSession", () => {
       ?.click();
   }
 
-  async function renderExam(folderId?: string) {
+  async function renderExam({
+    folderId,
+    cards = [makeCard("card-1"), makeCard("card-2")],
+  }: {
+    folderId?: string;
+    cards?: FlashcardReviewEntity[];
+  } = {}) {
     await act(async () => {
       root.render(
         <QueryProvider>
           <FlashcardExamSession
-            initialCards={[makeCard("card-1"), makeCard("card-2")]}
+            initialCards={cards}
             folders={[]}
             folderId={folderId}
           />
@@ -162,8 +174,20 @@ describe("FlashcardExamSession", () => {
     ).toBe("card-1");
   });
 
+  it("downloads the hidden answer's and the next card's images ahead of time", async () => {
+    const requested = installFakePreloadImage();
+
+    await renderExam({
+      cards: [makeCardWithImages("card-1"), makeCardWithImages("card-2")],
+    });
+
+    expect(new Set(requested)).toEqual(
+      new Set(["/card-1-back.webp", "/card-2-front.webp", "/card-2-back.webp"]),
+    );
+  });
+
   it("leaves without confirmation before any card is rated", async () => {
-    await renderExam("deck-1");
+    await renderExam({ folderId: "deck-1" });
 
     await act(async () => clickButton("Exit exam"));
 

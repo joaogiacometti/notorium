@@ -9,7 +9,9 @@ import {
 import { setFlashcardStudyLater } from "@/app/actions/flashcards";
 import {
   createDeferred,
+  installFakePreloadImage,
   makeCard,
+  makeCardWithImages,
   makeReviewState,
 } from "@/components/flashcards/review/flashcard-review-client-test-support";
 import { FlashcardReviewSession } from "@/components/flashcards/review/flashcard-review-session";
@@ -156,6 +158,7 @@ describe("FlashcardReviewSession", () => {
     });
     container.remove();
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
   });
 
@@ -385,6 +388,32 @@ describe("FlashcardReviewSession", () => {
 
     expect(currentCardId()).toBe("card-2");
     expect(document.body.textContent).toContain("Undo last review");
+  });
+
+  it("downloads the hidden answer's and the next card's images ahead of time", async () => {
+    const requested = installFakePreloadImage();
+    const save = createDeferred<Awaited<ReturnType<typeof reviewFlashcard>>>();
+    reviewFlashcardMock.mockReturnValue(save.promise);
+    await renderSession(
+      makeReviewState(3, [
+        makeCardWithImages("card-1"),
+        makeCardWithImages("card-2"),
+        makeCardWithImages("card-3"),
+      ]),
+    );
+
+    expect(new Set(requested)).toEqual(
+      new Set(["/card-1-back.webp", "/card-2-front.webp", "/card-2-back.webp"]),
+    );
+
+    await act(async () => {
+      clickButton("Grade good");
+    });
+
+    expect(currentCardId()).toBe("card-2");
+    expect(requested).toEqual(
+      expect.arrayContaining(["/card-3-front.webp", "/card-3-back.webp"]),
+    );
   });
 
   it("undoes the last review on u once the grade is saved", async () => {

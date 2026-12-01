@@ -533,6 +533,13 @@
   @apply mb-3 block h-auto max-w-full rounded-md border border-border last:mb-0;
 }
 
+/* Read-only images sit inside a load-status view (tiptap-status-image.tsx),
+   which takes over the image's block spacing. Tiptap names a React node
+   view's wrapper `node-<node name>`. */
+.tiptap-content .node-image {
+  @apply mb-3 last:mb-0;
+}
+
 .tiptap-content [data-resize-container],
 .tiptap-wrapper .tiptap [data-resize-container] {
   max-width: 100%;

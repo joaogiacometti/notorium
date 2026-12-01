@@ -43,6 +43,12 @@ export function buildDocumentExtensions(
     editable?: boolean;
     math?: MathExtensionOptions;
     noteLink?: AnyExtension;
+    /**
+     * Replaces how images render in read-only documents; the schema stays the
+     * shared image node. Its node view replaces the editor's resize handles,
+     * so editable callers must not pass it.
+     */
+    image?: typeof Image;
     keepDiagramSource?: boolean;
   } = {},
 ) {
@@ -66,7 +72,7 @@ export function buildDocumentExtensions(
       keepDiagramSource: Boolean(options.keepDiagramSource),
     }),
     Highlight,
-    Image.configure({
+    (options.image ?? Image).configure({
       allowBase64: false,
       resize: options.editable
         ? {
