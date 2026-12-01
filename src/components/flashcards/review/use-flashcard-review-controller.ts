@@ -159,8 +159,19 @@ export function useFlashcardReviewController({
       return;
     }
 
+    const previous = reviewStateRef.current.cards.find(
+      (card) => card.id === updatedFlashcard.id,
+    );
+    // A card moved within scope drops its stale path; the label then comes
+    // from the session's folder list.
+    const moved = previous && previous.folderId !== updatedFlashcard.folderId;
     commitReviewState(
-      replaceFlashcardInReviewState(reviewStateRef.current, updatedFlashcard),
+      replaceFlashcardInReviewState(
+        reviewStateRef.current,
+        moved
+          ? { ...updatedFlashcard, folderPath: undefined }
+          : updatedFlashcard,
+      ),
     );
     resetCardViewState();
   }
@@ -179,8 +190,19 @@ export function useFlashcardReviewController({
   }
 
   function handleFlashcardReset(updatedFlashcard: FlashcardReviewEntity) {
+    const previous = reviewStateRef.current.cards.find(
+      (card) => card.id === updatedFlashcard.id,
+    );
+    // A card moved within scope drops its stale path; the label then comes
+    // from the session's folder list.
+    const moved = previous && previous.folderId !== updatedFlashcard.folderId;
     commitReviewState(
-      replaceFlashcardInReviewState(reviewStateRef.current, updatedFlashcard),
+      replaceFlashcardInReviewState(
+        reviewStateRef.current,
+        moved
+          ? { ...updatedFlashcard, folderPath: undefined }
+          : updatedFlashcard,
+      ),
     );
     resetCardViewState();
   }

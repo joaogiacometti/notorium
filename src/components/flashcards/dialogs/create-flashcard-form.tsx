@@ -1,15 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Controller,
-  type FieldPath,
-  type UseFormReturn,
-} from "react-hook-form";
+import type { UseFormReturn } from "react-hook-form";
 import { useActiveFlashcardEditor } from "@/components/assistant/use-active-flashcard-editor";
 import { FlashcardCardEditor } from "@/components/flashcards/shared/flashcard-card-editor";
+import { FlashcardFolderField } from "@/components/flashcards/shared/flashcard-folder-field";
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
-import { FolderSelect } from "@/components/shared/folder-select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
@@ -29,6 +25,7 @@ interface CreateFlashcardFormProps<TValues extends FlashcardFormValues> {
   formId: string;
   editorResetVersion?: number;
   folders: FolderOption[];
+  foldersLoading?: boolean;
   onCreateFolder?: (name: string) => Promise<boolean>;
   onSubmit: (values: TValues) => Promise<void>;
   isSubmitting: boolean;
@@ -49,6 +46,7 @@ export function CreateFlashcardForm<TValues extends FlashcardFormValues>({
   formId,
   editorResetVersion,
   folders,
+  foldersLoading,
   onCreateFolder,
   onSubmit,
   isSubmitting,
@@ -63,6 +61,7 @@ export function CreateFlashcardForm<TValues extends FlashcardFormValues>({
     enabled: open,
     resetVersion: editorResetVersion,
     folders,
+    foldersLoading,
     blocked: isSubmitting || isImageUploading,
   });
   const submitBlocked = isSubmitting || isImageUploading || review.blocked;
@@ -80,21 +79,13 @@ export function CreateFlashcardForm<TValues extends FlashcardFormValues>({
   return (
     <form id={formId} onSubmit={submit} className="flex min-h-0 flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 sm:px-6">
-        <Controller
-          name={"folderId" as FieldPath<TValues>}
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <FolderSelect
-              value={(field.value ?? null) as string | null}
-              onChange={field.onChange}
-              folders={folders}
-              id={`${formId}-folder`}
-              error={fieldState.error?.message as string}
-              ariaInvalid={fieldState.invalid}
-              disabled={folders.length === 0 && !onCreateFolder}
-              onCreateFolder={onCreateFolder}
-            />
-          )}
+        <FlashcardFolderField
+          form={form}
+          id={`${formId}-folder`}
+          folders={folders}
+          onCreateFolder={onCreateFolder}
+          review={review}
+          reviewDisabled={isSubmitting || isImageUploading}
         />
         <FlashcardCardEditor
           form={form}

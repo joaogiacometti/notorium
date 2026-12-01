@@ -6,10 +6,15 @@ import {
   noteEditsInputSchema,
 } from "@/features/assistant/document-edit-contract";
 import {
+  FLASHCARD_EDIT_FIELDS,
   flashcardDraftSchema,
   flashcardEditsInputSchema,
   flashcardEditsOutputSchema,
 } from "@/features/assistant/edit-contract";
+import {
+  listFoldersInputSchema,
+  listFoldersOutputSchema,
+} from "@/features/assistant/folder-list-contract";
 import {
   librarySearchInputSchema,
   librarySearchOutputSchema,
@@ -56,7 +61,7 @@ const answeredEditsPartSchema = answeredToolPartSchema(
   flashcardEditsOutputSchema,
 ).refine(
   (part) =>
-    (["front", "back"] as const).every(
+    FLASHCARD_EDIT_FIELDS.every(
       (field) =>
         (part.input[field] === undefined) ===
         (part.output[field] === undefined),
@@ -79,6 +84,7 @@ const unansweredToolPartSchema = z.object({
     "tool-proposeFlashcardEdits",
     "tool-proposeNoteEdits",
     "tool-searchLibrary",
+    "tool-listFolders",
     "tool-showAnswerChoices",
   ]),
   state: z.enum(["input-streaming", "input-available", "output-error"]),
@@ -89,6 +95,11 @@ const replyPartSchema = z.union([
   stepStartPartSchema,
   answeredEditsPartSchema,
   answeredLibrarySearchPartSchema,
+  answeredToolPartSchema(
+    "tool-listFolders",
+    listFoldersInputSchema,
+    listFoldersOutputSchema,
+  ),
   answeredToolPartSchema(
     "tool-showAnswerChoices",
     answerChoicesSchema,
@@ -149,8 +160,8 @@ function dropEmptyReplies(messages: ChatMessage[]): ChatMessage[] {
  * Request body of `POST /api/assistant/chat`: the `useChat` id and the whole
  * non-persistent chat, oldest first, ending with the user's new message. The
  * id is optional so a tab loaded before it was sent keeps working. Only user
- * text, assistant text, answered edit proposals, answer choices, and library
- * searches are accepted, so a client cannot inject system messages or other parts.
+ * text, assistant text, answered edit proposals, answer choices, library
+ * searches, and folder lists are accepted, so a client cannot inject system messages or other parts.
  *
  * @example
  * assistantChatRequestSchema.safeParse({

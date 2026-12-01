@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { Archive, Clock, type LucideIcon, MoreVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { editFlashcard } from "@/app/actions/flashcards";
@@ -12,11 +12,14 @@ import { useActiveFlashcardEditor } from "@/components/assistant/use-active-flas
 import { DocumentAutosaveFeedback } from "@/components/documents/document-autosave-feedback";
 import { DeleteFlashcardDialog } from "@/components/flashcards/dialogs/delete-flashcard-dialog";
 import { ResetFlashcardDialog } from "@/components/flashcards/dialogs/reset-flashcard-dialog";
-import { BulkMoveFlashcardsDialog } from "@/components/flashcards/manage/bulk-move-flashcards-dialog";
 import { copyFlashcardsWithToast } from "@/components/flashcards/shared/copy-flashcards-with-toast";
 import { getEditFlashcardFormValues } from "@/components/flashcards/shared/edit-flashcard-form-values";
 import { FlashcardActionMenuItems } from "@/components/flashcards/shared/flashcard-action-menu-items";
 import { FlashcardCardEditor } from "@/components/flashcards/shared/flashcard-card-editor";
+import {
+  FlashcardFolderField,
+  useFlashcardFolderPicker,
+} from "@/components/flashcards/shared/flashcard-folder-field";
 import { FlashcardSourceReference } from "@/components/flashcards/shared/flashcard-source-reference";
 import { saveFlashcardsArchived } from "@/components/flashcards/shared/save-flashcard-mark";
 import { toggleStudyLater } from "@/components/flashcards/shared/toggle-study-later";
@@ -30,10 +33,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { FlashcardDetailEntity } from "@/features/flashcards/types";
 import {
+  adoptSavedFolder,
   type FlashcardFormValues,
   flashcardFormSchema,
+  pendingNewFolderPath,
 } from "@/features/flashcards/validation";
-import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
+import {
+  invalidateFlashcardViews,
+  invalidateFolderViews,
+} from "@/lib/client-cache/invalidation";
 import { useDocumentAutosave } from "@/lib/editor/use-document-autosave";
 import { t } from "@/lib/server/server-action-errors";
 
@@ -54,13 +62,10 @@ export function FlashcardDetail({
   const [, startNavTransition] = useTransition();
   const [resetOpen, setResetOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [moveOpen, setMoveOpen] = useState(false);
   // The page is server-rendered and the mark write skips revalidation, so the
   // saved mark is kept locally.
   const [studyLaterAt, setStudyLaterAt] = useState(flashcard.studyLaterAt);
   const [archivedAt, setArchivedAt] = useState(flashcard.archivedAt);
-  // Stable reference required — BulkMoveFlashcardsDialog has `ids` in its effect deps
-  const moveIds = useMemo(() => [flashcard.id], [flashcard.id]);
   const [isFrontImageUploading, setIsFrontImageUploading] = useState(false);
   const [isBackImageUploading, setIsBackImageUploading] = useState(false);
   const isImageUploading = isFrontImageUploading || isBackImageUploading;
@@ -74,12 +79,18 @@ export function FlashcardDetail({
 
   const watchedFront = form.watch("front");
   const watchedBack = form.watch("back");
+  const watchedFolderId = form.watch("folderId");
+  const watchedNewFolderPath = form.watch("newFolderPath");
+  const { folders, foldersLoading, handleCreateFolder } =
+    useFlashcardFolderPicker(form);
   // AI review pauses autosave; the availability check reads autosave after render.
   const review: ReturnType<typeof useActiveFlashcardEditor> =
     useActiveFlashcardEditor({
       form,
       enabled: true,
       resetVersion: flashcard.id,
+      folders,
+      foldersLoading,
       blocked: (): boolean => autosave.isSaving || isImageUploading,
     });
   const autosave = useDocumentAutosave({
@@ -87,7 +98,8 @@ export function FlashcardDetail({
     initialValue: getEditFlashcardFormValues(flashcard),
     value: {
       id: flashcard.id,
-      folderId: flashcard.folderId ?? "",
+      folderId: watchedFolderId,
+      newFolderPath: watchedNewFolderPath,
       front: watchedFront,
       back: watchedBack,
     },
@@ -101,6 +113,15 @@ export function FlashcardDetail({
         return "failed";
       }
       await invalidateFlashcardViews(queryClient);
+      if (pendingNewFolderPath(values)) {
+        const saved = adoptSavedFolder(values, result.flashcard);
+        form.setValue("folderId", saved.folderId);
+        form.setValue("newFolderPath", undefined);
+        await invalidateFolderViews(queryClient);
+      }
+      // The title and breadcrumb show the folder path.
+      if (result.flashcard.folderId !== result.previousFolderId)
+        router.refresh();
       return "saved";
     },
     onError: () => toast.error("Could not save the flashcard."),
@@ -149,7 +170,6 @@ export function FlashcardDetail({
                     },
                   ])
                 }
-                onMove={() => setMoveOpen(true)}
                 studyLaterMarked={studyLaterAt !== null}
                 onToggleStudyLater={() =>
                   void toggleStudyLater(
@@ -178,7 +198,18 @@ export function FlashcardDetail({
         </div>
       </div>
 
-      <form onSubmit={(event) => event.preventDefault()}>
+      <form
+        onSubmit={(event) => event.preventDefault()}
+        className="flex flex-col gap-4"
+      >
+        <FlashcardFolderField
+          form={form}
+          id="form-edit-flashcard-folder"
+          folders={folders}
+          onCreateFolder={handleCreateFolder}
+          review={review}
+          reviewDisabled={autosave.isSaving || isImageUploading}
+        />
         <FlashcardCardEditor
           form={form}
           idPrefix="form-edit-flashcard"
@@ -200,12 +231,6 @@ export function FlashcardDetail({
         open={resetOpen}
         onOpenChange={setResetOpen}
         onReset={() => setResetOpen(false)}
-      />
-      <BulkMoveFlashcardsDialog
-        ids={moveIds}
-        open={moveOpen}
-        onOpenChange={setMoveOpen}
-        onMoved={() => setMoveOpen(false)}
       />
       <DeleteFlashcardDialog
         flashcardId={flashcard.id}

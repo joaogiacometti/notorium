@@ -143,7 +143,9 @@ export function AssistantWorkspaceProvider({
       return false;
     const generation = chatGeneration.current;
     if (flashcards.active() && !flashcards.active()?.available()) {
-      setNotice("Wait for saving or image uploads to finish, then try again.");
+      setNotice(
+        "Wait for saving, image uploads, or loading to finish, then try again.",
+      );
       return false;
     }
     preparingMessage.current = true;

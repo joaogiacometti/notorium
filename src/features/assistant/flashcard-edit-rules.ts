@@ -1,7 +1,8 @@
-import type {
-  FlashcardDraft,
-  FlashcardEditField,
-  FlashcardEditsInput,
+import {
+  FLASHCARD_TEXT_FIELDS,
+  type FlashcardDraft,
+  type FlashcardEditsInput,
+  type FlashcardTextField,
 } from "@/features/assistant/edit-contract";
 import {
   findDraftIdentityProblems,
@@ -9,8 +10,8 @@ import {
   imagePlaceholdersIn,
   isUnchangedMarkdown,
 } from "@/features/assistant/edit-guards";
-
-const FLASHCARD_EDIT_FIELDS: FlashcardEditField[] = ["front", "back"];
+import { folderPathSegments } from "@/features/folders/paths";
+import { LIMITS } from "@/lib/config/limits";
 
 /**
  * Every rule a flashcard draft proposal breaks against the draft the model was
@@ -25,14 +26,41 @@ export function findFlashcardEditProblems(
 ): string[] {
   return [
     ...findDraftIdentityProblems(input, draft),
-    ...FLASHCARD_EDIT_FIELDS.flatMap((field) =>
+    ...FLASHCARD_TEXT_FIELDS.flatMap((field) =>
       findFieldProblems(field, input[field], draft[field]),
     ),
+    ...findFolderProblems(input.folder, draft.folderPath),
   ];
 }
 
+function findFolderProblems(
+  proposed: string | undefined,
+  current: string | undefined,
+): string[] {
+  if (proposed === undefined) return [];
+  const segments = folderPathSegments(proposed);
+  if (
+    current !== undefined &&
+    segments.join("::").toLowerCase() === current.toLowerCase()
+  )
+    return [
+      "folder is the card's current folder; expected a different path, or omit folder",
+    ];
+  if (segments.some((segment) => segment.length === 0))
+    return ["folder has an empty name; expected names joined by ::"];
+  if (segments.length > LIMITS.maxFolderNestingDepth)
+    return [
+      `folder is ${segments.length} levels deep; expected at most ${LIMITS.maxFolderNestingDepth}`,
+    ];
+  if (segments.some((segment) => segment.length > LIMITS.folderNameMax))
+    return [
+      `folder has a name over ${LIMITS.folderNameMax} characters; expected shorter names`,
+    ];
+  return [];
+}
+
 function findFieldProblems(
-  field: FlashcardEditField,
+  field: FlashcardTextField,
   proposed: string | undefined,
   current: string,
 ): string[] {

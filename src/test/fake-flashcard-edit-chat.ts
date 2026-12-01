@@ -17,8 +17,11 @@ export class FakeFlashcardEditChat
   implements ChatTransport<AssistantUIMessage>
 {
   readonly requests: ChatRequest[] = [];
-  replacements: Pick<FlashcardEditsInput, "front" | "back"> = {};
-  additionalReplacements: Pick<FlashcardEditsInput, "front" | "back">[] = [];
+  replacements: Pick<FlashcardEditsInput, "front" | "back" | "folder"> = {};
+  additionalReplacements: Pick<
+    FlashcardEditsInput,
+    "front" | "back" | "folder"
+  >[] = [];
   delayed = false;
   callId?: string;
   private release: (() => void) | null = null;

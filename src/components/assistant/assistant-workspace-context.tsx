@@ -6,16 +6,24 @@ import type { DocumentEditControls } from "@/components/assistant/document-edito
 import type {
   FlashcardEditField,
   FlashcardEditsOutput,
+  FlashcardTextField,
   NativeFlashcardDraft,
 } from "@/features/assistant/edit-contract";
 import type { StudyContext } from "@/features/assistant/study-context";
 import type { AssistantUIMessage } from "@/features/assistant/types";
 import type { RichTextDocument } from "@/lib/editor/document";
 
+/** An accepted suggestion, applied to the unsaved draft. */
+export type FlashcardDraftChange =
+  | { field: FlashcardTextField; content: RichTextDocument }
+  | { field: "folder"; path: string };
+
 export interface ActiveFlashcardEditor {
   sessionId: string;
   snapshot: () => NativeFlashcardDraft;
-  apply: (field: FlashcardEditField, content: RichTextDocument) => void;
+  apply: (change: FlashcardDraftChange) => void;
+  /** The listed folder matching a path, ignoring case, as it is spelled. */
+  findFolderPath: (path: string) => string | undefined;
   available: () => boolean;
 }
 
@@ -24,10 +32,19 @@ export interface PendingFlashcardField {
   replacement: RichTextDocument;
 }
 
+/** A suggested folder; `isNew` paths are created when the card is saved. */
+export interface PendingFlashcardFolder {
+  original: string | undefined;
+  replacement: string;
+  isNew: boolean;
+}
+
 export interface PendingFlashcardEdits {
   toolCallId: string;
   sessionId: string;
-  fields: Partial<Record<FlashcardEditField, PendingFlashcardField>>;
+  fields: Partial<Record<FlashcardTextField, PendingFlashcardField>> & {
+    folder?: PendingFlashcardFolder;
+  };
   outcomes: FlashcardEditsOutput;
 }
 

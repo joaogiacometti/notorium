@@ -54,5 +54,10 @@ export function useCreateInlineFolderPicker({
     return true;
   }
 
-  return { folders: query.data ?? [], handleCreateFolder };
+  return {
+    folders: query.data ?? [],
+    // Fetching with nothing to show yet; a failed load ends it (and toasts).
+    foldersLoading: query.isPending && query.fetchStatus === "fetching",
+    handleCreateFolder,
+  };
 }

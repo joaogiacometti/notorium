@@ -30,6 +30,8 @@ interface FolderSelectProps {
   ariaInvalid?: boolean;
   disabled?: boolean;
   onCreateFolder?: (name: string) => Promise<boolean>;
+  /** A path the owner creates on save, shown while no folder is selected. */
+  newFolderPath?: string;
 }
 
 interface FolderSelectDropdownProps {
@@ -179,6 +181,7 @@ export function FolderSelect({
   ariaInvalid,
   disabled,
   onCreateFolder,
+  newFolderPath,
 }: Readonly<FolderSelectProps>) {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -238,11 +241,20 @@ export function FolderSelect({
             className={cn(
               "border-input data-[placeholder=true]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 data-invalid:ring-destructive/20 data-invalid:border-destructive inline-flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm outline-none transition-[color,box-shadow] focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
             )}
-            data-placeholder={selectedFolder ? undefined : "true"}
+            data-placeholder={
+              selectedFolder || newFolderPath ? undefined : "true"
+            }
           >
             <span className="min-w-0 flex-1 truncate text-left">
-              {selectedFolder ? getFolderLabel(selectedFolder) : placeholder}
+              {selectedFolder
+                ? getFolderLabel(selectedFolder)
+                : (newFolderPath ?? placeholder)}
             </span>
+            {!selectedFolder && newFolderPath ? (
+              <span className="shrink-0 text-xs text-muted-foreground">
+                New folder
+              </span>
+            ) : null}
             <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
           </button>
         </PopoverTrigger>

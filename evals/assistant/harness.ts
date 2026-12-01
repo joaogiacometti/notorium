@@ -35,6 +35,8 @@ export interface AssistantEvalCase {
   request?: Omit<ChatRequestInput, "messages" | "chatId">;
   /** What `searchLibrary` finds in this case; nothing by default. */
   searchHits?: LibrarySearchOutput["hits"];
+  /** Paths `listFolders` returns in this case; none by default. */
+  folders?: string[];
   /**
    * A behavior still being worked toward, scored in the run summary without failing
    * the run. Cases without it are regressions, expected to pass nearly always.
@@ -102,6 +104,7 @@ async function askAssistant(evalCase: AssistantEvalCase): Promise<Reply> {
     ...request,
     userId: "eval-user",
     searchLibrary: async () => ({ hits: evalCase.searchHits ?? [] }),
+    listFolders: async () => ({ paths: evalCase.folders ?? [] }),
   });
   if (!result.success) throw new Error(result.errorCode);
 

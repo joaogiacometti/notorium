@@ -78,7 +78,6 @@ interface SessionScreenProps extends ReviewSessionScreenProps {
 
 function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
   const { currentCard, folders, isExamMode = false } = props;
-  const folderLabel = getFolderLabel(currentCard, folders);
   const shellProps = {
     progress: props.progress,
     headerText: props.headerText,
@@ -92,7 +91,6 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
       <ReviewCardEditor
         key={currentCard.id}
         card={currentCard}
-        folderLabel={folderLabel}
         onSaved={props.onFlashcardUpdated}
         onClose={props.onStopEditing}
         renderSession={(content, footer) => (
@@ -126,7 +124,7 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
       <ReviewSessionCardContent
         mode={isExamMode ? "exam" : "review"}
         card={currentCard}
-        folderLabel={folderLabel}
+        folderLabel={getFolderLabel(currentCard, folders)}
         revealed={props.revealed}
       />
     </ReviewSessionShell>

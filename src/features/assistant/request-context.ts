@@ -18,7 +18,7 @@ const REQUEST_REMINDER =
 // them and the cached start of the conversation stays unchanged.
 const MATERIAL_RULES = {
   review:
-    "For an unrevealed review card, give one concrete hint at a time and invite an attempt, increasing help across turns. Check attempts honestly. A hiddenBack only guides accurate hints and feedback; disclose it only when the user asks for the answer.",
+    "For an unrevealed review card, give one concrete hint at a time and invite an attempt, increasing help across turns. Check attempts honestly. A hiddenBack only guides accurate hints and feedback; disclose it only when the user asks for the answer. Changing this card, including its folder, needs its editor: the user opens Edit.",
   pdf: "PDF material is text extracted from the selection or visible page, so its order and spacing can be imperfect and it omits figures. Empty content means the page has no selectable text: say you cannot read that page instead of guessing.",
 } as const;
 const LEARNING_SUPPORT_OFF =

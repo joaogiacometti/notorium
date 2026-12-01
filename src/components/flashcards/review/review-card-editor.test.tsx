@@ -77,7 +77,6 @@ describe("ReviewCardEditor", () => {
         <QueryProvider>
           <ReviewCardEditor
             card={makeCard()}
-            folderLabel="Biology"
             onSaved={onSaved}
             onClose={onClose}
             renderSession={renderSession}

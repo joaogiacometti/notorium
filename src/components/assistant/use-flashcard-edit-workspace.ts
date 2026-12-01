@@ -3,18 +3,22 @@
 import type { UseChatHelpers } from "@ai-sdk/react";
 import type {
   ActiveFlashcardEditor,
+  FlashcardDraftChange,
   PendingFlashcardEdits,
+  PendingFlashcardField,
+  PendingFlashcardFolder,
 } from "@/components/assistant/assistant-workspace-context";
 import { useEditProposalLifecycle } from "@/components/assistant/use-edit-proposal-lifecycle";
 import {
+  FLASHCARD_EDIT_FIELDS,
+  FLASHCARD_TEXT_FIELDS,
   type FlashcardEditField,
   type FlashcardEditsOutput,
   flashcardEditsInputSchema,
   type NativeFlashcardDraft,
 } from "@/features/assistant/edit-contract";
 import type { AssistantUIMessage } from "@/features/assistant/types";
-
-const EDIT_FIELDS = ["front", "back"] as const;
+import { folderPathSegments } from "@/features/folders/paths";
 
 /** Own card edits independently of chat presentation; each side is accepted separately.
  * @example const flashcards = useFlashcardEditWorkspace(chat);
@@ -29,7 +33,7 @@ export function useFlashcardEditWorkspace(
   >(chat, "proposeFlashcardEdits", {
     skip: async (current) => {
       const output = { ...current.outcomes };
-      for (const field of EDIT_FIELDS) {
+      for (const field of FLASHCARD_EDIT_FIELDS) {
         if (current.fields[field]) output[field] = "skipped";
       }
       await record(current.toolCallId, output);
@@ -48,14 +52,14 @@ export function useFlashcardEditWorkspace(
 
   function decide(field: FlashcardEditField, accept: boolean) {
     const current = edits.current();
-    const proposal = current?.fields[field];
     const editor = edits.active();
+    const proposal = current?.fields[field];
     if (!current || !proposal || !editor?.available()) return;
     const snapshot = editor.snapshot();
+    const now = field === "folder" ? snapshot.folderPath : snapshot[field];
     const stale =
-      snapshot.sessionId !== current.sessionId ||
-      snapshot[field] !== proposal.original;
-    if (accept && !stale) editor.apply(field, proposal.replacement);
+      snapshot.sessionId !== current.sessionId || now !== proposal.original;
+    if (accept && !stale) editor.apply(draftChange(field, proposal));
     const fields = { ...current.fields };
     delete fields[field];
     const outcomes = {
@@ -107,9 +111,9 @@ export function useFlashcardEditWorkspace(
       void record(
         toolCallId,
         Object.fromEntries(
-          EDIT_FIELDS.filter((field) => proposal[field] !== undefined).map(
-            (field) => [field, "stale"],
-          ),
+          FLASHCARD_EDIT_FIELDS.filter(
+            (field) => proposal[field] !== undefined,
+          ).map((field) => [field, "stale"]),
         ),
       );
       edits.setNotice(
@@ -118,11 +122,22 @@ export function useFlashcardEditWorkspace(
       return null;
     }
     const fields: PendingFlashcardEdits["fields"] = {};
-    for (const field of EDIT_FIELDS) {
+    for (const field of FLASHCARD_TEXT_FIELDS) {
       if (proposal[field] === undefined) continue;
       fields[field] = {
         original: baseline[field],
         replacement: restoreDraftReplacement(proposal[field], baseline[field]),
+      };
+    }
+    if (proposal.folder !== undefined && editor) {
+      // A path matching a listed folder takes its spelling; the server
+      // reuses existing ancestors of a new path the same way.
+      const path = folderPathSegments(proposal.folder).join("::");
+      const listed = editor.findFolderPath(path);
+      fields.folder = {
+        original: baseline.folderPath,
+        replacement: listed ?? path,
+        isNew: listed === undefined,
       };
     }
     return {
@@ -143,5 +158,17 @@ export function useFlashcardEditWorkspace(
     settle: edits.settle,
     reset: edits.reset,
     decide,
+  };
+}
+
+function draftChange(
+  field: FlashcardEditField,
+  proposal: PendingFlashcardField | PendingFlashcardFolder,
+): FlashcardDraftChange {
+  if (field === "folder")
+    return { field, path: (proposal as PendingFlashcardFolder).replacement };
+  return {
+    field,
+    content: (proposal as PendingFlashcardField).replacement,
   };
 }

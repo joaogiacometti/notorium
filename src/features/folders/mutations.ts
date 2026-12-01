@@ -6,6 +6,7 @@ import {
   resolveFolderUniqueError,
 } from "@/features/folders/folder-write";
 import { createFolderPathForUser } from "@/features/folders/path-mutations";
+import { folderPathSegments } from "@/features/folders/paths";
 import {
   countChildFoldersForUser,
   countTotalFoldersForUser,
@@ -39,10 +40,6 @@ function getFolderMutationValues(values: Pick<CreateFolderForm, "name">) {
   return {
     name: values.name.trim(),
   };
-}
-
-function getFolderPathSegments(name: string): string[] {
-  return name.split("::").map((segment) => segment.trim());
 }
 
 /**
@@ -102,7 +99,7 @@ export async function createFolderForUser(
   userId: string,
   data: CreateFolderForm,
 ): Promise<FolderMutationResult> {
-  const pathSegments = getFolderPathSegments(data.name);
+  const pathSegments = folderPathSegments(data.name);
   if (pathSegments.some((segment) => segment.length === 0)) {
     return actionError("folders.invalidData");
   }

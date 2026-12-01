@@ -15,7 +15,10 @@ const folderNameSchema = z
     validationMessage("Validation.folders.nameReservedDelimiter"),
   );
 
-const createFolderNameSchema = z
+/** A folder name or a "::"-joined path of names, as typed in folder pickers.
+ * @example folderPathSchema.parse("CS::OOP");
+ */
+export const folderPathSchema = z
   .string()
   .trim()
   .min(1, validationMessage("Validation.folders.nameRequired"))
@@ -32,7 +35,7 @@ const createFolderNameSchema = z
   );
 
 export const createFolderSchema = z.object({
-  name: createFolderNameSchema,
+  name: folderPathSchema,
   parentFolderId: z.string().min(1).optional(),
 });
 

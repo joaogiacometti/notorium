@@ -22,12 +22,13 @@ export function CreateFlashcardDialog({
   onOpenChange,
   onCreated,
 }: Readonly<CreateFlashcardDialogProps>) {
-  const { folders, form, dialog, handleCreateFolder } = useCreateFlashcardForm({
-    open,
-    onOpenChange,
-    onCreated,
-    folderId,
-  });
+  const { folders, foldersLoading, form, dialog, handleCreateFolder } =
+    useCreateFlashcardForm({
+      open,
+      onOpenChange,
+      onCreated,
+      folderId,
+    });
 
   return (
     <>
@@ -40,6 +41,7 @@ export function CreateFlashcardDialog({
             formId="form-create-flashcard"
             editorResetVersion={dialog.editorResetVersion}
             folders={folders}
+            foldersLoading={foldersLoading}
             onCreateFolder={handleCreateFolder}
             onSubmit={dialog.handleSubmit}
             isSubmitting={dialog.isSubmitting}

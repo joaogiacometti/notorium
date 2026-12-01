@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { folderPathSchema } from "@/features/folders/validation";
 import { LIMITS } from "@/lib/config/limits";
 import {
   documentHasContent,
@@ -38,39 +39,48 @@ const folderIdField = z
   .string()
   .min(1, validationMessage("Validation.flashcards.folderRequired"));
 
-function withFlashcardAttachmentLimit<
+function withFlashcardRules<
   TSchema extends z.ZodType<{
     front: RichTextDocument;
     back: RichTextDocument;
+    folderId: string;
+    newFolderPath?: string;
   }>,
 >(schema: TSchema) {
-  return schema.refine(
-    (value) =>
-      countInternalAttachmentImages(value.front) +
-        countInternalAttachmentImages(value.back) <=
-      LIMITS.maxAttachmentsPerFlashcard,
-    {
-      path: ["back"],
-      message: validationMessage("Validation.flashcards.attachmentLimit", {
-        max: LIMITS.maxAttachmentsPerFlashcard,
-      }),
-    },
-  );
+  return schema
+    .refine(
+      (value) =>
+        countInternalAttachmentImages(value.front) +
+          countInternalAttachmentImages(value.back) <=
+        LIMITS.maxAttachmentsPerFlashcard,
+      {
+        path: ["back"],
+        message: validationMessage("Validation.flashcards.attachmentLimit", {
+          max: LIMITS.maxAttachmentsPerFlashcard,
+        }),
+      },
+    )
+    .refine((value) => value.folderId.length > 0 || value.newFolderPath, {
+      path: ["folderId"],
+      message: validationMessage("Validation.flashcards.folderRequired"),
+    });
 }
 
+// `newFolderPath` names a folder path to create when the card is saved; it
+// comes from an accepted assistant suggestion, so nothing is created until
+// the user saves. A picked `folderId` wins over it (see pendingNewFolderPath).
 const createFlashcardObject = z.object({
-  folderId: folderIdField,
+  folderId: z.string(),
+  newFolderPath: folderPathSchema.optional(),
   front: flashcardFrontSchema,
   back: flashcardBackSchema,
 });
 
-export const createFlashcardSchema = withFlashcardAttachmentLimit(
-  createFlashcardObject,
-);
+export const createFlashcardSchema = withFlashcardRules(createFlashcardObject);
 
 export type CreateFlashcardForm = z.infer<typeof createFlashcardSchema>;
 
-export const editFlashcardSchema = withFlashcardAttachmentLimit(
+export const editFlashcardSchema = withFlashcardRules(
   createFlashcardObject.extend({ id: idSchema }),
 );
 
@@ -78,11 +88,39 @@ export type EditFlashcardForm = z.infer<typeof editFlashcardSchema>;
 
 // Shape the flashcard editors bind to: the create payload plus the id an
 // existing card carries.
-export const flashcardFormSchema = withFlashcardAttachmentLimit(
+export const flashcardFormSchema = withFlashcardRules(
   createFlashcardObject.extend({ id: z.string().optional() }),
 );
 
 export type FlashcardFormValues = z.infer<typeof flashcardFormSchema>;
+
+/**
+ * The folder path a save creates: only while no existing folder is picked, so
+ * picking or creating a folder needs no cleanup of an earlier suggestion.
+ * @example pendingNewFolderPath({ folderId: "", newFolderPath: "CS::OOP" }); // "CS::OOP"
+ */
+export function pendingNewFolderPath(values: {
+  folderId: string;
+  newFolderPath?: string;
+}): string | undefined {
+  return values.folderId ? undefined : values.newFolderPath;
+}
+
+/**
+ * Form values after a save: the card's saved folder, with any created path
+ * now an existing folder.
+ * @example adoptSavedFolder(values, savedCard);
+ */
+export function adoptSavedFolder<TValues extends FlashcardFormValues>(
+  values: TValues,
+  saved: { folderId: string | null },
+): TValues {
+  return {
+    ...values,
+    folderId: saved.folderId ?? "",
+    newFolderPath: undefined,
+  };
+}
 
 export { documentHasContent } from "@/lib/editor/document";
 

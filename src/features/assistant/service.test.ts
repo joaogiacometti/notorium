@@ -133,6 +133,7 @@ describe("streamAssistantReplyForUser", () => {
 
     expect(model.doStreamCalls[0]?.tools?.map((tool) => tool.name)).toEqual([
       "searchLibrary",
+      "listFolders",
       "showAnswerChoices",
     ]);
   });
@@ -259,6 +260,38 @@ describe("streamAssistantReplyForUser", () => {
       "searchLibrary",
     );
     expect(model.doStreamCalls).toHaveLength(2);
+  });
+
+  it("lists the user's folders, then answers from the paths", async () => {
+    const model = createFakeToolThenTextModel(
+      "listFolders",
+      {},
+      "CS::OOP fits best.",
+    );
+    getAiModelMock.mockReturnValue(model);
+    const calls: string[] = [];
+    const { streamAssistantReplyForUser } = await import(
+      "@/features/assistant/service"
+    );
+
+    const result = await streamAssistantReplyForUser({
+      userId: "user-1",
+      messages,
+      listFolders: async (userId) => {
+        calls.push(userId);
+        return { paths: ["CS", "CS::OOP"] };
+      },
+    });
+    if (!result.success) throw new Error("Expected a streamed reply");
+    const body = await result.response.text();
+
+    const answerCall = model.doStreamCalls[1];
+    expect(calls).toEqual(["user-1"]);
+    expect(readStreamedText(body)).toBe("CS::OOP fits best.");
+    expect(JSON.stringify(answerCall?.prompt)).toContain("CS::OOP");
+    expect(answerCall?.tools?.map((tool) => tool.name)).not.toContain(
+      "listFolders",
+    );
   });
 
   it("sends global language and card policies once without promoting source content", async () => {
@@ -591,6 +624,7 @@ describe("streamAssistantReplyForUser", () => {
     const call = model.doStreamCalls[0];
     expect(call.tools?.map((tool) => tool.name)).toEqual([
       "searchLibrary",
+      "listFolders",
       "showAnswerChoices",
     ]);
     expect(call.prompt).toContainEqual(

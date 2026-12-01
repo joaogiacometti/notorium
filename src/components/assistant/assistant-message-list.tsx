@@ -156,7 +156,8 @@ function awaitsNextStep(message: AssistantUIMessage): boolean {
   if (last.type === "step-start") return true;
   if (last.type === "text") return last.text.trim() === "";
   return (
-    last.type === "tool-searchLibrary" && last.state === "output-available"
+    (last.type === "tool-searchLibrary" || last.type === "tool-listFolders") &&
+    last.state === "output-available"
   );
 }
 

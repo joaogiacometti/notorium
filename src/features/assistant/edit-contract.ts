@@ -54,12 +54,25 @@ export const flashcardEditsInputSchema = editToolInputObject(
       .describe(
         "Full replacement back in Markdown; omit to keep unchanged. Use - bullets or 1. ordered steps; indent a block equation under the bullet it belongs to.",
       ),
+    folder: z
+      .string()
+      .trim()
+      .min(1)
+      .max(FOLDER_PATH_MAX_CHARS)
+      .optional()
+      .describe(
+        "Full destination folder path, names joined by ::, to move the card. Use an exact path from listFolders, or a new path when no folder fits; a new path is created when the user saves. Omit to keep the folder.",
+      ),
   },
   "",
 )
-  .refine((value) => value.front !== undefined || value.back !== undefined, {
-    message: "Expected a front or back replacement",
-  })
+  .refine(
+    (value) =>
+      value.front !== undefined ||
+      value.back !== undefined ||
+      value.folder !== undefined,
+    { message: "Expected a front, back, or folder change" },
+  )
   .describe(
     `Replace only requested fields; preserve unrelated content, formatting, and every image placeholder exactly. Never invent image URLs. ${EDITOR_MARKDOWN_RULE}`,
   );
@@ -68,12 +81,19 @@ const editOutcome = z.enum(["accepted", "discarded", "skipped", "stale"]);
 export const flashcardEditsOutputSchema = z.object({
   front: editOutcome.optional(),
   back: editOutcome.optional(),
+  folder: editOutcome.optional(),
 });
 
 export type FlashcardDraft = z.infer<typeof flashcardDraftSchema>;
 export type FlashcardEditsInput = z.infer<typeof flashcardEditsInputSchema>;
 export type FlashcardEditsOutput = z.infer<typeof flashcardEditsOutputSchema>;
-export type FlashcardEditField = "front" | "back";
+export const FLASHCARD_TEXT_FIELDS = ["front", "back"] as const;
+export const FLASHCARD_EDIT_FIELDS = [
+  ...FLASHCARD_TEXT_FIELDS,
+  "folder",
+] as const;
+export type FlashcardTextField = (typeof FLASHCARD_TEXT_FIELDS)[number];
+export type FlashcardEditField = (typeof FLASHCARD_EDIT_FIELDS)[number];
 
 export type NativeFlashcardDraft = Omit<FlashcardDraft, "front" | "back"> & {
   front: RichTextDocument;

@@ -8,10 +8,15 @@ import { useAssistantWorkspace } from "@/components/assistant/assistant-workspac
 import { shouldSyncFlashcardDialogValues } from "@/features/flashcards/dialog-sync";
 import type { FlashcardEntity } from "@/features/flashcards/types";
 import {
+  adoptSavedFolder,
   documentHasContent,
   type FlashcardFormValues as FlashcardFormSchemaValues,
+  pendingNewFolderPath,
 } from "@/features/flashcards/validation";
-import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
+import {
+  invalidateFlashcardViews,
+  invalidateFolderViews,
+} from "@/lib/client-cache/invalidation";
 import { documentsEqual, type RichTextDocument } from "@/lib/editor/document";
 import { useBeforeUnload } from "@/lib/editor/use-before-unload";
 import { type ActionResult, t } from "@/lib/server/server-action-errors";
@@ -191,10 +196,14 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
       }
 
       await invalidateFlashcardViews(queryClient);
-      const successValues = getSuccessValues(data, {
+      const keptValues = getSuccessValues(data, {
         keepFrontAfterSubmit,
         keepBackAfterSubmit,
       });
+      const successValues = result.flashcard
+        ? adoptSavedFolder(keptValues, result.flashcard)
+        : keptValues;
+      if (pendingNewFolderPath(data)) await invalidateFolderViews(queryClient);
 
       form.reset(successValues);
       savedValuesRef.current = successValues;

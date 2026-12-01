@@ -8,6 +8,10 @@ import { useActiveFlashcardEditor } from "@/components/assistant/use-active-flas
 import { useFlashcardDialogState } from "@/components/flashcards/dialogs/use-flashcard-dialog-state";
 import { getEditFlashcardFormValues } from "@/components/flashcards/shared/edit-flashcard-form-values";
 import { FlashcardCardEditor } from "@/components/flashcards/shared/flashcard-card-editor";
+import {
+  FlashcardFolderField,
+  useFlashcardFolderPicker,
+} from "@/components/flashcards/shared/flashcard-folder-field";
 import { FlashcardSourceReference } from "@/components/flashcards/shared/flashcard-source-reference";
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog";
@@ -23,7 +27,6 @@ type ReviewCard = FlashcardReviewState["cards"][number];
 
 interface ReviewCardEditorProps {
   card: ReviewCard;
-  folderLabel: string;
   onSaved: (flashcard: FlashcardEntity) => void | Promise<void>;
   onClose: () => void;
   /** Lays the card out in the session: content area plus footer actions. */
@@ -36,11 +39,10 @@ const formId = "form-review-edit-flashcard";
  * Edits the session's current card in place, with the same card editor as the
  * detail page. Staying in the page (not a dialog) keeps the assistant usable.
  *
- * @example <ReviewCardEditor card={card} folderLabel="Biology" onSaved={apply} onClose={stop} renderSession={layout} />
+ * @example <ReviewCardEditor card={card} onSaved={apply} onClose={stop} renderSession={layout} />
  */
 export function ReviewCardEditor({
   card,
-  folderLabel,
   onSaved,
   onClose,
   renderSession,
@@ -64,10 +66,14 @@ export function ReviewCardEditor({
     getSuccessValues: (values) => values,
     closeOnSuccess: true,
   });
+  const { folders, foldersLoading, handleCreateFolder } =
+    useFlashcardFolderPicker(form);
   const isUploading = pendingUploads > 0;
   const review = useActiveFlashcardEditor({
     form,
     enabled: true,
+    folders,
+    foldersLoading,
     blocked: session.isSubmitting || isUploading,
   });
   const saveBlocked = session.isSubmitting || isUploading || review.blocked;
@@ -85,12 +91,16 @@ export function ReviewCardEditor({
         session.handleOpenChange(false);
       }}
     >
-      <div className="mb-3 flex min-w-0 items-center justify-between gap-3 empty:hidden">
-        {folderLabel ? (
-          <p className="truncate text-xs font-semibold tracking-wide text-primary/80 uppercase">
-            {folderLabel}
-          </p>
-        ) : null}
+      <div className="mb-4 flex min-w-0 flex-col gap-2">
+        <FlashcardFolderField
+          form={form}
+          id={`${formId}-folder`}
+          folders={folders}
+          onCreateFolder={handleCreateFolder}
+          review={review}
+          reviewDisabled={session.isSubmitting || isUploading}
+          disabled={session.isSubmitting}
+        />
         <FlashcardSourceReference
           source={card.source}
           newTab

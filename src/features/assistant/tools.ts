@@ -14,6 +14,12 @@ import {
 } from "@/features/assistant/edit-guards";
 import { findFlashcardEditProblems } from "@/features/assistant/flashcard-edit-rules";
 import {
+  formatFolderPathsForModel,
+  type ListFoldersOutput,
+  listFoldersInputSchema,
+  listFoldersOutputSchema,
+} from "@/features/assistant/folder-list-contract";
+import {
   formatLibraryHitsForModel,
   type LibrarySearchInput,
   type LibrarySearchOutput,
@@ -28,21 +34,30 @@ export type LibrarySearchFunction = (
   input: LibrarySearchInput,
 ) => Promise<LibrarySearchOutput>;
 
+/** Lists the current user's folder paths; injected by the service. */
+export type ListFoldersFunction = () => Promise<ListFoldersOutput>;
+
+/** Server-run reads, bound to the current user by the service. */
+export interface AssistantReads {
+  searchLibrary: LibrarySearchFunction;
+  listFolders: ListFoldersFunction;
+}
+
 /**
  * Study assistant tools. The proposal tools have no `execute`: the call ends
  * the reply and the open editor shows the edits for the user to accept, so
  * nothing is written without the user's click and the route stays write-free.
  * The assistant never creates flashcards: writing a card is part of learning
- * it, so the user writes their own. `searchLibrary` runs on the server and
- * only reads, through the injected user-bound search. Proposal tools check
+ * it, so the user writes their own. `searchLibrary` and `listFolders` run on
+ * the server and only read, through injected user-bound functions. Proposal tools check
  * calls against the open draft (see edit-guards.ts), so the model corrects a
  * rejected call itself.
  *
  * @example
- * streamChatResponse({ ...options, tools: buildAssistantTools(search, { documentDraft }) });
+ * streamChatResponse({ ...options, tools: buildAssistantTools(reads, { documentDraft }) });
  */
 export function buildAssistantTools(
-  searchLibrary: LibrarySearchFunction,
+  reads: AssistantReads,
   drafts: EditableDrafts = {},
 ) {
   const { draft, documentDraft } = drafts;
@@ -59,7 +74,7 @@ export function buildAssistantTools(
     }),
     proposeFlashcardEdits: tool({
       description:
-        "Propose requested front/back changes to the current flashcard draft, including conversational follow-ups. Target this draft only when the request refers to it. Questions stay in chat. Send only changed fields in one call for per-field review inside the editor. Acceptance changes the unsaved draft; discarded, skipped, or stale fields remain unapplied.",
+        "Propose requested front, back, or folder changes to the current flashcard draft, including conversational follow-ups. Target this draft only when the request refers to it. Questions stay in chat. Send only changed fields in one call for per-field review inside the editor. Acceptance changes the unsaved draft; discarded, skipped, or stale fields remain unapplied.",
       inputSchema: guardEditSchema(
         flashcardEditsInputSchema,
         guardsFor(draft, findFlashcardEditProblems),
@@ -71,10 +86,21 @@ export function buildAssistantTools(
         "Search the user's library only when asked to find their own material, at most once per reply. Keyword matching ignores case and accents and tolerates small typos; it does not match by meaning. Returns short excerpts, already linked in chat. Summarize them briefly without repeating links or claiming to read full documents. No hits means these terms did not match, not proof the topic is absent. Read-only; no review is needed.",
       inputSchema: librarySearchInputSchema,
       outputSchema: librarySearchOutputSchema,
-      execute: (input) => searchLibrary(input),
+      execute: (input) => reads.searchLibrary(input),
       toModelOutput: ({ output }) => ({
         type: "text",
         value: formatLibraryHitsForModel(output),
+      }),
+    }),
+    listFolders: tool({
+      description:
+        "List the user's folder paths. Call it before saying which folder material belongs in or proposing a card's folder; never guess folder names. At most once per reply. Read-only; no review is needed.",
+      inputSchema: listFoldersInputSchema,
+      outputSchema: listFoldersOutputSchema,
+      execute: () => reads.listFolders(),
+      toModelOutput: ({ output }) => ({
+        type: "text",
+        value: formatFolderPathsForModel(output),
       }),
     }),
     showAnswerChoices: tool({
@@ -107,10 +133,10 @@ export type AssistantTools = InferUITools<
 >;
 
 /**
- * Expose search, answer choices unless learning support is off, and only the
- * editor supported by current context.
+ * Expose search, folders, answer choices unless learning support is off, and
+ * only the editor supported by current context.
  * Completed one-shot tools are hidden by the streaming layer.
- * @example selectAssistantActiveTools({}); // search and answer choices
+ * @example selectAssistantActiveTools({}); // search, folders, answer choices
  */
 export function selectAssistantActiveTools(
   context: Pick<AssistantChatRequest, "draft" | "documentDraft"> & {
@@ -119,6 +145,7 @@ export function selectAssistantActiveTools(
 ): Array<keyof ReturnType<typeof buildAssistantTools>> {
   const base: Array<keyof ReturnType<typeof buildAssistantTools>> = [
     "searchLibrary",
+    "listFolders",
   ];
   if (!context.bypassLearning) base.push("showAnswerChoices");
   if (context.draft) return [...base, "proposeFlashcardEdits"];

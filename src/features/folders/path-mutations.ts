@@ -4,11 +4,13 @@ import {
   resolveFolderUniqueError,
 } from "@/features/folders/folder-write";
 import type { FolderMutationResult } from "@/features/folders/mutations";
+import { findFolderByPath, folderPathSegments } from "@/features/folders/paths";
 import {
   countChildFoldersForUser,
   countTotalFoldersForUser,
   getAllFoldersWithPathsForUser,
   getFolderDepthForUser,
+  getFolderPathRowsForUser,
   getFolderTreeRecordForUser,
 } from "@/features/folders/queries";
 import type { CreateFolderForm } from "@/features/folders/validation";
@@ -27,13 +29,16 @@ interface ExistingPathPrefix {
 
 function findLongestExistingPathPrefix(
   pathSegments: string[],
-  folders: FolderOptions,
+  folders: Array<{ id: string; path: string }>,
   basePath?: string,
+  ignoreCase = false,
 ): ExistingPathPrefix | null {
   for (let index = pathSegments.length; index > 0; index -= 1) {
     const relativePath = pathSegments.slice(0, index).join("::");
     const path = basePath ? `${basePath}::${relativePath}` : relativePath;
-    const match = folders.find((folderOption) => folderOption.path === path);
+    const match = ignoreCase
+      ? findFolderByPath(folders, path)
+      : folders.find((folderOption) => folderOption.path === path);
     if (match) return { id: match.id, segmentCount: index };
   }
 
@@ -90,29 +95,71 @@ async function validatePathCreate(
     : null;
 }
 
-async function insertPathSegments(
+type FolderPathExecutor = Parameters<typeof insertFolderRow>[0];
+
+/**
+ * Inserts each missing segment under the previous one and returns the leaf id.
+ * Pass a transaction so a later failure in the same write removes the path.
+ *
+ * @example await insertFolderPathSegments(tx, userId, parentId, ["OOP"]);
+ */
+export async function insertFolderPathSegments(
+  executor: FolderPathExecutor,
   userId: string,
-  data: CreateFolderForm,
   parentFolderId: string | undefined,
   pathSegments: string[],
 ): Promise<string> {
-  return getDb().transaction(async (transaction) => {
-    let nextParentFolderId = parentFolderId;
+  let nextParentFolderId = parentFolderId;
+  for (const segment of pathSegments) {
+    nextParentFolderId = await insertFolderRow(executor, userId, {
+      name: segment,
+      parentFolderId: nextParentFolderId,
+    });
+  }
+  if (!nextParentFolderId) {
+    throw new Error(
+      `Folder path for user ${userId} produced no leaf id; expected at least one path segment.`,
+    );
+  }
+  return nextParentFolderId;
+}
 
-    for (const segment of pathSegments) {
-      nextParentFolderId = await insertFolderRow(transaction, userId, {
-        name: segment,
-        parentFolderId: nextParentFolderId,
-      });
-    }
+type FolderPathPlan =
+  | { existingFolderId: string }
+  | { parentFolderId: string | undefined; missingSegments: string[] };
 
-    if (!nextParentFolderId) {
-      throw new Error(
-        `Folder path ${data.name} for user ${userId} produced no leaf id; expected at least one path segment.`,
-      );
-    }
-    return nextParentFolderId;
-  });
+/**
+ * Resolve a top-level "::"-joined path against the user's folders, ignoring
+ * case as folder pickers do: the existing leaf, or the deepest existing
+ * ancestor and the segments to create under it after folder limits are
+ * checked. Writes nothing.
+ *
+ * @example await planFolderPathForUser(userId, "CS::OOP");
+ */
+export async function planFolderPathForUser(
+  userId: string,
+  path: string,
+): Promise<FolderPathPlan | ActionErrorResult> {
+  const pathSegments = folderPathSegments(path);
+  const folders = await getFolderPathRowsForUser(userId);
+  const existingPrefix = findLongestExistingPathPrefix(
+    pathSegments,
+    folders,
+    undefined,
+    true,
+  );
+  if (existingPrefix?.segmentCount === pathSegments.length) {
+    return { existingFolderId: existingPrefix.id };
+  }
+  const missingSegments = pathSegments.slice(existingPrefix?.segmentCount ?? 0);
+  const validationError = await validatePathCreate(
+    userId,
+    existingPrefix?.id,
+    missingSegments.length,
+  );
+  return (
+    validationError ?? { parentFolderId: existingPrefix?.id, missingSegments }
+  );
 }
 
 function getSelectedParent(data: CreateFolderForm, folders: FolderOptions) {
@@ -158,11 +205,13 @@ export async function createFolderPathForUser(
   if (validationError) return validationError;
 
   try {
-    const folderId = await insertPathSegments(
-      userId,
-      data,
-      parentFolderId,
-      missingSegments,
+    const folderId = await getDb().transaction((transaction) =>
+      insertFolderPathSegments(
+        transaction,
+        userId,
+        parentFolderId,
+        missingSegments,
+      ),
     );
     return { success: true, folderId };
   } catch (error) {

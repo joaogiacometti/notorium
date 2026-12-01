@@ -7,15 +7,16 @@ import {
   type UseFormReturn,
   useWatch,
 } from "react-hook-form";
+import type { FlashcardDraftChange } from "@/components/assistant/assistant-workspace-context";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
 import { createDraftRevisionCounter } from "@/components/assistant/draft-revision";
-import type {
-  FlashcardEditField,
-  NativeFlashcardDraft,
-} from "@/features/assistant/edit-contract";
-import type { FlashcardFormValues } from "@/features/flashcards/validation";
+import type { NativeFlashcardDraft } from "@/features/assistant/edit-contract";
+import {
+  type FlashcardFormValues,
+  pendingNewFolderPath,
+} from "@/features/flashcards/validation";
+import { findFolderByPath } from "@/features/folders/paths";
 import type { FolderOption } from "@/features/folders/types";
-import type { RichTextDocument } from "@/lib/editor/document";
 import { documentSnapshot } from "@/lib/editor/document-snapshot";
 
 interface ActiveFlashcardEditorOptions<TValues extends FlashcardFormValues> {
@@ -23,6 +24,8 @@ interface ActiveFlashcardEditorOptions<TValues extends FlashcardFormValues> {
   enabled: boolean;
   resetVersion?: number | string;
   folders?: FolderOption[];
+  /** The folder list is still loading; folder suggestions need it. */
+  foldersLoading?: boolean;
   blocked: boolean | (() => boolean);
 }
 
@@ -60,6 +63,7 @@ export function useActiveFlashcardEditor<TValues extends FlashcardFormValues>(
           values.front,
           values.back,
           values.folderId,
+          values.newFolderPath ?? "",
         ]),
       );
       return {
@@ -67,27 +71,41 @@ export function useActiveFlashcardEditor<TValues extends FlashcardFormValues>(
         revision,
         front: values.front,
         back: values.back,
-        folderPath: current.folders?.find(
-          (folder) => folder.id === values.folderId,
-        )?.path,
+        folderPath:
+          current.folders?.find((folder) => folder.id === values.folderId)
+            ?.path ?? pendingNewFolderPath(values),
       };
     };
+    const findFolder = (path: string) =>
+      findFolderByPath(optionsRef.current.folders ?? [], path);
+    const setValue = (name: string, value: unknown) =>
+      optionsRef.current.form.setValue(
+        name as Path<TValues>,
+        value as PathValue<TValues, Path<TValues>>,
+        { shouldDirty: true, shouldTouch: true, shouldValidate: true },
+      );
     return workspaceRef.current.register({
       sessionId,
       snapshot,
       available: () => {
-        const blocked = optionsRef.current.blocked;
+        const { blocked, foldersLoading } = optionsRef.current;
         return (
+          !foldersLoading &&
           !(typeof blocked === "function" ? blocked() : blocked) &&
           optionsRef.current.form.getValues().id === recordId
         );
       },
-      apply: (field: FlashcardEditField, content: RichTextDocument) =>
-        optionsRef.current.form.setValue(
-          field as Path<TValues>,
-          content as PathValue<TValues, Path<TValues>>,
-          { shouldDirty: true, shouldTouch: true, shouldValidate: true },
-        ),
+      findFolderPath: (path) => findFolder(path)?.path,
+      apply: (change: FlashcardDraftChange) => {
+        if (change.field !== "folder") {
+          setValue(change.field, change.content);
+          return;
+        }
+        // A path missing from the list is created when the card is saved.
+        const folder = findFolder(change.path);
+        setValue("newFolderPath", folder ? undefined : change.path);
+        setValue("folderId", folder?.id ?? "");
+      },
     });
   }, [options.enabled, options.resetVersion, hasWorkspace, recordId]);
 

@@ -54,15 +54,16 @@ export function useCreateFlashcardForm({
     resolver: zodResolver(flashcardFormSchema),
     defaultValues: getCreateFlashcardFormValues(folderId),
   });
-  const { folders, handleCreateFolder } = useCreateInlineFolderPicker({
-    open,
-    loadFoldersOnOpen: true,
-    onFolderCreated: (createdFolderId) =>
-      form.setValue("folderId", createdFolderId, {
-        shouldDirty: true,
-        shouldValidate: true,
-      }),
-  });
+  const { folders, foldersLoading, handleCreateFolder } =
+    useCreateInlineFolderPicker({
+      open,
+      loadFoldersOnOpen: true,
+      onFolderCreated: (createdFolderId) =>
+        form.setValue("folderId", createdFolderId, {
+          shouldDirty: true,
+          shouldValidate: true,
+        }),
+    });
 
   const dialog = useFlashcardDialogState({
     mode: "create",
@@ -81,5 +82,5 @@ export function useCreateFlashcardForm({
     closeOnSuccess: false,
   });
 
-  return { folders, form, dialog, handleCreateFolder };
+  return { folders, foldersLoading, form, dialog, handleCreateFolder };
 }

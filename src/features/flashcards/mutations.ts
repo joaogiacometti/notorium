@@ -1,6 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { flashcard } from "@/db/schema";
+import {
+  type FlashcardFolderTarget,
+  resolveFlashcardFolderTarget,
+  writeFlashcardIntoFolder,
+} from "@/features/flashcards/folder-target";
 import { getInitialFlashcardSchedulingState } from "@/features/flashcards/fsrs";
 import {
   countFlashcardsByFolderForUser,
@@ -11,7 +16,6 @@ import type {
   CreateFlashcardResult,
   DeleteFlashcardResult,
   EditFlashcardResult,
-  FlashcardEntity,
   ResetFlashcardResult,
 } from "@/features/flashcards/types";
 import type {
@@ -22,7 +26,6 @@ import type {
 } from "@/features/flashcards/validation";
 import { getFolderRecordForUser } from "@/features/folders/queries";
 import { LIMITS } from "@/lib/config/limits";
-import { isUniqueViolationError } from "@/lib/db/errors";
 import { documentText } from "@/lib/editor/document";
 import { documentUniquenessText } from "@/lib/editor/document-content";
 import {
@@ -30,216 +33,116 @@ import {
   actionError,
 } from "@/lib/server/server-action-errors";
 
-async function validateCreateFlashcardInput(
+// A card may join an existing folder only while it has room; a folder the
+// save creates is empty.
+async function validateFolderTarget(
   userId: string,
-  data: CreateFlashcardForm,
-): Promise<
-  { error: ActionErrorResult } | { folderId: string; frontNormalized: string }
-> {
-  const frontNormalized = documentUniquenessText(data.front);
-
+  target: FlashcardFolderTarget,
+  currentFolderId: string | null,
+): Promise<ActionErrorResult | null> {
+  if (!("folderId" in target) || target.folderId === currentFolderId) {
+    return null;
+  }
   const [existingFolder, currentCount] = await Promise.all([
-    getFolderRecordForUser(userId, data.folderId),
-    countFlashcardsByFolderForUser(userId, data.folderId),
+    getFolderRecordForUser(userId, target.folderId),
+    countFlashcardsByFolderForUser(userId, target.folderId),
   ]);
-
-  if (!existingFolder) {
-    return { error: actionError("folders.notFound") };
-  }
-
+  if (!existingFolder) return actionError("folders.notFound");
   if (currentCount >= LIMITS.maxFlashcardsPerFolder) {
-    return {
-      error: actionError("limits.flashcardLimit", {
-        errorParams: { max: LIMITS.maxFlashcardsPerFolder },
-      }),
-    };
+    return actionError("limits.flashcardLimit", {
+      errorParams: { max: LIMITS.maxFlashcardsPerFolder },
+    });
   }
-
-  return { folderId: data.folderId, frontNormalized };
-}
-
-async function createFlashcardRecord(
-  userId: string,
-  folderId: string,
-  data: CreateFlashcardForm,
-  frontNormalized: string,
-) {
-  const schedulingState = getInitialFlashcardSchedulingState();
-
-  const inserted = await getDb()
-    .insert(flashcard)
-    .values({
-      folderId,
-      userId,
-      front: data.front,
-      frontText: documentText(data.front),
-      frontNormalized,
-      back: data.back,
-      backText: documentText(data.back),
-      state: schedulingState.state,
-      dueAt: schedulingState.dueAt,
-      stability: schedulingState.stability,
-      stabilityFast: schedulingState.stabilityFast,
-      difficulty: schedulingState.difficulty,
-      intervalDays: schedulingState.intervalDays,
-      learningStep: schedulingState.learningStep,
-      lastReviewedAt: schedulingState.lastReviewedAt,
-      reviewCount: schedulingState.reviewCount,
-      lapseCount: schedulingState.lapseCount,
-    })
-    .returning();
-
-  return inserted[0];
+  return null;
 }
 
 export async function createFlashcardForUser(
   userId: string,
   data: CreateFlashcardForm,
 ): Promise<CreateFlashcardResult> {
-  const validation = await validateCreateFlashcardInput(userId, data);
+  const target = await resolveFlashcardFolderTarget(userId, data);
+  if ("errorCode" in target) return target;
+  const folderError = await validateFolderTarget(userId, target, null);
+  if (folderError) return folderError;
 
-  if ("error" in validation) {
-    return validation.error;
-  }
-
-  try {
-    const flashcardRecord = await createFlashcardRecord(
-      userId,
-      validation.folderId,
-      data,
-      validation.frontNormalized,
-    );
-
-    return { success: true, flashcard: flashcardRecord };
-  } catch (error) {
-    if (isUniqueViolationError(error)) {
-      return actionError("flashcards.duplicateFront");
-    }
-
-    throw error;
-  }
+  const schedulingState = getInitialFlashcardSchedulingState();
+  const written = await writeFlashcardIntoFolder(
+    getDb(),
+    userId,
+    target,
+    async (writer, folderId) => {
+      const [inserted] = await writer
+        .insert(flashcard)
+        .values({
+          folderId,
+          userId,
+          ...flashcardContentColumns(data),
+          state: schedulingState.state,
+          dueAt: schedulingState.dueAt,
+          stability: schedulingState.stability,
+          stabilityFast: schedulingState.stabilityFast,
+          difficulty: schedulingState.difficulty,
+          intervalDays: schedulingState.intervalDays,
+          learningStep: schedulingState.learningStep,
+          lastReviewedAt: schedulingState.lastReviewedAt,
+          reviewCount: schedulingState.reviewCount,
+          lapseCount: schedulingState.lapseCount,
+        })
+        .returning();
+      return inserted;
+    },
+  );
+  if ("errorCode" in written) return written;
+  return { success: true, flashcard: written.value };
 }
 
-type ValidateEditFlashcardResult =
-  | { ok: true; frontNormalized: string; existingFlashcard: FlashcardEntity }
-  | {
-      ok: false;
-      error: ActionErrorResult;
-      existingFlashcard: FlashcardEntity | null;
-    };
-
-async function validateEditFlashcardInput(
-  userId: string,
-  data: EditFlashcardForm,
-  existingFlashcard: FlashcardEntity,
-): Promise<ValidateEditFlashcardResult> {
-  const frontNormalized = documentUniquenessText(data.front);
-
-  const existingFolder = await getFolderRecordForUser(userId, data.folderId);
-
-  if (!existingFolder) {
-    return {
-      ok: false,
-      error: actionError("folders.notFound"),
-      existingFlashcard,
-    };
-  }
-
-  if (existingFlashcard.folderId !== data.folderId) {
-    const current = await countFlashcardsByFolderForUser(userId, data.folderId);
-
-    if (current >= LIMITS.maxFlashcardsPerFolder) {
-      return {
-        ok: false,
-        error: actionError("limits.flashcardLimit", {
-          errorParams: { max: LIMITS.maxFlashcardsPerFolder },
-        }),
-        existingFlashcard,
-      };
-    }
-  }
-
-  return { ok: true, frontNormalized, existingFlashcard };
-}
-
-async function performFlashcardUpdate(
-  userId: string,
-  data: EditFlashcardForm,
-  frontNormalized: string,
-) {
-  try {
-    const updated = await getDb()
-      .update(flashcard)
-      .set({
-        folderId: data.folderId,
-        front: data.front,
-        frontText: documentText(data.front),
-        frontNormalized,
-        back: data.back,
-        backText: documentText(data.back),
-      })
-      .where(and(eq(flashcard.id, data.id), eq(flashcard.userId, userId)))
-      .returning();
-
-    return { updatedFlashcard: updated[0], error: null };
-  } catch (error) {
-    if (isUniqueViolationError(error)) {
-      return {
-        updatedFlashcard: undefined,
-        error: actionError("flashcards.duplicateFront"),
-      };
-    }
-
-    throw error;
-  }
+function flashcardContentColumns(data: CreateFlashcardForm) {
+  return {
+    front: data.front,
+    frontText: documentText(data.front),
+    frontNormalized: documentUniquenessText(data.front),
+    back: data.back,
+    backText: documentText(data.back),
+  };
 }
 
 export async function editFlashcardForUser(
   userId: string,
   data: EditFlashcardForm,
 ): Promise<EditFlashcardResult> {
-  const existingFlashcard = await getFlashcardByIdForUser(userId, data.id);
+  const [existingFlashcard, target] = await Promise.all([
+    getFlashcardByIdForUser(userId, data.id),
+    resolveFlashcardFolderTarget(userId, data),
+  ]);
   if (!existingFlashcard) {
     return actionError("flashcards.notFound");
   }
-
-  return updateFlashcardContent(userId, data, existingFlashcard);
-}
-
-async function updateFlashcardContent(
-  userId: string,
-  data: EditFlashcardForm,
-  existingFlashcard: FlashcardEntity,
-): Promise<EditFlashcardResult> {
-  const validation = await validateEditFlashcardInput(
+  if ("errorCode" in target) return target;
+  const folderError = await validateFolderTarget(
     userId,
-    data,
-    existingFlashcard,
+    target,
+    existingFlashcard.folderId,
   );
+  if (folderError) return folderError;
 
-  if (!validation.ok) {
-    return validation.error;
-  }
-
-  const { frontNormalized } = validation;
-
-  const { updatedFlashcard, error } = await performFlashcardUpdate(
+  const written = await writeFlashcardIntoFolder(
+    getDb(),
     userId,
-    data,
-    frontNormalized,
+    target,
+    async (writer, folderId) => {
+      const [updated] = await writer
+        .update(flashcard)
+        .set({ folderId, ...flashcardContentColumns(data) })
+        .where(and(eq(flashcard.id, data.id), eq(flashcard.userId, userId)))
+        .returning();
+      return updated;
+    },
   );
-
-  if (error) {
-    return error;
-  }
-
-  if (!updatedFlashcard) {
-    return actionError("flashcards.notFound");
-  }
+  if ("errorCode" in written) return written;
 
   return {
     success: true,
-    flashcard: updatedFlashcard,
+    flashcard: written.value,
     previousFolderId: existingFlashcard.folderId,
   };
 }
