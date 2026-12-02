@@ -18,7 +18,9 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/components/flashcards/manage/flashcards-manager", () => ({
-  FlashcardsManager: () => <div data-testid="flashcards-manager" />,
+  FlashcardsManager: ({ folderFilter }: { folderFilter: React.ReactNode }) => (
+    <div data-testid="flashcards-manager">{folderFilter}</div>
+  ),
 }));
 
 const mockManagePageData: import("@/features/flashcards/types").FlashcardManagePage =
@@ -84,16 +86,19 @@ describe("FlashcardsPageClient", () => {
     vi.clearAllMocks();
   });
 
-  it("always shows the folder scope filter and no deck tree", async () => {
-    await render();
+  it.each(["manage", "review"] as const)(
+    "shows the folder scope filter and no deck tree on %s",
+    async (currentView) => {
+      await render({ currentView });
 
-    expect(
-      container.querySelector('[data-testid="folder-scope-filter"]'),
-    ).toBeTruthy();
-    expect(
-      container.querySelector('[data-testid="deck-tree-sidebar"]'),
-    ).toBeNull();
-  });
+      expect(
+        container.querySelector('[data-testid="folder-scope-filter"]'),
+      ).toBeTruthy();
+      expect(
+        container.querySelector('[data-testid="deck-tree-sidebar"]'),
+      ).toBeNull();
+    },
+  );
 
   it("renders the manager on the manage view", async () => {
     await render();

@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Lock } from "lucide-react";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { DeleteFlashcardDialog } from "@/components/flashcards/dialogs/delete-flashcard-dialog";
 import { LazyCreateFlashcardDialog as CreateFlashcardDialog } from "@/components/flashcards/dialogs/lazy-create-flashcard-dialog";
 import { ResetFlashcardDialog } from "@/components/flashcards/dialogs/reset-flashcard-dialog";
@@ -26,6 +26,10 @@ import { getFlashcardDetailHref } from "@/lib/navigation/detail-page-back-link";
 import { getStatusToneClasses } from "@/lib/ui/status-tones";
 
 interface FlashcardsManagerProps {
+  /** Folder scope control, shown beside the card filter. */
+  folderFilter: ReactNode;
+  /** A folder change is on its way; the table shows its loading state. */
+  isScopeChanging: boolean;
   initialPageData: FlashcardManagePage;
   initialFolderId?: string;
   initialSearch?: string;
@@ -34,6 +38,8 @@ interface FlashcardsManagerProps {
 }
 
 export function FlashcardsManager({
+  folderFilter,
+  isScopeChanging,
   initialPageData,
   initialFolderId,
   initialSearch,
@@ -76,7 +82,8 @@ export function FlashcardsManager({
     onSaved: clearSelection,
   });
   const isManageScopeLoading =
-    managePageQuery.isFetching && managePageQuery.isPlaceholderData;
+    isScopeChanging ||
+    (managePageQuery.isFetching && managePageQuery.isPlaceholderData);
   const moveTarget = dialog?.kind === "move" ? dialog.target : null;
   const singleMoveIds = useMemo(
     () => (moveTarget ? [moveTarget.id] : null),
@@ -95,7 +102,7 @@ export function FlashcardsManager({
     }
 
     return (
-      <Card className="h-[clamp(22rem,58svh,36rem)] min-w-0 overflow-hidden rounded-lg border-border bg-card py-0 lg:h-auto lg:min-h-0 lg:flex-1">
+      <Card className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border-border bg-card py-0">
         <FlashcardsManagerTable
           flashcards={flashcards}
           total={total}
@@ -138,16 +145,14 @@ export function FlashcardsManager({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 lg:h-full lg:min-h-0">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       <FlashcardsManagerToolbar
         searchQuery={searchQuery}
         onSearchQueryChange={setSearchQuery}
-        isManageScopeLoading={isManageScopeLoading}
-        hasManageScopeError={managePageQuery.isError}
+        folderFilter={folderFilter}
         selectedFlashcardIds={
           managePageQuery.isError ? [] : selectedFlashcardIds
         }
-        total={total}
         filter={filter}
         onFilterChange={setFilter}
         isCopyingSelection={isCopying}

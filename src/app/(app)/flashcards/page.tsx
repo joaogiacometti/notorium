@@ -64,6 +64,7 @@ export default async function FlashcardsPage({
     <FeaturePageShell
       title="Flashcards"
       icon="layers-3"
+      fitViewport
       switcher={
         <FlashcardsViewSwitch
           currentView={currentView}

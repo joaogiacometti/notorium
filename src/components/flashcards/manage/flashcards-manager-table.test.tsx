@@ -111,6 +111,25 @@ describe("FlashcardsManagerTable", () => {
     );
   });
 
+  it.each([
+    [1, "1 flashcard · Page 1 of 1"],
+    [30, "30 flashcards · Page 1 of 2"],
+  ])("counts %i matching cards beside the page", async (total, label) => {
+    await renderTable([createFlashcard()], { total });
+
+    expect(container.textContent).toContain(label);
+  });
+
+  it("shows each front's folder beneath it for phones", async () => {
+    await renderTable([createFlashcard()]);
+
+    const frontCell = container
+      .querySelector('a[href="/flashcards/flashcard-1"]')
+      ?.closest('[data-slot="table-cell"]');
+
+    expect(frontCell?.textContent).toContain("Biology / Cells");
+  });
+
   it("shows lapse counts only when asked", async () => {
     const flashcards = [createFlashcard({ lapseCount: 6 })];
 
@@ -127,13 +146,16 @@ describe("FlashcardsManagerTable", () => {
 
   async function renderTable(
     flashcards: FlashcardManageItem[],
-    { showLapseCount = false }: { showLapseCount?: boolean } = {},
+    {
+      showLapseCount = false,
+      total = flashcards.length,
+    }: { showLapseCount?: boolean; total?: number } = {},
   ) {
     await act(async () => {
       root.render(
         <FlashcardsManagerTable
           flashcards={flashcards}
-          total={flashcards.length}
+          total={total}
           selectedFlashcardIds={[]}
           pageIndex={0}
           pageSize={25}

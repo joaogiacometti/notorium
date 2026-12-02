@@ -19,10 +19,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
 
 interface ToolbarActionBarProps {
-  visible: boolean;
   isCopyingSelection: boolean;
   onCopySelection: () => void;
   onOpenBulkMoveDialog: () => void;
@@ -73,10 +71,9 @@ const actionClassName =
 /**
  * Bulk selection actions for the manage toolbar, shown while cards are selected.
  *
- * Example: <ToolbarActionBar visible={selectedIds.length > 0} ... />
+ * Example: {selectedIds.length > 0 ? <ToolbarActionBar ... /> : null}
  */
 export function ToolbarActionBar({
-  visible,
   isCopyingSelection,
   onCopySelection,
   onOpenBulkMoveDialog,
@@ -88,16 +85,8 @@ export function ToolbarActionBar({
   const { studyLater, archive } = bulkMarks.intents;
 
   return (
-    <div
-      className={cn(
-        "ml-auto flex min-h-8 items-center justify-end gap-2 sm:min-w-34",
-        // Phones give the bar its own row, so it only takes space while shown;
-        // wider screens reserve its slot to avoid layout shift on selection.
-        visible
-          ? "visible opacity-100 max-sm:w-full max-sm:justify-between"
-          : "pointer-events-none invisible opacity-0 max-sm:hidden",
-      )}
-    >
+    // The tighter phone gap keeps every action on one row beside the count.
+    <div className="ml-auto flex items-center gap-1 sm:gap-2">
       <ToolbarIconActionButton
         ariaLabel={isCopyingSelection ? "Copying…" : "Copy"}
         onClick={onCopySelection}

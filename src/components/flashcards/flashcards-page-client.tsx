@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { FlashcardsManageLoadingBody } from "@/components/flashcards/manage/flashcards-manage-loading";
 import { FlashcardsManager } from "@/components/flashcards/manage/flashcards-manager";
 import { FlashcardReviewLoadingBody } from "@/components/flashcards/review/flashcard-review-loading";
 import { ReviewHubView } from "@/components/flashcards/review/review-hub-view";
@@ -45,19 +44,43 @@ export function FlashcardsPageClient({
   const scopeKey = `${currentView}:${scopedFolderId ?? "all"}`;
   const [isFolderChanging, setIsFolderChanging] = useState(false);
 
+  if (currentView === "manage") {
+    // The manager keys on the scope, so the filter inside it remounts once
+    // the new folder arrives and reports the change as settled.
+    return (
+      <FlashcardsManager
+        key={scopeKey}
+        folderFilter={
+          <FolderScopeFilter
+            folders={folders}
+            view={currentView}
+            selectedFolderId={scopedFolderId}
+            onPendingChange={setIsFolderChanging}
+            className="min-w-0 max-w-xs flex-1"
+          />
+        }
+        isScopeChanging={isFolderChanging}
+        initialPageData={initialManagePageData}
+        initialFolderId={scopedFolderId}
+        initialSearch={initialSearch}
+        initialFilter={initialFilter}
+        initialPageSize={initialPageSize}
+      />
+    );
+  }
+
   return (
-    <div className="flex min-w-0 flex-col gap-4 lg:h-full lg:min-h-0">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <FolderScopeFilter
         folders={folders}
         view={currentView}
         selectedFolderId={scopedFolderId}
         onPendingChange={setIsFolderChanging}
       />
-      {currentView === "review" && isFolderChanging && (
+      {isFolderChanging ? (
         <FlashcardReviewLoadingBody />
-      )}
-      {currentView === "review" && !isFolderChanging && (
-        <div className="flex h-full min-h-0 min-w-0 flex-col overflow-y-auto">
+      ) : (
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           <ReviewHubView
             hasDueCards={reviewSummary.dueCount > 0}
             dueBadgeText={`${reviewSummary.dueCount} due`}
@@ -72,19 +95,6 @@ export function FlashcardsPageClient({
             examHref={getFlashcardExamSessionHref(scopedFolderId)}
           />
         </div>
-      )}
-      {currentView === "manage" && isFolderChanging && (
-        <FlashcardsManageLoadingBody />
-      )}
-      {currentView === "manage" && !isFolderChanging && (
-        <FlashcardsManager
-          key={scopeKey}
-          initialPageData={initialManagePageData}
-          initialFolderId={scopedFolderId}
-          initialSearch={initialSearch}
-          initialFilter={initialFilter}
-          initialPageSize={initialPageSize}
-        />
       )}
     </div>
   );

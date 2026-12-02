@@ -17,7 +17,7 @@ export function FlashcardReviewLoading() {
 export function FlashcardReviewLoadingBody() {
   return (
     <div
-      className="flex h-full min-h-0 flex-col overflow-y-auto"
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto"
       data-testid="flashcards-review-loading"
     >
       <div className="grid gap-3 lg:grid-cols-2">

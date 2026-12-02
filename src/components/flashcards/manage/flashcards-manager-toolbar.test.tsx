@@ -11,10 +11,8 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
 const baseProps = {
   searchQuery: "",
   onSearchQueryChange: vi.fn(),
-  isManageScopeLoading: false,
-  hasManageScopeError: false,
+  folderFilter: <button type="button">All folders</button>,
   selectedFlashcardIds: [],
-  total: 0,
   filter: undefined,
   onFilterChange: vi.fn(),
   isCopyingSelection: false,
@@ -121,31 +119,34 @@ describe("FlashcardsManagerToolbar", () => {
     expect(baseProps.onFilterChange).toHaveBeenCalledExactlyOnceWith(filter);
   });
 
-  it("shows an unavailable count when the manage read fails", async () => {
+  it("shows the folder and card filters while nothing is selected", async () => {
+    await act(async () => {
+      root.render(<FlashcardsManagerToolbar {...baseProps} />);
+    });
+
+    expect(container.textContent).toContain("All folders");
+    expect(
+      container.querySelector('[role="combobox"][aria-label="Show cards"]'),
+    ).not.toBeNull();
+    expect(container.querySelector('button[aria-label="Move"]')).toBeNull();
+  });
+
+  it("swaps the filters for the selection count and actions", async () => {
     await act(async () => {
       root.render(
         <FlashcardsManagerToolbar
           {...baseProps}
-          total={17}
-          hasManageScopeError
+          selectedFlashcardIds={["flashcard-1", "flashcard-2"]}
         />,
       );
     });
 
-    expect(container.textContent).toContain("Flashcards unavailable");
-    expect(container.textContent).not.toContain("17 flashcards");
-  });
-
-  it.each([
-    [1, "1 flashcard"],
-    [17, "17 flashcards"],
-  ])("counts %i matching cards as %s", async (total, label) => {
-    await act(async () => {
-      root.render(<FlashcardsManagerToolbar {...baseProps} total={total} />);
-    });
-
-    expect(container.textContent).toContain(label);
-    expect(container.textContent).not.toContain(" of ");
+    expect(container.textContent).toContain("2 selected");
+    expect(container.querySelector('button[aria-label="Move"]')).not.toBeNull();
+    expect(container.textContent).not.toContain("All folders");
+    expect(
+      container.querySelector('[role="combobox"][aria-label="Show cards"]'),
+    ).toBeNull();
   });
 
   it("shows hover and focus tooltips for selection toolbar actions", async () => {

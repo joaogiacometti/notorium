@@ -52,9 +52,10 @@ function getColumnClassName(columnId: string) {
     // max-w-0 lets the percentage widths win over content width, so long
     // text truncates instead of widening the table.
     case "front":
-      return "w-[65%] max-w-0 lg:w-full";
+      return "w-full max-w-0 sm:w-[65%] lg:w-full";
+    // Phones show the folder beneath the front instead.
     case "folderPath":
-      return "w-[35%] max-w-0 lg:w-36 lg:max-w-36";
+      return "max-sm:hidden w-[35%] max-w-0 lg:w-36 lg:max-w-36";
     case "lapseCount":
       return "w-12 min-w-12";
     case "actions":
@@ -85,42 +86,56 @@ const markerClassName = "size-3.5 shrink-0 text-muted-foreground";
 
 // Marked cards lead with their mark's icon. A card is at most one of the two:
 // archiving clears study later. Archived cards also read as set aside (muted).
+// Phones, which hide the folder column, show the folder beneath the front.
 function FrontCell({
   href,
   front,
+  folderPath,
   archived,
   studyLater,
 }: Readonly<{
   href: string;
   front: RichTextDocument;
+  folderPath: string;
   archived: boolean;
   studyLater: boolean;
 }>) {
   return (
-    <div className="flex min-w-0 items-center gap-1.5 py-1">
-      {archived ? (
-        <Archive className={markerClassName} role="img" aria-label="Archived" />
-      ) : null}
-      {studyLater && !archived ? (
-        <Clock
-          className={markerClassName}
-          role="img"
-          aria-label="Study later"
-        />
-      ) : null}
-      {/* The row's real link: keyboard, screen reader, and context-menu users
+    <div className="min-w-0 py-1">
+      <div className="flex min-w-0 items-center gap-1.5">
+        {archived ? (
+          <Archive
+            className={markerClassName}
+            role="img"
+            aria-label="Archived"
+          />
+        ) : null}
+        {studyLater && !archived ? (
+          <Clock
+            className={markerClassName}
+            role="img"
+            aria-label="Study later"
+          />
+        ) : null}
+        {/* The row's real link: keyboard, screen reader, and context-menu users
           open the card here; the row click is only a mouse shortcut. Not
           prefetched, as a full page of rows would fetch every card. */}
-      <Link
-        href={href}
-        prefetch={false}
-        className={cn(
-          "min-w-0 line-clamp-2 whitespace-normal break-words rounded-sm text-sm font-semibold leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          archived ? "text-muted-foreground" : "text-foreground/95",
-        )}
-      >
-        <DocumentInlinePreview value={front} />
-      </Link>
+        <Link
+          href={href}
+          prefetch={false}
+          className={cn(
+            "min-w-0 line-clamp-2 whitespace-normal break-words rounded-sm text-sm font-semibold leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            archived ? "text-muted-foreground" : "text-foreground/95",
+          )}
+        >
+          <DocumentInlinePreview value={front} />
+        </Link>
+      </div>
+      {folderPath ? (
+        <p className="truncate text-xs text-muted-foreground sm:hidden">
+          {folderPath}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -143,6 +158,7 @@ function getFrontColumn(
       <FrontCell
         href={getRowHref(row.original)}
         front={row.original.front}
+        folderPath={row.original.folderPath}
         archived={row.original.archivedAt !== null}
         studyLater={row.original.studyLaterAt !== null}
       />
@@ -295,6 +311,7 @@ export function FlashcardsManagerTable({
       selectedRowIds={selectedFlashcardIds}
       onSelectedRowIdsChange={onSelectedFlashcardIdsChange}
       selectionAriaLabel="Select flashcard"
+      summary={`${total} ${total === 1 ? "flashcard" : "flashcards"}`}
       pageLabel={(current, total) => `Page ${current} of ${total}`}
       prevLabel="Previous"
       nextLabel="Next"
@@ -304,7 +321,8 @@ export function FlashcardsManagerTable({
       tableClassName="w-full"
       getHeaderCellClassName={getColumnClassName}
       getBodyCellClassName={(columnId) =>
-        cn("px-3 py-3 align-middle", getColumnClassName(columnId))
+        // Tighter on phones, where the folder line makes rows taller.
+        cn("px-3 py-2 align-middle sm:py-3", getColumnClassName(columnId))
       }
       scrollAreaClassName="min-w-0 overflow-x-auto overflow-y-auto"
       wrapperClassName="min-w-0"
@@ -351,13 +369,14 @@ export function FlashcardsManagerTableSkeleton({
       rowClassName="py-2.5"
       rowCount={3}
       footer={[
-        // Page badge, "Rows" size select, then Previous/Next.
-        { className: "h-6.5 w-24" },
-        { className: "h-8 w-28" },
-        { className: "h-8 w-20" },
-        { className: "h-8 w-20" },
+        // Count and page label, the "Rows" size select (not on phones),
+        // then the previous/next arrows.
+        { className: "mr-auto h-4 w-40" },
+        { className: "h-8 w-28 max-sm:hidden" },
+        { className: "size-8" },
+        { className: "size-8" },
       ]}
-      footerClassName="mt-auto"
+      footerClassName="mt-auto flex-row items-center py-2"
     />
   );
 }

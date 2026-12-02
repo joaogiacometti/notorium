@@ -7,6 +7,7 @@ import {
   type RowSelectionState,
   useTable,
 } from "@tanstack/react-table";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   type MouseEvent as ReactMouseEvent,
@@ -24,7 +25,6 @@ import {
   type ManagerTableRow,
   managerTableFeatures,
 } from "@/components/shared/manager-table-features";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -61,9 +61,9 @@ interface ManagerDataTableProps<TRow extends RowData> {
   pageIndex: number;
   pageLabel: (current: number, total: number) => string;
   prevLabel: string;
-  controlsClassName?: string;
   footerClassName?: string;
-  footerLeading?: ReactNode;
+  /** Leads the footer's page label, e.g. the matching row count. */
+  summary?: string;
   getBodyCellClassName?: (columnId: string) => string;
   getHeaderCellClassName?: (columnId: string) => string;
   isLoading?: boolean;
@@ -98,9 +98,8 @@ export function ManagerDataTable<TRow extends RowData>({
   pageIndex,
   pageLabel,
   prevLabel,
-  controlsClassName,
   footerClassName,
-  footerLeading,
+  summary,
   getBodyCellClassName,
   getHeaderCellClassName,
   isLoading = false,
@@ -207,7 +206,7 @@ export function ManagerDataTable<TRow extends RowData>({
   return (
     <div
       className={cn(
-        "flex h-full min-w-0 flex-col lg:min-h-0 lg:flex-1",
+        "flex h-full min-h-0 min-w-0 flex-1 flex-col",
         wrapperClassName,
       )}
       aria-busy={isLoading}
@@ -362,74 +361,63 @@ export function ManagerDataTable<TRow extends RowData>({
           </div>
           <div
             className={cn(
-              "flex flex-col gap-2 border-t bg-muted/50 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-end",
+              "flex items-center justify-between gap-2 border-t bg-muted/50 px-4 py-2",
               footerClassName,
             )}
           >
-            {footerLeading}
-            <div
-              className={cn(
-                "flex flex-col gap-2 sm:flex-row sm:items-center",
-                controlsClassName,
-              )}
-            >
-              <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start">
-                <Badge
-                  variant="outline"
-                  className="rounded-md border-border px-3 py-1 text-muted-foreground"
-                >
-                  {pageLabel(pagination.pageIndex + 1, totalPageCount)}
-                </Badge>
-                {showPageSizeSelect ? (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <span className="whitespace-nowrap">{pageSizeLabel}</span>
-                    <Select
-                      value={String(pageSize)}
-                      onValueChange={(value) =>
-                        onPageSizeChange?.(Number(value))
-                      }
-                      disabled={isLoading}
+            <p className="min-w-0 truncate text-sm text-muted-foreground">
+              {summary ? `${summary} · ` : null}
+              {pageLabel(pagination.pageIndex + 1, totalPageCount)}
+            </p>
+            <div className="flex shrink-0 items-center gap-2">
+              {showPageSizeSelect ? (
+                // Phones keep the default page size; the row stays one line.
+                <div className="flex items-center gap-2 text-sm text-muted-foreground max-sm:hidden">
+                  <span className="whitespace-nowrap">{pageSizeLabel}</span>
+                  <Select
+                    value={String(pageSize)}
+                    onValueChange={(value) => onPageSizeChange?.(Number(value))}
+                    disabled={isLoading}
+                  >
+                    <SelectTrigger
+                      size="sm"
+                      className="border-border"
+                      aria-label={pageSizeLabel}
                     >
-                      <SelectTrigger
-                        size="sm"
-                        className="h-8 border-border"
-                        aria-label={pageSizeLabel}
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent align="end">
-                        {pageSizeOptions?.map((option) => (
-                          <SelectItem key={option} value={String(option)}>
-                            {option}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                ) : null}
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => table.previousPage()}
-                  disabled={isLoading || !table.getCanPreviousPage()}
-                  className="border-border px-4"
-                >
-                  {prevLabel}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => table.nextPage()}
-                  disabled={isLoading || !table.getCanNextPage()}
-                  className="border-border px-4"
-                >
-                  {nextLabel}
-                </Button>
-              </div>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                      {pageSizeOptions?.map((option) => (
+                        <SelectItem key={option} value={String(option)}>
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                onClick={() => table.previousPage()}
+                disabled={isLoading || !table.getCanPreviousPage()}
+                className="border-border"
+                aria-label={prevLabel}
+              >
+                <ChevronLeft />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                onClick={() => table.nextPage()}
+                disabled={isLoading || !table.getCanNextPage()}
+                className="border-border"
+                aria-label={nextLabel}
+              >
+                <ChevronRight />
+              </Button>
             </div>
           </div>
         </>
