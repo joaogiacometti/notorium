@@ -22,8 +22,6 @@ function createFlashcard(
     id: "flashcard-1",
     folderId: "deck-1",
     front: testDocument("Very long front content for a flashcard manager row"),
-    frontExcerpt: "Very long front content for a flashcard manager row",
-    frontTitle: "Very long front content for a flashcard manager row",
     folderName: "Biology",
     folderPath: "Biology / Cells",
     updatedAt: new Date("2026-04-20T10:00:00.000Z"),
@@ -54,12 +52,29 @@ describe("FlashcardsManagerTable", () => {
     vi.clearAllMocks();
   });
 
-  it("shows the full front excerpt and leaves truncation to the column width", async () => {
+  it("shows the front's text and leaves the cut to CSS", async () => {
     await renderTable([createFlashcard()]);
 
     expect(container.textContent).toContain(
       "Very long front content for a flashcard manager row",
     );
+  });
+
+  it("renders front math instead of its LaTeX source", async () => {
+    await renderTable([
+      createFlashcard({
+        front: testDocument(
+          '<p>What is <span data-type="inline-math" data-latex="\\mathcal{N}(\\mu, \\sigma^2)"></span>?</p>',
+        ),
+      }),
+    ]);
+
+    const link = container.querySelector('[data-slot="table-body"] a');
+    expect(link?.querySelector(".katex")).not.toBe(null);
+    // KaTeX keeps the source in hidden MathML; only the surrounding text is plain.
+    const plain = link?.cloneNode(true) as HTMLElement;
+    for (const math of plain.querySelectorAll(".katex")) math.remove();
+    expect(plain.textContent).toBe("What is  ?");
   });
 
   it("links each front to its card, so it opens in a new tab like any link", async () => {

@@ -190,27 +190,47 @@ export function documentNodes(value: RichTextDocument): JSONContent[] {
   return result;
 }
 
-export function documentText(value: RichTextDocument): string {
-  function text(node: JSONContent): string {
-    if (node.type === "text") return node.text ?? "";
-    if (node.type === "inlineMath" || node.type === "blockMath")
-      return ` ${node.attrs?.latex ?? ""} `;
-    if (node.type === "noteLink") return node.attrs?.label ?? "";
-    if (node.type === "hardBreak") return " ";
-    const result = (node.content ?? []).map(text).join("");
-    return [
-      "paragraph",
-      "heading",
-      "listItem",
-      "taskItem",
-      "tableCell",
-      "tableHeader",
-      "codeBlock",
-    ].includes(node.type ?? "")
-      ? `${result} `
-      : result;
+type DocumentInlinePart = string | { latex: string };
+
+const BLOCK_NODE_TYPES = new Set([
+  "paragraph",
+  "heading",
+  "listItem",
+  "taskItem",
+  "tableCell",
+  "tableHeader",
+  "codeBlock",
+]);
+
+/**
+ * A document's reading order as text runs and formulas: note links read as
+ * their label, breaks and block ends as a space, images not at all. Lazy, so
+ * previews can stop as soon as they have enough.
+ */
+export function* documentInlineParts(
+  value: RichTextDocument,
+): Generator<DocumentInlinePart> {
+  function* walk(node: JSONContent): Generator<DocumentInlinePart> {
+    if (node.type === "text") yield node.text ?? "";
+    else if (node.type === "inlineMath" || node.type === "blockMath")
+      yield { latex: node.attrs?.latex ?? "" };
+    else if (node.type === "noteLink") yield node.attrs?.label ?? "";
+    else if (node.type === "hardBreak") yield " ";
+    else {
+      for (const child of node.content ?? []) yield* walk(child);
+      if (BLOCK_NODE_TYPES.has(node.type ?? "")) yield " ";
+    }
   }
-  return value.content.map(text).join("").replaceAll(/\s+/g, " ").trim();
+  for (const node of value.content) yield* walk(node);
+}
+
+export function documentText(value: RichTextDocument): string {
+  return Array.from(documentInlineParts(value), (part) =>
+    typeof part === "string" ? part : ` ${part.latex} `,
+  )
+    .join("")
+    .replaceAll(/\s+/g, " ")
+    .trim();
 }
 
 /** Count authored characters without markup overhead or whitespace collapsing. */

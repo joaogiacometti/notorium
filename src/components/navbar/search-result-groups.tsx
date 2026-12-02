@@ -1,20 +1,20 @@
 "use client";
 
 import { Layers, type LucideIcon } from "lucide-react";
+import { Fragment } from "react";
 import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
+import { KatexHtml } from "@/components/shared/katex-html";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import type { SearchData } from "@/features/search/types";
 import { LIMITS } from "@/lib/config/limits";
-import { documentText } from "@/lib/editor/document";
+import type { RichTextDocument } from "@/lib/editor/document";
 import {
   getDocumentDetailHref,
   getFlashcardDetailHref,
   getNoteDetailHref,
 } from "@/lib/navigation/detail-page-back-link";
-import {
-  buildSearchMatchSnippet,
-  renderSearchHighlightedText,
-} from "@/lib/search/highlight";
+import { documentSearchSnippet } from "@/lib/search/document-snippet";
+import { renderSearchHighlightedText } from "@/lib/search/highlight";
 
 type SearchNote = SearchData["notes"][number];
 type SearchPdf = SearchData["pdfs"][number];
@@ -55,7 +55,7 @@ export function NoteResultGroup({
           />
           {n.content && (
             <ResultSnippet
-              text={documentText(n.content)}
+              value={n.content}
               highlightQuery={highlightQuery}
               maxLength={LIMITS.contentPreviewTruncate}
             />
@@ -140,7 +140,7 @@ export function FlashcardResultGroup({
             <Layers className="!size-4 text-muted-foreground" />
             <span className="min-w-0 flex-1 truncate">
               <ResultSnippet
-                text={documentText(fc.front)}
+                value={fc.front}
                 highlightQuery={highlightQuery}
                 maxLength={80}
                 bare
@@ -153,7 +153,7 @@ export function FlashcardResultGroup({
           </div>
           {fc.back && (
             <ResultSnippet
-              text={documentText(fc.back)}
+              value={fc.back}
               highlightQuery={highlightQuery}
               maxLength={120}
             />
@@ -194,21 +194,39 @@ function DocumentResultHeading({
 }
 
 interface ResultSnippetProps {
-  text: string;
+  value: RichTextDocument;
   highlightQuery: string;
   maxLength: number;
   bare?: boolean;
 }
 
 function ResultSnippet({
-  text,
+  value,
   highlightQuery,
   maxLength,
   bare = false,
 }: Readonly<ResultSnippetProps>) {
-  const highlighted = renderSearchHighlightedText(
-    buildSearchMatchSnippet(text, highlightQuery, maxLength),
+  const { segments, before, after } = documentSearchSnippet(
+    value,
     highlightQuery,
+    maxLength,
+  );
+  const highlighted = (
+    <>
+      {before && "..."}
+      {segments.map((segment, index) =>
+        segment.kind === "math" ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: segments are derived from the document and never reorder.
+          <KatexHtml key={index} latex={segment.latex} display={false} />
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: segments are derived from the document and never reorder.
+          <Fragment key={index}>
+            {renderSearchHighlightedText(segment.text, highlightQuery)}
+          </Fragment>
+        ),
+      )}
+      {after && "..."}
+    </>
   );
   if (bare) {
     return highlighted;

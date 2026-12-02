@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { FlashcardsTableRowActions } from "@/components/flashcards/manage/flashcards-table-row-actions";
 import type { FlashcardTarget } from "@/components/flashcards/manage/use-flashcards-manager-controller";
+import { DocumentInlinePreview } from "@/components/shared/document-inline-preview";
 import { ManagerDataTable } from "@/components/shared/manager-data-table";
 import type { ManagerColumnDef } from "@/components/shared/manager-table-features";
 import { TableHeaderLabel } from "@/components/shared/table-header-label";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
 import type { FlashcardManageItem } from "@/features/flashcards/types";
+import type { RichTextDocument } from "@/lib/editor/document";
 import { PAGE_SIZE_OPTIONS } from "@/lib/pagination/page-size";
 import { cn } from "@/lib/utils";
 
@@ -85,14 +87,12 @@ const markerClassName = "size-3.5 shrink-0 text-muted-foreground";
 // archiving clears study later. Archived cards also read as set aside (muted).
 function FrontCell({
   href,
-  excerpt,
-  title,
+  front,
   archived,
   studyLater,
 }: Readonly<{
   href: string;
-  excerpt: string;
-  title: string | null;
+  front: RichTextDocument;
   archived: boolean;
   studyLater: boolean;
 }>) {
@@ -115,11 +115,11 @@ function FrontCell({
         href={href}
         prefetch={false}
         className={cn(
-          "min-w-0 truncate rounded-sm text-sm font-semibold leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "min-w-0 line-clamp-2 whitespace-normal break-words rounded-sm text-sm font-semibold leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           archived ? "text-muted-foreground" : "text-foreground/95",
         )}
       >
-        <span title={title ?? undefined}>{excerpt}</span>
+        <DocumentInlinePreview value={front} />
       </Link>
     </div>
   );
@@ -132,8 +132,26 @@ const lapseCountColumn: ManagerColumnDef<FlashcardManageItem> = {
   cell: ({ row }) => <LapseCountMarker lapseCount={row.original.lapseCount} />,
 };
 
-function getColumns(
+function getFrontColumn(
   getRowHref: (flashcard: FlashcardManageItem) => string,
+): ManagerColumnDef<FlashcardManageItem> {
+  return {
+    accessorKey: "front",
+    size: 220,
+    header: () => <TableHeaderLabel>Front</TableHeaderLabel>,
+    cell: ({ row }) => (
+      <FrontCell
+        href={getRowHref(row.original)}
+        front={row.original.front}
+        archived={row.original.archivedAt !== null}
+        studyLater={row.original.studyLaterAt !== null}
+      />
+    ),
+  };
+}
+
+function getColumns(
+  frontColumn: ManagerColumnDef<FlashcardManageItem>,
   {
     onCopyRequested,
     onMoveRequested,
@@ -146,20 +164,7 @@ function getColumns(
   showLapseCount: boolean,
 ): ManagerColumnDef<FlashcardManageItem>[] {
   return [
-    {
-      accessorKey: "front",
-      size: 220,
-      header: () => <TableHeaderLabel>Front</TableHeaderLabel>,
-      cell: ({ row }) => (
-        <FrontCell
-          href={getRowHref(row.original)}
-          excerpt={row.original.frontExcerpt}
-          title={row.original.frontTitle}
-          archived={row.original.archivedAt !== null}
-          studyLater={row.original.studyLaterAt !== null}
-        />
-      ),
-    },
+    frontColumn,
     {
       accessorKey: "folderPath",
       size: 140,
@@ -236,10 +241,14 @@ export function FlashcardsManagerTable({
   getRowHref,
 }: Readonly<FlashcardsManagerTableProps>) {
   const hasSelection = selectedFlashcardIds.length > 0;
+  // Kept apart from the selection-dependent columns: a new cell function makes
+  // TanStack remount every front cell, which would rerun KaTeX on each row
+  // whenever the selection goes from none to some.
+  const frontColumn = useMemo(() => getFrontColumn(getRowHref), [getRowHref]);
   const columns = useMemo(
     () =>
       getColumns(
-        getRowHref,
+        frontColumn,
         {
           onCopyRequested,
           onMoveRequested,
@@ -252,7 +261,7 @@ export function FlashcardsManagerTable({
         showLapseCount,
       ),
     [
-      getRowHref,
+      frontColumn,
       hasSelection,
       showLapseCount,
       onCopyRequested,

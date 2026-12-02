@@ -134,12 +134,31 @@ function sliceSearchMatchSnippet(
   matchIndex: number,
   maxLength: number,
 ): string {
-  const snippetLength = Math.max(maxLength, query.length);
-  const leadingRoom = Math.floor((snippetLength - query.length) / 2);
-  const start = Math.max(0, matchIndex - leadingRoom);
-  const end = Math.min(value.length, start + snippetLength);
+  const { start, end } = searchSnippetWindow(
+    value.length,
+    matchIndex,
+    query.length,
+    maxLength,
+  );
   const prefix = start > 0 ? SEARCH_SNIPPET_ELLIPSIS : "";
   const suffix = end < value.length ? SEARCH_SNIPPET_ELLIPSIS : "";
 
   return `${prefix}${value.slice(start, end).trim()}${suffix}`;
+}
+
+/**
+ * The `[start, end)` range of a `maxLength` preview centred on a match, or the
+ * opening range when there is no match (`matchIndex` -1).
+ */
+export function searchSnippetWindow(
+  length: number,
+  matchIndex: number,
+  queryLength: number,
+  maxLength: number,
+): { start: number; end: number } {
+  if (matchIndex === -1) return { start: 0, end: Math.min(length, maxLength) };
+  const snippetLength = Math.max(maxLength, queryLength);
+  const leadingRoom = Math.floor((snippetLength - queryLength) / 2);
+  const start = Math.max(0, matchIndex - leadingRoom);
+  return { start, end: Math.min(length, start + snippetLength) };
 }

@@ -201,6 +201,29 @@ describe("GlobalSearch", () => {
     );
   });
 
+  it("renders flashcard math in results and still highlights the match", async () => {
+    api.matches = {
+      notes: [],
+      pdfs: [],
+      flashcards: [
+        flashcard(
+          "f1",
+          '<p>What is a normal (Gaussian) distribution <span data-type="inline-math" data-latex="\\mathcal{N}(\\mu, \\sigma^2)"></span>?</p>',
+        ),
+      ],
+    };
+    await renderSearch();
+    await typeQuery("gaussian");
+
+    const item = document.querySelector('[cmdk-item][data-value="f1"]');
+    expect(item?.querySelector(".katex")).not.toBe(null);
+    expect(item?.querySelector("mark")?.textContent).toBe("Gaussian");
+    // KaTeX keeps the source in hidden MathML; only the surrounding text is plain.
+    const plain = item?.cloneNode(true) as HTMLElement;
+    for (const math of plain.querySelectorAll(".katex")) math.remove();
+    expect(plain.textContent).not.toContain("\\mathcal");
+  });
+
   it("filters commands without a server search for a one-character query", async () => {
     await renderSearch();
     await typeQuery("m");

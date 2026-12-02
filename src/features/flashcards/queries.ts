@@ -30,8 +30,6 @@ import {
   getFolderPathMapForUser,
 } from "@/features/folders/queries";
 import { foldedContains } from "@/features/search/match-sql";
-import { documentText } from "@/lib/editor/document";
-import { documentExcerpt } from "@/lib/editor/document-content";
 import { buildContainsSearchPattern } from "@/lib/search/pattern";
 
 async function resolveScopedFolderIds(
@@ -214,8 +212,6 @@ export async function getFlashcardsManagePageForUser(
       archivedAt: row.archivedAt,
       lapseCount: row.lapseCount,
       front: row.front,
-      frontExcerpt: documentExcerpt(row.front, 160),
-      frontTitle: documentText(row.front) || null,
       folderName: row.folderName,
       folderPath:
         (row.folderId ? folderPathMap.get(row.folderId) : undefined) ??

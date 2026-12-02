@@ -5,10 +5,10 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { resetFlashcard } from "@/app/actions/flashcards";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
+import { DocumentInlinePreview } from "@/components/shared/document-inline-preview";
 import type { FlashcardEntity } from "@/features/flashcards/types";
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
 import type { RichTextDocument } from "@/lib/editor/document";
-import { documentExcerpt } from "@/lib/editor/document-content";
 import { t } from "@/lib/server/server-action-errors";
 
 interface ResetFlashcardDialogProps {
@@ -28,7 +28,6 @@ export function ResetFlashcardDialog({
 }: Readonly<ResetFlashcardDialogProps>) {
   const queryClient = useQueryClient();
   const [isPending, startTransition] = useTransition();
-  const flashcardFrontPreview = documentExcerpt(flashcardFront, 120);
 
   function handleReset() {
     startTransition(async () => {
@@ -52,7 +51,7 @@ export function ResetFlashcardDialog({
         <>
           Are you sure you want to reset{" "}
           <span className="font-semibold text-foreground">
-            {flashcardFrontPreview}
+            <DocumentInlinePreview value={flashcardFront} />
           </span>
           ? All review progress will be lost and the card will be treated as
           new.

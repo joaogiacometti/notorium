@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { documentHasContent, documentText } from "@/lib/editor/document";
 import {
   countInternalAttachmentImages,
-  documentExcerpt,
+  documentInlinePreview,
   documentUniquenessText,
   getInternalAttachmentPathnames,
 } from "@/lib/editor/document-content";
@@ -55,9 +55,34 @@ describe("native document operations", () => {
       ),
     );
   });
-  it("builds excerpts from native text", () => {
-    expect(documentExcerpt(testDocument("<p>Hello world</p>"), 5)).toBe(
-      "Hello...",
+  it("previews text and math on one line, dropping images", () => {
+    expect(
+      documentInlinePreview(
+        testDocument(
+          '<p>Area  <span data-type="inline-math" data-latex="\\pi r^2"></span>?</p><p><img src="https://example.com/a.png">Next</p>',
+        ),
+        160,
+      ),
+    ).toEqual({
+      segments: [
+        { kind: "text", text: "Area " },
+        { kind: "math", latex: "\\pi r^2" },
+        { kind: "text", text: " ? Next" },
+      ],
+      truncated: false,
+    });
+  });
+  it("stops at the budget without splitting a formula", () => {
+    const doc = testDocument(
+      '<p>Hello world <span data-type="inline-math" data-latex="x^2 + y^2"></span></p>',
     );
+    expect(documentInlinePreview(doc, 5)).toEqual({
+      segments: [{ kind: "text", text: "Hello" }],
+      truncated: true,
+    });
+    expect(documentInlinePreview(doc, 15)).toEqual({
+      segments: [{ kind: "text", text: "Hello world" }],
+      truncated: true,
+    });
   });
 });

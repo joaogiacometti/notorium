@@ -5,9 +5,9 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { deleteFlashcard } from "@/app/actions/flashcards";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
+import { DocumentInlinePreview } from "@/components/shared/document-inline-preview";
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
 import type { RichTextDocument } from "@/lib/editor/document";
-import { documentExcerpt } from "@/lib/editor/document-content";
 import { t } from "@/lib/server/server-action-errors";
 
 interface DeleteFlashcardDialogProps {
@@ -27,7 +27,6 @@ export function DeleteFlashcardDialog({
 }: Readonly<DeleteFlashcardDialogProps>) {
   const queryClient = useQueryClient();
   const [isPending, startTransition] = useTransition();
-  const flashcardFrontPreview = documentExcerpt(flashcardFront, 120);
 
   function handleDelete() {
     startTransition(async () => {
@@ -51,7 +50,7 @@ export function DeleteFlashcardDialog({
         <>
           Are you sure you want to delete{" "}
           <span className="font-semibold text-foreground">
-            {flashcardFrontPreview}
+            <DocumentInlinePreview value={flashcardFront} />
           </span>
           ? This action cannot be undone.
         </>

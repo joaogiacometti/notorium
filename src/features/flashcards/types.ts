@@ -21,8 +21,6 @@ export type FlashcardManageItem = Pick<
   "id" | "folderId" | "updatedAt" | "studyLaterAt" | "archivedAt" | "lapseCount"
 > & {
   front: RichTextDocument;
-  frontExcerpt: string;
-  frontTitle: string | null;
   folderName: string;
   folderPath: string;
 };
