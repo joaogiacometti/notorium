@@ -153,7 +153,7 @@ export function LinkEditDialog({
             }}
           />
         </div>
-        <DialogFooter className="gap-2 sm:gap-2">
+        <DialogFooter>
           {isEdit ? (
             <Button
               type="button"

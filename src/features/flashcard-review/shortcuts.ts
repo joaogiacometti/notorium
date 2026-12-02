@@ -36,13 +36,16 @@ export type FlashcardReviewShortcutAction =
 
 interface GetFlashcardReviewShortcutActionInput {
   key: string;
+  /** Physical key (`KeyE`, `Digit1`), used when Alt changes `key`. */
+  code: string;
+  altKey: boolean;
+  ctrlOrMetaKey: boolean;
   revealed: boolean;
   hasCurrentCard: boolean;
   canUndoReview: boolean;
   isPending: boolean;
   isDialogOpen: boolean;
   isEditableTarget: boolean;
-  hasModifierKey: boolean;
   isRepeat: boolean;
 }
 
@@ -65,9 +68,34 @@ interface UseFlashcardReviewShortcutsOptions {
   onExit: () => void;
 }
 
+// 1 to 4 grade, in the order of `reviewGradeValues`.
 const gradeKeyMap: Record<string, ReviewGrade> = Object.fromEntries(
   reviewGradeValues.map((grade, index) => [String(index + 1), grade]),
 ) as Record<string, ReviewGrade>;
+
+// Alt+letter card actions. Only grading keeps single keys (see below).
+const cardActionKeyMap: Record<
+  string,
+  Exclude<FlashcardReviewShortcutAction["type"], "reveal" | "grade" | "undo">
+> = {
+  e: "edit",
+  d: "delete",
+  r: "reset",
+  l: "studyLater",
+  a: "archive",
+};
+
+/**
+ * The letter an Alt chord names. The typed character wins, so other layouts
+ * match their key labels; when Alt turns it into something else (macOS Option
+ * dead keys), the physical key decides.
+ */
+function getChordKey(key: string, code: string): string {
+  if (/^[a-z]$/i.test(key)) {
+    return key.toLowerCase();
+  }
+  return /^Key([A-Z])$/.exec(code)?.[1]?.toLowerCase() ?? "";
+}
 
 /**
  * Wires flashcard review keyboard shortcuts for the review and exam session pages.
@@ -90,25 +118,42 @@ export function useFlashcardReviewShortcuts(
 
 export function getFlashcardReviewShortcutAction({
   key,
+  code,
+  altKey,
+  ctrlOrMetaKey,
   revealed,
   hasCurrentCard,
   canUndoReview,
   isPending,
   isDialogOpen,
   isEditableTarget,
-  hasModifierKey,
   isRepeat,
 }: GetFlashcardReviewShortcutActionInput): FlashcardReviewShortcutAction | null {
-  if (isPending || isDialogOpen || isEditableTarget || hasModifierKey) {
+  if (
+    isPending ||
+    isDialogOpen ||
+    isEditableTarget ||
+    ctrlOrMetaKey ||
+    isRepeat
+  ) {
     return null;
   }
 
-  if (isRepeat) {
-    return null;
+  // Revealing and grading run on every card, so they keep single keys:
+  // Enter or Space, then 1 to 4. Everything else needs Alt.
+  if (!altKey) {
+    if (!hasCurrentCard) return null;
+    if (key === "Enter" || key === " ") {
+      return revealed ? { type: "grade", grade: "good" } : { type: "reveal" };
+    }
+    const grade = revealed ? gradeKeyMap[key] : undefined;
+    return grade ? { type: "grade", grade } : null;
   }
+
+  const chordKey = getChordKey(key, code);
 
   // Undo stays available after the last card is graded, when no card is shown.
-  if (key.toLowerCase() === "u") {
+  if (chordKey === "u") {
     return canUndoReview ? { type: "undo" } : null;
   }
 
@@ -116,37 +161,8 @@ export function getFlashcardReviewShortcutAction({
     return null;
   }
 
-  if (key === "Enter" || key === " ") {
-    return revealed ? { type: "grade", grade: "good" } : { type: "reveal" };
-  }
-
-  if (key === "e") {
-    return { type: "edit" };
-  }
-
-  if (key === "d") {
-    return { type: "delete" };
-  }
-
-  if (key.toLowerCase() === "r") {
-    return { type: "reset" };
-  }
-
-  if (key.toLowerCase() === "l") {
-    return { type: "studyLater" };
-  }
-
-  if (key.toLowerCase() === "a") {
-    return { type: "archive" };
-  }
-
-  if (!revealed) {
-    return null;
-  }
-
-  const grade = gradeKeyMap[key];
-
-  return grade ? { type: "grade", grade } : null;
+  const cardAction = cardActionKeyMap[chordKey];
+  return cardAction ? { type: cardAction } : null;
 }
 
 function handleFlashcardReviewKeyDown(
@@ -157,13 +173,15 @@ function handleFlashcardReviewKeyDown(
   if (handleReviewEscape(event, options)) return;
   const action = getFlashcardReviewShortcutAction({
     key: event.key,
+    code: event.code,
+    altKey: event.altKey,
+    ctrlOrMetaKey: event.ctrlKey || event.metaKey,
     revealed: options.revealed,
     hasCurrentCard: options.hasCurrentCard,
     canUndoReview: options.canUndoReview,
     isPending: options.isPending,
     isDialogOpen: options.isDialogOpen,
     isEditableTarget: isEditableTarget(event.target),
-    hasModifierKey: event.altKey || event.ctrlKey || event.metaKey,
     isRepeat: event.repeat,
   });
   if (!action) return;

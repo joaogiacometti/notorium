@@ -5,8 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Controller, type UseFormReturn, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { AsyncButtonContent } from "@/components/shared/async-button-content";
-import { Button } from "@/components/ui/button";
+import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
 import {
   Dialog,
   DialogContent,
@@ -129,18 +128,12 @@ export function FolderDialogForm({
                 </Field>
               )}
             />
-            <Button
-              type="submit"
+            <FormDialogFooter
+              pending={isSubmitting}
+              idleLabel={mode === "create" ? "Create folder" : "Save changes"}
+              pendingLabel={mode === "create" ? "Creating…" : "Saving…"}
               form={formId}
-              disabled={isSubmitting}
-              className="w-full"
-            >
-              <AsyncButtonContent
-                pending={isSubmitting}
-                idleLabel={mode === "create" ? "Create folder" : "Save changes"}
-                pendingLabel={mode === "create" ? "Creating…" : "Saving…"}
-              />
-            </Button>
+            />
           </FieldGroup>
         </form>
       </DialogContent>

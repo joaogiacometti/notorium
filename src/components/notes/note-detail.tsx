@@ -182,6 +182,10 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
             isZenMode ? "min-h-0 flex-1" : null,
           )}
         >
+          {/* The title is an editable field, so the page's h1 is hidden. */}
+          <h1 className="sr-only">
+            {watchedTitle || note.title || "Untitled"}
+          </h1>
           <form
             className={cn(
               "min-w-0 space-y-4",
@@ -203,7 +207,7 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
                         aria-label="Note title"
                         aria-invalid={fieldState.invalid}
                         className={cn(
-                          "h-10 w-full min-w-0 rounded-md border-0 bg-transparent px-3 py-0 text-xl leading-10 font-semibold tracking-tight hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/40",
+                          "h-10 w-full min-w-0 rounded-md border-0 bg-transparent px-3 py-0 text-xl leading-10 font-semibold tracking-tight hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring",
                           documentReview &&
                             documentReview.baseline.draft.title !==
                               documentReview.prepared.title &&

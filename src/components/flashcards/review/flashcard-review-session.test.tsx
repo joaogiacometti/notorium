@@ -138,6 +138,11 @@ const reviewFlashcardMock = vi.mocked(reviewFlashcard);
 const undoFlashcardReviewMock = vi.mocked(undoFlashcardReview);
 const setFlashcardStudyLaterMock = vi.mocked(setFlashcardStudyLater);
 
+// Review shortcuts are Alt (Option) chords, matched by physical key.
+function altKeyDown(code: string) {
+  return new KeyboardEvent("keydown", { key: "Dead", code, altKey: true });
+}
+
 describe("FlashcardReviewSession", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -206,11 +211,11 @@ describe("FlashcardReviewSession", () => {
     ).toBeTruthy();
   });
 
-  it("opens reset confirmation on uppercase R in the session", async () => {
+  it("opens reset confirmation on Alt+R in the session", async () => {
     await renderSession(makeReviewState(1, [makeCard("card-1")]));
 
     await act(async () => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "R" }));
+      document.dispatchEvent(altKeyDown("KeyR"));
     });
 
     expect(
@@ -222,7 +227,7 @@ describe("FlashcardReviewSession", () => {
     await renderSession(makeReviewState(1, [makeCard("card-1")]));
 
     await act(async () => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "e" }));
+      document.dispatchEvent(altKeyDown("KeyE"));
     });
 
     expect(
@@ -436,7 +441,7 @@ describe("FlashcardReviewSession", () => {
     );
 
     await act(async () => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "u" }));
+      document.dispatchEvent(altKeyDown("KeyU"));
     });
     expect(undoFlashcardReviewMock).not.toHaveBeenCalled();
 
@@ -447,7 +452,7 @@ describe("FlashcardReviewSession", () => {
       expect(document.body.textContent).toContain("Undo last review");
     });
     await act(async () => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "u" }));
+      document.dispatchEvent(altKeyDown("KeyU"));
     });
 
     expect(undoFlashcardReviewMock).toHaveBeenCalledWith({
@@ -475,9 +480,9 @@ describe("FlashcardReviewSession", () => {
     expect(toast.error).toHaveBeenCalledTimes(1);
   });
 
-  async function pressKey(key: string) {
+  async function pressAltKey(code: string) {
     await act(async () => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key }));
+      document.dispatchEvent(altKeyDown(code));
     });
   }
 
@@ -499,7 +504,7 @@ describe("FlashcardReviewSession", () => {
       makeReviewState(2, [makeReviewCard("card-1"), makeReviewCard("card-2")]),
     );
 
-    await pressKey("l");
+    await pressAltKey("KeyL");
 
     expect(currentCardId()).toBe("card-2");
     expect(setFlashcardStudyLaterMock).toHaveBeenCalledWith({
@@ -526,14 +531,14 @@ describe("FlashcardReviewSession", () => {
       makeReviewState(2, [makeReviewCard("card-1"), makeReviewCard("card-2")]),
     );
 
-    await pressKey("l");
+    await pressAltKey("KeyL");
     await vi.waitFor(() => {
       expect(toast.error).toHaveBeenCalledTimes(1);
     });
     await act(async () => {
       clickButton("Grade good");
     });
-    await pressKey("l");
+    await pressAltKey("KeyL");
 
     expect(currentCardId()).toBe("card-1");
     expect(setFlashcardStudyLaterMock).toHaveBeenLastCalledWith({

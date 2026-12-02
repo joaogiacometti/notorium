@@ -181,7 +181,7 @@ export function PdfViewSettings({
                     aria-hidden
                     data-pdf-paper-swatch={tint.id}
                     className={cn(
-                      "flex h-12 items-center justify-center rounded-md border border-border text-sm font-medium transition-colors group-focus-visible:ring-[3px] group-focus-visible:ring-ring/50",
+                      "flex h-12 items-center justify-center rounded-md border border-border text-sm font-medium transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring",
                       selected && "border-primary ring-1 ring-primary",
                     )}
                   >

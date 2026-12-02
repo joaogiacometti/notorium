@@ -5,10 +5,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { FolderSelect } from "@/components/shared/folder-select";
+import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
 import { useCreateInlineFolderPicker } from "@/components/shared/use-create-inline-folder-picker";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -198,13 +197,11 @@ export function CreatePdfDialog({
               )}
             />
             {isUploading ? <UploadProgressBar percentage={progress} /> : null}
-            <Button type="submit" disabled={isUploading} className="w-full">
-              <AsyncButtonContent
-                pending={isUploading}
-                idleLabel="Upload PDF"
-                pendingLabel="Uploading…"
-              />
-            </Button>
+            <FormDialogFooter
+              pending={isUploading}
+              idleLabel="Upload PDF"
+              pendingLabel="Uploading…"
+            />
           </FieldGroup>
         </form>
       </DialogContent>

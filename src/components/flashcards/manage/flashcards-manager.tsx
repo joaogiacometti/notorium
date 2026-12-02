@@ -102,7 +102,7 @@ export function FlashcardsManager({
     }
 
     return (
-      <Card className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border-border bg-card py-0">
+      <Card className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg bg-card py-0">
         <FlashcardsManagerTable
           flashcards={flashcards}
           total={total}

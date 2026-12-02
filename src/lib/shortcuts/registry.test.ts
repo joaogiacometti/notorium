@@ -111,6 +111,34 @@ describe("resolvePlatformShortcutKeys", () => {
 });
 
 describe("shortcutRegistry", () => {
+  // Only review grading keeps single keys (Space, 1–4): it runs on every card.
+  it("gives every other key shortcut a modifier or a non-character key", () => {
+    const singleKeyIds = new Set([
+      "flashcard-reveal-grade",
+      "flashcard-grade-again",
+      "flashcard-grade-hard",
+      "flashcard-grade-good",
+      "flashcard-grade-easy",
+    ]);
+    for (const shortcut of shortcutRegistry) {
+      if (shortcut.kind !== "keys" || singleKeyIds.has(shortcut.id)) continue;
+      for (const chord of shortcut.keys) {
+        expect(chord, shortcut.id).not.toMatch(/^.$/);
+        expect(chord, shortcut.id).not.toBe("space");
+      }
+    }
+  });
+
+  it("shows Alt as Option on Mac", () => {
+    const edit = shortcutRegistry.find(
+      (shortcut) => shortcut.id === "flashcard-edit",
+    );
+    expect(edit && resolvePlatformShortcutKeys(edit, true)).toEqual(["⌥ + e"]);
+    expect(edit && resolvePlatformShortcutKeys(edit, false)).toEqual([
+      "Alt + e",
+    ]);
+  });
+
   it("documents the assistant commands and their menu controls", () => {
     expect(getShortcutsByCategory(ShortcutCategory.StudyAssistant)).toEqual(
       expect.arrayContaining([
@@ -182,14 +210,14 @@ describe("shortcutRegistry", () => {
     const shortcut = getShortcutsByCategory(
       ShortcutCategory.FlashcardReview,
     ).find((item) => item.id === "flashcard-study-later");
-    expect(shortcut).toMatchObject({ kind: "keys", keys: ["l"] });
+    expect(shortcut).toMatchObject({ kind: "keys", keys: ["alt+l"] });
   });
 
   it("lists the archive shortcut under flashcard review", () => {
     const shortcut = getShortcutsByCategory(
       ShortcutCategory.FlashcardReview,
     ).find((item) => item.id === "flashcard-archive");
-    expect(shortcut).toMatchObject({ kind: "keys", keys: ["a"] });
+    expect(shortcut).toMatchObject({ kind: "keys", keys: ["alt+a"] });
   });
 
   it("lists the toggle-assistant shortcut under Global", () => {

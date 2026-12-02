@@ -133,7 +133,7 @@ export function AppLayoutClient({
   // remains visible (RemNote style) instead of disappearing entirely.
   const mainRow = showSidebar ? (
     <SidebarCollapseProvider value={{ collapsed, setCollapsed }}>
-      <div className="flex min-h-[calc(100dvh-var(--app-mobile-header-height))]">
+      <div className="flex min-h-dvh">
         {collapsed ? (
           <CollapsedSidebar onOpenSearch={() => setSearchOpen(true)} />
         ) : (
@@ -147,19 +147,13 @@ export function AppLayoutClient({
       </div>
     </SidebarCollapseProvider>
   ) : (
-    <div className="flex min-h-[calc(100dvh-var(--app-mobile-header-height))]">
+    <div className="flex min-h-dvh">
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 
   const content = (
-    <div
-      className={cn(
-        "min-h-dvh bg-background [--app-mobile-header-height:0rem]",
-        showSidebar &&
-          "[--app-mobile-header-height:3rem] lg:[--app-mobile-header-height:0rem]",
-      )}
-    >
+    <div className="min-h-dvh bg-background">
       {userId && (
         <GlobalSearch
           userId={userId}
@@ -167,8 +161,11 @@ export function AppLayoutClient({
           onOpenChange={setSearchOpen}
         />
       )}
-      {showSidebar ? <MobileSidebarSheet>{sidebar}</MobileSidebarSheet> : null}
-      {mainRow}
+      {showSidebar ? (
+        <MobileSidebarSheet sidebar={sidebar}>{mainRow}</MobileSidebarSheet>
+      ) : (
+        mainRow
+      )}
       {userId ? <StudyAssistant /> : null}
     </div>
   );

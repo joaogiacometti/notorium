@@ -1,15 +1,14 @@
 "use client";
 
-import { SearchIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { SearchInput } from "@/components/shared/search-input";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
   getActiveShortcutCategories,
   getShortcutsByCategory,
@@ -86,15 +85,16 @@ export function ShortcutsHelpDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl h-[34rem] max-h-[85vh] gap-0 flex flex-col overflow-hidden p-0">
-        <div className="flex flex-col gap-0.5 border-b px-6 pt-6 pb-4">
+      <DialogContent className="flex h-[34rem] max-h-[85svh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+        <div className="flex flex-col gap-0.5 border-b py-4 pr-14 pl-4 sm:px-6 sm:pt-6">
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Pick a context on the left, or search across all of them.
+            Pick a context, or search across all of them.
           </DialogDescription>
         </div>
 
-        <div className="flex min-h-0 flex-1">
+        {/* Phones stack the categories above the list. */}
+        <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
           <CategoryNav
             sections={shortcutCategorySections}
             activeCategories={activeCategories}
@@ -103,21 +103,18 @@ export function ShortcutsHelpDialog({
             onSelect={setSelected}
           />
 
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="border-b p-3">
-              <div className="relative">
-                <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search all shortcuts…"
-                  className="pl-9"
-                  aria-label="Search shortcuts"
-                />
-              </div>
+              <SearchInput
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onClear={() => setQuery("")}
+                placeholder="Search all shortcuts…"
+                aria-label="Search shortcuts"
+              />
             </div>
 
-            <div className="flex flex-col gap-4 overflow-y-auto px-4 py-4 sm:px-6">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 sm:px-6">
               {isSearching ? (
                 <SearchResults
                   groups={searchGroups}
@@ -154,7 +151,7 @@ function CategoryNav({
   onSelect,
 }: Readonly<CategoryNavProps>) {
   return (
-    <nav className="w-44 shrink-0 overflow-y-auto border-r p-2">
+    <nav className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 [scrollbar-width:none] sm:w-44 sm:flex-col sm:overflow-y-auto sm:border-r sm:border-b-0">
       {sections.map((section) => {
         const isActive = activeCategories.has(section.category);
         const isSelected = !disabled && section.category === selected;
@@ -163,14 +160,15 @@ function CategoryNav({
             key={section.category}
             type="button"
             onClick={() => onSelect(section.category)}
+            aria-pressed={isSelected}
             className={cn(
-              "flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors",
+              "flex shrink-0 items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors sm:w-full",
               isSelected
                 ? "bg-muted font-medium text-foreground"
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
             )}
           >
-            <span className="truncate">{section.label}</span>
+            <span className="sm:truncate">{section.label}</span>
             {isActive && (
               <>
                 <span className="sr-only">Available on this page</span>
@@ -247,7 +245,9 @@ interface ShortcutRowProps {
 function ShortcutRow({ shortcut, isMac }: Readonly<ShortcutRowProps>) {
   return (
     <div className="flex items-center justify-between gap-4 py-2">
-      <span className="text-sm text-foreground/90">{shortcut.description}</span>
+      <span className="min-w-0 text-sm text-foreground/90">
+        {shortcut.description}
+      </span>
       <div className="flex shrink-0 items-center gap-1">
         {resolvePlatformShortcutKeys(shortcut, isMac).map((key) => (
           <kbd

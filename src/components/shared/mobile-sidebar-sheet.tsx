@@ -2,24 +2,30 @@
 
 import { PanelLeft } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+
+interface MobileSidebar {
+  open: () => void;
+}
+
+const MobileSidebarContext = createContext<MobileSidebar | null>(null);
 
 interface MobileSidebarSheetProps {
+  /** The app sidebar, shown in a left sheet below `lg`. */
+  sidebar: React.ReactNode;
   children: React.ReactNode;
 }
 
 /**
- * Mobile entry point for the left menu: a slim toggle bar (shown below `lg`)
- * that opens the sidebar in a left sheet. Closes automatically on navigation.
+ * Phones and tablets reach the left menu through a sheet. Pages open it from
+ * the {@link MobileMenuButton} in their own top bar, so there is one bar above
+ * the content instead of a menu bar stacked over the page's. Closes on
+ * navigation.
  */
 export function MobileSidebarSheet({
+  sidebar,
   children,
 }: Readonly<MobileSidebarSheetProps>) {
   const pathname = usePathname();
@@ -31,19 +37,40 @@ export function MobileSidebarSheet({
   }, [pathname]);
 
   return (
-    <div className="sticky top-0 z-chrome flex h-(--app-mobile-header-height) shrink-0 items-center border-b bg-background/80 px-3 backdrop-blur lg:hidden">
+    <MobileSidebarContext.Provider value={{ open: () => setOpen(true) }}>
+      {children}
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger asChild>
-          <Button type="button" variant="ghost" size="sm" className="gap-1.5">
-            <PanelLeft className="size-4" />
-            Menu
-          </Button>
-        </SheetTrigger>
         <SheetContent side="left">
           <SheetTitle className="sr-only">Menu</SheetTitle>
-          <div className="mt-6 min-h-0 flex-1">{children}</div>
+          {/* Clears the sheet's close button. */}
+          <div className="mt-9 min-h-0 flex-1">{sidebar}</div>
         </SheetContent>
       </Sheet>
-    </div>
+    </MobileSidebarContext.Provider>
+  );
+}
+
+/**
+ * Opens the left menu below `lg`. Renders nothing on pages without the app
+ * sidebar, such as review sessions.
+ */
+export function MobileMenuButton() {
+  const sidebar = useContext(MobileSidebarContext);
+
+  if (!sidebar) {
+    return null;
+  }
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={sidebar.open}
+      aria-label="Open menu"
+      className="-ml-2 lg:hidden"
+    >
+      <PanelLeft className="size-4" />
+    </Button>
   );
 }

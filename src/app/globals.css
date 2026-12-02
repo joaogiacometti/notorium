@@ -111,7 +111,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.93 0 0);
   --input: oklch(0.9 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: oklch(0.556 0 0);
   --chart-2: oklch(0.6 0.13 162);
   --syntax-comment: var(--muted-foreground);
   --syntax-keyword: oklch(0.5 0.13 264);
@@ -125,7 +125,7 @@
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.93 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-ring: oklch(0.556 0 0);
   --intent-success-border: oklch(0.68 0.14 155 / 35%);
   --intent-success-bg: oklch(0.68 0.14 155 / 10%);
   --intent-success-text: oklch(0.52 0.11 156);
@@ -211,7 +211,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.708 0 0);
   --chart-2: oklch(0.696 0.17 162.48);
   --syntax-comment: color-mix(in oklab, var(--muted-foreground) 86%, black);
   --syntax-keyword: oklch(0.8 0.11 278);
@@ -225,7 +225,7 @@
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
   --intent-success-border: oklch(0.75 0.14 155 / 35%);
   --intent-success-bg: oklch(0.75 0.14 155 / 10%);
   --intent-success-text: oklch(0.8 0.1 158);
@@ -266,7 +266,7 @@
   --destructive: oklch(0.68 0.2 26);
   --border: oklch(0.32 0.04 315);
   --input: oklch(0.34 0.04 306 / 80%);
-  --ring: oklch(0.72 0.19 48 / 75%);
+  --ring: oklch(0.72 0.19 48);
   --chart-2: oklch(0.72 0.19 48);
   --syntax-comment: color-mix(in oklab, var(--muted-foreground) 84%, black);
   --syntax-keyword: oklch(0.78 0.14 48);
@@ -280,7 +280,7 @@
   --sidebar-accent: oklch(0.27 0.04 304);
   --sidebar-accent-foreground: oklch(0.95 0.02 85);
   --sidebar-border: oklch(0.32 0.04 315);
-  --sidebar-ring: oklch(0.72 0.19 48 / 75%);
+  --sidebar-ring: oklch(0.72 0.19 48);
   --intent-success-border: oklch(0.77 0.1 92 / 35%);
   --intent-success-bg: oklch(0.77 0.1 92 / 12%);
   --intent-success-text: oklch(0.9 0.06 95);
@@ -310,7 +310,7 @@
   }
 
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;

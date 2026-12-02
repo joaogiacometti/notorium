@@ -12,17 +12,21 @@ belongs to its component and tests, even under a feature heading below.
 ## Primitives first
 
 Reuse existing components rather than rebuilding their appearance or behavior.
-Do not hand-edit `src/components/ui/`; compose its primitives.
+Compose `src/components/ui/` primitives. Edit them only to change a default for
+every caller (focus ring, close button), never to fit one surface.
 
 | Need                            | Use                                                           |
 | ------------------------------- | ------------------------------------------------------------- |
 | Dialog, sheet, tooltip, popover | Matching `src/components/ui/` primitive, not raw Radix        |
+| Close in a custom dialog header | `DialogCloseButton`                                           |
 | Editable field                  | `Field` + `FieldLabel` + input, textarea, or select primitive |
 | Standard action                 | `Button`; `AsyncButtonContent` for pending content            |
 | Status pill                     | `StatusToneBadge`                                             |
 | Page title and actions          | `PageHeader`                                                  |
 | Detail page                     | `DetailPageLayout`                                            |
 | Feature index                   | `FeaturePageShell`                                            |
+| List of records                 | `ManagerDataTable` in a `Card`; `TableHeaderLabel` headers    |
+| List search                     | `SearchInput`                                                 |
 | Home card header                | `DashboardCardHeader`                                         |
 | Settings group                  | `SettingsCard` inside a `SettingsPage`                        |
 
@@ -31,8 +35,20 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
 
 ## Page frames and spacing
 
-- Detail pages use `DetailPageLayout`: sticky breadcrumb above `AppPageContainer`.
-  Choose its supported width instead of rebuilding the frame or adding body padding.
+- One bar sits above the content: `PageTopBar`. It holds, in order, the menu
+  button (below `lg`), the breadcrumb, an optional view switch beside the title
+  (at the end on phones), and the assistant launcher. Page actions never go in
+  it; they sit beside the page's `h1` as `size-10` icon buttons.
+- Every page has one `h1`. When the title shows only in the breadcrumb or as an
+  editable field, render it as an `sr-only` `h1`.
+- Section indexes use `FeaturePageShell`: the page fits the viewport at every
+  width and its content fills it with `min-h-0 flex-1`, owning the one scroll
+  region. Detail pages use `DetailPageLayout` and scroll the document. Choose a
+  supported width instead of rebuilding the frame or adding body padding. Never
+  nest one scroll region inside another; the one exception is a viewport too
+  short for the shell's `min-h-128` floor, where the page scrolls as a whole.
+- Use `dvh` only for frames whose document does not scroll (the shells above);
+  cap overlay heights with `svh`.
 - Note workspaces own their full-width layout for zen mode. Review/exam sessions
   are in-flow pages with the sidebar hidden, not modal overlays or scroll locks.
 - When changing a page or header, update its matching `loading.tsx` and
@@ -50,6 +66,23 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
 | Title → metadata                   | `gap-1`                                                        |
 | Inline icon + text                 | `gap-1` for `text-xs`; `gap-1.5`–`gap-2` for larger text       |
 | Detail header actions              | `size-10` icon buttons with `gap-2`                            |
+
+## Lists and tables
+
+- A list of records is one table pattern everywhere: a flat toolbar above a
+  `ManagerDataTable` card, never a toolbar inside its own card. The first row
+  holds `SearchInput` and, if the list has one, the primary create action (a
+  short label such as "Create" below `sm`); the second row holds the filters.
+  Toolbar controls share the `h-9` height.
+- Selecting rows swaps the filter row for "N selected" and icon actions with
+  tooltips, ending with Clear selection; nothing else moves.
+- The footer is one row: the count and page as muted text ("29 flashcards ·
+  Page 1 of 2"), then previous/next icon buttons; the page size control joins
+  from `sm`. With one page, only the count shows. The text is a `role="status"`
+  so count changes are announced. `ManagerDataTable` owns header, row density,
+  and footer markup.
+- Below `sm`, secondary columns hide and their value moves under the primary
+  cell as muted `text-xs` metadata.
 
 ## Copy
 
@@ -73,8 +106,9 @@ for avatars, status dots, and progress bars. Floating surfaces may use `shadow-m
 and above.
 
 Use semantic theme colors, not hardcoded palette classes or per-component hex
-values. Hover fill is `bg-muted/50`; selected fill is `bg-muted`. Primary marks
-the main action, focus, and selection. Intent colors communicate status through
+values. Hover fill is `bg-muted/50`; selected fill is `bg-muted` plus a second
+cue (text color, weight, or a mark). The active segment of a view switch uses the
+primary fill. Primary marks the main action and selection; `ring` marks focus. Intent colors communicate status through
 [status tones](./src/lib/ui/status-tones.ts), not bespoke per-status maps; review
 grades map to tones once, in `gradeTones`.
 
@@ -94,6 +128,37 @@ Dashed borders distinguish three roles:
 - Static empty state: `border-border bg-muted/20 text-center`, non-interactive.
 - Add action: `border-border/50` with hover border/text feedback, rendered as a button.
 - Drop target: primary-tinted border activated by drag-over.
+
+## Dialogs
+
+- Every dialog and sheet closes with the same 36px ghost icon button;
+  custom headers place `DialogCloseButton` instead of building one.
+- Form dialogs end with `DialogFooter`: an outline **Cancel** (`DialogClose`)
+  then the primary submit. Footers keep the primitive's spacing.
+- Destructive actions are never the primary, default, or autofocused button.
+  Confirm only irreversible ones, naming the object in the title.
+- Open at most one dialog on top of another, and only to confirm.
+
+## Accessibility
+
+These hold in every theme, Halloween included; WCAG 2.2 AA is the floor.
+
+- Focus is a solid `ring-2 ring-ring`, never a translucent ring. `--ring` keeps
+  3:1 against background, card, and muted.
+- Text needs 4.5:1. A boundary that is a control's only cue (checkbox edge,
+  switch track) needs 3:1, so it uses `muted-foreground`, not `input`.
+- Targets are at least 24px; standard controls are `h-9`/`size-9`.
+- Icon-only buttons need an `aria-label` and a tooltip. On phones, a page's
+  standalone action keeps a short label unless its icon is universal (close,
+  search, menu, more, arrows). Row-selection action bars stay icon-only at
+  every width.
+- Every keyboard shortcut uses a modifier (Ctrl/⌘ or Alt/⌥) or a non-character
+  key (Enter, Esc, arrows, Tab); never a lone letter, digit, or symbol. The one
+  exception is review grading, which runs on every card: Space reveals, 1–4
+  grade. Other review actions are Alt plus the letter they name. Match the typed `event.key` so
+  every layout matches its labels, and fall back to `event.code` only when Alt
+  changes the character (macOS Option). Register every shortcut in
+  [the registry](./src/lib/shortcuts/registry.ts).
 
 ## Z-index layers
 

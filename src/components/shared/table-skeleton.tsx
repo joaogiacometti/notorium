@@ -8,7 +8,8 @@ export interface TableSkeletonCell {
 }
 
 interface TableSkeletonProps {
-  columnTemplate: string;
+  /** Grid columns as utilities, e.g. `grid-cols-[1fr_5rem] sm:grid-cols-[…]`. */
+  columnsClassName: string;
   headers: TableSkeletonCell[];
   rowCount?: number;
   rows: TableSkeletonCell[] | TableSkeletonCell[][];
@@ -62,7 +63,7 @@ function renderCell(
 }
 
 export function TableSkeleton({
-  columnTemplate,
+  columnsClassName,
   headers,
   rowCount = 3,
   rows,
@@ -77,10 +78,7 @@ export function TableSkeleton({
   return (
     <div className={className}>
       <div className={cn("border-b bg-muted/50 px-4 py-4", headerClassName)}>
-        <div
-          className="grid gap-4"
-          style={{ gridTemplateColumns: columnTemplate }}
-        >
+        <div className={cn("grid gap-4", columnsClassName)}>
           {headers.map((cell, index) =>
             renderCell(cell, `header-${index}`, "h-4 w-16"),
           )}
@@ -89,10 +87,7 @@ export function TableSkeleton({
       <div className="space-y-0">
         {normalizedRows.map((row) => (
           <div key={row.key} className={cn("border-b px-4 py-3", rowClassName)}>
-            <div
-              className="grid gap-4"
-              style={{ gridTemplateColumns: columnTemplate }}
-            >
+            <div className={cn("grid gap-4", columnsClassName)}>
               {row.cells.map((cell, columnIndex) =>
                 renderCell(
                   cell,
@@ -107,7 +102,7 @@ export function TableSkeleton({
       {footer ? (
         <div
           className={cn(
-            "flex flex-col gap-2 border-t bg-muted/50 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-end",
+            "flex min-h-12 items-center gap-2 border-t bg-muted/50 px-4 py-2",
             footerClassName,
           )}
         >

@@ -70,7 +70,7 @@ export function PdfDetail({ pdf, folderName }: Readonly<PdfDetailProps>) {
           isZenMode && assistantWorkspace?.open && "lg:pr-96",
           isZenMode
             ? "fixed inset-0 z-immersive h-dvh max-w-none bg-background pb-0 sm:py-4"
-            : "h-[calc(100dvh-3.5rem-var(--app-mobile-header-height,0rem))] pb-0 sm:pb-4 lg:pb-6",
+            : "h-[calc(100dvh-3.5rem)] pb-0 sm:pb-4 lg:pb-6",
         )}
       >
         {/* Zen mode covers the app shell, so the assistant portals in here. */}

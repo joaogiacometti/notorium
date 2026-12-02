@@ -6,10 +6,9 @@ import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { createNote } from "@/app/actions/notes";
-import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { FolderSelect } from "@/components/shared/folder-select";
+import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
 import { useCreateInlineFolderPicker } from "@/components/shared/use-create-inline-folder-picker";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -178,13 +177,11 @@ export function CreateNoteTitleDialog({
                 </Field>
               )}
             />
-            <Button type="submit" disabled={isSubmitting} className="w-full">
-              <AsyncButtonContent
-                pending={isSubmitting}
-                idleLabel="Create note"
-                pendingLabel="Creating…"
-              />
-            </Button>
+            <FormDialogFooter
+              pending={isSubmitting}
+              idleLabel="Create note"
+              pendingLabel="Creating…"
+            />
           </FieldGroup>
         </form>
       </DialogContent>

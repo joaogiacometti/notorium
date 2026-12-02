@@ -64,7 +64,6 @@ export default async function FlashcardsPage({
     <FeaturePageShell
       title="Flashcards"
       icon="layers-3"
-      fitViewport
       switcher={
         <FlashcardsViewSwitch
           currentView={currentView}
@@ -74,6 +73,8 @@ export default async function FlashcardsPage({
         />
       }
     >
+      {/* The top bar shows the title as a breadcrumb; this is the page's h1. */}
+      <h1 className="sr-only">Flashcards</h1>
       <FlashcardsPageClient
         currentView={currentView}
         scopedFolderId={scopedFolderId}

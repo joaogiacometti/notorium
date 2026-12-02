@@ -1,13 +1,12 @@
 "use client";
 
-import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { AssistantLauncherButton } from "@/components/assistant/assistant-launcher-button";
 import { AssistantSurfaceHost } from "@/components/assistant/assistant-surface-host";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
-import { Button } from "@/components/ui/button";
 import {
   DialogClose,
+  DialogCloseButton,
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -83,17 +82,7 @@ function FlashcardEditorDialogHeader({ title }: Readonly<{ title: string }>) {
     <div className="flex shrink-0 items-center gap-1 px-4 pt-4 pb-3 sm:px-6">
       <DialogTitle className="flex-1">{title}</DialogTitle>
       <AssistantLauncherButton />
-      <DialogClose asChild>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className="size-9"
-          aria-label="Close flashcard editor"
-        >
-          <X className="size-4" />
-        </Button>
-      </DialogClose>
+      <DialogCloseButton label="Close flashcard editor" />
     </div>
   );
 }

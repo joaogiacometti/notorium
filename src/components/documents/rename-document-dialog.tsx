@@ -5,8 +5,7 @@ import { useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
-import { AsyncButtonContent } from "@/components/shared/async-button-content";
-import { Button } from "@/components/ui/button";
+import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
 import {
   Dialog,
   DialogContent,
@@ -116,13 +115,11 @@ export function RenameDocumentDialog({
                 </Field>
               )}
             />
-            <Button type="submit" disabled={isSubmitting} className="w-full">
-              <AsyncButtonContent
-                pending={isSubmitting}
-                idleLabel="Save title"
-                pendingLabel="Saving…"
-              />
-            </Button>
+            <FormDialogFooter
+              pending={isSubmitting}
+              idleLabel="Save title"
+              pendingLabel="Saving…"
+            />
           </FieldGroup>
         </form>
       </DialogContent>

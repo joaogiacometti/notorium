@@ -1,6 +1,6 @@
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { DetailPageLayout } from "@/components/shared/detail-page-layout";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { TableSkeleton } from "@/components/shared/table-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AdminLoading() {
@@ -11,27 +11,41 @@ export default function AdminLoading() {
         maxWidth="3xl"
       >
         <AdminPageHeader />
-        <Card>
-          <CardHeader>
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-4 w-64" />
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_8.5rem] lg:max-w-xl">
-              <Skeleton className="h-9 w-full" />
-              <Skeleton className="h-9 w-full" />
-            </div>
-            <div className="space-y-px overflow-hidden rounded-md border">
-              {Array.from({ length: 5 }, (_, index) => (
-                <Skeleton
-                  // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton rows have no stable id
-                  key={index}
-                  className="h-10 w-full rounded-none"
-                />
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        {/* Mirrors the user list: search and status filter, then the table. */}
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-32" />
+          </div>
+          <div className="overflow-hidden rounded-lg border bg-card">
+            <TableSkeleton
+              headerClassName="py-3"
+              // Phones hide the email column, as the table does.
+              columnsClassName="grid-cols-[minmax(0,1fr)_5rem_2.25rem] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5rem_2.25rem]"
+              headers={[
+                { className: "h-4 w-16" },
+                { className: "h-4 w-14 max-sm:hidden" },
+                { className: "h-4 w-14" },
+                { content: <div /> },
+              ]}
+              rows={[
+                [
+                  { className: "h-5 w-full" },
+                  { className: "h-5 w-full max-sm:hidden" },
+                  { className: "h-5 w-full" },
+                  { className: "size-8 self-center" },
+                ],
+              ]}
+              rowClassName="py-2.5"
+              rowCount={3}
+              footer={[
+                { className: "mr-auto h-4 w-40" },
+                { className: "size-8" },
+                { className: "size-8" },
+              ]}
+            />
+          </div>
+        </div>
       </DetailPageLayout>
     </main>
   );

@@ -31,7 +31,7 @@ export function FlashcardSourceReference({
       rel={newTab ? "noopener noreferrer" : undefined}
       title={source.title}
       className={cn(
-        "group inline-flex w-fit max-w-full min-w-0 items-center gap-1 rounded-sm text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
+        "group inline-flex w-fit max-w-full min-w-0 items-center gap-1 rounded-sm text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         className,
       )}
       aria-label={`Source ${source.kind}: ${source.title}${newTab ? " (opens in a new tab)" : ""}`}

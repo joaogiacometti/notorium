@@ -4,7 +4,6 @@ import {
   type BreadcrumbIcon,
   PageTopBar,
 } from "@/components/shared/page-top-bar";
-import { cn } from "@/lib/utils";
 
 interface FeaturePageShellProps {
   children: ReactNode;
@@ -12,20 +11,18 @@ interface FeaturePageShellProps {
   /** View switch shown in the top bar, beside the title. */
   switcher?: ReactNode;
   title: string;
-  /**
-   * Fits the page to the viewport at every width, so only the content's own
-   * scroll region scrolls. Otherwise the page fits the viewport from `lg` and
-   * scrolls as a whole below it.
-   */
-  fitViewport?: boolean;
 }
 
+/**
+ * Frame for a section index (Home, Flashcards). The page fits the viewport at
+ * every width and its content owns the one scroll region, so children fill
+ * the height with `min-h-0 flex-1` and scroll inside.
+ */
 export function FeaturePageShell({
   children,
   icon,
   switcher,
   title,
-  fitViewport = false,
 }: Readonly<FeaturePageShellProps>) {
   return (
     <>
@@ -33,30 +30,11 @@ export function FeaturePageShell({
         breadcrumb={{ current: { label: title, icon } }}
         switcher={switcher}
       />
-      <main
-        className={
-          fitViewport
-            ? "h-[calc(100dvh-3.5rem-var(--app-mobile-header-height,0rem))] overflow-y-auto"
-            : "lg:h-[calc(100svh-3.5rem)] lg:overflow-hidden"
-        }
-      >
-        <AppPageContainer
-          className={cn(
-            "flex flex-col",
-            // Below this height the page scrolls as a whole rather than
-            // squeezing the content's scroll region to nothing.
-            fitViewport ? "h-full min-h-128" : "lg:h-full lg:min-h-0",
-          )}
-        >
-          <div
-            className={
-              fitViewport
-                ? "flex min-h-0 flex-1 flex-col"
-                : "lg:min-h-0 lg:flex-1"
-            }
-          >
-            {children}
-          </div>
+      <main className="h-[calc(100dvh-3.5rem)] overflow-y-auto">
+        {/* Below this height the page scrolls as a whole rather than
+            squeezing the content's scroll region to nothing. */}
+        <AppPageContainer className="flex h-full min-h-128 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col">{children}</div>
         </AppPageContainer>
       </main>
     </>

@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function HomeLoading() {
   return (
     <FeaturePageShell title="Home" icon="home">
-      <div className="space-y-4 lg:h-full lg:overflow-y-auto lg:pr-1">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto lg:pr-1">
         <div className="mb-4 flex h-7 items-center">
           <Skeleton className="h-6 w-56" />
         </div>

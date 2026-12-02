@@ -84,7 +84,7 @@ export const shortcutRegistry: Shortcut[] = [
   {
     id: "global-shortcuts-help",
     kind: "keys",
-    keys: ["?"],
+    keys: ["cmd+/", "ctrl+/"],
     description: "Show keyboard shortcuts",
     category: ShortcutCategory.Global,
   },
@@ -210,42 +210,42 @@ export const shortcutRegistry: Shortcut[] = [
   {
     id: "flashcard-edit",
     kind: "keys",
-    keys: ["e"],
+    keys: ["alt+e"],
     description: "Edit flashcard",
     category: ShortcutCategory.FlashcardReview,
   },
   {
     id: "flashcard-delete",
     kind: "keys",
-    keys: ["d"],
+    keys: ["alt+d"],
     description: "Delete flashcard",
     category: ShortcutCategory.FlashcardReview,
   },
   {
     id: "flashcard-reset",
     kind: "keys",
-    keys: ["r"],
+    keys: ["alt+r"],
     description: "Reset review progress",
     category: ShortcutCategory.FlashcardReview,
   },
   {
     id: "flashcard-undo",
     kind: "keys",
-    keys: ["u"],
+    keys: ["alt+u"],
     description: "Undo last review",
     category: ShortcutCategory.FlashcardReview,
   },
   {
     id: "flashcard-study-later",
     kind: "keys",
-    keys: ["l"],
+    keys: ["alt+l"],
     description: "Toggle study later",
     category: ShortcutCategory.FlashcardReview,
   },
   {
     id: "flashcard-archive",
     kind: "keys",
-    keys: ["a"],
+    keys: ["alt+a"],
     description: "Archive flashcard (review only)",
     category: ShortcutCategory.FlashcardReview,
   },
@@ -321,11 +321,13 @@ const SHORTCUT_KEY_LABELS: Record<string, string> = {
  * @example
  * formatShortcutKeys(["ctrl+k"]); // ["Ctrl + k"]
  */
-export function formatShortcutKeys(keys: string[]): string[] {
+export function formatShortcutKeys(keys: string[], isMac = false): string[] {
   return keys.map((chord) =>
     chord
       .split("+")
-      .map((part) => SHORTCUT_KEY_LABELS[part] ?? part)
+      .map((part) =>
+        part === "alt" && isMac ? "⌥" : (SHORTCUT_KEY_LABELS[part] ?? part),
+      )
       .join(" + "),
   );
 }
@@ -337,10 +339,13 @@ export function formatShortcutKeys(keys: string[]): string[] {
  * @example
  * displayShortcutKeys(slashTableShortcut); // ["/table"]
  */
-export function displayShortcutKeys(shortcut: Shortcut): string[] {
+export function displayShortcutKeys(
+  shortcut: Shortcut,
+  isMac = false,
+): string[] {
   return shortcut.kind === "typed"
     ? shortcut.keys
-    : formatShortcutKeys(shortcut.keys);
+    : formatShortcutKeys(shortcut.keys, isMac);
 }
 
 const hasModifier = (chord: string, modifier: "cmd" | "meta" | "ctrl") =>
@@ -378,12 +383,12 @@ export function resolvePlatformShortcutKeys(
   isMac: boolean,
 ): string[] {
   if (shortcut.kind === "typed" || !isPlatformChordPair(shortcut.keys)) {
-    return displayShortcutKeys(shortcut);
+    return displayShortcutKeys(shortcut, isMac);
   }
   const chord = shortcut.keys.find((candidate) =>
     isMac
       ? hasModifier(candidate, "cmd") || hasModifier(candidate, "meta")
       : hasModifier(candidate, "ctrl"),
   );
-  return formatShortcutKeys(chord ? [chord] : shortcut.keys);
+  return formatShortcutKeys(chord ? [chord] : shortcut.keys, isMac);
 }

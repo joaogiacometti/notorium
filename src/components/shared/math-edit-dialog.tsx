@@ -115,7 +115,7 @@ export function MathEditDialog({
             />
           </div>
         </div>
-        <DialogFooter className="gap-2 sm:gap-2">
+        <DialogFooter>
           {state?.mode === "edit" ? (
             <Button
               type="button"

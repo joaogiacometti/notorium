@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AssistantLauncherButton } from "@/components/assistant/assistant-launcher-button";
+import { MobileMenuButton } from "@/components/shared/mobile-sidebar-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -52,20 +53,19 @@ export interface Breadcrumb {
 
 interface PageTopBarProps {
   breadcrumb: Breadcrumb;
-  /** Optional right-aligned controls (e.g. document actions). */
-  actions?: ReactNode;
   /**
    * Optional view switch. It sits beside the title, as view tabs do in most
-   * apps; phones move it beside the actions, where the bar has room for it.
+   * apps; phones move it to the end, beside the assistant launcher.
    */
   switcher?: ReactNode;
 }
 
 /**
- * Sticky location bar at the top of a page's content area. It shows a Notion
- * style breadcrumb trail (the user's "where am I" indicator) and replaces the
- * former per-page "Back to …" links. The 3.5rem height matches the layout's
- * `calc(100svh-3.5rem)` content-height assumptions.
+ * Sticky location bar at the top of a page's content area, and the only bar
+ * above it: phones get the menu button here rather than in a bar of its own.
+ * It shows a Notion style breadcrumb trail (the user's "where am I"
+ * indicator) and replaces the former per-page "Back to …" links. The 3.5rem
+ * height matches the layout's `calc(100dvh-3.5rem)` content-height assumptions.
  *
  * @example
  * <PageTopBar
@@ -77,11 +77,11 @@ interface PageTopBarProps {
  */
 export function PageTopBar({
   breadcrumb,
-  actions,
   switcher,
 }: Readonly<PageTopBarProps>) {
   return (
     <div className="sticky top-0 z-chrome flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur sm:px-6">
+      <MobileMenuButton />
       <nav
         aria-label="Breadcrumb"
         className="flex min-w-0 items-center gap-1 pl-1 text-sm"
@@ -97,13 +97,7 @@ export function PageTopBar({
       {switcher ? (
         <div className="shrink-0 max-sm:ml-auto sm:ml-2">{switcher}</div>
       ) : null}
-      <div
-        className={cn(
-          "flex shrink-0 items-center gap-2",
-          switcher ? "sm:ml-auto" : "ml-auto",
-        )}
-      >
-        {actions}
+      <div className={cn("shrink-0", switcher ? "sm:ml-auto" : "ml-auto")}>
         <AssistantLauncherButton />
       </div>
     </div>
@@ -117,6 +111,7 @@ export function PageTopBar({
 export function PageTopBarSkeleton() {
   return (
     <div className="flex h-14 shrink-0 items-center gap-2 border-b px-4 sm:px-6">
+      <MobileMenuButton />
       <Skeleton className="h-4 w-40" />
     </div>
   );

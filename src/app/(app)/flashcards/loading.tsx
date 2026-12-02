@@ -15,7 +15,6 @@ export default function FlashcardsLoading() {
     <FeaturePageShell
       title="Flashcards"
       icon="layers-3"
-      fitViewport
       switcher={
         <FlashcardsViewSwitch
           currentView={resolveFlashcardsView(view ?? undefined)}

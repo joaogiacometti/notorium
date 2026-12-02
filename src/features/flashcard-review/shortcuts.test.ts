@@ -3,44 +3,40 @@ import { getFlashcardReviewShortcutAction } from "@/features/flashcard-review/sh
 
 const defaultInput = {
   key: "Enter",
+  code: "Enter",
+  altKey: false,
+  ctrlOrMetaKey: false,
   revealed: false,
   hasCurrentCard: true,
   canUndoReview: true,
   isPending: false,
   isDialogOpen: false,
   isEditableTarget: false,
-  hasModifierKey: false,
   isRepeat: false,
 } as const;
 
+// macOS Option changes `key` (Option+E is a dead key), so chords match `code`.
+function alt(code: string) {
+  return { key: "Dead", code, altKey: true };
+}
+
 describe("getFlashcardReviewShortcutAction", () => {
   it("reveals the back on Enter when the answer is hidden", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-      }),
-    ).toEqual({ type: "reveal" });
-  });
-
-  it("reveals the back on Space when the answer is hidden", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: " ",
-      }),
-    ).toEqual({ type: "reveal" });
+    expect(getFlashcardReviewShortcutAction(defaultInput)).toEqual({
+      type: "reveal",
+    });
   });
 
   it("grades good on Enter when the answer is visible", () => {
     expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        revealed: true,
-      }),
+      getFlashcardReviewShortcutAction({ ...defaultInput, revealed: true }),
     ).toEqual({ type: "grade", grade: "good" });
   });
 
-  it("grades good on Space when the answer is visible", () => {
+  it("reveals and grades good on Space", () => {
+    expect(
+      getFlashcardReviewShortcutAction({ ...defaultInput, key: " " }),
+    ).toEqual({ type: "reveal" });
     expect(
       getFlashcardReviewShortcutAction({
         ...defaultInput,
@@ -50,174 +46,92 @@ describe("getFlashcardReviewShortcutAction", () => {
     ).toEqual({ type: "grade", grade: "good" });
   });
 
-  it("opens edit on e when shortcuts are allowed", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "e",
-      }),
-    ).toEqual({ type: "edit" });
+  it("maps 1 through 4 to grades when revealed, without Alt", () => {
+    const grades = ["again", "hard", "good", "easy"];
+    for (const [index, grade] of grades.entries()) {
+      expect(
+        getFlashcardReviewShortcutAction({
+          ...defaultInput,
+          key: String(index + 1),
+          code: `Digit${index + 1}`,
+          revealed: true,
+        }),
+      ).toEqual({ type: "grade", grade });
+    }
   });
 
-  it("opens edit on e when the answer is visible", () => {
+  it("ignores grade keys while the answer is hidden", () => {
     expect(
       getFlashcardReviewShortcutAction({
         ...defaultInput,
-        key: "e",
-        revealed: true,
+        key: "1",
+        code: "Digit1",
       }),
-    ).toEqual({ type: "edit" });
+    ).toBeNull();
   });
 
-  it("opens delete on d when shortcuts are allowed", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "d",
-      }),
-    ).toEqual({ type: "delete" });
+  it("maps Alt+letter chords to card actions, before or after reveal", () => {
+    const actions = {
+      KeyE: "edit",
+      KeyD: "delete",
+      KeyR: "reset",
+      KeyL: "studyLater",
+      KeyA: "archive",
+    };
+    for (const [code, type] of Object.entries(actions)) {
+      for (const revealed of [false, true]) {
+        expect(
+          getFlashcardReviewShortcutAction({
+            ...defaultInput,
+            ...alt(code),
+            revealed,
+          }),
+        ).toEqual({ type });
+      }
+    }
   });
 
-  it("opens delete on d when the answer is visible", () => {
+  it("undoes the last review on Alt+U, even with no current card", () => {
     expect(
       getFlashcardReviewShortcutAction({
         ...defaultInput,
-        key: "d",
-        revealed: true,
-      }),
-    ).toEqual({ type: "delete" });
-  });
-
-  it("opens reset on r when shortcuts are allowed", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "r",
-      }),
-    ).toEqual({ type: "reset" });
-  });
-
-  it("opens reset on r when the answer is visible", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "r",
-        revealed: true,
-      }),
-    ).toEqual({ type: "reset" });
-  });
-
-  it("undoes the last review on u, even with no current card", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "u",
+        ...alt("KeyU"),
         hasCurrentCard: false,
       }),
     ).toEqual({ type: "undo" });
   });
 
-  it("ignores u when there is nothing to undo", () => {
+  it("ignores Alt+U when there is nothing to undo", () => {
     expect(
       getFlashcardReviewShortcutAction({
         ...defaultInput,
-        key: "u",
+        ...alt("KeyU"),
         canUndoReview: false,
       }),
     ).toBeNull();
   });
 
-  it("toggles study later on l, before or after reveal", () => {
-    expect(
-      getFlashcardReviewShortcutAction({ ...defaultInput, key: "l" }),
-    ).toEqual({ type: "studyLater" });
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "l",
-        revealed: true,
-      }),
-    ).toEqual({ type: "studyLater" });
+  it("ignores card-action letters without Alt", () => {
+    for (const key of ["e", "d", "r", "u", "l", "a", "?"]) {
+      expect(
+        getFlashcardReviewShortcutAction({
+          ...defaultInput,
+          key,
+          code: "",
+          revealed: true,
+        }),
+      ).toBeNull();
+    }
   });
 
-  it("archives on a, before or after reveal", () => {
-    expect(
-      getFlashcardReviewShortcutAction({ ...defaultInput, key: "a" }),
-    ).toEqual({ type: "archive" });
+  it("ignores Alt chords combined with Ctrl or Cmd", () => {
     expect(
       getFlashcardReviewShortcutAction({
         ...defaultInput,
-        key: "A",
-        revealed: true,
-      }),
-    ).toEqual({ type: "archive" });
-  });
-
-  it("maps 1 through 4 to the expected grades when revealed", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "1",
-        revealed: true,
-      }),
-    ).toEqual({ type: "grade", grade: "again" });
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "2",
-        revealed: true,
-      }),
-    ).toEqual({ type: "grade", grade: "hard" });
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "3",
-        revealed: true,
-      }),
-    ).toEqual({ type: "grade", grade: "good" });
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "4",
-        revealed: true,
-      }),
-    ).toEqual({ type: "grade", grade: "easy" });
-  });
-
-  it("ignores numeric grades while the answer is hidden", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "1",
+        ...alt("KeyE"),
+        ctrlOrMetaKey: true,
       }),
     ).toBeNull();
-  });
-
-  it("ignores uppercase E", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "E",
-      }),
-    ).toBeNull();
-  });
-
-  it("ignores uppercase D", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "D",
-      }),
-    ).toBeNull();
-  });
-
-  it("opens reset on uppercase R", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "R",
-      }),
-    ).toEqual({ type: "reset" });
   });
 
   it("ignores shortcuts when no current card is available", () => {
@@ -229,63 +143,55 @@ describe("getFlashcardReviewShortcutAction", () => {
     ).toBeNull();
   });
 
-  it("ignores shortcuts while a review mutation is pending", () => {
+  it.each([
+    ["a review mutation is pending", { isPending: true }],
+    ["the edit dialog is open", { isDialogOpen: true }],
+    ["the focused target is editable", { isEditableTarget: true }],
+    ["the keydown repeats", { isRepeat: true }],
+  ])("ignores shortcuts while %s", (_label, state) => {
     expect(
       getFlashcardReviewShortcutAction({
         ...defaultInput,
-        key: "e",
-        isPending: true,
+        ...alt("KeyE"),
+        ...state,
       }),
     ).toBeNull();
   });
 
-  it("ignores shortcuts while the edit dialog is open", () => {
+  it("ignores unrelated chords", () => {
     expect(
       getFlashcardReviewShortcutAction({
         ...defaultInput,
-        key: "e",
-        isDialogOpen: true,
-      }),
-    ).toBeNull();
-  });
-
-  it("ignores shortcuts when the focused target is editable", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "e",
-        isEditableTarget: true,
-      }),
-    ).toBeNull();
-  });
-
-  it("ignores shortcuts when modifier keys are pressed", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "e",
-        hasModifierKey: true,
-      }),
-    ).toBeNull();
-  });
-
-  it("ignores repeated keydown events", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
-        key: "e",
-        isRepeat: true,
-      }),
-    ).toBeNull();
-  });
-
-  it("ignores unrelated keys", () => {
-    expect(
-      getFlashcardReviewShortcutAction({
-        ...defaultInput,
+        ...alt("KeyZ"),
         revealed: true,
-        key: "z",
       }),
     ).toBeNull();
+  });
+
+  it("follows the typed letter on other layouts", () => {
+    // AZERTY: the key labeled A sits where QWERTY has Q.
+    expect(
+      getFlashcardReviewShortcutAction({
+        ...defaultInput,
+        key: "a",
+        code: "KeyQ",
+        altKey: true,
+      }),
+    ).toEqual({ type: "archive" });
+    expect(
+      getFlashcardReviewShortcutAction({
+        ...defaultInput,
+        key: "q",
+        code: "KeyA",
+        altKey: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("falls back to the physical key when Alt changes the character", () => {
+    // macOS Option+E types a dead key.
+    expect(
+      getFlashcardReviewShortcutAction({ ...defaultInput, ...alt("KeyE") }),
+    ).toEqual({ type: "edit" });
   });
 });

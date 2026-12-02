@@ -32,7 +32,9 @@ export function FlashcardsDueCard({
           <span className="truncate text-sm text-muted-foreground">
             {caughtUp
               ? "You're all caught up."
-              : `of ${summary.totalCount} cards ready to review`}
+              : // Short enough to fit beside the button on phones; the card
+                // title already says these are due.
+                `of ${summary.totalCount} cards`}
           </span>
         </p>
       </div>

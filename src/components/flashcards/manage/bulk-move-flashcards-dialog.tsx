@@ -6,15 +6,13 @@ import { useEffect, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { bulkMoveFlashcards } from "@/app/actions/flashcards";
-import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { FolderSelect } from "@/components/shared/folder-select";
+import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
 import { useCreateInlineFolderPicker } from "@/components/shared/use-create-inline-folder-picker";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -117,23 +115,11 @@ export function BulkMoveFlashcardsDialog({
                 />
               )}
             />
-            <DialogFooter className="gap-3 sm:gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleOpenChange(false)}
-                disabled={isPending}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isPending}>
-                <AsyncButtonContent
-                  pending={isPending}
-                  idleLabel="Move"
-                  pendingLabel="Moving…"
-                />
-              </Button>
-            </DialogFooter>
+            <FormDialogFooter
+              pending={isPending}
+              idleLabel="Move"
+              pendingLabel="Moving…"
+            />
           </FieldGroup>
         </form>
       </DialogContent>

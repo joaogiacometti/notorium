@@ -319,11 +319,7 @@ export function FlashcardsManagerTable({
       getRowId={(row) => row.id}
       getRowHref={getRowHref}
       tableClassName="w-full"
-      getHeaderCellClassName={getColumnClassName}
-      getBodyCellClassName={(columnId) =>
-        // Tighter on phones, where the folder line makes rows taller.
-        cn("px-3 py-2 align-middle sm:py-3", getColumnClassName(columnId))
-      }
+      getColumnClassName={getColumnClassName}
       scrollAreaClassName="min-w-0 overflow-x-auto overflow-y-auto"
       wrapperClassName="min-w-0"
     />
@@ -341,7 +337,8 @@ export function FlashcardsManagerTableSkeleton({
     <TableSkeleton
       className={cn("flex h-full flex-col", className)}
       headerClassName="py-3"
-      columnTemplate="2.25rem minmax(0,1.85fr) minmax(0,1fr) 3.5rem"
+      // Phones hide the folder column, as the table does.
+      columnsClassName="grid-cols-[2.25rem_minmax(0,1fr)_3.5rem] sm:grid-cols-[2.25rem_minmax(0,1.85fr)_minmax(0,1fr)_3.5rem]"
       headers={[
         {
           content: (
@@ -349,7 +346,7 @@ export function FlashcardsManagerTableSkeleton({
           ),
         },
         { className: "h-4 w-16" },
-        { className: "h-4 w-20" },
+        { className: "h-4 w-20 max-sm:hidden" },
         { content: <div /> },
       ]}
       rows={[
@@ -360,7 +357,7 @@ export function FlashcardsManagerTableSkeleton({
           {
             className: "h-6 w-full",
           },
-          { className: "h-6 w-full" },
+          { className: "h-6 w-full max-sm:hidden" },
           {
             className: "h-8 w-8 self-center justify-self-start ml-1",
           },
@@ -376,7 +373,7 @@ export function FlashcardsManagerTableSkeleton({
         { className: "size-8" },
         { className: "size-8" },
       ]}
-      footerClassName="mt-auto flex-row items-center py-2"
+      footerClassName="mt-auto"
     />
   );
 }

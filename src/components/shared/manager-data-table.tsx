@@ -64,8 +64,8 @@ interface ManagerDataTableProps<TRow extends RowData> {
   footerClassName?: string;
   /** Leads the footer's page label, e.g. the matching row count. */
   summary?: string;
-  getBodyCellClassName?: (columnId: string) => string;
-  getHeaderCellClassName?: (columnId: string) => string;
+  /** Width and visibility classes for a column's header and body cells. */
+  getColumnClassName?: (columnId: string) => string;
   isLoading?: boolean;
   loadingDelayMs?: number;
   loadingMinimumVisibleMs?: number;
@@ -100,8 +100,7 @@ export function ManagerDataTable<TRow extends RowData>({
   prevLabel,
   footerClassName,
   summary,
-  getBodyCellClassName,
-  getHeaderCellClassName,
+  getColumnClassName,
   isLoading = false,
   loadingDelayMs = 150,
   loadingMinimumVisibleMs = 250,
@@ -168,6 +167,8 @@ export function ManagerDataTable<TRow extends RowData>({
   });
 
   const totalPageCount = Math.max(table.getPageCount(), 1);
+  // One page needs no page label or arrows.
+  const hasPages = totalPageCount > 1;
   // Read here, not inside the header checkbox: this component re-renders on
   // every table state and data change, the only place both are visible.
   const selectAllChecked = readSelectAllCheckedState(table);
@@ -232,13 +233,11 @@ export function ManagerDataTable<TRow extends RowData>({
                       <TableHead
                         key={header.id}
                         className={cn(
+                          "sticky top-0 z-raised h-12 border-b bg-muted/50",
                           header.column.id === "select"
-                            ? "sticky top-0 z-raised h-12 border-b bg-muted/50 px-2"
-                            : "sticky top-0 z-raised h-12 border-b bg-muted/50 px-3",
-                          header.column.id === "select"
-                            ? selectionColumnClassName
-                            : null,
-                          getHeaderCellClassName?.(header.column.id),
+                            ? ["px-2", selectionColumnClassName]
+                            : "px-3",
+                          getColumnClassName?.(header.column.id),
                         )}
                         style={
                           showColumnWidths
@@ -323,13 +322,12 @@ export function ManagerDataTable<TRow extends RowData>({
                         <TableCell
                           key={cell.id}
                           className={cn(
+                            // Tighter on phones, where cells stack metadata.
+                            "py-2 align-middle sm:py-3",
                             cell.column.id === "select"
-                              ? "px-2 py-3 align-middle"
-                              : "px-3 py-3 align-middle",
-                            cell.column.id === "select"
-                              ? selectionColumnClassName
-                              : null,
-                            getBodyCellClassName?.(cell.column.id),
+                              ? ["px-2", selectionColumnClassName]
+                              : "px-3",
+                            getColumnClassName?.(cell.column.id),
                           )}
                           style={
                             showColumnWidths
@@ -361,13 +359,23 @@ export function ManagerDataTable<TRow extends RowData>({
           </div>
           <div
             className={cn(
-              "flex items-center justify-between gap-2 border-t bg-muted/50 px-4 py-2",
+              "flex min-h-12 items-center justify-between gap-2 border-t bg-muted/50 px-4 py-2",
               footerClassName,
             )}
           >
-            <p className="min-w-0 truncate text-sm text-muted-foreground">
-              {summary ? `${summary} · ` : null}
-              {pageLabel(pagination.pageIndex + 1, totalPageCount)}
+            {/* Announces the new count when search or filters change it. */}
+            <p
+              role="status"
+              className="min-w-0 truncate text-sm text-muted-foreground"
+            >
+              {[
+                summary,
+                hasPages
+                  ? pageLabel(pagination.pageIndex + 1, totalPageCount)
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             <div className="flex shrink-0 items-center gap-2">
               {showPageSizeSelect ? (
@@ -396,28 +404,30 @@ export function ManagerDataTable<TRow extends RowData>({
                   </Select>
                 </div>
               ) : null}
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                onClick={() => table.previousPage()}
-                disabled={isLoading || !table.getCanPreviousPage()}
-                className="border-border"
-                aria-label={prevLabel}
-              >
-                <ChevronLeft />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                onClick={() => table.nextPage()}
-                disabled={isLoading || !table.getCanNextPage()}
-                className="border-border"
-                aria-label={nextLabel}
-              >
-                <ChevronRight />
-              </Button>
+              {hasPages ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    onClick={() => table.previousPage()}
+                    disabled={isLoading || !table.getCanPreviousPage()}
+                    aria-label={prevLabel}
+                  >
+                    <ChevronLeft />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    onClick={() => table.nextPage()}
+                    disabled={isLoading || !table.getCanNextPage()}
+                    aria-label={nextLabel}
+                  >
+                    <ChevronRight />
+                  </Button>
+                </>
+              ) : null}
             </div>
           </div>
         </>

@@ -112,12 +112,18 @@ describe("FlashcardsManagerTable", () => {
   });
 
   it.each([
-    [1, "1 flashcard · Page 1 of 1"],
+    [1, "1 flashcard"],
     [30, "30 flashcards · Page 1 of 2"],
   ])("counts %i matching cards beside the page", async (total, label) => {
     await renderTable([createFlashcard()], { total });
 
-    expect(container.textContent).toContain(label);
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(label);
+  });
+
+  it("hides the page arrows when everything fits on one page", async () => {
+    await renderTable([createFlashcard()], { total: 1 });
+
+    expect(container.querySelector('[aria-label="Next"]')).toBeNull();
   });
 
   it("shows each front's folder beneath it for phones", async () => {

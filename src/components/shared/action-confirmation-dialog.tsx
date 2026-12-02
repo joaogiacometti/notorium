@@ -113,7 +113,7 @@ function ActionConfirmationFooter({
   ...confirmProps
 }: Readonly<ActionConfirmationFooterProps>) {
   return (
-    <DialogFooter className="gap-2 sm:gap-2">
+    <DialogFooter>
       <Button
         type="button"
         variant="outline"

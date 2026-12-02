@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { isEditableTarget } from "@/lib/shortcuts/registry";
 import { ShortcutsHelpDialog } from "./shortcuts-help-dialog";
 import {
   ShortcutsDialogOpenProvider,
@@ -18,12 +17,10 @@ export function ShortcutsProvider({
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   useEffect(() => {
+    // Ctrl+/ or ⌘/. Match the typed "/", not the physical key: on German
+    // layouts that key types "-", and Ctrl+- is zoom out.
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "?" && !e.altKey && !e.ctrlKey && !e.metaKey) {
-        if (isEditableTarget(e.target)) {
-          return;
-        }
-
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === "/") {
         e.preventDefault();
         setShortcutsOpen(true);
       }

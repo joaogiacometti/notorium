@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Search, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AccountAvatar } from "@/components/account/account-avatar";
 import { AccountProfileCard } from "@/components/account/account-profile-card";
@@ -18,6 +18,7 @@ import {
   settingsSections,
 } from "@/components/account/settings-sections";
 import { TimeZoneCard } from "@/components/account/time-zone-card";
+import { SearchInput } from "@/components/shared/search-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,7 +26,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import type { AccountSettings } from "@/features/account/types";
 import { cn } from "@/lib/utils";
 
@@ -75,7 +75,11 @@ export function SettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex h-dvh w-full max-w-full flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:h-[85vh] sm:max-h-[42rem] sm:max-w-4xl sm:flex-row sm:rounded-lg sm:border">
+      <DialogContent
+        // Lines up with the title row.
+        closeButtonClassName="top-2 right-2 sm:top-3.5 sm:right-3.5"
+        className="flex h-dvh w-full max-w-full flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:h-[85vh] sm:max-h-[42rem] sm:max-w-4xl sm:flex-row sm:rounded-lg sm:border"
+      >
         <SettingsSidebar
           sections={settingsSections}
           activeSection={activeSection}
@@ -131,27 +135,18 @@ function SettingsSidebar({
   const searching = query.trim().length > 0;
   return (
     <nav className="flex shrink-0 flex-col border-b bg-muted/50 p-2 sm:w-56 sm:border-r sm:border-b-0 sm:p-3">
-      <DialogTitle className="px-2 pb-2">Settings</DialogTitle>
-      <div className="relative px-1 sm:px-0">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground sm:left-2.5" />
-        <Input
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Search"
-          aria-label="Search settings"
-          className={cn("h-8 pl-8", searching && "pr-8")}
-        />
-        {searching ? (
-          <button
-            type="button"
-            onClick={() => onQueryChange("")}
-            aria-label="Clear search"
-            className="absolute top-1/2 right-3 flex size-4 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground sm:right-2.5"
-          >
-            <X className="size-3.5" />
-          </button>
-        ) : null}
-      </div>
+      {/* h-9 lines the title up with the close button beside it. */}
+      <DialogTitle className="mb-2 flex h-9 items-center px-2">
+        Settings
+      </DialogTitle>
+      <SearchInput
+        value={query}
+        onChange={(event) => onQueryChange(event.target.value)}
+        onClear={() => onQueryChange("")}
+        placeholder="Search"
+        aria-label="Search settings"
+        className="px-1 sm:px-0"
+      />
       {searching ? null : (
         <div className="mt-2 flex gap-1 overflow-x-auto sm:mt-3 sm:block sm:space-y-3 sm:overflow-visible">
           {sectionGroups.map((group) => (

@@ -1,12 +1,20 @@
-import { FlashcardsLoadingShell } from "@/components/flashcards/shared/flashcards-loading-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
+/**
+ * Route loading state for the review view, mirroring `FlashcardsPageClient`:
+ * the folder scope-filter row above the review hub. The top bar and view
+ * switch come from the route `loading.tsx`.
+ */
 export function FlashcardReviewLoading() {
   return (
-    <FlashcardsLoadingShell>
+    <div
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-4"
+      data-testid="flashcards-loading-shell"
+    >
+      <Skeleton className="h-9 w-full max-w-xs rounded-md" />
       <FlashcardReviewLoadingBody />
-    </FlashcardsLoadingShell>
+    </div>
   );
 }
 

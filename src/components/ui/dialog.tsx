@@ -30,6 +30,30 @@ function DialogClose({
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
+/**
+ * The dialog's icon close button: a ghost `Button` sized like other header
+ * icon actions, so it has a real target and the shared hover and focus styles.
+ * `DialogContent` renders one by default; custom headers place their own.
+ */
+function DialogCloseButton({
+  className,
+  label = "Close",
+}: Readonly<{ className?: string; label?: string }>) {
+  return (
+    <DialogPrimitive.Close data-slot="dialog-close" asChild>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={label}
+        className={cn("text-muted-foreground", className)}
+      >
+        <XIcon />
+      </Button>
+    </DialogPrimitive.Close>
+  );
+}
+
 function DialogOverlay({
   className,
   ...props
@@ -51,10 +75,13 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  closeButtonClassName,
   overlayClassName,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
+  /** Moves the default close button, e.g. to line up with a custom header. */
+  closeButtonClassName?: string;
   overlayClassName?: string;
 }) {
   return (
@@ -71,13 +98,9 @@ function DialogContent({
       >
         {children}
         {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-          >
-            <XIcon />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
+          <DialogCloseButton
+            className={cn("absolute top-3.5 right-3.5", closeButtonClassName)}
+          />
         )}
       </DialogPrimitive.Content>
     </DialogPortal>
@@ -150,6 +173,7 @@ function DialogDescription({
 export {
   Dialog,
   DialogClose,
+  DialogCloseButton,
   DialogContent,
   DialogDescription,
   DialogFooter,
