@@ -21,22 +21,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
-    env:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: notorium_test
-      POSTGRES_HOST: localhost
-      POSTGRES_PORT: "5433"
-      REDIS_HOST: localhost
-      REDIS_PORT: "6380"
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5433/notorium_test
-      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3001
-      BETTER_AUTH_URL: http://127.0.0.1:3001
-      RATE_LIMIT_BACKEND: redis
-      REDIS_URL: redis://localhost:6380
-      NOTORIUM_EMAIL_FIXTURE_MODE: playwright
-      NOTORIUM_EMAIL_FIXTURE_INBOX_PATH: test-results/email-fixture-inbox.jsonl
-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -45,7 +29,7 @@ jobs:
         run: cp .env.test.example .env.test
 
       - name: Start infrastructure
-        run: docker compose -f compose.test.yml --env-file .env.test up -d --wait
+        run: npm run test:e2e:infra:up -- --wait
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -56,49 +40,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate E2E secrets
-        run: |
-          echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> $GITHUB_ENV
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
-
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Build application
-        run: npm run test:e2e:build
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: Run migrations
         run: npm run test:e2e:migrate
 
-      - name: Start application
-        run: nohup npm run test:e2e:start -- --port 3001 > app.log 2>&1 &
+      - name: Cache Next.js build
+        uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('next.config.ts', 'src/**') }}
+          restore-keys: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
-      - name: Wait for application to be ready
-        run: |
-          for i in {1..60}; do
-            if curl -fsS http://127.0.0.1:3000/login >/dev/null; then
-              exit 0
-            fi
-            if curl -fsS http://127.0.0.1:3001/login >/dev/null; then
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "Application did not become ready in time"
-          cat app.log
-          exit 1
-
+      # Playwright's webServer builds and starts the app.
       - name: Run E2E tests
         run: npm run test:e2e
-
-      - name: Debug app log on failure
-        if: failure()
-        run: cat app.log
 
       - name: Upload Playwright report
         if: failure()
@@ -115,7 +72,3 @@ jobs:
           name: playwright-test-results
           path: test-results
           if-no-files-found: ignore
-
-      - name: Stop infrastructure
-        if: always()
-        run: docker compose -f compose.test.yml --env-file .env.test down -v

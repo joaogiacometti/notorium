@@ -32,8 +32,9 @@ export default defineConfig({
       NOTORIUM_MEDIA_STORAGE_FIXTURE_DIR: mediaStorageFixtureDir,
     },
     url: baseURL,
-    reuseExistingServer: true,
-    timeout: 120_000,
+    reuseExistingServer: !process.env.CI,
+    // Includes `next build`.
+    timeout: 300_000,
   },
   projects: [
     {
