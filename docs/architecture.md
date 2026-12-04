@@ -7,7 +7,7 @@ behavior. Update it when those boundaries or decisions change.
 ## System Context
 
 Notorium is a knowledge editor built as a Next.js application with server-rendered
-pages and interactive client editors. Folders organize notes, PDFs, and flashcards
+pages and interactive client editors. Folders organize notes, files, and flashcards
 in a user-owned hierarchy. PostgreSQL stores user records and material
 through Drizzle; Redis
 or Upstash supplies rate limiting. Required integrations are OpenRouter for AI,
@@ -72,9 +72,13 @@ verification gaps live in [Behavior Contracts](./behavior-contracts.md).
   Review grades and undo defer shell refresh until exit: refreshing per grade adds
   work to the serial queue and can redirect an active session once no cards are due.
 - **Large media bypasses action bodies.** Images use the bounded multipart upload
-  route; PDFs upload directly to private storage with a scoped short-lived token,
+  route; files upload directly to private storage with a scoped short-lived token,
   then a Server Action verifies the stored object before creating its record.
   Private reads check ownership and support byte ranges for PDF loading.
+- **Uploaded files share one record.** Every format is a `file` row whose `type`
+  comes from the stored object's content type, not the browser's claim. A new
+  format adds a type and its own reader; upload, storage, limits, moves, and
+  search stay shared.
 - **AI streaming has one entry point.** The assistant service owns prompts and tools;
   [the AI layer](../src/lib/ai/) owns provider access and streaming. A streaming route
   avoids holding the Server Action queue for an entire reply. Edit tools

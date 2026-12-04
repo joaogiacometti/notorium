@@ -15,7 +15,7 @@ import type { FolderDeletionSummary } from "@/features/folders/types";
 const COUNT_ROWS = [
   { key: "nestedFolderCount", label: "Nested folders", icon: Folder },
   { key: "noteCount", label: "Notes", icon: FileText },
-  { key: "pdfCount", label: "PDFs", icon: FileType },
+  { key: "fileCount", label: "Files", icon: FileType },
   { key: "flashcardCount", label: "Flashcards", icon: Layers },
 ] as const satisfies ReadonlyArray<{
   key: keyof FolderDeletionSummary;

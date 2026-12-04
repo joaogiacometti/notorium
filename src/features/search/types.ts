@@ -1,6 +1,6 @@
+import type { FileEntity } from "@/features/files/types";
 import type { FlashcardEntity } from "@/features/flashcards/types";
 import type { NoteEntity } from "@/features/notes/types";
-import type { PdfDocumentEntity } from "@/features/pdfs/types";
 
 type SearchNoteResult = Pick<
   NoteEntity,
@@ -9,7 +9,7 @@ type SearchNoteResult = Pick<
   folderName: string;
 };
 
-type SearchPdfResult = Pick<PdfDocumentEntity, "id" | "title" | "folderId"> & {
+type SearchFileResult = Pick<FileEntity, "id" | "title" | "folderId"> & {
   folderName: string;
 };
 
@@ -23,6 +23,6 @@ type SearchFlashcardResult = Pick<
 
 export type SearchData = {
   notes: SearchNoteResult[];
-  pdfs: SearchPdfResult[];
+  files: SearchFileResult[];
   flashcards: SearchFlashcardResult[];
 };

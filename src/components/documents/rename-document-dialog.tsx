@@ -27,7 +27,7 @@ interface DocumentTitleForm {
 }
 
 interface RenameDocumentDialogProps {
-  /** Singular kind name shown in the dialog, such as "Note" or "PDF". */
+  /** Singular kind name shown in the dialog, such as "note" or "file". */
   kindLabel: string;
   title: string;
   titleSchema: z.ZodType<DocumentTitleForm, DocumentTitleForm>;
@@ -41,7 +41,7 @@ interface RenameDocumentDialogProps {
  * Title-only rename dialog shared by every document kind.
  *
  * @example
- * <RenameDocumentDialog kindLabel="PDF" title={pdf.title} titleSchema={pdfTitleFormSchema} open onOpenChange={setOpen} onRename={(title) => renamePdf({ id, title })} onSuccess={refresh} />
+ * <RenameDocumentDialog kindLabel="file" title={file.title} titleSchema={fileTitleFormSchema} open onOpenChange={setOpen} onRename={(title) => renameFile({ id, title })} onSuccess={refresh} />
  */
 export function RenameDocumentDialog({
   kindLabel,

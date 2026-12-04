@@ -2,48 +2,48 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./support/authenticated-test";
 import { getPrefixedValue } from "./support/data";
 import { clearUserFoldersByNames, createFolder } from "./support/db";
+import { getFileByTitle } from "./support/files";
 import {
   clickFolderDocumentsMenuItem,
   openFolderInSidebar,
 } from "./support/folders";
 import { MediaStorageUploadFixture } from "./support/media-storage-fixture";
 import { buildBlankPdf } from "./support/pdf-file";
-import { getPdfByTitle } from "./support/pdfs";
 
-const PDF_DETAIL_URL = /\/folders\/.+\/documents\/pdfs\/.+$/;
+const PDF_DETAIL_URL = /\/folders\/.+\/documents\/files\/.+$/;
 const UPLOADED_PDF = buildBlankPdf(3);
 
 function getUniqueFolderName(testTitle: string) {
   return getPrefixedValue("pdf-folder", testTitle);
 }
 
-function getUniquePdfTitle(testTitle: string) {
+function getUniqueFileTitle(testTitle: string) {
   return getPrefixedValue("pdf", testTitle);
 }
 
-async function uploadPdfFromSidebar(
+async function uploadFileFromSidebar(
   page: Page,
   folderName: string,
   title: string,
 ) {
-  await clickFolderDocumentsMenuItem(page, folderName, "Add PDF");
-  const dialog = page.getByRole("dialog", { name: "Add PDF" });
-  await dialog.locator("#form-create-pdf-file").setInputFiles({
+  await clickFolderDocumentsMenuItem(page, folderName, "Add file");
+  const dialog = page.getByRole("dialog", { name: "Add file" });
+  await dialog.locator("#form-add-file-file").setInputFiles({
     name: "book.pdf",
     mimeType: "application/pdf",
     buffer: UPLOADED_PDF,
   });
-  await dialog.locator("#form-create-pdf-title").fill(title);
-  await dialog.getByRole("button", { name: "Upload PDF" }).click();
+  await dialog.locator("#form-add-file-title").fill(title);
+  await dialog.getByRole("button", { name: "Upload file" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(PDF_DETAIL_URL);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 }
 
-async function openPdfActions(page: Page) {
+async function openFileActions(page: Page) {
   await page
     .getByRole("main")
-    .getByRole("button", { name: "Open PDF actions", exact: true })
+    .getByRole("button", { name: "Open file actions", exact: true })
     .click();
 }
 
@@ -56,13 +56,13 @@ test("uploads a PDF, reads it, and reopens on the last page", async ({
   e2eUser,
 }) => {
   const folderName = getUniqueFolderName("upload-read");
-  const pdfTitle = getUniquePdfTitle("upload-read");
+  const pdfTitle = getUniqueFileTitle("upload-read");
   await clearUserFoldersByNames(e2eUser.userId, [folderName]);
 
   try {
     await createFolder(e2eUser.userId, folderName);
     await openFolderInSidebar(page, folderName);
-    await uploadPdfFromSidebar(page, folderName, pdfTitle);
+    await uploadFileFromSidebar(page, folderName, pdfTitle);
 
     await expect(page.getByText("/ 3")).toBeVisible();
     const pageNumber = page.getByRole("textbox", { name: "Page number" });
@@ -70,7 +70,7 @@ test("uploads a PDF, reads it, and reopens on the last page", async ({
     await pageNumber.press("Enter");
     await expect
       .poll(
-        async () => (await getPdfByTitle(e2eUser.userId, pdfTitle))?.lastPage,
+        async () => (await getFileByTitle(e2eUser.userId, pdfTitle))?.lastPage,
       )
       .toBe(3);
 
@@ -83,13 +83,13 @@ test("uploads a PDF, reads it, and reopens on the last page", async ({
 
 test("finds an uploaded PDF from global search", async ({ page, e2eUser }) => {
   const folderName = getUniqueFolderName("search");
-  const pdfTitle = getUniquePdfTitle("search");
+  const pdfTitle = getUniqueFileTitle("search");
   await clearUserFoldersByNames(e2eUser.userId, [folderName]);
 
   try {
     await createFolder(e2eUser.userId, folderName);
     await openFolderInSidebar(page, folderName);
-    await uploadPdfFromSidebar(page, folderName, pdfTitle);
+    await uploadFileFromSidebar(page, folderName, pdfTitle);
     await page.goto("/");
 
     await page.keyboard.press("ControlOrMeta+k");
@@ -111,12 +111,12 @@ test("keeps mobile reading controls on screen while only the book scrolls", asyn
   e2eUser,
 }) => {
   const folderName = getUniqueFolderName("mobile-scroll");
-  const pdfTitle = getUniquePdfTitle("mobile-scroll");
+  const pdfTitle = getUniqueFileTitle("mobile-scroll");
   await clearUserFoldersByNames(e2eUser.userId, [folderName]);
   try {
     await createFolder(e2eUser.userId, folderName);
     await openFolderInSidebar(page, folderName);
-    await uploadPdfFromSidebar(page, folderName, pdfTitle);
+    await uploadFileFromSidebar(page, folderName, pdfTitle);
     await expect(
       page.getByRole("textbox", { name: "Page number" }),
     ).toBeVisible();
@@ -181,18 +181,18 @@ test("renames and deletes a PDF from its header menu", async ({
   e2eUser,
 }) => {
   const folderName = getUniqueFolderName("rename-delete");
-  const pdfTitle = getUniquePdfTitle("rename-delete");
-  const renamedTitle = getUniquePdfTitle("rename-delete-renamed");
+  const pdfTitle = getUniqueFileTitle("rename-delete");
+  const renamedTitle = getUniqueFileTitle("rename-delete-renamed");
   await clearUserFoldersByNames(e2eUser.userId, [folderName]);
 
   try {
     await createFolder(e2eUser.userId, folderName);
     await openFolderInSidebar(page, folderName);
-    await uploadPdfFromSidebar(page, folderName, pdfTitle);
+    await uploadFileFromSidebar(page, folderName, pdfTitle);
 
-    await openPdfActions(page);
+    await openFileActions(page);
     await page.getByRole("menuitem", { name: "Rename", exact: true }).click();
-    const renameDialog = page.getByRole("dialog", { name: "Rename PDF" });
+    const renameDialog = page.getByRole("dialog", { name: "Rename file" });
     await renameDialog.getByRole("textbox").fill(renamedTitle);
     await renameDialog.getByRole("button", { name: "Save title" }).click();
     await expect(renameDialog).toHaveCount(0);
@@ -200,14 +200,14 @@ test("renames and deletes a PDF from its header menu", async ({
       page.getByRole("heading", { name: renamedTitle }),
     ).toBeVisible();
 
-    await openPdfActions(page);
+    await openFileActions(page);
     await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
-    const deleteDialog = page.getByRole("dialog", { name: "Delete PDF" });
+    const deleteDialog = page.getByRole("dialog", { name: "Delete file" });
     await deleteDialog.getByRole("button", { name: "Delete" }).click();
 
     await expect(page.getByTestId("home-greeting")).toBeVisible();
     await expect
-      .poll(() => getPdfByTitle(e2eUser.userId, renamedTitle))
+      .poll(() => getFileByTitle(e2eUser.userId, renamedTitle))
       .toBeNull();
   } finally {
     await clearUserFoldersByNames(e2eUser.userId, [folderName]);

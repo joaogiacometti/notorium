@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { AddFileDialog } from "@/components/files/add-file-dialog";
 import { LazyCreateFlashcardDialog } from "@/components/flashcards/dialogs/lazy-create-flashcard-dialog";
 import { CreateFolderDialog } from "@/components/folders/create-folder-dialog";
 import { DeleteFolderDialog } from "@/components/folders/delete-folder-dialog";
@@ -11,7 +12,6 @@ import type {
   FolderEditTarget,
 } from "@/components/folders/tree/folder-tree-types";
 import { CreateNoteTitleDialog } from "@/components/notes/create-note-title-dialog";
-import { CreatePdfDialog } from "@/components/pdfs/create-pdf-dialog";
 import type { DocumentKind } from "@/features/documents/types";
 
 interface FolderTreeDialogsProps {
@@ -37,7 +37,7 @@ interface FolderTreeDialogsProps {
 
 /**
  * Renders every dialog the folder tree can open (create/edit/delete folder,
- * create note/PDF/flashcard) plus the shared
+ * create note/file/flashcard) plus the shared
  * document kebab dialog host. Split out of `folder-tree-sidebar.tsx` to keep
  * that file focused on tree state and within the file-size guard.
  */
@@ -131,7 +131,7 @@ export function FolderTreeDialogs({
 
 const CREATE_DOCUMENT_DIALOGS = {
   note: CreateNoteTitleDialog,
-  pdf: CreatePdfDialog,
+  file: AddFileDialog,
 } satisfies Record<DocumentKind, unknown>;
 
 interface CreateDocumentDialogProps {

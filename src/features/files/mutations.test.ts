@@ -3,15 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const {
   updateCalls,
   updateReturning,
-  getPdfByIdForUserMock,
+  getFileByIdForUserMock,
   getFolderRecordForUserMock,
-  countPdfsByFolderForUserMock,
+  countFilesByFolderForUserMock,
 } = vi.hoisted(() => ({
   updateCalls: [] as Record<string, unknown>[],
   updateReturning: { rows: [] as { folderId: string }[] },
-  getPdfByIdForUserMock: vi.fn(),
+  getFileByIdForUserMock: vi.fn(),
   getFolderRecordForUserMock: vi.fn(),
-  countPdfsByFolderForUserMock: vi.fn(),
+  countFilesByFolderForUserMock: vi.fn(),
 }));
 
 vi.mock("@/db/index", () => ({
@@ -30,32 +30,32 @@ vi.mock("@/db/index", () => ({
     }),
   }),
 }));
-vi.mock("@/features/pdfs/queries", () => ({
-  getPdfByIdForUser: getPdfByIdForUserMock,
-  countPdfsByFolderForUser: countPdfsByFolderForUserMock,
+vi.mock("@/features/files/queries", () => ({
+  getFileByIdForUser: getFileByIdForUserMock,
+  countFilesByFolderForUser: countFilesByFolderForUserMock,
 }));
 vi.mock("@/features/folders/queries", () => ({
   getFolderRecordForUser: getFolderRecordForUserMock,
 }));
 
 import {
-  movePdfForUser,
-  savePdfReadingPageForUser,
-} from "@/features/pdfs/mutations";
+  moveFileForUser,
+  saveFileReadingPageForUser,
+} from "@/features/files/mutations";
 import { LIMITS } from "@/lib/config/limits";
 
 beforeEach(() => {
   vi.clearAllMocks();
   updateCalls.length = 0;
   updateReturning.rows = [{ folderId: "folder-1" }];
-  getPdfByIdForUserMock.mockResolvedValue({ id: "p1", folderId: "folder-1" });
+  getFileByIdForUserMock.mockResolvedValue({ id: "p1", folderId: "folder-1" });
   getFolderRecordForUserMock.mockResolvedValue({ id: "folder-2" });
-  countPdfsByFolderForUserMock.mockResolvedValue(0);
+  countFilesByFolderForUserMock.mockResolvedValue(0);
 });
 
-describe("savePdfReadingPageForUser", () => {
+describe("saveFileReadingPageForUser", () => {
   it("stores the page and page count without touching updatedAt", async () => {
-    const result = await savePdfReadingPageForUser("user-1", {
+    const result = await saveFileReadingPageForUser("user-1", {
       id: "p1",
       page: 12,
       pageCount: 340,
@@ -68,7 +68,7 @@ describe("savePdfReadingPageForUser", () => {
   });
 
   it("clamps a page beyond the document to its last page", async () => {
-    await savePdfReadingPageForUser("user-1", {
+    await saveFileReadingPageForUser("user-1", {
       id: "p1",
       page: 999,
       pageCount: 340,
@@ -77,22 +77,22 @@ describe("savePdfReadingPageForUser", () => {
     expect(updateCalls[0]).toMatchObject({ lastPage: 340 });
   });
 
-  it("reports a PDF the user does not own", async () => {
+  it("reports a file the user does not own", async () => {
     updateReturning.rows = [];
 
-    const result = await savePdfReadingPageForUser("user-1", {
+    const result = await saveFileReadingPageForUser("user-1", {
       id: "other",
       page: 1,
       pageCount: 1,
     });
 
-    expect(result).toMatchObject({ errorCode: "pdfs.notFound" });
+    expect(result).toMatchObject({ errorCode: "files.notFound" });
   });
 });
 
-describe("movePdfForUser", () => {
-  it("reparents the PDF and reports both folders", async () => {
-    const result = await movePdfForUser("user-1", {
+describe("moveFileForUser", () => {
+  it("reparents the file and reports both folders", async () => {
+    const result = await moveFileForUser("user-1", {
       id: "p1",
       folderId: "folder-2",
     });
@@ -105,20 +105,20 @@ describe("movePdfForUser", () => {
     expect(updateCalls[0]).toEqual({ folderId: "folder-2" });
   });
 
-  it("rejects a destination at its PDF limit", async () => {
-    countPdfsByFolderForUserMock.mockResolvedValue(LIMITS.maxPdfsPerFolder);
+  it("rejects a destination at its file limit", async () => {
+    countFilesByFolderForUserMock.mockResolvedValue(LIMITS.maxFilesPerFolder);
 
-    const result = await movePdfForUser("user-1", {
+    const result = await moveFileForUser("user-1", {
       id: "p1",
       folderId: "folder-2",
     });
 
-    expect(result).toMatchObject({ errorCode: "limits.pdfLimit" });
+    expect(result).toMatchObject({ errorCode: "limits.fileLimit" });
     expect(updateCalls).toHaveLength(0);
   });
 
   it("is a no-op when the folder is unchanged", async () => {
-    const result = await movePdfForUser("user-1", {
+    const result = await moveFileForUser("user-1", {
       id: "p1",
       folderId: "folder-1",
     });

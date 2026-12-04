@@ -6,17 +6,17 @@ describe("buildMediaStoragePathname", () => {
   it("builds an owner-scoped pathname the blob proxy accepts", () => {
     const pathname = buildMediaStoragePathname({
       userId: "user-1",
-      context: "pdfs",
+      context: "files",
       fileName: "My Book (2nd ed).pdf",
-      fallbackFileName: "document.pdf",
+      fallbackFileName: "file",
     });
 
     expect(pathname).toMatch(
-      /^notorium\/pdfs\/user-1\/[0-9a-f-]{36}-My-Book--2nd-ed-\.pdf$/,
+      /^notorium\/files\/user-1\/[0-9a-f-]{36}-My-Book--2nd-ed-\.pdf$/,
     );
     expect(parseOwnedAttachmentPathname(pathname)).toMatchObject({
       ownerId: "user-1",
-      context: "pdfs",
+      context: "files",
     });
   });
 

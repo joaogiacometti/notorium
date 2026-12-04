@@ -238,8 +238,8 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
                 onCreateNote={(folderId) =>
                   setCreateDocumentTarget({ kind: "note", folderId })
                 }
-                onCreatePdf={(folderId) =>
-                  setCreateDocumentTarget({ kind: "pdf", folderId })
+                onAddFile={(folderId) =>
+                  setCreateDocumentTarget({ kind: "file", folderId })
                 }
                 onCreateFlashcard={openCreateFlashcard}
                 onEdit={setEditTarget}

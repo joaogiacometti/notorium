@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { writeFixtureBlob } from "@/lib/media-storage/fixture-blob-store";
 import { createFixtureMediaStorageProvider } from "@/lib/media-storage/fixture-provider";
 
-const PDF_PATH = "notorium/pdfs/user-1/abc-book.pdf";
+const PDF_PATH = "notorium/files/user-1/abc-book.pdf";
 
 describe("createFixtureMediaStorageProvider", () => {
   let rootDir: string;
@@ -33,7 +33,7 @@ describe("createFixtureMediaStorageProvider", () => {
       uploadedAt: expect.any(Date),
     });
     await expect(
-      provider.headBlob("notorium/pdfs/user-1/missing.pdf"),
+      provider.headBlob("notorium/files/user-1/missing.pdf"),
     ).resolves.toBeNull();
   });
 
@@ -52,7 +52,7 @@ describe("createFixtureMediaStorageProvider", () => {
 
   it("reads an empty blob without a range", async () => {
     const provider = createFixtureMediaStorageProvider(rootDir);
-    const emptyPath = "notorium/pdfs/user-1/empty.pdf";
+    const emptyPath = "notorium/files/user-1/empty.pdf";
     await writeFixtureBlob(rootDir, emptyPath, new Uint8Array(), "text/plain");
 
     const blob = await provider.readBlob({ pathname: emptyPath });
@@ -73,11 +73,11 @@ describe("createFixtureMediaStorageProvider", () => {
     const provider = createFixtureMediaStorageProvider(rootDir);
 
     await expect(
-      provider.listImagePathnames({ prefix: "notorium/pdfs/" }),
+      provider.listImagePathnames({ prefix: "notorium/files/" }),
     ).resolves.toEqual([PDF_PATH]);
     await provider.deleteImages({ pathnames: [PDF_PATH] });
     await expect(
-      provider.listImagePathnames({ prefix: "notorium/pdfs/" }),
+      provider.listImagePathnames({ prefix: "notorium/files/" }),
     ).resolves.toEqual([]);
   });
 

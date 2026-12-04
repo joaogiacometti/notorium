@@ -21,9 +21,9 @@ vi.mock("@/app/actions/notes", () => ({
   editNote: vi.fn(),
 }));
 
-vi.mock("@/app/actions/pdfs", () => ({
-  deletePdf: vi.fn(),
-  renamePdf: vi.fn(),
+vi.mock("@/app/actions/files", () => ({
+  deleteFile: vi.fn(),
+  renameFile: vi.fn(),
 }));
 
 vi.mock("@/components/pdfs/lazy-pdf-reader", () => ({

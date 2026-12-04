@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getDb } from "@/db/index";
-import { flashcard, note, pdfDocument } from "@/db/schema";
+import { file, flashcard, note } from "@/db/schema";
 import { getInternalAttachmentPathnames } from "@/lib/editor/document-content";
 
 async function collectNotePathnames(): Promise<string[]> {
@@ -29,17 +29,17 @@ async function collectFlashcardPathnames(): Promise<string[]> {
   return pathnames;
 }
 
-async function collectPdfPathnames(): Promise<string[]> {
+async function collectFilePathnames(): Promise<string[]> {
   const rows = await getDb()
-    .select({ blobPathname: pdfDocument.blobPathname })
-    .from(pdfDocument);
+    .select({ blobPathname: file.blobPathname })
+    .from(file);
 
   return rows.map((row) => row.blobPathname);
 }
 
 /**
  * Collect every blob pathname referenced by live database rows across all
- * features that store media (notes, flashcards, and PDF documents). The
+ * features that store media (notes, flashcards, and files). The
  * orphan GC sweep treats any stored blob absent from this set as unreferenced.
  * Returning a complete set is safety-critical: a missing reference type would
  * cause the sweep to delete in-use blobs.
@@ -52,7 +52,7 @@ export async function collectAllReferencedPathnames(): Promise<Set<string>> {
   const groups = await Promise.all([
     collectNotePathnames(),
     collectFlashcardPathnames(),
-    collectPdfPathnames(),
+    collectFilePathnames(),
   ]);
 
   return new Set(groups.flat());

@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { Document, pdfjs } from "react-pdf";
-import { savePdfReadingPage } from "@/app/actions/pdfs";
+import { saveFileReadingPage } from "@/app/actions/files";
 import { type OpenedPdf, openPdfAt } from "@/components/pdfs/pdf-opening";
 import {
   PDF_PAGE_GAP_PX,
@@ -231,7 +231,7 @@ function PdfPageColumn({
     page: layout.currentPage,
     pageCount,
     initialPage,
-    save: savePdfReadingPage,
+    save: saveFileReadingPage,
   });
   usePdfStudyContext({
     pdf: { id: pdfId, title },

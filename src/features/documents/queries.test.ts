@@ -3,24 +3,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getNotesByFolderForUserMock = vi.fn();
 const getRecentNotesForUserMock = vi.fn();
 
-const getPdfsByFolderForUserMock = vi.fn();
-const getRecentPdfsForUserMock = vi.fn();
+const getFilesByFolderForUserMock = vi.fn();
+const getRecentFilesForUserMock = vi.fn();
 
 vi.mock("@/features/notes/queries", () => ({
   getNotesByFolderForUser: getNotesByFolderForUserMock,
   getRecentNotesForUser: getRecentNotesForUserMock,
 }));
 
-vi.mock("@/features/pdfs/queries", () => ({
-  getPdfsByFolderForUser: getPdfsByFolderForUserMock,
-  getRecentPdfsForUser: getRecentPdfsForUserMock,
+vi.mock("@/features/files/queries", () => ({
+  getFilesByFolderForUser: getFilesByFolderForUserMock,
+  getRecentFilesForUser: getRecentFilesForUserMock,
 }));
 
 describe("document queries", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    getPdfsByFolderForUserMock.mockResolvedValue([]);
-    getRecentPdfsForUserMock.mockResolvedValue([]);
+    getFilesByFolderForUserMock.mockResolvedValue([]);
+    getRecentFilesForUserMock.mockResolvedValue([]);
   });
 
   it("lists a folder's notes in recency order", async () => {
@@ -78,7 +78,7 @@ describe("document queries", () => {
     expect(getRecentNotesForUserMock).toHaveBeenCalledWith("user", 1);
   });
 
-  it("interleaves notes and PDFs by recency", async () => {
+  it("interleaves notes and files by recency", async () => {
     getNotesByFolderForUserMock.mockResolvedValueOnce([
       {
         id: "note",
@@ -87,7 +87,7 @@ describe("document queries", () => {
         updatedAt: new Date("2026-04-19"),
       },
     ]);
-    getPdfsByFolderForUserMock.mockResolvedValueOnce([
+    getFilesByFolderForUserMock.mockResolvedValueOnce([
       {
         id: "pdf",
         title: "Book",
@@ -102,7 +102,7 @@ describe("document queries", () => {
     const documents = await getFolderDocumentsForUser("user", "folder");
 
     expect(documents.map(({ id, kind }) => ({ id, kind }))).toEqual([
-      { id: "pdf", kind: "pdf" },
+      { id: "pdf", kind: "file" },
       { id: "note", kind: "note" },
     ]);
   });

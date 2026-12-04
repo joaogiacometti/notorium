@@ -5,8 +5,8 @@ import { createFixtureMediaStorageProvider } from "@/lib/media-storage/fixture-p
 import type { MediaStorageContext } from "@/lib/media-storage/storage-pathname";
 import { createVercelBlobMediaStorageProvider } from "@/lib/media-storage/vercel-blob-provider";
 
-/** Contexts that accept image uploads; PDFs upload straight from the browser. */
-export type MediaStorageUploadContext = Exclude<MediaStorageContext, "pdfs">;
+/** Contexts that accept image uploads; files upload straight from the browser. */
+export type MediaStorageUploadContext = Exclude<MediaStorageContext, "files">;
 
 export interface UploadImageInput {
   userId: string;

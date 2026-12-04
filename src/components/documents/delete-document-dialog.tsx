@@ -6,7 +6,7 @@ import { ActionConfirmationDialog } from "@/components/shared/action-confirmatio
 import { type MutationResult, t } from "@/lib/server/server-action-errors";
 
 interface DeleteDocumentDialogProps {
-  /** Singular kind name shown in the dialog, such as "Note" or "PDF". */
+  /** Singular kind name shown in the dialog, such as "note" or "file". */
   kindLabel: string;
   title: string;
   open: boolean;
@@ -20,7 +20,7 @@ interface DeleteDocumentDialogProps {
  * Delete confirmation shared by every document kind.
  *
  * @example
- * <DeleteDocumentDialog kindLabel="PDF" title={pdf.title} open onOpenChange={setOpen} onDelete={() => deletePdf({ id })} />
+ * <DeleteDocumentDialog kindLabel="file" title={file.title} open onOpenChange={setOpen} onDelete={() => deleteFile({ id })} />
  */
 export function DeleteDocumentDialog({
   kindLabel,

@@ -9,14 +9,14 @@ import {
   type MoveDocumentForm,
   moveDocumentSchema,
 } from "@/features/documents/validation";
+import { moveFileForUser } from "@/features/files/mutations";
 import { moveNoteForUser } from "@/features/notes/mutations";
-import { movePdfForUser } from "@/features/pdfs/mutations";
 import { runValidatedUserAction } from "@/lib/server/action-runner";
 import { revalidateAppShell } from "@/lib/server/revalidate-views";
 
 const MOVE_DOCUMENT_BY_KIND = {
   note: moveNoteForUser,
-  pdf: movePdfForUser,
+  file: moveFileForUser,
 } satisfies Record<
   DocumentKind,
   (
@@ -26,7 +26,7 @@ const MOVE_DOCUMENT_BY_KIND = {
 >;
 
 /**
- * Moves a note or PDF to another folder (tree drag-and-drop). Revalidates the origin and
+ * Moves a note or file to another folder (tree drag-and-drop). Revalidates the origin and
  * destination folder so each sidebar branch reflects the change.
  *
  * @example moveDocument({ kind: "note", id, folderId: targetId })

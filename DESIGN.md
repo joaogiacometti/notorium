@@ -91,7 +91,7 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
   Front/Back labels stay uppercase across read and edit surfaces; other uppercase
   labels identify read-only sections.
 - One label per action everywhere it appears, verb first: **Create** makes a new
-  object (Create folder), **Add** brings in a file (Add PDF).
+  object (Create folder), **Add** brings in a file (Add file).
 - In-progress labels and placeholders end with `…`, not three periods.
 - Destructive menu items use `DropdownMenuItem variant="destructive"`.
 

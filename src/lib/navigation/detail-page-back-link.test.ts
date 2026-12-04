@@ -65,8 +65,8 @@ describe("detail href builders", () => {
       getDocumentDetailHref({ kind: "note", folderId: "s1", id: "n1" }),
     ).toBe("/folders/s1/documents/notes/n1");
     expect(
-      getDocumentDetailHref({ kind: "pdf", folderId: "s1", id: "p1" }),
-    ).toBe("/folders/s1/documents/pdfs/p1");
+      getDocumentDetailHref({ kind: "file", folderId: "s1", id: "p1" }),
+    ).toBe("/folders/s1/documents/files/p1");
   });
 });
 

@@ -3,7 +3,7 @@ export const LIMITS = {
   maxChildFoldersPerFolder: 50,
   maxFolderNestingDepth: 4,
   maxNotesPerFolder: 1000,
-  maxPdfsPerFolder: 200,
+  maxFilesPerFolder: 200,
   maxAttachmentsPerNote: 20,
   maxAttachmentsPerFlashcard: 10,
   maxFlashcardsPerFolder: 10000,
@@ -22,14 +22,14 @@ export const LIMITS = {
   attachmentUploadRateLimitPrefix: "ratelimit:attachments:upload",
   attachmentUploadRateLimitPerDay: 200,
 
-  pdfTitleMax: 200,
-  pdfFileNameMax: 255,
-  // 100 MB. PDFs upload straight from the browser to media storage with a
+  fileTitleMax: 200,
+  fileNameMax: 255,
+  // 100 MB. Files upload straight from the browser to media storage with a
   // short-lived client token, so Vercel's function body cap does not apply.
-  pdfMaxMegabytes: 100,
-  pdfMaxBytes: 100 * 1024 * 1024,
-  pdfUploadRateLimitPrefix: "ratelimit:pdfs:upload",
-  pdfUploadRateLimitPerDay: 50,
+  fileMaxMegabytes: 100,
+  fileMaxBytes: 100 * 1024 * 1024,
+  fileUploadRateLimitPrefix: "ratelimit:files:upload",
+  fileUploadRateLimitPerDay: 50,
 
   flashcardFrontMax: 1000,
   flashcardBackMax: 4000,

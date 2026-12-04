@@ -2,7 +2,7 @@ import { AppPageContainer } from "@/components/shared/app-page-container";
 import { PageTopBarSkeleton } from "@/components/shared/page-top-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function PdfDetailLoading() {
+export default function FileDetailLoading() {
   return (
     <main>
       <PageTopBarSkeleton />

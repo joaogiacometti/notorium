@@ -1,62 +1,68 @@
 "use client";
 
 import { put } from "@vercel/blob/client";
-import { createPdf, preparePdfUpload } from "@/app/actions/pdfs";
-import type { CreatePdfResult } from "@/features/pdfs/types";
-import { PDF_MIME_TYPE } from "@/features/pdfs/validation";
+import { createFile, prepareFileUpload } from "@/app/actions/files";
+import type { CreateFileResult } from "@/features/files/types";
+import { detectFileFormat } from "@/features/files/utils";
 import { actionError } from "@/lib/server/server-action-errors";
 
 // Above this size the file is sent in parallel, retried parts.
 const MULTIPART_THRESHOLD_BYTES = 8 * 1024 * 1024;
 
-export interface PdfStorageUpload {
+export interface FileStorageUpload {
   pathname: string;
   clientToken: string;
   file: File;
+  contentType: string;
   onProgress: (percentage: number) => void;
 }
 
-export interface PdfUploadSteps {
-  prepare: typeof preparePdfUpload;
-  uploadFile: (upload: PdfStorageUpload) => Promise<void>;
-  create: typeof createPdf;
+export interface FileUploadSteps {
+  prepare: typeof prepareFileUpload;
+  uploadFile: (upload: FileStorageUpload) => Promise<void>;
+  create: typeof createFile;
 }
 
-export interface UploadPdfDocumentInput {
+export interface UploadFileDocumentInput {
   folderId: string;
   title: string;
   file: File;
   onProgress: (percentage: number) => void;
 }
 
-async function uploadFileToStorage(upload: PdfStorageUpload): Promise<void> {
+async function uploadFileToStorage(upload: FileStorageUpload): Promise<void> {
   await put(upload.pathname, upload.file, {
     access: "private",
     token: upload.clientToken,
-    contentType: PDF_MIME_TYPE,
+    contentType: upload.contentType,
     multipart: upload.file.size > MULTIPART_THRESHOLD_BYTES,
     onUploadProgress: (event) => upload.onProgress(event.percentage),
   });
 }
 
-const defaultSteps: PdfUploadSteps = {
-  prepare: preparePdfUpload,
+const defaultSteps: FileUploadSteps = {
+  prepare: prepareFileUpload,
   uploadFile: uploadFileToStorage,
-  create: createPdf,
+  create: createFile,
 };
 
 /**
- * Uploads a PDF straight from the browser to media storage, then registers it
+ * Uploads a file straight from the browser to media storage, then registers it
  * as a document. Never throws: failures resolve to an error result the caller
  * shows with `t(result.errorCode, result.errorParams)`.
  *
  * @example
- * const result = await uploadPdfDocument({ folderId, title, file, onProgress });
+ * const result = await uploadFileDocument({ folderId, title, file, onProgress });
  */
-export async function uploadPdfDocument(
-  input: UploadPdfDocumentInput,
-  steps: PdfUploadSteps = defaultSteps,
-): Promise<CreatePdfResult> {
+export async function uploadFileDocument(
+  input: UploadFileDocumentInput,
+  steps: FileUploadSteps = defaultSteps,
+): Promise<CreateFileResult> {
+  const format = detectFileFormat(input.file);
+  if (!format) {
+    return actionError("files.unsupportedType");
+  }
+
   const prepared = await steps.prepare({
     folderId: input.folderId,
     fileName: input.file.name,
@@ -71,6 +77,7 @@ export async function uploadPdfDocument(
       pathname: prepared.pathname,
       clientToken: prepared.clientToken,
       file: input.file,
+      contentType: format.contentType,
       onProgress: input.onProgress,
     });
   } catch {

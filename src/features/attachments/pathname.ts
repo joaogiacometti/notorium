@@ -63,7 +63,7 @@ export function parseOwnedAttachmentPathname(
 /**
  * The authenticated, same-origin read URL for a stored blob.
  *
- * @example getAttachmentReadUrl("notorium/pdfs/u/id-book.pdf");
+ * @example getAttachmentReadUrl("notorium/files/u/id-book.pdf");
  */
 export function getAttachmentReadUrl(pathname: string): string {
   return `/api/attachments/blob?pathname=${encodeURIComponent(pathname)}`;

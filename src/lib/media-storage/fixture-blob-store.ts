@@ -46,7 +46,7 @@ function resolveFixtureBlobPath(rootDir: string, pathname: string): string {
  * Stores bytes and their content type under `pathname`, replacing any blob there.
  *
  * @example
- * await writeFixtureBlob(dir, "notorium/pdfs/u1/a-book.pdf", bytes, "application/pdf");
+ * await writeFixtureBlob(dir, "notorium/files/u1/a-book.pdf", bytes, "application/pdf");
  */
 export async function writeFixtureBlob(
   rootDir: string,

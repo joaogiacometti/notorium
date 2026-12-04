@@ -26,3 +26,6 @@ export const flashcardReviewRatingEnum = pgEnum("flashcard_review_rating", [
   "good",
   "easy",
 ]);
+
+/** Format of an uploaded file; each type has its own reader. */
+export const fileTypeEnum = pgEnum("file_type", ["pdf"]);

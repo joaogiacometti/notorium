@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { flashcard, note, pdfDocument } from "@/db/schema";
+import { file, flashcard, note } from "@/db/schema";
 import type { RichTextDocument } from "@/lib/editor/document";
 import type { StoredBlobEntry } from "@/lib/media-storage/provider";
 import { testDocument } from "@/test/document";
@@ -21,23 +21,21 @@ const SHARED_HTML = testDocument(`<p><img src="${SHARED_URL}"></p>`);
 class AttachmentRowsFake {
   notes: { content: RichTextDocument }[] = [];
   cards: { front: RichTextDocument; back: RichTextDocument }[] = [];
-  pdfs: { blobPathname: string }[] = [];
+  files: { blobPathname: string }[] = [];
 
   select() {
     return {
-      from: async (
-        table: typeof note | typeof flashcard | typeof pdfDocument,
-      ) => {
+      from: async (table: typeof note | typeof flashcard | typeof file) => {
         if (table === note) return this.notes;
         if (table === flashcard) return this.cards;
-        if (table === pdfDocument) return this.pdfs;
+        if (table === file) return this.files;
         throw new Error("Unexpected attachment table");
       },
     };
   }
 }
 
-const PDF_PATHNAME = "notorium/pdfs/user-1/id-book.pdf";
+const FILE_PATHNAME = "notorium/files/user-1/id-book.pdf";
 
 class LifecycleStorageFake {
   readonly pathnames = new Set([SHARED_PATHNAME]);
@@ -118,21 +116,21 @@ describe("shared attachment lifecycle", () => {
     },
   );
 
-  it("keeps an uploaded PDF while its document exists, then collects it", async () => {
+  it("keeps an uploaded file while its document exists, then collects it", async () => {
     const rows = new AttachmentRowsFake();
     const storage = new LifecycleStorageFake();
     storage.pathnames.clear();
-    storage.pathnames.add(PDF_PATHNAME);
-    rows.pdfs = [{ blobPathname: PDF_PATHNAME }];
+    storage.pathnames.add(FILE_PATHNAME);
+    rows.files = [{ blobPathname: FILE_PATHNAME }];
     getDbMock.mockReturnValue(rows);
     getMediaStorageProviderMock.mockResolvedValue(storage);
     const { sweepOrphanBlobs } = await import("@/features/attachments/blob-gc");
 
     expect(await sweepOrphanBlobs()).toMatchObject({ deleted: 0 });
-    expect(storage.pathnames.has(PDF_PATHNAME)).toBe(true);
-    rows.pdfs = [];
+    expect(storage.pathnames.has(FILE_PATHNAME)).toBe(true);
+    rows.files = [];
 
     expect(await sweepOrphanBlobs()).toMatchObject({ deleted: 1 });
-    expect(storage.pathnames.has(PDF_PATHNAME)).toBe(false);
+    expect(storage.pathnames.has(FILE_PATHNAME)).toBe(false);
   });
 });

@@ -7,7 +7,7 @@ export type FolderEntity = InferSelectModel<typeof folder>;
 export type FolderDeletionSummary = {
   nestedFolderCount: number;
   noteCount: number;
-  pdfCount: number;
+  fileCount: number;
   flashcardCount: number;
 };
 export interface FolderOption extends FolderEntity {

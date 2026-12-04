@@ -14,6 +14,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import {
+  fileTypeEnum,
   flashcardReviewRatingEnum,
   flashcardStateEnum,
   userAccessStatusEnum,
@@ -191,15 +192,16 @@ export const note = pgTable(
   ],
 );
 
-// An uploaded PDF document. The file lives in media storage at `blobPathname`;
-// `lastPage` is the reading position. Saving it leaves `updatedAt` untouched
-// so reading never reorders document lists.
-export const pdfDocument = pgTable(
-  "pdf_document",
+// An uploaded file. The bytes live in media storage at `blobPathname`; `type`
+// picks the reader. `lastPage` is the reading position. Saving it leaves
+// `updatedAt` untouched so reading never reorders document lists.
+export const file = pgTable(
+  "file",
   {
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
+    type: fileTypeEnum("type").notNull(),
     title: text("title").notNull(),
     fileName: text("file_name").notNull(),
     blobPathname: text("blob_pathname").notNull().unique(),
@@ -219,12 +221,9 @@ export const pdfDocument = pgTable(
       .notNull(),
   },
   (table) => [
-    index("pdf_document_folderId_idx").on(table.folderId),
-    index("pdf_document_userId_idx").on(table.userId),
-    index("pdf_document_userId_updatedAt_idx").on(
-      table.userId,
-      table.updatedAt,
-    ),
+    index("file_folderId_idx").on(table.folderId),
+    index("file_userId_idx").on(table.userId),
+    index("file_userId_updatedAt_idx").on(table.userId, table.updatedAt),
   ],
 );
 
@@ -387,7 +386,7 @@ export const userRelations = relations(user, ({ many }) => ({
   accounts: many(account),
   folders: many(folder),
   notes: many(note),
-  pdfDocuments: many(pdfDocument),
+  files: many(file),
   flashcards: many(flashcard),
   flashcardReviewLogs: many(flashcardReviewLog),
 }));
@@ -418,7 +417,7 @@ export const folderRelations = relations(folder, ({ one, many }) => ({
     references: [user.id],
   }),
   notes: many(note),
-  pdfDocuments: many(pdfDocument),
+  files: many(file),
   flashcards: many(flashcard),
 }));
 
@@ -433,13 +432,13 @@ export const noteRelations = relations(note, ({ one }) => ({
   }),
 }));
 
-export const pdfDocumentRelations = relations(pdfDocument, ({ one }) => ({
+export const fileRelations = relations(file, ({ one }) => ({
   folder: one(folder, {
-    fields: [pdfDocument.folderId],
+    fields: [file.folderId],
     references: [folder.id],
   }),
   user: one(user, {
-    fields: [pdfDocument.userId],
+    fields: [file.userId],
     references: [user.id],
   }),
 }));

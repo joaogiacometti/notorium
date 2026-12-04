@@ -1,4 +1,10 @@
 import {
+  deleteFileForUser,
+  moveFileForUser,
+  renameFileForUser,
+  saveFileReadingPageForUser,
+} from "@/features/files/mutations";
+import {
   bulkDeleteFlashcardsForUser,
   bulkMoveFlashcardsForUser,
   bulkResetFlashcardsForUser,
@@ -19,12 +25,6 @@ import {
   editNoteForUser,
   moveNoteForUser,
 } from "@/features/notes/mutations";
-import {
-  deletePdfForUser,
-  movePdfForUser,
-  renamePdfForUser,
-  savePdfReadingPageForUser,
-} from "@/features/pdfs/mutations";
 import { testDocument } from "@/test/document";
 import { snapshotIsolationData } from "./support/isolation-data";
 import { expect, test } from "./support/isolation-test";
@@ -176,10 +176,10 @@ test("folder mutations cannot rename, delete, nest in or move another user's sub
   const after = await snapshotIsolationData(owner.user.userId);
   expect(after.notes.some((row) => row.id === owner.data.noteId)).toBe(false);
   expect(after.cards.some((row) => row.id === owner.data.cardId)).toBe(false);
-  expect(after.pdfs.some((row) => row.id === owner.data.pdfId)).toBe(false);
+  expect(after.files.some((row) => row.id === owner.data.fileId)).toBe(false);
 });
 
-test("PDF mutations protect foreign titles, reading progress, records and move targets", async ({
+test("File mutations protect foreign titles, reading progress, records and move targets", async ({
   isolation,
 }) => {
   for (const [index, current] of isolation.accounts.entries()) {
@@ -191,25 +191,25 @@ test("PDF mutations protect foreign titles, reading progress, records and move t
       ),
     );
     for (const result of [
-      await renamePdfForUser(userId, { id: foreign.pdfId, title: "stolen" }),
-      await deletePdfForUser(userId, { id: foreign.pdfId }),
-      await savePdfReadingPageForUser(userId, {
-        id: foreign.pdfId,
+      await renameFileForUser(userId, { id: foreign.fileId, title: "stolen" }),
+      await deleteFileForUser(userId, { id: foreign.fileId }),
+      await saveFileReadingPageForUser(userId, {
+        id: foreign.fileId,
         page: 2,
         pageCount: 2,
       }),
-      await movePdfForUser(userId, {
-        id: foreign.pdfId,
+      await moveFileForUser(userId, {
+        id: foreign.fileId,
         folderId: current.data.folderId,
       }),
     ])
       expect(result).toMatchObject({
         success: false,
-        errorCode: "pdfs.notFound",
+        errorCode: "files.notFound",
       });
     expect(
-      await movePdfForUser(userId, {
-        id: current.data.pdfId,
+      await moveFileForUser(userId, {
+        id: current.data.fileId,
         folderId: foreign.folderId,
       }),
     ).toMatchObject({ success: false, errorCode: "folders.notFound" });
@@ -223,27 +223,27 @@ test("PDF mutations protect foreign titles, reading progress, records and move t
   }
   const owner = isolation.accounts[0];
   expect(
-    await renamePdfForUser(owner.user.userId, {
-      id: owner.data.pdfId,
+    await renameFileForUser(owner.user.userId, {
+      id: owner.data.fileId,
       title: "Owner renamed",
     }),
   ).toMatchObject({ success: true });
   expect(
-    await savePdfReadingPageForUser(owner.user.userId, {
-      id: owner.data.pdfId,
+    await saveFileReadingPageForUser(owner.user.userId, {
+      id: owner.data.fileId,
       page: 2,
       pageCount: 2,
     }),
   ).toMatchObject({ success: true });
   expect(
-    await movePdfForUser(owner.user.userId, {
-      id: owner.data.pdfId,
+    await moveFileForUser(owner.user.userId, {
+      id: owner.data.fileId,
       folderId: owner.data.destinationId,
     }),
   ).toMatchObject({ success: true });
   expect(
-    (await snapshotIsolationData(owner.user.userId)).pdfs.find(
-      (row) => row.id === owner.data.pdfId,
+    (await snapshotIsolationData(owner.user.userId)).files.find(
+      (row) => row.id === owner.data.fileId,
     ),
   ).toMatchObject({
     title: "Owner renamed",
@@ -251,11 +251,11 @@ test("PDF mutations protect foreign titles, reading progress, records and move t
     folderId: owner.data.destinationId,
   });
   expect(
-    await deletePdfForUser(owner.user.userId, { id: owner.data.pdfId }),
+    await deleteFileForUser(owner.user.userId, { id: owner.data.fileId }),
   ).toMatchObject({ success: true });
   expect(
-    (await snapshotIsolationData(owner.user.userId)).pdfs.some(
-      (row) => row.id === owner.data.pdfId,
+    (await snapshotIsolationData(owner.user.userId)).files.some(
+      (row) => row.id === owner.data.fileId,
     ),
   ).toBe(false);
 });

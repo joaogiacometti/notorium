@@ -263,7 +263,7 @@ describe("note links", () => {
           { id: "a", title: "Alpha", folderName: "Bio" },
           { id: "b", title: "Beta", folderName: "Bio" },
         ],
-        pdfs: [],
+        files: [],
         flashcards: [],
       });
 

@@ -1,7 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { flashcard, folder, note, pdfDocument } from "@/db/schema";
+import { file, flashcard, folder, note } from "@/db/schema";
 
 const rowsByTable = new Map<unknown, unknown[]>();
 const whereByTable = new Map<unknown, SQL>();
@@ -61,7 +61,7 @@ describe("getFolderTreeForUser", () => {
       { folderId: "math", count: 1 },
       { folderId: "calc", count: 2 },
     ]);
-    rowsByTable.set(pdfDocument, [{ folderId: "calc", count: 1 }]);
+    rowsByTable.set(file, [{ folderId: "calc", count: 1 }]);
     rowsByTable.set(flashcard, [
       { folderId: "calc", total: 4, new: 0 },
       { folderId: null, total: 9, new: 0 },

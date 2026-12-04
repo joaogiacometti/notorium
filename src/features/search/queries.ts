@@ -1,6 +1,6 @@
 import { and, desc, eq, or } from "drizzle-orm";
 import { getDb } from "@/db/index";
-import { flashcard, folder, note, pdfDocument } from "@/db/schema";
+import { file, flashcard, folder, note } from "@/db/schema";
 import { getAllFoldersWithPathsForUser } from "@/features/folders/queries";
 import { foldedContains } from "@/features/search/match-sql";
 import type { SearchData } from "@/features/search/types";
@@ -19,7 +19,7 @@ export async function getSearchDataForUser(
       ),
   );
 
-  const [allNotes, allPdfs, allFlashcards] = await Promise.all([
+  const [allNotes, allFiles, allFlashcards] = await Promise.all([
     getDb()
       .select({
         id: note.id,
@@ -45,24 +45,24 @@ export async function getSearchDataForUser(
       .limit(LIMITS.searchResultsLimit),
     getDb()
       .select({
-        id: pdfDocument.id,
-        title: pdfDocument.title,
-        folderId: pdfDocument.folderId,
+        id: file.id,
+        title: file.title,
+        folderId: file.folderId,
         folderName: folder.name,
       })
-      .from(pdfDocument)
-      .innerJoin(folder, eq(pdfDocument.folderId, folder.id))
+      .from(file)
+      .innerJoin(folder, eq(file.folderId, folder.id))
       .where(
         and(
-          eq(pdfDocument.userId, userId),
+          eq(file.userId, userId),
           eq(folder.userId, userId),
           or(
-            foldedContains(pdfDocument.title, searchPattern),
+            foldedContains(file.title, searchPattern),
             foldedContains(folder.name, searchPattern),
           ),
         ),
       )
-      .orderBy(desc(pdfDocument.updatedAt))
+      .orderBy(desc(file.updatedAt))
       .limit(LIMITS.searchResultsLimit),
     getDb()
       .select({
@@ -89,7 +89,7 @@ export async function getSearchDataForUser(
 
   return {
     notes: allNotes,
-    pdfs: allPdfs,
+    files: allFiles,
     flashcards: allFlashcards.map((flashcard) => ({
       ...flashcard,
       folderPath:

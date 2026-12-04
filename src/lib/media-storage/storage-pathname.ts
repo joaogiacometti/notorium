@@ -2,7 +2,7 @@
 export const MEDIA_STORAGE_NAMESPACE = "notorium";
 
 /** Every live storage context; the blob proxy, GC, and purge all derive from it. */
-export const MEDIA_STORAGE_CONTEXTS = ["notes", "flashcards", "pdfs"] as const;
+export const MEDIA_STORAGE_CONTEXTS = ["notes", "flashcards", "files"] as const;
 
 export type MediaStorageContext = (typeof MEDIA_STORAGE_CONTEXTS)[number];
 
@@ -28,7 +28,7 @@ function sanitizeFileName(fileName: string, fallbackFileName: string): string {
  * that `parseOwnedAttachmentPathname` accepts and the blob proxy authorizes.
  *
  * @example
- * buildMediaStoragePathname({ userId, context: "pdfs", fileName: "Book.pdf", fallbackFileName: "document.pdf" });
+ * buildMediaStoragePathname({ userId, context: "files", fileName: "Book.pdf", fallbackFileName: "file" });
  */
 export function buildMediaStoragePathname(
   input: MediaStoragePathnameInput,

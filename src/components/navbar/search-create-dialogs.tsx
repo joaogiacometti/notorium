@@ -1,10 +1,10 @@
 "use client";
 
+import { AddFileDialog } from "@/components/files/add-file-dialog";
 import { CreateFlashcardDialog } from "@/components/flashcards/dialogs/create-flashcard-dialog";
 import { CreateFolderDialog } from "@/components/folders/create-folder-dialog";
 import type { ContextFreeDialog } from "@/components/navbar/search-commands";
 import { CreateNoteTitleDialog } from "@/components/notes/create-note-title-dialog";
-import { CreatePdfDialog } from "@/components/pdfs/create-pdf-dialog";
 import type { FolderOption } from "@/features/folders/types";
 import {
   getDocumentDetailHref,
@@ -59,17 +59,17 @@ export function SearchCreateDialogs({
           onNavigate(getNoteDetailHref(createdFolderId, noteId))
         }
       />
-      <CreatePdfDialog
+      <AddFileDialog
         folderId={folderId ?? undefined}
         folders={folders}
-        open={activeDialog === "pdf"}
+        open={activeDialog === "file"}
         onOpenChange={handleOpenChange}
-        onSuccess={(pdfId, createdFolderId) =>
+        onSuccess={(fileId, createdFolderId) =>
           onNavigate(
             getDocumentDetailHref({
-              kind: "pdf",
+              kind: "file",
               folderId: createdFolderId,
-              id: pdfId,
+              id: fileId,
             }),
           )
         }

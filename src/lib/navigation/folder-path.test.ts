@@ -24,9 +24,9 @@ describe("getDocumentFolderIdFromPathname", () => {
     ).toBe("s1");
   });
 
-  it("returns the folder id for PDF documents", () => {
+  it("returns the folder id for files", () => {
     expect(
-      getDocumentFolderIdFromPathname("/folders/s1/documents/pdfs/p1"),
+      getDocumentFolderIdFromPathname("/folders/s1/documents/files/p1"),
     ).toBe("s1");
   });
 

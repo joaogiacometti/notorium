@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { moveNoteForUserMock, movePdfForUserMock, revalidateAppShellMock } =
+const { moveNoteForUserMock, moveFileForUserMock, revalidateAppShellMock } =
   vi.hoisted(() => ({
     moveNoteForUserMock: vi.fn(),
-    movePdfForUserMock: vi.fn(),
+    moveFileForUserMock: vi.fn(),
     revalidateAppShellMock: vi.fn(),
   }));
 
@@ -13,8 +13,8 @@ vi.mock("@/lib/auth/auth", () => ({
 vi.mock("@/features/notes/mutations", () => ({
   moveNoteForUser: moveNoteForUserMock,
 }));
-vi.mock("@/features/pdfs/mutations", () => ({
-  movePdfForUser: movePdfForUserMock,
+vi.mock("@/features/files/mutations", () => ({
+  moveFileForUser: moveFileForUserMock,
 }));
 vi.mock("@/lib/server/revalidate-views", () => ({
   revalidateAppShell: revalidateAppShellMock,
@@ -26,20 +26,20 @@ describe("moveDocument", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     moveNoteForUserMock.mockResolvedValue(moved);
-    movePdfForUserMock.mockResolvedValue(moved);
+    moveFileForUserMock.mockResolvedValue(moved);
   });
 
-  it("moves a PDF through the PDF mutation", async () => {
+  it("moves a file through the file mutation", async () => {
     const { moveDocument } = await import("@/app/actions/documents");
 
     const result = await moveDocument({
-      kind: "pdf",
+      kind: "file",
       id: "p1",
       folderId: "s2",
     });
 
     expect(result).toEqual(moved);
-    expect(movePdfForUserMock).toHaveBeenCalledWith("user-1", {
+    expect(moveFileForUserMock).toHaveBeenCalledWith("user-1", {
       id: "p1",
       folderId: "s2",
     });
@@ -56,14 +56,14 @@ describe("moveDocument", () => {
       id: "n1",
       folderId: "s2",
     });
-    expect(movePdfForUserMock).not.toHaveBeenCalled();
+    expect(moveFileForUserMock).not.toHaveBeenCalled();
   });
 
   it("rejects an unknown document kind", async () => {
     const { moveDocument } = await import("@/app/actions/documents");
 
     const result = await moveDocument({
-      kind: "video" as "pdf",
+      kind: "video" as "file",
       id: "v1",
       folderId: "s2",
     });

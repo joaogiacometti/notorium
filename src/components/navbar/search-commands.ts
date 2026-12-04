@@ -17,7 +17,7 @@ import type { AppTheme } from "@/lib/theme";
 export type SearchCommandGroup = "Create" | "Go to" | "Settings";
 
 /** Dialogs that open straight from a search command. */
-export type ContextFreeDialog = "folder" | "flashcard" | "note" | "pdf";
+export type ContextFreeDialog = "folder" | "flashcard" | "note" | "file";
 
 export type SearchCommandAction =
   | { kind: "navigate"; href: string }
@@ -61,12 +61,21 @@ export const searchCommands: SearchCommand[] = [
     action: { kind: "create", dialog: "note" },
   },
   {
-    id: "create-pdf",
-    label: "Add PDF",
+    id: "add-file",
+    label: "Add file",
     group: "Create",
-    keywords: ["new", "add", "create", "upload", "pdf", "book", "document"],
+    keywords: [
+      "new",
+      "add",
+      "create",
+      "upload",
+      "file",
+      "pdf",
+      "book",
+      "document",
+    ],
     icon: FileType,
-    action: { kind: "create", dialog: "pdf" },
+    action: { kind: "create", dialog: "file" },
   },
   {
     id: "goto-home",

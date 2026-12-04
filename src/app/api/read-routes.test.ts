@@ -191,7 +191,7 @@ describe("read route handlers", () => {
 
     expect(short.body).toEqual({
       notes: [],
-      pdfs: [],
+      files: [],
       flashcards: [],
     });
     expect(queries.getSearchDataForUser).toHaveBeenCalledTimes(1);
@@ -232,7 +232,7 @@ describe("read route handlers", () => {
     const summary = {
       nestedFolderCount: 1,
       noteCount: 2,
-      pdfCount: 0,
+      fileCount: 0,
       flashcardCount: 3,
     };
     queries.getFolderDeletionSummaryForUser.mockResolvedValue(summary);

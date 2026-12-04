@@ -7,13 +7,13 @@ import type {
 const {
   insertedRows,
   getFolderRecordForUserMock,
-  countPdfsByFolderForUserMock,
+  countFilesByFolderForUserMock,
   getMediaStorageProviderMock,
   consumeUserDailyRateLimitMock,
 } = vi.hoisted(() => ({
   insertedRows: [] as unknown[],
   getFolderRecordForUserMock: vi.fn(),
-  countPdfsByFolderForUserMock: vi.fn(),
+  countFilesByFolderForUserMock: vi.fn(),
   getMediaStorageProviderMock: vi.fn(),
   consumeUserDailyRateLimitMock: vi.fn(),
 }));
@@ -27,12 +27,12 @@ vi.mock("@/db/index", () => ({
     }),
   }),
 }));
-vi.mock("@/db/schema", () => ({ pdfDocument: "pdf_document_table" }));
+vi.mock("@/db/schema", () => ({ file: "file_table" }));
 vi.mock("@/features/folders/queries", () => ({
   getFolderRecordForUser: getFolderRecordForUserMock,
 }));
-vi.mock("@/features/pdfs/queries", () => ({
-  countPdfsByFolderForUser: countPdfsByFolderForUserMock,
+vi.mock("@/features/files/queries", () => ({
+  countFilesByFolderForUser: countFilesByFolderForUserMock,
 }));
 vi.mock("@/lib/media-storage/provider", () => ({
   getMediaStorageProvider: getMediaStorageProviderMock,
@@ -42,12 +42,12 @@ vi.mock("@/lib/rate-limit/user-rate-limit", () => ({
 }));
 
 import {
-  createPdfForUser,
-  preparePdfUploadForUser,
-} from "@/features/pdfs/upload-mutations";
+  createFileForUser,
+  prepareFileUploadForUser,
+} from "@/features/files/upload-mutations";
 import { LIMITS } from "@/lib/config/limits";
 
-class PdfStorageFake {
+class FileStorageFake {
   readonly tokens: CreateClientUploadTokenInput[] = [];
   readonly blobs = new Map<string, StoredBlobHead>();
 
@@ -61,7 +61,7 @@ class PdfStorageFake {
   }
 }
 
-const OWN_PDF = "notorium/pdfs/user-1/id-book.pdf";
+const OWN_PDF = "notorium/files/user-1/id-book.pdf";
 
 function createInput(blobPathname = OWN_PDF) {
   return {
@@ -72,21 +72,21 @@ function createInput(blobPathname = OWN_PDF) {
   };
 }
 
-let storage: PdfStorageFake;
+let storage: FileStorageFake;
 
 beforeEach(() => {
   vi.clearAllMocks();
   insertedRows.length = 0;
-  storage = new PdfStorageFake();
+  storage = new FileStorageFake();
   getMediaStorageProviderMock.mockResolvedValue(storage);
   getFolderRecordForUserMock.mockResolvedValue({ id: "folder-1" });
-  countPdfsByFolderForUserMock.mockResolvedValue(0);
+  countFilesByFolderForUserMock.mockResolvedValue(0);
   consumeUserDailyRateLimitMock.mockResolvedValue({ limited: false });
 });
 
-describe("preparePdfUploadForUser", () => {
-  it("issues a PDF-only token for a pathname under the user's prefix", async () => {
-    const result = await preparePdfUploadForUser("user-1", {
+describe("prepareFileUploadForUser", () => {
+  it("issues a token limited to supported types for a pathname under the user's prefix", async () => {
+    const result = await prepareFileUploadForUser("user-1", {
       folderId: "folder-1",
       fileName: "book.pdf",
       sizeBytes: 1024,
@@ -97,37 +97,37 @@ describe("preparePdfUploadForUser", () => {
       clientToken: "client-token",
     });
     expect(storage.tokens[0]).toMatchObject({
-      maximumSizeInBytes: LIMITS.pdfMaxBytes,
+      maximumSizeInBytes: LIMITS.fileMaxBytes,
       allowedContentTypes: ["application/pdf"],
     });
     expect(storage.tokens[0]?.pathname).toMatch(
-      /^notorium\/pdfs\/user-1\/[0-9a-f-]{36}-book\.pdf$/,
+      /^notorium\/files\/user-1\/[0-9a-f-]{36}-book\.pdf$/,
     );
   });
 
   it("rejects a file over the size limit before charging the quota", async () => {
-    const result = await preparePdfUploadForUser("user-1", {
+    const result = await prepareFileUploadForUser("user-1", {
       folderId: "folder-1",
       fileName: "big.pdf",
-      sizeBytes: LIMITS.pdfMaxBytes + 1,
+      sizeBytes: LIMITS.fileMaxBytes + 1,
     });
 
-    expect(result).toMatchObject({ errorCode: "limits.pdfSizeLimit" });
+    expect(result).toMatchObject({ errorCode: "limits.fileSizeLimit" });
     expect(consumeUserDailyRateLimitMock).not.toHaveBeenCalled();
   });
 
-  it("rejects a folder that already holds the maximum PDFs", async () => {
-    countPdfsByFolderForUserMock.mockResolvedValue(LIMITS.maxPdfsPerFolder);
+  it("rejects a folder that already holds the maximum files", async () => {
+    countFilesByFolderForUserMock.mockResolvedValue(LIMITS.maxFilesPerFolder);
 
-    const result = await preparePdfUploadForUser("user-1", {
+    const result = await prepareFileUploadForUser("user-1", {
       folderId: "folder-1",
       fileName: "book.pdf",
       sizeBytes: 1024,
     });
 
     expect(result).toMatchObject({
-      errorCode: "limits.pdfLimit",
-      errorParams: { max: LIMITS.maxPdfsPerFolder },
+      errorCode: "limits.fileLimit",
+      errorParams: { max: LIMITS.maxFilesPerFolder },
     });
     expect(storage.tokens).toHaveLength(0);
   });
@@ -137,25 +137,26 @@ describe("preparePdfUploadForUser", () => {
       limited: true,
     });
 
-    const result = await preparePdfUploadForUser("user-1", {
+    const result = await prepareFileUploadForUser("user-1", {
       folderId: "folder-1",
       fileName: "book.pdf",
       sizeBytes: 1024,
     });
 
-    expect(result).toMatchObject({ errorCode: "limits.pdfUploadsPerDay" });
+    expect(result).toMatchObject({ errorCode: "limits.fileUploadsPerDay" });
     expect(storage.tokens).toHaveLength(0);
   });
 });
 
-describe("createPdfForUser", () => {
-  it("registers an uploaded PDF with its stored size", async () => {
+describe("createFileForUser", () => {
+  it("registers an uploaded PDF with its stored type and size", async () => {
     storage.blobs.set(OWN_PDF, { size: 2048, contentType: "application/pdf" });
 
-    const result = await createPdfForUser("user-1", createInput());
+    const result = await createFileForUser("user-1", createInput());
 
     expect(result).toMatchObject({ success: true, folderId: "folder-1" });
     expect(insertedRows[0]).toMatchObject({
+      type: "pdf",
       title: "Book",
       blobPathname: OWN_PDF,
       sizeBytes: 2048,
@@ -164,38 +165,38 @@ describe("createPdfForUser", () => {
   });
 
   it.each([
-    "notorium/pdfs/user-2/id-book.pdf",
+    "notorium/files/user-2/id-book.pdf",
     "notorium/notes/user-1/id-image.png",
     "../secret",
-  ])("refuses a file the user did not upload as a PDF: %s", async (path) => {
-    const result = await createPdfForUser("user-1", createInput(path));
+  ])("refuses a file the user did not upload: %s", async (path) => {
+    const result = await createFileForUser("user-1", createInput(path));
 
-    expect(result).toMatchObject({ errorCode: "pdfs.invalidData" });
+    expect(result).toMatchObject({ errorCode: "files.invalidData" });
     expect(insertedRows).toHaveLength(0);
   });
 
-  it("refuses a stored file that is not a PDF", async () => {
+  it("refuses a stored file of an unsupported type", async () => {
     storage.blobs.set(OWN_PDF, { size: 10, contentType: "text/html" });
 
-    const result = await createPdfForUser("user-1", createInput());
+    const result = await createFileForUser("user-1", createInput());
 
-    expect(result).toMatchObject({ errorCode: "pdfs.notPdf" });
+    expect(result).toMatchObject({ errorCode: "files.unsupportedType" });
   });
 
   it("refuses a stored file over the size limit", async () => {
     storage.blobs.set(OWN_PDF, {
-      size: LIMITS.pdfMaxBytes + 1,
+      size: LIMITS.fileMaxBytes + 1,
       contentType: "application/pdf",
     });
 
-    const result = await createPdfForUser("user-1", createInput());
+    const result = await createFileForUser("user-1", createInput());
 
-    expect(result).toMatchObject({ errorCode: "limits.pdfSizeLimit" });
+    expect(result).toMatchObject({ errorCode: "limits.fileSizeLimit" });
   });
 
   it("reports an upload that never reached storage", async () => {
-    const result = await createPdfForUser("user-1", createInput());
+    const result = await createFileForUser("user-1", createInput());
 
-    expect(result).toMatchObject({ errorCode: "pdfs.uploadMissing" });
+    expect(result).toMatchObject({ errorCode: "files.uploadMissing" });
   });
 });

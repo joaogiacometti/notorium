@@ -40,7 +40,7 @@ interface FolderActionsMenuProps {
   node: FolderTreeNode;
   onCreateChild: (parentFolderId: string) => void;
   onCreateNote: (folderId: string) => void;
-  onCreatePdf: (folderId: string) => void;
+  onAddFile: (folderId: string) => void;
   onCreateFlashcard: (folderId: string) => void;
   onEdit: (folder: FolderEditTarget) => void;
   onDelete: (folder: FolderDeleteTarget) => void;
@@ -54,7 +54,7 @@ export function FolderActionsMenu({
   node,
   onCreateChild,
   onCreateNote,
-  onCreatePdf,
+  onAddFile,
   onCreateFlashcard,
   onEdit,
   onDelete,
@@ -114,10 +114,10 @@ export function FolderActionsMenu({
               Create note
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => openDialog(() => onCreatePdf(node.id))}
+              onClick={() => openDialog(() => onAddFile(node.id))}
             >
               <FileType className="size-4" />
-              Add PDF
+              Add file
             </DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>

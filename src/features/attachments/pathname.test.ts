@@ -13,10 +13,10 @@ describe("parseOwnedAttachmentPathname", () => {
     });
   });
 
-  it("parses a PDF document pathname", () => {
+  it("parses a file pathname", () => {
     expect(
-      parseOwnedAttachmentPathname("notorium/pdfs/user-1/id-book.pdf"),
-    ).toMatchObject({ ownerId: "user-1", context: "pdfs" });
+      parseOwnedAttachmentPathname("notorium/files/user-1/id-book.pdf"),
+    ).toMatchObject({ ownerId: "user-1", context: "files" });
   });
 
   it("rejects unsupported contexts", () => {

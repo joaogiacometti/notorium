@@ -26,12 +26,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getAttachmentReadUrl } from "@/features/attachments/pathname";
-import type { PdfDocumentEntity } from "@/features/pdfs/types";
+import type { FileEntity } from "@/features/files/types";
 import { useZenMode } from "@/lib/editor/use-zen-mode";
 import { cn } from "@/lib/utils";
 
 type PdfDetailRecord = Pick<
-  PdfDocumentEntity,
+  FileEntity,
   "id" | "title" | "folderId" | "fileName" | "blobPathname" | "lastPage"
 >;
 
@@ -115,29 +115,29 @@ export function PdfDetail({ pdf, folderName }: Readonly<PdfDetailProps>) {
       </AppPageContainer>
 
       <RenameDocumentDialog
-        kindLabel={DOCUMENT_KIND_ACTIONS.pdf.label}
+        kindLabel={DOCUMENT_KIND_ACTIONS.file.label}
         title={pdf.title}
-        titleSchema={DOCUMENT_KIND_ACTIONS.pdf.titleSchema}
+        titleSchema={DOCUMENT_KIND_ACTIONS.file.titleSchema}
         open={renameOpen}
         onOpenChange={setRenameOpen}
         onRename={(title) =>
           runDocumentAction(
             queryClient,
-            () => DOCUMENT_KIND_ACTIONS.pdf.rename(pdf.id, title),
+            () => DOCUMENT_KIND_ACTIONS.file.rename(pdf.id, title),
             pdf.folderId,
           )
         }
         onSuccess={() => setRenameOpen(false)}
       />
       <DeleteDocumentDialog
-        kindLabel={DOCUMENT_KIND_ACTIONS.pdf.label}
+        kindLabel={DOCUMENT_KIND_ACTIONS.file.label}
         title={pdf.title}
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         onDelete={() =>
           runDocumentAction(
             queryClient,
-            () => DOCUMENT_KIND_ACTIONS.pdf.remove(pdf.id),
+            () => DOCUMENT_KIND_ACTIONS.file.remove(pdf.id),
             pdf.folderId,
           )
         }
@@ -171,7 +171,7 @@ function PdfActionsMenu({
           variant="ghost"
           size="icon-lg"
           className="size-10 shrink-0"
-          aria-label="Open PDF actions"
+          aria-label="Open file actions"
         >
           <MoreVertical className="size-4" />
         </Button>

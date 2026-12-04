@@ -14,9 +14,9 @@ import {
   SearchCreateDialogs,
 } from "@/components/navbar/search-create-dialogs";
 import {
+  FileResultGroup,
   FlashcardResultGroup,
   NoteResultGroup,
-  PdfResultGroup,
 } from "@/components/navbar/search-result-groups";
 import { useSearchCommandActions } from "@/components/navbar/use-search-command-actions";
 import { useSearchResults } from "@/components/navbar/use-search-results";
@@ -39,7 +39,7 @@ interface GlobalSearchProps {
 }
 
 /**
- * One dialog for both finding notes, PDFs, and flashcards and running commands
+ * One dialog for both finding notes, files, and flashcards and running commands
  * (create, go to, settings). Opened with Cmd/Ctrl+K or from the sidebar.
  */
 export function GlobalSearch({
@@ -112,7 +112,7 @@ export function GlobalSearch({
     ? (searchParams.get("folderId") ?? undefined)
     : undefined;
   const hasResults =
-    results.notes.length + results.pdfs.length + results.flashcards.length > 0;
+    results.notes.length + results.files.length + results.flashcards.length > 0;
 
   return (
     <>
@@ -120,14 +120,14 @@ export function GlobalSearch({
         open={open}
         onOpenChange={handleOpenChange}
         title="Search and commands"
-        description="Search your notes, PDFs, and flashcards or run a command"
+        description="Search your notes, files, and flashcards or run a command"
         commandProps={{ shouldFilter: false }}
       >
         <CommandInput
           value={query}
           onValueChange={setQuery}
           maxLength={LIMITS.searchQueryMax}
-          placeholder="Search notes, PDFs, and flashcards, or run a command…"
+          placeholder="Search notes, files, and flashcards, or run a command…"
         />
         <CommandList>
           {!results.isSearching &&
@@ -135,7 +135,7 @@ export function GlobalSearch({
             commands.length === 0 &&
             !hasResults && (
               <CommandEmpty>
-                No matching commands, notes, PDFs, or flashcards.
+                No matching commands, notes, files, or flashcards.
               </CommandEmpty>
             )}
           <SearchCommandGroups commands={commands} onRun={runAction} />
@@ -146,8 +146,8 @@ export function GlobalSearch({
             highlightQuery={results.highlightQuery}
             onSelect={navigate}
           />
-          <PdfResultGroup
-            pdfs={results.pdfs}
+          <FileResultGroup
+            files={results.files}
             highlightQuery={results.highlightQuery}
             onSelect={navigate}
           />

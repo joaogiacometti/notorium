@@ -56,7 +56,7 @@ export interface DocumentMoveSpec {
  * destination's capacity. A move to the current folder is a no-op success.
  *
  * @example
- * await moveDocumentForUser(userId, { id, folderId }, pdfMoveSpec);
+ * await moveDocumentForUser(userId, { id, folderId }, fileMoveSpec);
  */
 export async function moveDocumentForUser(
   userId: string,

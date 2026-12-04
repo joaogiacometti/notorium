@@ -2,14 +2,14 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePdfReadingProgress } from "@/components/pdfs/use-pdf-reading-progress";
-import type { SavePdfReadingPageForm } from "@/features/pdfs/validation";
+import type { SaveFileReadingPageForm } from "@/features/files/validation";
 
-vi.mock("@/app/actions/pdfs", () => ({ savePdfReadingPage: vi.fn() }));
+vi.mock("@/app/actions/files", () => ({ saveFileReadingPage: vi.fn() }));
 
 class FakeReadingPageStore {
-  readonly saves: SavePdfReadingPageForm[] = [];
+  readonly saves: SaveFileReadingPageForm[] = [];
 
-  save = async (data: SavePdfReadingPageForm) => {
+  save = async (data: SaveFileReadingPageForm) => {
     this.saves.push(data);
     return { success: true as const, folderId: "s1" };
   };

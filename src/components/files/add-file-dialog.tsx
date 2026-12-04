@@ -23,49 +23,52 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import type { FolderOption } from "@/features/folders/types";
-import { getPdfFileProblem, pdfTitleFromFileName } from "@/features/pdfs/utils";
 import {
-  type CreatePdfFormValues,
-  createPdfFormSchema,
-  PDF_MIME_TYPE,
-} from "@/features/pdfs/validation";
-import { uploadPdfDocument } from "@/lib/attachments/upload-pdf-document";
+  fileTitleFromFileName,
+  getFileProblem,
+  SUPPORTED_FILE_ACCEPT,
+} from "@/features/files/utils";
+import {
+  type AddFileFormValues,
+  addFileFormSchema,
+} from "@/features/files/validation";
+import type { FolderOption } from "@/features/folders/types";
+import { uploadFileDocument } from "@/lib/attachments/upload-file-document";
 import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
 import { LIMITS } from "@/lib/config/limits";
 import { t } from "@/lib/server/server-action-errors";
 import { validationMessage } from "@/lib/validations/validation-messages";
 
-interface CreatePdfDialogProps {
+interface AddFileDialogProps {
   folderId?: string;
   /** When set, the dialog shows a folder picker preselected to `folderId`. */
   folders?: FolderOption[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess: (pdfId: string, folderId: string) => void;
+  onSuccess: (fileId: string, folderId: string) => void;
 }
 
 /**
- * Picks a PDF, uploads it straight to media storage with progress, and adds it
+ * Picks a file, uploads it straight to media storage with progress, and adds it
  * to the folder as a document.
  *
  * @example
- * <CreatePdfDialog folderId={id} open onOpenChange={setOpen} onSuccess={openPdf} />
+ * <AddFileDialog folderId={id} open onOpenChange={setOpen} onSuccess={openFile} />
  */
-export function CreatePdfDialog({
+export function AddFileDialog({
   folderId,
   folders: initialFolders,
   open,
   onOpenChange,
   onSuccess,
-}: Readonly<CreatePdfDialogProps>) {
+}: Readonly<AddFileDialogProps>) {
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const isUploading = progress !== null;
   const emptyValues = { folderId: folderId ?? "", title: "" };
-  const form = useForm<CreatePdfFormValues>({
-    resolver: zodResolver(createPdfFormSchema),
+  const form = useForm<AddFileFormValues>({
+    resolver: zodResolver(addFileFormSchema),
     defaultValues: emptyValues,
   });
   const { folders, handleCreateFolder } = useCreateInlineFolderPicker({
@@ -86,25 +89,25 @@ export function CreatePdfDialog({
     }
   }, [form, open, folderId]);
   const fileProblem = file
-    ? getPdfFileProblem(file)
+    ? getFileProblem(file)
     : form.formState.isSubmitted
-      ? validationMessage("Validation.pdfs.fileRequired")
+      ? validationMessage("Validation.files.fileRequired")
       : null;
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const picked = event.target.files?.[0] ?? null;
     setFile(picked);
     if (picked && !form.getValues("title")) {
-      form.setValue("title", pdfTitleFromFileName(picked.name));
+      form.setValue("title", fileTitleFromFileName(picked.name));
     }
   }
 
-  async function handleSubmit(values: CreatePdfFormValues) {
+  async function handleSubmit(values: AddFileFormValues) {
     if (isUploading || !file || fileProblem) return;
 
     setProgress(0);
     try {
-      const result = await uploadPdfDocument({
+      const result = await uploadFileDocument({
         folderId: values.folderId,
         title: values.title,
         file,
@@ -116,7 +119,7 @@ export function CreatePdfDialog({
       }
       await invalidateDocumentViews(queryClient, [result.folderId]);
       onOpenChange(false);
-      onSuccess(result.pdfId, result.folderId);
+      onSuccess(result.fileId, result.folderId);
     } finally {
       setProgress(null);
     }
@@ -135,12 +138,12 @@ export function CreatePdfDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Add PDF</DialogTitle>
+          <DialogTitle>Add file</DialogTitle>
           <DialogDescription className="sr-only">
-            Upload a PDF to read in this folder.
+            Upload a file to read in this folder.
           </DialogDescription>
         </DialogHeader>
-        <form id="form-create-pdf" onSubmit={form.handleSubmit(handleSubmit)}>
+        <form id="form-add-file" onSubmit={form.handleSubmit(handleSubmit)}>
           <FieldGroup className="gap-4">
             {initialFolders ? (
               <Controller
@@ -151,7 +154,7 @@ export function CreatePdfDialog({
                     value={field.value}
                     onChange={(value) => field.onChange(value ?? "")}
                     folders={folders}
-                    id="form-create-pdf-folder"
+                    id="form-add-file-folder"
                     error={fieldState.error?.message}
                     ariaInvalid={fieldState.invalid}
                     disabled={isUploading}
@@ -161,11 +164,11 @@ export function CreatePdfDialog({
               />
             ) : null}
             <Field data-invalid={fileProblem !== null}>
-              <FieldLabel htmlFor="form-create-pdf-file">File</FieldLabel>
+              <FieldLabel htmlFor="form-add-file-file">File</FieldLabel>
               <Input
-                id="form-create-pdf-file"
+                id="form-add-file-file"
                 type="file"
-                accept={`${PDF_MIME_TYPE},.pdf`}
+                accept={SUPPORTED_FILE_ACCEPT}
                 aria-invalid={fileProblem !== null}
                 disabled={isUploading}
                 onChange={handleFileChange}
@@ -174,7 +177,7 @@ export function CreatePdfDialog({
                 <FieldError errors={[{ message: fileProblem }]} />
               ) : (
                 <FieldDescription>
-                  Up to {LIMITS.pdfMaxMegabytes} MB.
+                  Up to {LIMITS.fileMaxMegabytes} MB.
                 </FieldDescription>
               )}
             </Field>
@@ -183,10 +186,10 @@ export function CreatePdfDialog({
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="form-create-pdf-title">Title</FieldLabel>
+                  <FieldLabel htmlFor="form-add-file-title">Title</FieldLabel>
                   <Input
                     {...field}
-                    id="form-create-pdf-title"
+                    id="form-add-file-title"
                     aria-invalid={fieldState.invalid}
                     disabled={isUploading}
                   />
@@ -199,7 +202,7 @@ export function CreatePdfDialog({
             {isUploading ? <UploadProgressBar percentage={progress} /> : null}
             <FormDialogFooter
               pending={isUploading}
-              idleLabel="Upload PDF"
+              idleLabel="Upload file"
               pendingLabel="Uploading…"
             />
           </FieldGroup>

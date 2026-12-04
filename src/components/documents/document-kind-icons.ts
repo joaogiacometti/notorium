@@ -6,5 +6,5 @@ import type { DocumentKind } from "@/features/documents/types";
  */
 export const DOCUMENT_KIND_ICONS = {
   note: FileText,
-  pdf: FileType,
+  file: FileType,
 } as const satisfies Record<DocumentKind, unknown>;

@@ -80,7 +80,7 @@ describe("FolderActionsMenu", () => {
           node={node}
           onCreateChild={vi.fn()}
           onCreateNote={onCreateNote}
-          onCreatePdf={vi.fn()}
+          onAddFile={vi.fn()}
           onCreateFlashcard={vi.fn()}
           onEdit={vi.fn()}
           onDelete={vi.fn()}
@@ -101,8 +101,8 @@ describe("FolderActionsMenu", () => {
     expect(onCreateNote).toHaveBeenCalledWith("biology");
   });
 
-  it("offers Add PDF under Documents and opens its upload flow", () => {
-    const onCreatePdf = vi.fn();
+  it("offers Add file under Documents and opens its upload flow", () => {
+    const onAddFile = vi.fn();
     const node = {
       id: "biology",
       name: "Biology",
@@ -115,7 +115,7 @@ describe("FolderActionsMenu", () => {
           node={node}
           onCreateChild={vi.fn()}
           onCreateNote={vi.fn()}
-          onCreatePdf={onCreatePdf}
+          onAddFile={onAddFile}
           onCreateFlashcard={vi.fn()}
           onEdit={vi.fn()}
           onDelete={vi.fn()}
@@ -127,9 +127,9 @@ describe("FolderActionsMenu", () => {
     const named = (label: string) =>
       buttons.find((button) => button.textContent?.trim() === label);
     act(() => {
-      named("Add PDF")?.click();
+      named("Add file")?.click();
       named("Finish menu close")?.click();
     });
-    expect(onCreatePdf).toHaveBeenCalledWith("biology");
+    expect(onAddFile).toHaveBeenCalledWith("biology");
   });
 });

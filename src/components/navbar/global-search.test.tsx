@@ -20,7 +20,7 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
 };
 
 class FakeSearchApi {
-  matches: SearchData = { notes: [], pdfs: [], flashcards: [] };
+  matches: SearchData = { notes: [], files: [], flashcards: [] };
   searchedQueries: string[] = [];
   /** When true, searches never settle, simulating a slow server. */
   holdSearches = false;
@@ -76,7 +76,7 @@ function note(id: string, title: string): SearchData["notes"][number] {
   };
 }
 
-function pdf(id: string, title: string): SearchData["pdfs"][number] {
+function searchFile(id: string, title: string): SearchData["files"][number] {
   return { id, title, folderId: "folder-1", folderName: "Biology" };
 }
 
@@ -188,7 +188,7 @@ describe("GlobalSearch", () => {
   it("lists matching notes and flashcards once the user types", async () => {
     api.matches = {
       notes: [note("n1", "Cell cycle")],
-      pdfs: [],
+      files: [],
       flashcards: [flashcard("f1", "Cell membrane")],
     };
     await renderSearch();
@@ -204,7 +204,7 @@ describe("GlobalSearch", () => {
   it("renders flashcard math in results and still highlights the match", async () => {
     api.matches = {
       notes: [],
-      pdfs: [],
+      files: [],
       flashcards: [
         flashcard(
           "f1",
@@ -236,7 +236,7 @@ describe("GlobalSearch", () => {
   it("lists matching commands together with server results", async () => {
     api.matches = {
       notes: [note("n1", "Folder notes")],
-      pdfs: [],
+      files: [],
       flashcards: [],
     };
     await renderSearch();
@@ -261,7 +261,7 @@ describe("GlobalSearch", () => {
   it("keeps previous matches while a refined search loads", async () => {
     api.matches = {
       notes: [note("n1", "Cell cycle")],
-      pdfs: [],
+      files: [],
       flashcards: [],
     };
     await renderSearch();
@@ -281,7 +281,7 @@ describe("GlobalSearch", () => {
     await typeQuery("zzzz");
 
     expect(document.body.textContent).toContain(
-      "No matching commands, notes, PDFs, or flashcards.",
+      "No matching commands, notes, files, or flashcards.",
     );
   });
 
@@ -298,7 +298,7 @@ describe("GlobalSearch", () => {
     api.failSearches = false;
     api.matches = {
       notes: [note("n1", "Cell cycle")],
-      pdfs: [],
+      files: [],
       flashcards: [],
     };
     const retry = Array.from(document.querySelectorAll("button")).find(
@@ -319,7 +319,7 @@ describe("GlobalSearch", () => {
   it("navigates and closes when a result is selected", async () => {
     api.matches = {
       notes: [note("n1", "Cell cycle")],
-      pdfs: [],
+      files: [],
       flashcards: [],
     };
     await renderSearch();
@@ -330,10 +330,10 @@ describe("GlobalSearch", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("lists matching PDFs and opens the reader when one is selected", async () => {
+  it("lists matching files and opens the reader when one is selected", async () => {
     api.matches = {
       notes: [],
-      pdfs: [pdf("p1", "Cell biology textbook")],
+      files: [searchFile("p1", "Cell biology textbook")],
       flashcards: [],
     };
     await renderSearch();
@@ -341,7 +341,7 @@ describe("GlobalSearch", () => {
     clickOption("Cell biology textbook");
 
     expect(routerPushMock).toHaveBeenCalledWith(
-      "/folders/folder-1/documents/pdfs/p1",
+      "/folders/folder-1/documents/files/p1",
     );
   });
 
@@ -363,13 +363,13 @@ describe("GlobalSearch", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("opens the Add PDF dialog for the Add PDF command", async () => {
+  it("opens the Add file dialog for the Add file command", async () => {
     await renderSearch();
-    clickOption("Add PDF");
+    clickOption("Add file");
 
     expect(
       document.querySelector('[data-testid="create-dialog"]')?.textContent,
-    ).toBe("pdf");
+    ).toBe("file");
   });
 
   it("toggles on Ctrl+K but not while the shortcuts dialog is open", async () => {

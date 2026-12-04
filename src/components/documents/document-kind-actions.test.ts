@@ -6,9 +6,9 @@ vi.mock("@/app/actions/notes", () => ({
   editNote: vi.fn(),
   deleteNote: vi.fn(),
 }));
-vi.mock("@/app/actions/pdfs", () => ({
-  renamePdf: vi.fn(),
-  deletePdf: vi.fn(),
+vi.mock("@/app/actions/files", () => ({
+  renameFile: vi.fn(),
+  deleteFile: vi.fn(),
 }));
 
 import { runDocumentAction } from "@/components/documents/document-kind-actions";

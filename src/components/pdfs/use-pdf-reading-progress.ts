@@ -1,11 +1,11 @@
 "use client";
 
 import { type RefObject, useEffect, useRef } from "react";
-import type { savePdfReadingPage } from "@/app/actions/pdfs";
+import type { saveFileReadingPage } from "@/app/actions/files";
 
 const SAVE_DELAY_MS = 1500;
 
-type SavePdfReadingPage = typeof savePdfReadingPage;
+type SavePdfReadingPage = typeof saveFileReadingPage;
 
 interface PdfReadingProgressInput {
   pdfId: string;
@@ -43,7 +43,7 @@ function flushPendingPage(
  * harmless.
  *
  * @example
- * usePdfReadingProgress({ pdfId, page, pageCount, initialPage, save: savePdfReadingPage });
+ * usePdfReadingProgress({ pdfId, page, pageCount, initialPage, save: saveFileReadingPage });
  */
 export function usePdfReadingProgress({
   pdfId,

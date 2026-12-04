@@ -1,32 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { getPdfFileProblem, pdfTitleFromFileName } from "@/features/pdfs/utils";
+import { fileTitleFromFileName, getFileProblem } from "@/features/files/utils";
 import { LIMITS } from "@/lib/config/limits";
 import { resolveValidationMessages } from "@/lib/validations/validation-messages";
 
 function fileProblemText(file: { name: string; type: string; size: number }) {
-  return resolveValidationMessages(getPdfFileProblem(file) ?? undefined);
+  return resolveValidationMessages(getFileProblem(file) ?? undefined);
 }
 
-describe("pdfTitleFromFileName", () => {
+describe("fileTitleFromFileName", () => {
   it("drops the extension", () => {
-    expect(pdfTitleFromFileName("Linear Algebra.PDF")).toBe("Linear Algebra");
+    expect(fileTitleFromFileName("Linear Algebra.PDF")).toBe("Linear Algebra");
+  });
+
+  it("keeps a dot that is not a supported extension", () => {
+    expect(fileTitleFromFileName("Chapter 1.2")).toBe("Chapter 1.2");
   });
 
   it("clips long names to the title limit", () => {
-    const title = pdfTitleFromFileName(`${"a".repeat(300)}.pdf`);
-    expect(title).toHaveLength(LIMITS.pdfTitleMax);
+    const title = fileTitleFromFileName(`${"a".repeat(300)}.pdf`);
+    expect(title).toHaveLength(LIMITS.fileTitleMax);
   });
 });
 
-describe("getPdfFileProblem", () => {
+describe("getFileProblem", () => {
   it("accepts a PDF within the size limit", () => {
     expect(
-      getPdfFileProblem({ name: "a.pdf", type: "application/pdf", size: 10 }),
+      getFileProblem({ name: "a.pdf", type: "application/pdf", size: 10 }),
     ).toBeNull();
   });
 
   it("accepts a .pdf file whose browser type is empty", () => {
-    expect(getPdfFileProblem({ name: "a.pdf", type: "", size: 10 })).toBeNull();
+    expect(getFileProblem({ name: "a.pdf", type: "", size: 10 })).toBeNull();
   });
 
   it("rejects other file types", () => {
@@ -46,8 +50,8 @@ describe("getPdfFileProblem", () => {
       fileProblemText({
         name: "a.pdf",
         type: "application/pdf",
-        size: LIMITS.pdfMaxBytes + 1,
+        size: LIMITS.fileMaxBytes + 1,
       }),
-    ).toBe("PDFs can be at most 100 MB.");
+    ).toBe("Files can be at most 100 MB.");
   });
 });

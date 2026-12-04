@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db/index";
-import { flashcard, folder, note, pdfDocument } from "@/db/schema";
+import { file, flashcard, folder, note } from "@/db/schema";
 import { createFlashcardForUser } from "@/features/flashcards/mutations";
 import { MEDIA_STORAGE_CONTEXTS } from "@/lib/media-storage/storage-pathname";
 import { testDocument } from "@/test/document";
@@ -27,23 +27,24 @@ export async function seedIsolationData(userId: string, name: string) {
     .set({ sourceNoteId: createdNote.id })
     .where(eq(flashcard.id, card.flashcard.id));
   const media = MEDIA_STORAGE_CONTEXTS.map((context) => ({
-    pathname: `notorium/${context}/${userId}/${name}.${context === "pdfs" ? "pdf" : "png"}`,
+    pathname: `notorium/${context}/${userId}/${name}.${context === "files" ? "pdf" : "png"}`,
     bytes:
-      context === "pdfs"
+      context === "files"
         ? buildBlankPdf(2)
         : Buffer.from(`${name} private ${context} image`),
-    contentType: context === "pdfs" ? "application/pdf" : "image/png",
+    contentType: context === "files" ? "application/pdf" : "image/png",
   }));
-  const pdfBlob = media[2];
-  const [pdf] = await getDb()
-    .insert(pdfDocument)
+  const fileBlob = media[2];
+  const [storedFile] = await getDb()
+    .insert(file)
     .values({
       userId,
       folderId: home.id,
+      type: "pdf",
       title: `${name} PDF`,
       fileName: "private.pdf",
-      blobPathname: pdfBlob.pathname,
-      sizeBytes: pdfBlob.bytes.length,
+      blobPathname: fileBlob.pathname,
+      sizeBytes: fileBlob.bytes.length,
       pageCount: 2,
     })
     .returning();
@@ -52,7 +53,7 @@ export async function seedIsolationData(userId: string, name: string) {
     destinationId: destination.id,
     noteId: createdNote.id,
     cardId: card.flashcard.id,
-    pdfId: pdf.id,
+    fileId: storedFile.id,
     media,
   };
 }
@@ -60,7 +61,7 @@ export async function seedIsolationData(userId: string, name: string) {
 // Read the stored rows directly, not through the ownership helpers under test.
 export async function snapshotIsolationData(userId: string) {
   const db = getDb();
-  const [folders, notes, cards, pdfs] = await Promise.all([
+  const [folders, notes, cards, files] = await Promise.all([
     db
       .select()
       .from(folder)
@@ -72,11 +73,7 @@ export async function snapshotIsolationData(userId: string) {
       .from(flashcard)
       .where(eq(flashcard.userId, userId))
       .orderBy(asc(flashcard.id)),
-    db
-      .select()
-      .from(pdfDocument)
-      .where(eq(pdfDocument.userId, userId))
-      .orderBy(asc(pdfDocument.id)),
+    db.select().from(file).where(eq(file.userId, userId)).orderBy(asc(file.id)),
   ]);
-  return { folders, notes, cards, pdfs };
+  return { folders, notes, cards, files };
 }

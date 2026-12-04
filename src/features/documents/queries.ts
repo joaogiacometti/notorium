@@ -3,13 +3,13 @@ import type {
   DocumentListItem,
 } from "@/features/documents/types";
 import {
+  getFilesByFolderForUser,
+  getRecentFilesForUser,
+} from "@/features/files/queries";
+import {
   getNotesByFolderForUser,
   getRecentNotesForUser,
 } from "@/features/notes/queries";
-import {
-  getPdfsByFolderForUser,
-  getRecentPdfsForUser,
-} from "@/features/pdfs/queries";
 
 type DocumentListRow = Omit<DocumentListItem, "kind">;
 
@@ -33,7 +33,7 @@ function sortByMostRecent(items: DocumentListItem[]): DocumentListItem[] {
 }
 
 /**
- * Lists a folder's notes and PDFs ordered by recency, used
+ * Lists a folder's notes and files ordered by recency, used
  * by the unified documents sidebar and the folder documents preview.
  *
  * @example
@@ -43,19 +43,19 @@ export async function getFolderDocumentsForUser(
   userId: string,
   folderId: string,
 ): Promise<DocumentListItem[]> {
-  const [notes, pdfs] = await Promise.all([
+  const [notes, files] = await Promise.all([
     getNotesByFolderForUser(userId, folderId),
-    getPdfsByFolderForUser(userId, folderId),
+    getFilesByFolderForUser(userId, folderId),
   ]);
 
   return sortByMostRecent([
     ...toDocumentListItems(notes, "note"),
-    ...toDocumentListItems(pdfs, "pdf"),
+    ...toDocumentListItems(files, "file"),
   ]);
 }
 
 /**
- * Lists a user's most recently updated notes and PDFs across active folders
+ * Lists a user's most recently updated notes and files across active folders
  * for the home dashboard's "recent documents" card.
  *
  * @example
@@ -65,13 +65,13 @@ export async function getRecentDocumentsForUser(
   userId: string,
   limit: number,
 ): Promise<DocumentListItem[]> {
-  const [notes, pdfs] = await Promise.all([
+  const [notes, files] = await Promise.all([
     getRecentNotesForUser(userId, limit),
-    getRecentPdfsForUser(userId, limit),
+    getRecentFilesForUser(userId, limit),
   ]);
 
   return sortByMostRecent([
     ...toDocumentListItems(notes, "note"),
-    ...toDocumentListItems(pdfs, "pdf"),
+    ...toDocumentListItems(files, "file"),
   ]).slice(0, limit);
 }

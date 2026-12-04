@@ -2,28 +2,31 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CreatePdfDialog } from "@/components/pdfs/create-pdf-dialog";
+import { AddFileDialog } from "@/components/files/add-file-dialog";
+import type { CreateFileResult } from "@/features/files/types";
 import type { FolderOption } from "@/features/folders/types";
-import type { CreatePdfResult } from "@/features/pdfs/types";
-import type { UploadPdfDocumentInput } from "@/lib/attachments/upload-pdf-document";
+import type { UploadFileDocumentInput } from "@/lib/attachments/upload-file-document";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
 };
 
-class FakePdfUploader {
-  readonly uploads: UploadPdfDocumentInput[] = [];
+class FakeFileUploader {
+  readonly uploads: UploadFileDocumentInput[] = [];
 
-  upload = async (input: UploadPdfDocumentInput): Promise<CreatePdfResult> => {
+  upload = async (
+    input: UploadFileDocumentInput,
+  ): Promise<CreateFileResult> => {
     this.uploads.push(input);
-    return { success: true, folderId: input.folderId, pdfId: "pdf-1" };
+    return { success: true, folderId: input.folderId, fileId: "pdf-1" };
   };
 }
 
-let uploader = new FakePdfUploader();
+let uploader = new FakeFileUploader();
 
-vi.mock("@/lib/attachments/upload-pdf-document", () => ({
-  uploadPdfDocument: (input: UploadPdfDocumentInput) => uploader.upload(input),
+vi.mock("@/lib/attachments/upload-file-document", () => ({
+  uploadFileDocument: (input: UploadFileDocumentInput) =>
+    uploader.upload(input),
 }));
 
 vi.mock("@/app/actions/folders", () => ({
@@ -46,14 +49,14 @@ const folders: FolderOption[] = [
   },
 ];
 
-describe("CreatePdfDialog with a folder picker", () => {
+describe("AddFileDialog with a folder picker", () => {
   let container: HTMLDivElement;
   let root: Root;
   let queryClient: QueryClient;
 
   beforeEach(() => {
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
-    uploader = new FakePdfUploader();
+    uploader = new FakeFileUploader();
     queryClient = new QueryClient();
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -67,12 +70,12 @@ describe("CreatePdfDialog with a folder picker", () => {
 
   async function renderDialog(
     folderId: string | undefined,
-    onSuccess: (pdfId: string, folderId: string) => void = vi.fn(),
+    onSuccess: (fileId: string, folderId: string) => void = vi.fn(),
   ) {
     await act(async () => {
       root.render(
         <QueryClientProvider client={queryClient}>
-          <CreatePdfDialog
+          <AddFileDialog
             folderId={folderId}
             folders={folders}
             open
@@ -86,9 +89,9 @@ describe("CreatePdfDialog with a folder picker", () => {
 
   async function pickFileAndSubmit() {
     const input = document.querySelector<HTMLInputElement>(
-      "#form-create-pdf-file",
+      "#form-add-file-file",
     );
-    const form = document.querySelector<HTMLFormElement>("#form-create-pdf");
+    const form = document.querySelector<HTMLFormElement>("#form-add-file");
     if (!input || !form) {
       throw new Error("Expected the file input and form to render");
     }

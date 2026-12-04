@@ -7,14 +7,14 @@ vi.mock("@/db/index", () => ({
   getDb: () => ({ select: selectMock }),
 }));
 
-const pdfDocumentTable = vi.hoisted(() => ({
-  blobPathname: "pdf_document.blob_pathname",
+const fileTable = vi.hoisted(() => ({
+  blobPathname: "file.blob_pathname",
 }));
 
 vi.mock("@/db/schema", () => ({
   note: "note_table",
   flashcard: "flashcard_table",
-  pdfDocument: pdfDocumentTable,
+  file: fileTable,
 }));
 
 vi.mock("@/lib/editor/document-content", () => ({
@@ -26,8 +26,8 @@ describe("collectAllReferencedPathnames", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fromMock.mockImplementation((table: unknown) => {
-      if (table === pdfDocumentTable) {
-        return Promise.resolve([{ blobPathname: "notorium/pdfs/u/book.pdf" }]);
+      if (table === fileTable) {
+        return Promise.resolve([{ blobPathname: "notorium/files/u/book.pdf" }]);
       }
       switch (table) {
         case "note_table":
@@ -51,7 +51,7 @@ describe("collectAllReferencedPathnames", () => {
     const referenced = await collectAllReferencedPathnames();
 
     expect(referenced).toEqual(
-      new Set(["note-a", "front-a", "back-a", "notorium/pdfs/u/book.pdf"]),
+      new Set(["note-a", "front-a", "back-a", "notorium/files/u/book.pdf"]),
     );
   });
 });

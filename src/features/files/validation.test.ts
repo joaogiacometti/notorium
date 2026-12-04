@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-  createPdfSchema,
-  preparePdfUploadSchema,
-  renamePdfSchema,
-  savePdfReadingPageSchema,
-} from "@/features/pdfs/validation";
+  createFileSchema,
+  prepareFileUploadSchema,
+  renameFileSchema,
+  saveFileReadingPageSchema,
+} from "@/features/files/validation";
 import { LIMITS } from "@/lib/config/limits";
 
-describe("preparePdfUploadSchema", () => {
+describe("prepareFileUploadSchema", () => {
   it("accepts a folder, file name, and positive size", () => {
-    const result = preparePdfUploadSchema.safeParse({
+    const result = prepareFileUploadSchema.safeParse({
       folderId: "s1",
       fileName: "book.pdf",
       sizeBytes: 1024,
@@ -19,7 +19,7 @@ describe("preparePdfUploadSchema", () => {
   });
 
   it("rejects an empty file", () => {
-    const result = preparePdfUploadSchema.safeParse({
+    const result = prepareFileUploadSchema.safeParse({
       folderId: "s1",
       fileName: "book.pdf",
       sizeBytes: 0,
@@ -29,44 +29,44 @@ describe("preparePdfUploadSchema", () => {
   });
 });
 
-describe("createPdfSchema", () => {
+describe("createFileSchema", () => {
   it("trims the title", () => {
-    const result = createPdfSchema.parse({
+    const result = createFileSchema.parse({
       folderId: "s1",
       title: "  Calculus  ",
       fileName: "calc.pdf",
-      blobPathname: "notorium/pdfs/u/id-calc.pdf",
+      blobPathname: "notorium/files/u/id-calc.pdf",
     });
 
     expect(result.title).toBe("Calculus");
   });
 
   it("rejects a blank title", () => {
-    const result = createPdfSchema.safeParse({
+    const result = createFileSchema.safeParse({
       folderId: "s1",
       title: "   ",
       fileName: "calc.pdf",
-      blobPathname: "notorium/pdfs/u/id-calc.pdf",
+      blobPathname: "notorium/files/u/id-calc.pdf",
     });
 
     expect(result.success).toBe(false);
   });
 });
 
-describe("renamePdfSchema", () => {
+describe("renameFileSchema", () => {
   it("rejects a title over the limit", () => {
-    const result = renamePdfSchema.safeParse({
+    const result = renameFileSchema.safeParse({
       id: "p1",
-      title: "a".repeat(LIMITS.pdfTitleMax + 1),
+      title: "a".repeat(LIMITS.fileTitleMax + 1),
     });
 
     expect(result.success).toBe(false);
   });
 });
 
-describe("savePdfReadingPageSchema", () => {
+describe("saveFileReadingPageSchema", () => {
   it("accepts a page within the document", () => {
-    const result = savePdfReadingPageSchema.safeParse({
+    const result = saveFileReadingPageSchema.safeParse({
       id: "p1",
       page: 3,
       pageCount: 10,
@@ -76,7 +76,7 @@ describe("savePdfReadingPageSchema", () => {
   });
 
   it.each([0, 1.5, -2])("rejects page %s", (page) => {
-    const result = savePdfReadingPageSchema.safeParse({
+    const result = saveFileReadingPageSchema.safeParse({
       id: "p1",
       page,
       pageCount: 10,

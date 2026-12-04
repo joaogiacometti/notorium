@@ -28,7 +28,7 @@ test("read routes isolate guessed IDs and mixed-owner batches in both directions
     expect(ownDocuments.status()).toBe(200);
     expect(
       (await ownDocuments.json()).map((row: { id: string }) => row.id).sort(),
-    ).toEqual([own.noteId, own.pdfId].sort());
+    ).toEqual([own.noteId, own.fileId].sort());
     const foreignDocuments = await request.get(
       `/api/folders/${foreign.folderId}/documents`,
     );
@@ -69,7 +69,7 @@ test("server-rendered detail pages do not disclose another user's documents or c
       `${isolation.term}-${index} note`,
     );
     await current.page.goto(
-      `/folders/${own.folderId}/documents/pdfs/${own.pdfId}`,
+      `/folders/${own.folderId}/documents/files/${own.fileId}`,
     );
     await expect(
       current.page.getByRole("heading", {
@@ -84,7 +84,7 @@ test("server-rendered detail pages do not disclose another user's documents or c
 
     for (const [url, destination] of [
       [`/folders/${foreign.folderId}/documents/notes/${foreign.noteId}`, "/"],
-      [`/folders/${foreign.folderId}/documents/pdfs/${foreign.pdfId}`, "/"],
+      [`/folders/${foreign.folderId}/documents/files/${foreign.fileId}`, "/"],
       [`/flashcards/${foreign.cardId}`, "/flashcards"],
     ]) {
       // A streamed Next.js redirect can have status 200. Assert the result and
@@ -119,8 +119,8 @@ test("global search and assistant library search return only the requesting user
     expect(result.notes.map((row: { id: string }) => row.id)).toEqual([
       current.data.noteId,
     ]);
-    expect(result.pdfs.map((row: { id: string }) => row.id)).toEqual([
-      current.data.pdfId,
+    expect(result.files.map((row: { id: string }) => row.id)).toEqual([
+      current.data.fileId,
     ]);
     expect(result.flashcards.map((row: { id: string }) => row.id)).toEqual([
       current.data.cardId,
@@ -133,7 +133,7 @@ test("global search and assistant library search return only the requesting user
     );
     expect(JSON.stringify({ result, library })).not.toContain(foreign.noteId);
     expect(JSON.stringify({ result, library })).not.toContain(foreign.cardId);
-    expect(JSON.stringify({ result, library })).not.toContain(foreign.pdfId);
+    expect(JSON.stringify({ result, library })).not.toContain(foreign.fileId);
   }
 });
 

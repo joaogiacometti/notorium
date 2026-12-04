@@ -123,7 +123,7 @@ describe("DeleteFolderDialog", () => {
     readApi.fetchFolderDeletionSummary.mockResolvedValue({
       nestedFolderCount: 1,
       noteCount: 12,
-      pdfCount: 0,
+      fileCount: 0,
       flashcardCount: 1248,
     });
 
@@ -200,7 +200,7 @@ describe("DeleteFolderDialog", () => {
 const emptySummary = {
   nestedFolderCount: 0,
   noteCount: 0,
-  pdfCount: 0,
+  fileCount: 0,
   flashcardCount: 0,
 };
 

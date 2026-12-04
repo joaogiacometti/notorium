@@ -81,7 +81,7 @@ describe("getFolderDeletionSummaryForUser", () => {
         {
           nestedFolderCount: 3,
           noteCount: 12,
-          pdfCount: 2,
+          fileCount: 2,
           flashcardCount: 248,
         },
       ],
@@ -96,7 +96,7 @@ describe("getFolderDeletionSummaryForUser", () => {
     ).resolves.toEqual({
       nestedFolderCount: 3,
       noteCount: 12,
-      pdfCount: 2,
+      fileCount: 2,
       flashcardCount: 248,
     });
   });
@@ -104,7 +104,12 @@ describe("getFolderDeletionSummaryForUser", () => {
   it("returns null when the user does not own the folder", async () => {
     executeMock.mockResolvedValueOnce({
       rows: [
-        { nestedFolderCount: -1, noteCount: 0, pdfCount: 0, flashcardCount: 0 },
+        {
+          nestedFolderCount: -1,
+          noteCount: 0,
+          fileCount: 0,
+          flashcardCount: 0,
+        },
       ],
     });
 

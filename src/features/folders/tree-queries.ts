@@ -1,6 +1,6 @@
 import { and, count, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
-import { flashcard, folder, note, pdfDocument } from "@/db/schema";
+import { file, flashcard, folder, note } from "@/db/schema";
 import {
   buildDueAtFilter,
   newFlashcardFilter,
@@ -103,27 +103,27 @@ export async function getFolderTreeForUser(
 }
 
 /**
- * Direct (non-rolled-up) note and PDF counts keyed by folder id. Used
+ * Direct (non-rolled-up) note and file counts keyed by folder id. Used
  * to seed {@link getFolderTreeForUser} before subtree counts are accumulated.
  */
 async function getDocumentCountsByFolder(
   userId: string,
 ): Promise<Map<string, number>> {
-  const [noteCounts, pdfCounts] = await Promise.all([
+  const [noteCounts, fileCounts] = await Promise.all([
     getDb()
       .select({ folderId: note.folderId, count: count() })
       .from(note)
       .where(eq(note.userId, userId))
       .groupBy(note.folderId),
     getDb()
-      .select({ folderId: pdfDocument.folderId, count: count() })
-      .from(pdfDocument)
-      .where(eq(pdfDocument.userId, userId))
-      .groupBy(pdfDocument.folderId),
+      .select({ folderId: file.folderId, count: count() })
+      .from(file)
+      .where(eq(file.userId, userId))
+      .groupBy(file.folderId),
   ]);
 
   const counts = new Map<string, number>();
-  for (const row of [...noteCounts, ...pdfCounts]) {
+  for (const row of [...noteCounts, ...fileCounts]) {
     counts.set(row.folderId, (counts.get(row.folderId) ?? 0) + row.count);
   }
   return counts;

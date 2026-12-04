@@ -73,8 +73,8 @@ async function fakeSaveReadingPage() {
   return { success: true as const, folderId: "folder-1" };
 }
 
-vi.mock("@/app/actions/pdfs", () => ({
-  savePdfReadingPage: fakeSaveReadingPage,
+vi.mock("@/app/actions/files", () => ({
+  saveFileReadingPage: fakeSaveReadingPage,
 }));
 vi.mock("@/components/pdfs/pdf-text-crop", () => ({
   measurePdfTextCrop: vi.fn(async () => null),

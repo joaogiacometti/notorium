@@ -164,7 +164,7 @@ describe("purgeUserBlobs", () => {
     expect(prefixes).toEqual([
       "notorium/notes/u/",
       "notorium/flashcards/u/",
-      "notorium/pdfs/u/",
+      "notorium/files/u/",
     ]);
     expect(deleteImagesMock).toHaveBeenCalledTimes(1);
     expect(deleteImagesMock.mock.calls[0][0].pathnames).toContain(

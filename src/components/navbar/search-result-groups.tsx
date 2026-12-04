@@ -17,7 +17,7 @@ import { documentSearchSnippet } from "@/lib/search/document-snippet";
 import { renderSearchHighlightedText } from "@/lib/search/highlight";
 
 type SearchNote = SearchData["notes"][number];
-type SearchPdf = SearchData["pdfs"][number];
+type SearchFile = SearchData["files"][number];
 type SearchFlashcard = SearchData["flashcards"][number];
 
 const RESULT_ITEM_CLASS = "flex flex-col items-start gap-1 transition-colors";
@@ -66,30 +66,30 @@ export function NoteResultGroup({
   );
 }
 
-interface PdfResultGroupProps {
-  pdfs: SearchPdf[];
+interface FileResultGroupProps {
+  files: SearchFile[];
   highlightQuery: string;
   onSelect: (href: string) => void;
 }
 
-export function PdfResultGroup({
-  pdfs,
+export function FileResultGroup({
+  files,
   highlightQuery,
   onSelect,
-}: Readonly<PdfResultGroupProps>) {
-  if (pdfs.length === 0) {
+}: Readonly<FileResultGroupProps>) {
+  if (files.length === 0) {
     return null;
   }
   return (
-    <CommandGroup heading="PDFs">
-      {pdfs.map((p) => (
+    <CommandGroup heading="Files">
+      {files.map((p) => (
         <CommandItem
           key={p.id}
           value={p.id}
           onSelect={() =>
             onSelect(
               getDocumentDetailHref({
-                kind: "pdf",
+                kind: "file",
                 folderId: p.folderId,
                 id: p.id,
               }),
@@ -98,7 +98,7 @@ export function PdfResultGroup({
           className={RESULT_ITEM_CLASS}
         >
           <DocumentResultHeading
-            icon={DOCUMENT_KIND_ICONS.pdf}
+            icon={DOCUMENT_KIND_ICONS.file}
             title={p.title}
             folderName={p.folderName}
             highlightQuery={highlightQuery}

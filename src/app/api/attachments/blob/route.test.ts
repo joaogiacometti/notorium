@@ -132,11 +132,11 @@ describe("GET /api/attachments/blob", () => {
 
     const { GET } = await import("@/app/api/attachments/blob/route");
     const response = await GET(
-      getRouteRequest("notorium/pdfs/user-1/book.pdf", { range: "bytes=0-2" }),
+      getRouteRequest("notorium/files/user-1/book.pdf", { range: "bytes=0-2" }),
     );
 
     expect(readBlobMock).toHaveBeenCalledWith({
-      pathname: "notorium/pdfs/user-1/book.pdf",
+      pathname: "notorium/files/user-1/book.pdf",
       range: "bytes=0-2",
     });
     expect(response.status).toBe(206);
@@ -166,7 +166,7 @@ describe("GET /api/attachments/blob", () => {
 
     const { GET } = await import("@/app/api/attachments/blob/route");
     const response = await GET(
-      getRouteRequest("notorium/pdfs/user-1/book.pdf", {
+      getRouteRequest("notorium/files/user-1/book.pdf", {
         range: "bytes=1000-",
       }),
     );
@@ -184,7 +184,7 @@ describe("GET /api/attachments/blob", () => {
 
     const { GET } = await import("@/app/api/attachments/blob/route");
     const response = await GET(
-      getRouteRequest("notorium/pdfs/user-1/book.pdf", { range: "bytes=0-9" }),
+      getRouteRequest("notorium/files/user-1/book.pdf", { range: "bytes=0-9" }),
     );
 
     expect(response.status).toBe(502);
