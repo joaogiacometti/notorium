@@ -133,6 +133,16 @@ test("settings deep link does not reopen after a server action and reload", asyn
     page.getByRole("button", { name: "Expand sidebar" }),
   ).toBeVisible();
   await expect(page).toHaveURL((url) => !url.searchParams.has("settings"));
+  // The collapse is saved by a Server Action the UI doesn't wait for; reloading
+  // before it answers would drop the cookie and test nothing.
+  await expect
+    .poll(async () =>
+      (await page.context().cookies()).some(
+        ({ name, value }) =>
+          name === "notorium:sidebar-collapsed" && value === "true",
+      ),
+    )
+    .toBe(true);
 
   await page.reload();
   await expect(

@@ -57,9 +57,14 @@ test("improves an unsaved card and keeps one conversation across review and edit
       "A concise improved answer.",
     );
     await dialog.getByRole("button", { name: "Create", exact: true }).click();
-    await expect(page.getByTitle(front, { exact: true }).first()).toBeVisible();
+    await expect(
+      dialog.locator("#form-create-flashcard-front"),
+    ).not.toContainText(front);
     await page.getByRole("button", { name: "Close flashcard editor" }).click();
     await expect(dialog).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: front, exact: true }).first(),
+    ).toBeVisible();
     await page.getByRole("tab", { name: "Review", exact: true }).click();
     await page.getByRole("link", { name: "Start review", exact: true }).click();
     await expect(

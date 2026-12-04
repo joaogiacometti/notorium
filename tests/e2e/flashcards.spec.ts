@@ -89,13 +89,22 @@ async function createFlashcardFromManageDialog(
   await createDialog
     .getByRole("button", { name: "Create", exact: true })
     .click();
-  await expect(page.getByTitle(front, { exact: true }).first()).toBeVisible();
+  // The dialog stays open for the next card and clears the front once saved;
+  // the table behind it is inert until it closes.
+  await expect(
+    createDialog.locator("#form-create-flashcard-front"),
+  ).not.toContainText(front);
   await page.keyboard.press("Escape");
   await expect(createDialog).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: front, exact: true }).first(),
+  ).toBeVisible();
 }
 
 async function openFlashcardDetailFromManage(page: Page, front: string) {
-  const frontPreview = page.getByTitle(front, { exact: true }).first();
+  const frontPreview = page
+    .getByRole("link", { name: front, exact: true })
+    .first();
   await expect(frontPreview).toBeVisible();
   await Promise.all([
     page.waitForURL(/\/flashcards\/.+\?from=flashcards-manage/),
@@ -288,8 +297,12 @@ test("can search folder-scoped manage flashcards without hanging", async ({
     await expect(
       page.getByTestId("flashcards-manage-table-loading"),
     ).toHaveCount(0);
-    await expect(page.getByTitle(matchingFront, { exact: true })).toBeVisible();
-    await expect(page.getByTitle(otherFront, { exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: matchingFront, exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: otherFront, exact: true }),
+    ).toHaveCount(0);
   } finally {
     await clearUserFoldersByNames(e2eUser.userId, [folderName]);
   }
@@ -523,13 +536,17 @@ test("study later defers a card in review and lists it in manage", async ({
     await page.getByRole("combobox", { name: "Show cards" }).click();
     await page.getByRole("option", { name: "Study later" }).click();
     await expect(page).toHaveURL(/filter=studyLater/);
-    const deferredRow = page
-      .getByRole("row")
-      .filter({ has: page.getByTitle(deferredFront, { exact: true }) });
+    const deferredRow = page.getByRole("row").filter({
+      has: page.getByRole("link", { name: deferredFront, exact: true }),
+    });
     await expect(deferredRow).toBeVisible();
-    await expect(page.getByTitle(otherFront, { exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: otherFront, exact: true }),
+    ).toHaveCount(0);
 
-    await deferredRow.getByTitle(deferredFront, { exact: true }).click();
+    await deferredRow
+      .getByRole("link", { name: deferredFront, exact: true })
+      .click();
     await expect(page.locator("#form-edit-flashcard-front")).toContainText(
       deferredFront,
     );
@@ -549,9 +566,9 @@ test("study later defers a card in review and lists it in manage", async ({
     await page
       .getByRole("menuitemcheckbox", { name: "Study later", checked: true })
       .click();
-    await expect(page.getByTitle(deferredFront, { exact: true })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("link", { name: deferredFront, exact: true }),
+    ).toHaveCount(0);
   } finally {
     await clearUserFoldersByNames(e2eUser.userId, [folderName]);
   }
