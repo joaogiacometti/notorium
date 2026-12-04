@@ -4,12 +4,12 @@ import type { ActionResult } from "@/lib/server/server-action-errors";
 
 export type FolderEntity = InferSelectModel<typeof folder>;
 /** What deleting a folder removes; descendant counts exclude the folder itself. */
-export interface FolderDeletionSummary {
+export type FolderDeletionSummary = {
   nestedFolderCount: number;
   noteCount: number;
   pdfCount: number;
   flashcardCount: number;
-}
+};
 export interface FolderOption extends FolderEntity {
   path: string;
 }

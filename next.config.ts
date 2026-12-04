@@ -14,10 +14,6 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
-  // Folders organize the sidebar; documents have their own pages.
-  async redirects() {
-    return [{ source: "/folders/:id", destination: "/", permanent: false }];
-  },
   serverExternalPackages: [
     "@open-spaced-repetition/binding",
     "@vercel/blob",

@@ -22,7 +22,6 @@ import { PdfSelectionActions } from "@/components/pdfs/pdf-selection-actions";
 import { PdfTableOfContents } from "@/components/pdfs/pdf-table-of-contents";
 import { usePdfGestureZoom } from "@/components/pdfs/use-pdf-gesture-zoom";
 import { usePdfPageGeometry } from "@/components/pdfs/use-pdf-page-geometry";
-import { usePdfPageTint } from "@/components/pdfs/use-pdf-page-tint";
 import { usePdfReadingChrome } from "@/components/pdfs/use-pdf-reading-chrome";
 import { usePdfReadingProgress } from "@/components/pdfs/use-pdf-reading-progress";
 import {
@@ -31,6 +30,7 @@ import {
 } from "@/components/pdfs/use-pdf-scroll-layout";
 import { usePdfStudyContext } from "@/components/pdfs/use-pdf-study-context";
 import {
+  usePdfPageTint,
   usePdfTrimMemory,
   usePdfZoomMemory,
 } from "@/components/pdfs/use-pdf-view-memory";

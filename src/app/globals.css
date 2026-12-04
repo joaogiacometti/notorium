@@ -580,7 +580,7 @@
   min-height: 0;
 }
 
-/* Paper colors for PDF pages (use-pdf-page-tint.ts). They recolor the
+/* Paper colors for PDF pages (use-pdf-view-memory.ts). They recolor the
    document, not the app, so they are fixed values rather than theme tokens.
    Sepia multiplies the page onto tinted paper, which leaves figures natural;
    dark inverts lightness and turns the hue back so colors stay recognizable,

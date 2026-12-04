@@ -103,20 +103,18 @@ export async function getDescendantFolderIds(
   userId: string,
   folderId: string,
 ): Promise<string[]> {
-  const rows = await getDb().execute(
+  const rows = await getDb().execute<{ id: string }>(
     sql`${ownedSubtreeCte(userId, folderId)} SELECT id FROM subtree`,
   );
 
-  return (rows as unknown as { rows: Array<{ id: string }> }).rows.map(
-    (r) => r.id,
-  );
+  return rows.rows.map((r) => r.id);
 }
 
 export async function getFolderPathForUser(
   userId: string,
   folderId: string,
 ): Promise<string> {
-  const rows = await getDb().execute(
+  const rows = await getDb().execute<{ name: string }>(
     sql`
       WITH RECURSIVE ancestors AS (
         SELECT id, name, ${folder.parentFolderId} AS parent_id, 0 AS depth
@@ -132,10 +130,7 @@ export async function getFolderPathForUser(
     `,
   );
 
-  const names = (rows as unknown as { rows: Array<{ name: string }> }).rows.map(
-    (r) => r.name,
-  );
-  return names.join("::");
+  return rows.rows.map((r) => r.name).join("::");
 }
 
 export async function getFolderDepthForUser(
@@ -143,7 +138,7 @@ export async function getFolderDepthForUser(
   folderId: string,
   executor: FolderReadExecutor = getDb(),
 ): Promise<number | null> {
-  const rows = await executor.execute(
+  const rows = await executor.execute<{ depth: number | null }>(
     sql`
       WITH RECURSIVE ancestors AS (
         SELECT id, ${folder.parentFolderId} AS parent_id, 1 AS depth
@@ -159,9 +154,7 @@ export async function getFolderDepthForUser(
     `,
   );
 
-  const result = (rows as unknown as { rows: Array<{ depth: number | null }> })
-    .rows[0];
-  return result?.depth ?? null;
+  return rows.rows[0]?.depth ?? null;
 }
 
 /**
@@ -175,7 +168,7 @@ export async function getFolderSubtreeHeightForUser(
   folderId: string,
   executor: FolderReadExecutor = getDb(),
 ): Promise<number> {
-  const rows = await executor.execute(
+  const rows = await executor.execute<{ height: number | null }>(
     sql`
       WITH RECURSIVE descendants AS (
         SELECT id, 1 AS depth
@@ -191,9 +184,7 @@ export async function getFolderSubtreeHeightForUser(
     `,
   );
 
-  const result = (rows as unknown as { rows: Array<{ height: number | null }> })
-    .rows[0];
-  return result?.height ?? 1;
+  return rows.rows[0]?.height ?? 1;
 }
 
 /**
@@ -213,7 +204,7 @@ export async function getFolderDeletionSummaryForUser(
     WHERE ${table.userId} = ${userId}
       AND ${table.folderId} IN (SELECT id FROM subtree)
   )`;
-  const rows = await getDb().execute(
+  const rows = await getDb().execute<FolderDeletionSummary>(
     sql`
       ${ownedSubtreeCte(userId, folderId)}
       SELECT
@@ -225,7 +216,7 @@ export async function getFolderDeletionSummaryForUser(
   );
 
   // An unowned or missing root leaves the subtree empty, so the count is -1.
-  const result = (rows as unknown as { rows: FolderDeletionSummary[] }).rows[0];
+  const result = rows.rows[0];
   return result && result.nestedFolderCount >= 0 ? result : null;
 }
 
@@ -264,7 +255,7 @@ export async function getAllFoldersWithPathsForUser(
 export async function getFolderPathRowsForUser(
   userId: string,
 ): Promise<Array<{ id: string; path: string }>> {
-  const result = await getDb().execute(
+  const result = await getDb().execute<{ id: string; path: string }>(
     sql`
       WITH RECURSIVE folder_paths AS (
         SELECT
@@ -284,8 +275,7 @@ export async function getFolderPathRowsForUser(
     `,
   );
 
-  return (result as unknown as { rows: Array<{ id: string; path: string }> })
-    .rows;
+  return result.rows;
 }
 
 /**
@@ -325,5 +315,5 @@ export async function isFolderAncestorOf(
     `,
   );
 
-  return (rows as unknown as { rows: unknown[] }).rows.length > 0;
+  return rows.rows.length > 0;
 }

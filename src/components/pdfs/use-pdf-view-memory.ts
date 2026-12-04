@@ -9,7 +9,10 @@ import {
 
 const ZOOM_KEY = "notorium:pdf-zoom";
 const TRIM_KEY = "notorium:pdf-trim-margins";
+const TINT_KEY = "notorium:pdf-page-tint";
 const FIT_MODES = ["auto", "page", "width"] as const;
+const PDF_PAGE_TINTS = ["original", "sepia", "dark"] as const;
+export type PdfPageTint = (typeof PDF_PAGE_TINTS)[number];
 
 // Storage can be unavailable (private browsing, blocked site data); the
 // setting then works for the open reader only.
@@ -36,6 +39,15 @@ function parseStoredZoom(stored: string | null): PdfZoom {
   return Number.isFinite(ratio)
     ? { kind: "ratio", ratio: clampPdfZoom(ratio) }
     : PDF_FIT_AUTO;
+}
+
+function isPdfPageTint(value: unknown): value is PdfPageTint {
+  return PDF_PAGE_TINTS.some((tint) => tint === value);
+}
+
+function readStoredTint(): PdfPageTint {
+  const stored = readStored(TINT_KEY);
+  return isPdfPageTint(stored) ? stored : "original";
 }
 
 function readStoredTrim(): boolean | null {
@@ -78,4 +90,23 @@ export function usePdfTrimMemory(): [boolean | null, (trim: boolean) => void] {
   }
 
   return [trim, changeTrim];
+}
+
+/**
+ * The paper color PDF pages are shown on, remembered on this device across
+ * PDFs. Unknown values are ignored.
+ *
+ * @example
+ * const [pageTint, setPageTint] = usePdfPageTint();
+ */
+export function usePdfPageTint(): [PdfPageTint, (tint: string) => void] {
+  const [tint, setTint] = useState(readStoredTint);
+
+  function changeTint(next: string) {
+    if (!isPdfPageTint(next)) return;
+    setTint(next);
+    writeStored(TINT_KEY, next);
+  }
+
+  return [tint, changeTint];
 }

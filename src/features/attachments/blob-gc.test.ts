@@ -165,7 +165,6 @@ describe("purgeUserBlobs", () => {
       "notorium/notes/u/",
       "notorium/flashcards/u/",
       "notorium/pdfs/u/",
-      "notorium/mindmaps/u/",
     ]);
     expect(deleteImagesMock).toHaveBeenCalledTimes(1);
     expect(deleteImagesMock.mock.calls[0][0].pathnames).toContain(

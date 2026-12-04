@@ -13,9 +13,6 @@ import {
 
 const BLOB_ROOT_PREFIX = `${MEDIA_STORAGE_NAMESPACE}/`;
 
-/** Keep the retired mindmaps prefix so account deletion purges older uploads. */
-const USER_BLOB_CONTEXTS = [...MEDIA_STORAGE_CONTEXTS, "mindmaps"] as const;
-
 // Blobs younger than this are never collected. An upload that has not yet
 // committed its database reference would otherwise look like an orphan; the
 // grace period keeps the sweep from deleting freshly uploaded, in-flight blobs.
@@ -162,7 +159,7 @@ async function listUserBlobPathnames(
   userId: string,
 ): Promise<string[]> {
   const lists = await Promise.all(
-    USER_BLOB_CONTEXTS.map((context) =>
+    MEDIA_STORAGE_CONTEXTS.map((context) =>
       provider.listImagePathnames({
         prefix: `${BLOB_ROOT_PREFIX}${context}/${userId}/`,
       }),

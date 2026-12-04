@@ -11,7 +11,7 @@ import {
   type PdfZoom,
   stepPdfZoom,
 } from "@/components/pdfs/pdf-page-layout";
-import type { PdfPageTint } from "@/components/pdfs/use-pdf-page-tint";
+import type { PdfPageTint } from "@/components/pdfs/use-pdf-view-memory";
 import { Button } from "@/components/ui/button";
 import {
   Popover,

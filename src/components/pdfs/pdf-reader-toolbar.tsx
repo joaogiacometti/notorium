@@ -22,7 +22,7 @@ import {
   PDF_ZOOM_PRESETS,
   PdfViewSettings,
 } from "@/components/pdfs/pdf-view-settings";
-import type { PdfPageTint } from "@/components/pdfs/use-pdf-page-tint";
+import type { PdfPageTint } from "@/components/pdfs/use-pdf-view-memory";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
