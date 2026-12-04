@@ -6,7 +6,6 @@ import {
   findImageReferenceProblems,
   findUnknownIdProblems,
   guardEditSchema,
-  hasSameWords,
   isUnchangedMarkdown,
   repeatsMostWords,
 } from "@/features/assistant/edit-guards";
@@ -62,9 +61,7 @@ describe("edit guards", () => {
     expect(findAddedSide("A and more\n\nB", "A")).toBeUndefined();
   });
 
-  it("detects copies by words, reworded or reordered", () => {
-    expect(hasSameWords("What is ATP?", "what is atp")).toBe(true);
-    expect(hasSameWords("What is ATP?", "What is ADP?")).toBe(false);
+  it("detects reworded or reordered copies", () => {
     expect(
       repeatsMostWords(
         "the cell membrane controls entry",

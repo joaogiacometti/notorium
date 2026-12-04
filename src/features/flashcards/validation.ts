@@ -122,8 +122,6 @@ export function adoptSavedFolder<TValues extends FlashcardFormValues>(
   };
 }
 
-export { documentHasContent } from "@/lib/editor/document";
-
 export const deleteFlashcardSchema = z.object({
   id: idSchema,
 });

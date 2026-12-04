@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  delimitLatex,
   normalizeOverEscapedLatex,
   splitDollarMath,
 } from "@/lib/math/dollar-math";
@@ -50,12 +49,5 @@ describe("normalizeOverEscapedLatex", () => {
         "Tab\there $5\times 2$ and $\frac{1}{2} + \beta$",
       ),
     ).toBe("Tab\there $5\\times 2$ and $\\frac{1}{2} + \\beta$");
-  });
-});
-
-describe("delimitLatex", () => {
-  it("wraps inline and block math", () => {
-    expect(delimitLatex("x", false)).toBe("$x$");
-    expect(delimitLatex("x", true)).toBe("$$x$$");
   });
 });

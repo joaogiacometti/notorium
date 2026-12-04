@@ -20,7 +20,7 @@ export function FlashcardReviewLoading() {
 
 /**
  * Mirrors `ReviewHubView`'s two action cards. Shared by the route loading
- * state and the in-page subject change.
+ * state and the in-page folder change.
  */
 export function FlashcardReviewLoadingBody() {
   return (

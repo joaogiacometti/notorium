@@ -63,17 +63,6 @@ export function splitDollarMath(value: string): DollarMathSegment[] {
 }
 
 /**
- * Wrap LaTeX in its round-trippable delimiters.
- *
- * @example
- * delimitLatex("x^2", true); // "$$x^2$$"
- */
-export function delimitLatex(latex: string, display: boolean): string {
-  const delimiter = display ? "$$" : "$";
-  return `${delimiter}${latex}${delimiter}`;
-}
-
-/**
  * Undo JSON double-escaping of LaTeX commands inside math runs only, leaving
  * prose and code untouched.
  *

@@ -10,30 +10,6 @@ vi.mock("@/db/index", () => ({
   }),
 }));
 
-describe("getFolderAncestors", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("returns root-first breadcrumb records without raw query metadata", async () => {
-    executeMock.mockResolvedValueOnce({
-      rows: [
-        { id: "parent", name: "Calculus", depth: 1 },
-        { id: "root", name: "Math", depth: 2 },
-      ],
-    });
-
-    const { getFolderAncestors } = await import("@/features/folders/queries");
-
-    const ancestors = await getFolderAncestors("user-1", "folder-1");
-
-    expect(ancestors).toEqual([
-      { id: "root", name: "Math" },
-      { id: "parent", name: "Calculus" },
-    ]);
-  });
-});
-
 describe("getFolderSubtreeHeightForUser", () => {
   beforeEach(() => {
     vi.clearAllMocks();

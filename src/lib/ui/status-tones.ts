@@ -61,13 +61,3 @@ const STATUS_TONE_CLASSES: Record<StatusTone, StatusToneClasses> = {
 export function getStatusToneClasses(tone: StatusTone): StatusToneClasses {
   return STATUS_TONE_CLASSES[tone];
 }
-
-export function getScoreTone(score: number): StatusTone {
-  if (score >= 70) {
-    return "success";
-  }
-  if (score >= 50) {
-    return "warning";
-  }
-  return "danger";
-}

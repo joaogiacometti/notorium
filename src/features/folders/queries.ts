@@ -2,7 +2,6 @@ import { and, count, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { flashcard, folder, note, pdfDocument } from "@/db/schema";
 import type {
-  FolderAncestor,
   FolderDeletionSummary,
   FolderEntity,
   FolderOption,
@@ -111,48 +110,6 @@ export async function getDescendantFolderIds(
   return (rows as unknown as { rows: Array<{ id: string }> }).rows.map(
     (r) => r.id,
   );
-}
-
-/**
- * Returns the owned ancestor chain in deterministic root-first order.
- *
- * @example await getFolderAncestors(userId, folderId);
- */
-export async function getFolderAncestors(
-  userId: string,
-  folderId: string,
-): Promise<FolderAncestor[]> {
-  const rows = await getDb().execute(
-    sql`
-      WITH RECURSIVE ancestors AS (
-        SELECT ${folder.id}, ${folder.name}, ${folder.parentFolderId} AS parent_id, 0 AS depth
-        FROM ${folder}
-        WHERE ${folder.id} = ${folderId} AND ${folder.userId} = ${userId}
-        UNION ALL
-        SELECT ${folder.id}, ${folder.name}, ${folder.parentFolderId}, a.depth + 1
-        FROM ${folder}
-        INNER JOIN ancestors a ON ${folder.id} = a.parent_id
-        WHERE ${folder.userId} = ${userId}
-      )
-      SELECT id, name, depth FROM ancestors
-      WHERE id != ${folderId}
-      ORDER BY depth DESC
-    `,
-  );
-
-  const ancestorRows = (
-    rows as unknown as {
-      rows: Array<{
-        id: string;
-        name: string;
-        depth: number;
-      }>;
-    }
-  ).rows;
-
-  return ancestorRows
-    .sort((left, right) => right.depth - left.depth)
-    .map(({ id, name }) => ({ id, name }));
 }
 
 export async function getFolderPathForUser(

@@ -9,19 +9,20 @@ import { shouldSyncFlashcardDialogValues } from "@/features/flashcards/dialog-sy
 import type { FlashcardEntity } from "@/features/flashcards/types";
 import {
   adoptSavedFolder,
-  documentHasContent,
-  type FlashcardFormValues as FlashcardFormSchemaValues,
+  type FlashcardFormValues,
   pendingNewFolderPath,
 } from "@/features/flashcards/validation";
 import {
   invalidateFlashcardViews,
   invalidateFolderViews,
 } from "@/lib/client-cache/invalidation";
-import { documentsEqual, type RichTextDocument } from "@/lib/editor/document";
+import {
+  documentHasContent,
+  documentsEqual,
+  type RichTextDocument,
+} from "@/lib/editor/document";
 import { useBeforeUnload } from "@/lib/editor/use-before-unload";
 import { type ActionResult, t } from "@/lib/server/server-action-errors";
-
-type FlashcardFormValues = FlashcardFormSchemaValues;
 
 interface UseFlashcardDialogStateOptions<TValues extends FlashcardFormValues> {
   mode: "create" | "edit";

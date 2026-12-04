@@ -19,7 +19,7 @@ export function ExamSessionLoading() {
 
 /**
  * Mirrors `ReviewSessionShell` with an unrevealed card: header (assistant,
- * actions, exit), progress bar, subject label over the Front face, and the
+ * actions, exit), progress bar, folder label over the Front face, and the
  * Show answer footer.
  */
 function SessionLoadingFrame({ badge }: Readonly<SessionLoadingFrameProps>) {

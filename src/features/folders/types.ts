@@ -3,7 +3,6 @@ import type { folder } from "@/db/schema";
 import type { ActionResult } from "@/lib/server/server-action-errors";
 
 export type FolderEntity = InferSelectModel<typeof folder>;
-export type FolderAncestor = Pick<FolderEntity, "id" | "name">;
 /** What deleting a folder removes; descendant counts exclude the folder itself. */
 export interface FolderDeletionSummary {
   nestedFolderCount: number;
