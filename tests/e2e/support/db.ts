@@ -79,11 +79,6 @@ export interface E2EFsrsSettingsSnapshot {
   reviewCount: number;
 }
 
-export interface E2EFsrsReviewSeed {
-  folderId: string;
-  flashcardIds: string[];
-}
-
 function getAccessStatus(kind: E2EUserKind): AccessStatus {
   if (kind === "pending") {
     return "pending";
@@ -400,7 +395,7 @@ export async function createFsrsOptimizationReviewHistory(
   userId: string,
   name: string,
   reviewCount: number,
-): Promise<E2EFsrsReviewSeed> {
+) {
   const createdFolder = await createFolder(userId, name);
   const flashcardCount = Math.max(1, Math.ceil(reviewCount / 4));
   const createdFlashcards: { id: string }[] = [];
@@ -416,18 +411,20 @@ export async function createFsrsOptimizationReviewHistory(
     );
   }
 
-  await seedFsrsReviewLogs(
-    userId,
-    createdFlashcards.map((createdFlashcard) => createdFlashcard.id),
-    name,
-    reviewCount,
-  );
+  const flashcardIds = createdFlashcards.map(({ id }) => id);
+  await seedFsrsReviewLogs(userId, flashcardIds, name, reviewCount);
 
-  return {
-    folderId: createdFolder.id,
-    flashcardIds: createdFlashcards.map(
-      (createdFlashcard) => createdFlashcard.id,
-    ),
+  // Review logs outlive their folder, so delete them explicitly.
+  return async () => {
+    await getDb()
+      .delete(flashcardReviewLog)
+      .where(
+        and(
+          eq(flashcardReviewLog.userId, userId),
+          inArray(flashcardReviewLog.flashcardId, flashcardIds),
+        ),
+      );
+    await getDb().delete(folder).where(eq(folder.id, createdFolder.id));
   };
 }
 

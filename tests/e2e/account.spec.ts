@@ -4,7 +4,6 @@ import { expect, test } from "./support/authenticated-test";
 import { runWithCleanup } from "./support/cleanup";
 import { getPrefixedValue } from "./support/data";
 import {
-  clearUserFoldersByNames,
   createFsrsOptimizationReviewHistory,
   readFsrsSchedulerSettings,
   resetFsrsSchedulerSettings,
@@ -15,8 +14,27 @@ import {
 const optimizationReviewCount = 64;
 const optimizationTimeoutMs = 35_000;
 
-function getUniqueFolderName(testTitle: string) {
-  return getPrefixedValue("account-fsrs-folder", testTitle);
+type RegisterCleanup = (task: () => Promise<void>) => void;
+
+/** Seeds review history for optimization and returns the user's review count. */
+async function seedOptimizationHistory(
+  registerCleanup: RegisterCleanup,
+  userId: string,
+  testTitle: string,
+  options?: { optimized: boolean },
+) {
+  await seedFsrsSchedulerSettings(userId, options);
+  registerCleanup(
+    await createFsrsOptimizationReviewHistory(
+      userId,
+      getPrefixedValue("account-fsrs-folder", testTitle),
+      optimizationReviewCount,
+    ),
+  );
+  registerCleanup(() => resetFsrsSchedulerSettings(userId));
+  // Other specs on this worker's user (review sessions) also leave review
+  // logs, so callers compare with this total rather than the seeded count.
+  return (await readFsrsSchedulerSettings(userId)).reviewCount;
 }
 
 async function openAccountPage(page: Page) {
@@ -35,38 +53,23 @@ test("can manually optimize flashcard scheduling", async ({
   e2eUser,
 }) => {
   await runWithCleanup(async (registerCleanup) => {
-    const folderName = getUniqueFolderName("manual-optimize");
-    await seedFsrsSchedulerSettings(e2eUser.userId);
-    await createFsrsOptimizationReviewHistory(
+    const reviewCount = await seedOptimizationHistory(
+      registerCleanup,
       e2eUser.userId,
-      folderName,
-      optimizationReviewCount,
+      "manual-optimize",
     );
-    registerCleanup(() =>
-      clearUserFoldersByNames(e2eUser.userId, [folderName]),
-    );
-    registerCleanup(() => resetFsrsSchedulerSettings(e2eUser.userId));
 
     await openAccountPage(page);
     await page.getByRole("button", { name: "Optimize now" }).click();
 
     await expect
-      .poll(
-        async () => {
-          const settings = await readFsrsSchedulerSettings(e2eUser.userId);
-          return (
-            settings.optimizedReviewCount === optimizationReviewCount &&
-            settings.lastOptimizedAt instanceof Date
-          );
-        },
-        {
-          timeout: optimizationTimeoutMs,
-        },
-      )
-      .toBe(true);
-    const settings = await readFsrsSchedulerSettings(e2eUser.userId);
-    expect(settings.optimizedReviewCount).toBe(optimizationReviewCount);
-    expect(settings.lastOptimizedAt).toBeInstanceOf(Date);
+      .poll(() => readFsrsSchedulerSettings(e2eUser.userId), {
+        timeout: optimizationTimeoutMs,
+      })
+      .toMatchObject({
+        optimizedReviewCount: reviewCount,
+        lastOptimizedAt: expect.any(Date),
+      });
   });
 });
 
@@ -75,17 +78,12 @@ test("can reset flashcard optimization without deleting review history", async (
   e2eUser,
 }) => {
   await runWithCleanup(async (registerCleanup) => {
-    const folderName = getUniqueFolderName("reset-optimization");
-    await seedFsrsSchedulerSettings(e2eUser.userId, { optimized: true });
-    await createFsrsOptimizationReviewHistory(
+    const reviewCount = await seedOptimizationHistory(
+      registerCleanup,
       e2eUser.userId,
-      folderName,
-      optimizationReviewCount,
+      "reset-optimization",
+      { optimized: true },
     );
-    registerCleanup(() =>
-      clearUserFoldersByNames(e2eUser.userId, [folderName]),
-    );
-    registerCleanup(() => resetFsrsSchedulerSettings(e2eUser.userId));
 
     await openAccountPage(page);
     await expect(
@@ -98,20 +96,13 @@ test("can reset flashcard optimization without deleting review history", async (
     await dialog.getByRole("button", { name: "Reset to defaults" }).click();
 
     await expect
-      .poll(async () => {
-        const settings = await readFsrsSchedulerSettings(e2eUser.userId);
-        return (
-          settings.optimizedReviewCount === 0 &&
-          settings.lastOptimizedAt === null &&
-          settings.reviewCount === optimizationReviewCount
-        );
-      })
-      .toBe(true);
-    const settings = await readFsrsSchedulerSettings(e2eUser.userId);
-    expect(settings.weights).toEqual(getDefaultFsrsWeights());
-    expect(settings.optimizedReviewCount).toBe(0);
-    expect(settings.lastOptimizedAt).toBeNull();
-    expect(settings.reviewCount).toBe(optimizationReviewCount);
+      .poll(() => readFsrsSchedulerSettings(e2eUser.userId))
+      .toMatchObject({
+        weights: getDefaultFsrsWeights(),
+        optimizedReviewCount: 0,
+        lastOptimizedAt: null,
+        reviewCount,
+      });
   });
 });
 
