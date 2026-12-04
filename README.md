@@ -8,7 +8,7 @@ The first person to sign up becomes the admin and can approve later users from *
 
 ## Run locally
 
-You'll need Node.js 24, npm, and Docker Compose.
+You'll need Node.js 26, npm, and Docker Compose.
 
 ```bash
 npm install

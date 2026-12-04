@@ -1,6 +1,6 @@
 # Development
 
-Use Node.js 24 and npm. Docker Compose runs the local database and Redis services.
+Use Node.js 26 and npm. Docker Compose runs the local database and Redis services.
 
 ## Checks and Migrations
 

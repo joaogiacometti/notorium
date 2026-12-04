@@ -26,20 +26,12 @@ export async function copyNoteContentToClipboard(
 
   await navigator.clipboard.write([
     new ClipboardItem({
-      "text/html": new Blob(
-        [sanitizeRichHtmlForClipboard(documentToHtml(content))],
-        { type: "text/html" },
-      ),
+      "text/html": new Blob([DOMPurify.sanitize(documentToHtml(content))], {
+        type: "text/html",
+      }),
       "text/plain": new Blob([plainText], { type: "text/plain" }),
     }),
   ]);
-}
-
-function sanitizeRichHtmlForClipboard(html: string): string {
-  const fragment = DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true });
-  const container = document.createElement("div");
-  container.append(fragment);
-  return container.innerHTML;
 }
 
 function clipboardText(value: RichTextDocument): string {

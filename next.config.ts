@@ -4,8 +4,12 @@ import { getServerEnv } from "./src/env";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  // AGENTS.md is hand-maintained; stop `next dev` from appending its own rules block.
+  // AGENTS.md is hand-maintained; stop `next dev`/`next build` from appending
+  // their own rules and upgrade-reminder blocks.
   agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
   // `next dev` prints every Server Action's arguments, including passwords
   // sent to the auth actions; keep them out of the terminal.
   logging: {

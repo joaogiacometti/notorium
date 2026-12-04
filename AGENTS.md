@@ -5,7 +5,7 @@ inventories, generic style advice, or copies of rules already enforced by checks
 
 ## Commands
 
-Use npm with Node.js 24.
+Use npm with Node.js 26.
 
 | Task             | Command                                         |
 | ---------------- | ----------------------------------------------- |
