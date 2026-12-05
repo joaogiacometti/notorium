@@ -77,4 +77,40 @@ describe("DocumentRows", () => {
     expect(container.textContent).toContain("Loading");
     expect(container.querySelector("button")).toBeNull();
   });
+
+  it("tells notes, PDFs, and EPUBs apart by icon and spoken name", () => {
+    const base = { folderId: "folder", updatedAt: new Date("2026-04-20") };
+    renderRows([
+      { ...base, id: "note", title: "Note", kind: "note" },
+      { ...base, id: "pdf", title: "Paper", kind: "file", type: "pdf" },
+      { ...base, id: "epub", title: "Book", kind: "file", type: "epub" },
+    ]);
+
+    const links = [...container.querySelectorAll("a")];
+    const icons = links.map((link) => link.querySelector("svg")?.innerHTML);
+    expect(icons).toHaveLength(3);
+    expect(new Set(icons).size).toBe(3);
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Note",
+      "Paper, PDF",
+      "Book, EPUB",
+    ]);
+  });
+
+  it("still renders a file whose format it does not know", () => {
+    const unknownFormat = {
+      id: "future",
+      title: "Slides",
+      folderId: "folder",
+      updatedAt: new Date("2026-04-20"),
+      kind: "file",
+      type: "pptx",
+    } as unknown as DocumentListItem;
+
+    renderRows([unknownFormat]);
+
+    const link = container.querySelector("a");
+    expect(link?.textContent).toBe("Slides");
+    expect(link?.querySelector("svg")).not.toBeNull();
+  });
 });

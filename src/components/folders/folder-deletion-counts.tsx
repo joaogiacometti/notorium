@@ -1,21 +1,16 @@
 "use client";
 
 import type { UseQueryResult } from "@tanstack/react-query";
-import {
-  FileText,
-  FileType,
-  Folder,
-  Layers,
-  type LucideIcon,
-} from "lucide-react";
+import { Folder, Layers, type LucideIcon } from "lucide-react";
+import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { FolderDeletionSummary } from "@/features/folders/types";
 
 const COUNT_ROWS = [
   { key: "nestedFolderCount", label: "Nested folders", icon: Folder },
-  { key: "noteCount", label: "Notes", icon: FileText },
-  { key: "fileCount", label: "Files", icon: FileType },
+  { key: "noteCount", label: "Notes", icon: DOCUMENT_KIND_ICONS.note },
+  { key: "fileCount", label: "Files", icon: DOCUMENT_KIND_ICONS.file },
   { key: "flashcardCount", label: "Flashcards", icon: Layers },
 ] as const satisfies ReadonlyArray<{
   key: keyof FolderDeletionSummary;

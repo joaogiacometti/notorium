@@ -2,7 +2,10 @@
 
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
-import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
+import {
+  DocumentFormatLabel,
+  DocumentIcon,
+} from "@/components/documents/document-kind-icons";
 import {
   type DocumentRowActionHandlers,
   DocumentRowMenu,
@@ -77,7 +80,6 @@ export function DocumentRows({
     <>
       {documents.map((document) => {
         const href = getDocumentDetailHref(document);
-        const Icon = DOCUMENT_KIND_ICONS[document.kind];
         const isActive = href === activeHref;
         const isDragging = draggedDocumentId === document.id;
         const isMoving = pendingMoveId === document.id;
@@ -115,11 +117,15 @@ export function DocumentRows({
                   aria-hidden
                 />
               ) : (
-                <Icon className="size-3.5 shrink-0" aria-hidden />
+                <DocumentIcon
+                  document={document}
+                  className="size-3.5 shrink-0"
+                />
               )}
               <span className="min-w-0 truncate" title={document.title}>
                 {document.title}
               </span>
+              <DocumentFormatLabel document={document} />
             </Link>
             <DocumentRowMenu item={document} {...documentActions} />
           </div>

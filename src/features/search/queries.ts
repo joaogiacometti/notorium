@@ -48,6 +48,7 @@ export async function getSearchDataForUser(
         id: file.id,
         title: file.title,
         folderId: file.folderId,
+        type: file.type,
         folderName: folder.name,
       })
       .from(file)

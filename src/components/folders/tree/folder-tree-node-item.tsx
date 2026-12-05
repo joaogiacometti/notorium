@@ -1,6 +1,12 @@
 "use client";
 
-import { ChevronDown, ChevronRight, Folder, Loader2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  FolderOpen,
+  Loader2,
+} from "lucide-react";
 import Link from "next/link";
 import type { DragEvent } from "react";
 import type { DocumentRowActionHandlers } from "@/components/documents/document-row-menu";
@@ -91,6 +97,7 @@ export function FolderTreeNodeItem(props: Readonly<FolderTreeNodeItemProps>) {
         />
         <FolderNodeLabel
           node={node}
+          isExpanded={isExpanded && isExpandable}
           isMoving={isMoving}
           onToggle={isExpandable ? () => onToggle(node.id) : undefined}
           onDragStart={onDragStart}
@@ -140,6 +147,7 @@ export function FolderTreeNodeItem(props: Readonly<FolderTreeNodeItemProps>) {
 
 interface FolderNodeLabelProps {
   node: FolderTreeNode;
+  isExpanded: boolean;
   isMoving: boolean;
   onToggle?: () => void;
   onDragStart: (folderId: string) => void;
@@ -157,6 +165,7 @@ interface FolderNodeLabelProps {
  */
 function FolderNodeLabel({
   node,
+  isExpanded,
   isMoving,
   onToggle,
   onDragStart,
@@ -164,6 +173,7 @@ function FolderNodeLabel({
   onDropTarget,
   onDragEnd,
 }: Readonly<FolderNodeLabelProps>) {
+  const FolderIcon = isExpanded ? FolderOpen : Folder;
   const dragProps = {
     draggable: true,
     onDragStart: (event: DragEvent<HTMLElement>) => {
@@ -198,7 +208,7 @@ function FolderNodeLabel({
           aria-hidden
         />
       ) : (
-        <Folder
+        <FolderIcon
           className="size-3.5 shrink-0 text-muted-foreground"
           aria-hidden
         />

@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
+import {
+  DocumentFormatLabel,
+  DocumentIcon,
+} from "@/components/documents/document-kind-icons";
 import { DashboardCardHeader } from "@/components/home/dashboard-card-header";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import type {
-  DocumentKind,
-  DocumentListItem,
-} from "@/features/documents/types";
+import type { DocumentListItem } from "@/features/documents/types";
 import { formatRelativeTime } from "@/lib/dates/format";
 import { getDocumentDetailHref } from "@/lib/navigation/detail-page-back-link";
 
@@ -40,10 +40,14 @@ export function RecentDocumentsCard({
                   href={getDocumentDetailHref(document)}
                   className="-mx-2 flex items-center gap-2 rounded-md px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
                 >
-                  <DocumentKindIcon kind={document.kind} />
+                  <DocumentIcon
+                    document={document}
+                    className="size-4 shrink-0"
+                  />
                   <span className="min-w-0 flex-1 truncate font-medium text-foreground">
                     {document.title}
                   </span>
+                  <DocumentFormatLabel document={document} />
                   <span className="shrink-0 text-xs">
                     {formatRelativeTime(document.updatedAt)}
                   </span>
@@ -55,11 +59,6 @@ export function RecentDocumentsCard({
       </CardContent>
     </Card>
   );
-}
-
-function DocumentKindIcon({ kind }: Readonly<{ kind: DocumentKind }>) {
-  const Icon = DOCUMENT_KIND_ICONS[kind];
-  return <Icon className="size-4 shrink-0" />;
 }
 
 /** Loading placeholder with {@link RecentDocumentsCard}'s full row height. */

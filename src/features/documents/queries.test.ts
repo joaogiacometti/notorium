@@ -78,6 +78,28 @@ describe("document queries", () => {
     expect(getRecentNotesForUserMock).toHaveBeenCalledWith("user", 1);
   });
 
+  it("keeps each recent file's format", async () => {
+    getRecentNotesForUserMock.mockResolvedValueOnce([]);
+    getRecentFilesForUserMock.mockResolvedValueOnce([
+      {
+        id: "book",
+        title: "Book",
+        folderId: "folder",
+        updatedAt: new Date("2026-04-20"),
+        type: "epub",
+      },
+    ]);
+    const { getRecentDocumentsForUser } = await import(
+      "@/features/documents/queries"
+    );
+
+    const documents = await getRecentDocumentsForUser("user", 5);
+
+    expect(documents).toEqual([
+      expect.objectContaining({ id: "book", kind: "file", type: "epub" }),
+    ]);
+  });
+
   it("interleaves notes and files by recency", async () => {
     getNotesByFolderForUserMock.mockResolvedValueOnce([
       {
@@ -93,6 +115,7 @@ describe("document queries", () => {
         title: "Book",
         folderId: "folder",
         updatedAt: new Date("2026-04-20"),
+        type: "pdf",
       },
     ]);
     const { getFolderDocumentsForUser } = await import(
@@ -101,9 +124,9 @@ describe("document queries", () => {
 
     const documents = await getFolderDocumentsForUser("user", "folder");
 
-    expect(documents.map(({ id, kind }) => ({ id, kind }))).toEqual([
-      { id: "pdf", kind: "file" },
-      { id: "note", kind: "note" },
+    expect(documents).toEqual([
+      expect.objectContaining({ id: "pdf", kind: "file", type: "pdf" }),
+      expect.objectContaining({ id: "note", kind: "note" }),
     ]);
   });
 });

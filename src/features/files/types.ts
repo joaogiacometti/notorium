@@ -9,7 +9,7 @@ export type FileType = FileEntity["type"];
 
 export type FileListItem = Pick<
   FileEntity,
-  "id" | "title" | "updatedAt" | "folderId"
+  "id" | "title" | "updatedAt" | "folderId" | "type"
 >;
 
 /** Token and server-chosen pathname for one direct browser-to-storage upload. */

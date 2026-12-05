@@ -1,0 +1,75 @@
+import {
+  BookOpen,
+  File,
+  FileText,
+  type LucideIcon,
+  NotebookPen,
+} from "lucide-react";
+import type { DocumentKind } from "@/features/documents/types";
+import type { FileType } from "@/features/files/types";
+
+/** One icon per document kind, for places that name a kind but not a file
+ * format (create menus, counts). Notes match {@link DocumentIcon}.
+ * @example const Icon = DOCUMENT_KIND_ICONS.note;
+ */
+export const DOCUMENT_KIND_ICONS = {
+  note: NotebookPen,
+  file: File,
+} as const satisfies Record<DocumentKind, LucideIcon>;
+
+interface FileTypeDisplay {
+  icon: LucideIcon;
+  label: string;
+}
+
+/** One icon and spoken name per file format, so a PDF and an EPUB differ.
+ * Typed by `string` so a format this client does not know yet (say,
+ * mid-deploy) reads as missing instead of crashing.
+ */
+const FILE_TYPE_DISPLAY: Record<string, FileTypeDisplay> = {
+  pdf: { icon: FileText, label: "PDF" },
+  epub: { icon: BookOpen, label: "EPUB" },
+} satisfies Record<FileType, FileTypeDisplay>;
+
+/** Just enough of a document to pick its icon and format label. */
+export type DocumentIconTarget =
+  | { kind: "note" }
+  | { kind: "file"; type: FileType };
+
+interface DocumentDisplayProps {
+  document: DocumentIconTarget;
+}
+
+function getFileTypeDisplay(
+  document: DocumentIconTarget,
+): FileTypeDisplay | undefined {
+  return document.kind === "file"
+    ? FILE_TYPE_DISPLAY[document.type]
+    : undefined;
+}
+
+/** A document's decorative icon: notes by kind, files by format, and the
+ * generic file icon for a format this client does not know.
+ * @example <DocumentIcon document={document} className="size-4 shrink-0" />
+ */
+export function DocumentIcon({
+  document,
+  className,
+}: Readonly<DocumentDisplayProps & { className?: string }>) {
+  const Icon =
+    document.kind === "note"
+      ? DOCUMENT_KIND_ICONS.note
+      : (getFileTypeDisplay(document)?.icon ?? DOCUMENT_KIND_ICONS.file);
+  return <Icon className={className} aria-hidden />;
+}
+
+/** Screen-reader ", PDF" after a file's title, since its icon is decorative.
+ * Renders nothing for notes and unknown formats.
+ * @example <span>{document.title}</span><DocumentFormatLabel document={document} />
+ */
+export function DocumentFormatLabel({
+  document,
+}: Readonly<DocumentDisplayProps>) {
+  const label = getFileTypeDisplay(document)?.label;
+  return label ? <span className="sr-only">, {label}</span> : null;
+}

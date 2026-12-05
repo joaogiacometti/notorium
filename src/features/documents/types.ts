@@ -1,3 +1,5 @@
+import type { FileListItem } from "@/features/files/types";
+import type { NoteListItem } from "@/features/notes/types";
 import type { ActionResult } from "@/lib/server/server-action-errors";
 
 export const DOCUMENT_KINDS = ["note", "file"] as const;
@@ -27,12 +29,9 @@ export type MoveDocumentResult = ActionResult<{
 
 /**
  * A folder document is a note or file surfaced in the folder "Documents"
- * area. `kind` drives the sidebar icon and the detail route.
+ * area. `kind` drives the detail route; `kind` and a file's `type` pick
+ * its icon.
  */
-export interface DocumentListItem {
-  id: string;
-  title: string;
-  updatedAt: Date;
-  kind: DocumentKind;
-  folderId: string;
-}
+export type DocumentListItem =
+  | (NoteListItem & { kind: "note" })
+  | (FileListItem & { kind: "file" });

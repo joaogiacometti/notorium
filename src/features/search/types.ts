@@ -9,7 +9,10 @@ type SearchNoteResult = Pick<
   folderName: string;
 };
 
-type SearchFileResult = Pick<FileEntity, "id" | "title" | "folderId"> & {
+type SearchFileResult = Pick<
+  FileEntity,
+  "id" | "title" | "folderId" | "type"
+> & {
   folderName: string;
 };
 

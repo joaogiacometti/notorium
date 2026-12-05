@@ -1,6 +1,4 @@
 import {
-  FileText,
-  FileType,
   FolderPlus,
   Home,
   Keyboard,
@@ -11,6 +9,7 @@ import {
   Sun,
   UserCog,
 } from "lucide-react";
+import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
 import { includesFoldedText } from "@/lib/search/fold";
 import type { AppTheme } from "@/lib/theme";
 
@@ -57,7 +56,7 @@ export const searchCommands: SearchCommand[] = [
     label: "Create note",
     group: "Create",
     keywords: ["new", "add", "create", "note", "document"],
-    icon: FileText,
+    icon: DOCUMENT_KIND_ICONS.note,
     action: { kind: "create", dialog: "note" },
   },
   {
@@ -76,7 +75,7 @@ export const searchCommands: SearchCommand[] = [
       "book",
       "document",
     ],
-    icon: FileType,
+    icon: DOCUMENT_KIND_ICONS.file,
     action: { kind: "create", dialog: "file" },
   },
   {

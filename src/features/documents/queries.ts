@@ -1,27 +1,32 @@
-import type {
-  DocumentKind,
-  DocumentListItem,
-} from "@/features/documents/types";
+import type { DocumentListItem } from "@/features/documents/types";
 import {
   getFilesByFolderForUser,
   getRecentFilesForUser,
 } from "@/features/files/queries";
+import type { FileListItem } from "@/features/files/types";
 import {
   getNotesByFolderForUser,
   getRecentNotesForUser,
 } from "@/features/notes/queries";
+import type { NoteListItem } from "@/features/notes/types";
 
-type DocumentListRow = Omit<DocumentListItem, "kind">;
-
-function toDocumentListItems(
-  rows: DocumentListRow[],
-  kind: DocumentKind,
-): DocumentListItem[] {
+function toNoteListItems(rows: NoteListItem[]): DocumentListItem[] {
   return rows.map((row) => ({
     id: row.id,
     title: row.title,
     updatedAt: row.updatedAt,
-    kind,
+    kind: "note",
+    folderId: row.folderId,
+  }));
+}
+
+function toFileListItems(rows: FileListItem[]): DocumentListItem[] {
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    updatedAt: row.updatedAt,
+    kind: "file",
+    type: row.type,
     folderId: row.folderId,
   }));
 }
@@ -49,8 +54,8 @@ export async function getFolderDocumentsForUser(
   ]);
 
   return sortByMostRecent([
-    ...toDocumentListItems(notes, "note"),
-    ...toDocumentListItems(files, "file"),
+    ...toNoteListItems(notes),
+    ...toFileListItems(files),
   ]);
 }
 
@@ -71,7 +76,7 @@ export async function getRecentDocumentsForUser(
   ]);
 
   return sortByMostRecent([
-    ...toDocumentListItems(notes, "note"),
-    ...toDocumentListItems(files, "file"),
+    ...toNoteListItems(notes),
+    ...toFileListItems(files),
   ]).slice(0, limit);
 }

@@ -76,8 +76,12 @@ function note(id: string, title: string): SearchData["notes"][number] {
   };
 }
 
-function searchFile(id: string, title: string): SearchData["files"][number] {
-  return { id, title, folderId: "folder-1", folderName: "Biology" };
+function searchFile(
+  id: string,
+  title: string,
+  type: SearchData["files"][number]["type"] = "pdf",
+): SearchData["files"][number] {
+  return { id, title, folderId: "folder-1", type, folderName: "Biology" };
 }
 
 function flashcard(
@@ -343,6 +347,32 @@ describe("GlobalSearch", () => {
     expect(routerPushMock).toHaveBeenCalledWith(
       "/folders/folder-1/documents/files/p1",
     );
+  });
+
+  it("tells PDF and EPUB results apart by icon and spoken name", async () => {
+    api.matches = {
+      notes: [],
+      files: [
+        searchFile("p1", "Cell paper", "pdf"),
+        searchFile("e1", "Cell book", "epub"),
+      ],
+      flashcards: [],
+    };
+    await renderSearch();
+    await typeQuery("cell");
+
+    const option = (label: string) =>
+      Array.from(document.querySelectorAll("[cmdk-item]")).find((item) =>
+        item.textContent?.includes(label),
+      );
+    const paper = option("Cell paper");
+    const book = option("Cell book");
+    expect(paper?.querySelector("svg")?.innerHTML).toBeDefined();
+    expect(paper?.querySelector("svg")?.innerHTML).not.toBe(
+      book?.querySelector("svg")?.innerHTML,
+    );
+    expect(paper?.textContent).toContain("Cell paper, PDF");
+    expect(book?.textContent).toContain("Cell book, EPUB");
   });
 
   it("runs a command and closes the dialog", async () => {

@@ -20,7 +20,7 @@ export function fetchNoteConnections(
 }
 
 /**
- * Load one folder's notes for the tree sidebar.
+ * Load one folder's notes and files for the tree sidebar.
  *
  * @example
  * const documents = await fetchFolderDocuments(folderId);

@@ -8,7 +8,9 @@ interface FileFormat {
   extension: string;
 }
 
-/** How each file type is recognized on upload. Supporting a new type starts here. */
+/** How each file type is recognized on upload. Supporting a new type starts
+ * here; its icon and screen-reader label live in
+ * `components/documents/document-kind-icons.tsx`. */
 const FORMAT_BY_TYPE = {
   pdf: { contentType: "application/pdf", extension: ".pdf" },
   epub: { contentType: "application/epub+zip", extension: ".epub" },

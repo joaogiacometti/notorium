@@ -1,8 +1,12 @@
 "use client";
 
-import { Layers, type LucideIcon } from "lucide-react";
+import { Layers } from "lucide-react";
 import { Fragment } from "react";
-import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
+import {
+  DocumentFormatLabel,
+  DocumentIcon,
+  type DocumentIconTarget,
+} from "@/components/documents/document-kind-icons";
 import { KatexHtml } from "@/components/shared/katex-html";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import type { SearchData } from "@/features/search/types";
@@ -48,7 +52,7 @@ export function NoteResultGroup({
           className={RESULT_ITEM_CLASS}
         >
           <DocumentResultHeading
-            icon={DOCUMENT_KIND_ICONS.note}
+            document={{ kind: "note" }}
             title={n.title}
             folderName={n.folderName}
             highlightQuery={highlightQuery}
@@ -98,7 +102,7 @@ export function FileResultGroup({
           className={RESULT_ITEM_CLASS}
         >
           <DocumentResultHeading
-            icon={DOCUMENT_KIND_ICONS.file}
+            document={{ kind: "file", type: p.type }}
             title={p.title}
             folderName={p.folderName}
             highlightQuery={highlightQuery}
@@ -165,24 +169,28 @@ export function FlashcardResultGroup({
 }
 
 interface DocumentResultHeadingProps {
-  icon: LucideIcon;
+  document: DocumentIconTarget;
   title: string;
   folderName: string;
   highlightQuery: string;
 }
 
 function DocumentResultHeading({
-  icon: Icon,
+  document,
   title,
   folderName,
   highlightQuery,
 }: Readonly<DocumentResultHeadingProps>) {
   return (
     <div className="flex w-full min-w-0 items-center gap-2">
-      <Icon className="!size-4 text-muted-foreground" />
+      <DocumentIcon
+        document={document}
+        className="!size-4 text-muted-foreground"
+      />
       <span className="min-w-0 flex-1 truncate">
         {renderSearchHighlightedText(title, highlightQuery)}
       </span>
+      <DocumentFormatLabel document={document} />
       <span className={FOLDER_LABEL_CLASS}>
         <span className="shrink-0">in</span>
         <span className="block min-w-0 flex-1 truncate">

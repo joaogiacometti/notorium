@@ -7,7 +7,7 @@ interface FolderDocumentsRouteContext {
 }
 
 /**
- * One folder's notes for the tree sidebar, fetched the first time
+ * One folder's notes and files for the tree sidebar, fetched the first time
  * a folder node is expanded. Ownership is enforced by `userId`.
  */
 export async function GET(

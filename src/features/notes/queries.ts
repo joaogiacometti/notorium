@@ -5,6 +5,7 @@ import type {
   NoteConnections,
   NoteEntity,
   NoteLinkTarget,
+  NoteListItem,
 } from "@/features/notes/types";
 import { extractNoteLinkIds } from "@/lib/editor/note-links";
 
@@ -38,7 +39,7 @@ export async function getNotesByFolderForUser(
 export async function getRecentNotesForUser(
   userId: string,
   limit: number,
-): Promise<Pick<NoteEntity, "id" | "title" | "updatedAt" | "folderId">[]> {
+): Promise<NoteListItem[]> {
   return getDb()
     .select({
       id: note.id,

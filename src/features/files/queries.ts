@@ -8,6 +8,7 @@ const fileListColumns = {
   title: file.title,
   updatedAt: file.updatedAt,
   folderId: file.folderId,
+  type: file.type,
 };
 
 export async function getFilesByFolderForUser(

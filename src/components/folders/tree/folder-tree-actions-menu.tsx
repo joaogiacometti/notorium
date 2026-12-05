@@ -2,8 +2,6 @@
 
 import {
   Files,
-  FileText,
-  FileType,
   FolderPlus,
   GraduationCap,
   Layers,
@@ -15,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
+import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
 import type {
   FolderDeleteTarget,
   FolderEditTarget,
@@ -110,13 +109,13 @@ export function FolderActionsMenu({
             <DropdownMenuItem
               onClick={() => openDialog(() => onCreateNote(node.id))}
             >
-              <FileText className="size-4" />
+              <DOCUMENT_KIND_ICONS.note className="size-4" />
               Create note
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => openDialog(() => onAddFile(node.id))}
             >
-              <FileType className="size-4" />
+              <DOCUMENT_KIND_ICONS.file className="size-4" />
               Add file
             </DropdownMenuItem>
           </DropdownMenuSubContent>

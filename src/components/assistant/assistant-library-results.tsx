@@ -1,5 +1,6 @@
-import { FileText, Layers, type LucideIcon } from "lucide-react";
+import { Layers, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
 import type { LibraryHit } from "@/features/assistant/library-search-contract";
 import type { AssistantLibrarySearchPart } from "@/features/assistant/types";
 import { getLibraryHitHref } from "@/features/assistant/utils";
@@ -14,7 +15,7 @@ const LIBRARY_HIT_KIND_DISPLAY: Record<
   LibraryHit["kind"],
   { icon: LucideIcon; label: string }
 > = {
-  note: { icon: FileText, label: "Note" },
+  note: { icon: DOCUMENT_KIND_ICONS.note, label: "Note" },
   flashcard: { icon: Layers, label: "Flashcard" },
 };
 
