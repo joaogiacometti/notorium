@@ -264,6 +264,22 @@ describe("getActiveShortcutCategories", () => {
 });
 
 describe("isEditableTarget", () => {
+  it("recognizes fields inside a frame, such as a book's chapter", () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    try {
+      const frameDocument = frame.contentDocument;
+      if (!frameDocument) throw new Error("Expected a frame document");
+      const field = frameDocument.createElement("input");
+      frameDocument.body.append(field);
+
+      expect(isEditableTarget(field)).toBe(true);
+      expect(isEditableTarget(frameDocument.body)).toBe(false);
+    } finally {
+      frame.remove();
+    }
+  });
+
   it("treats form controls and contenteditable hosts as editable", () => {
     const editingHost = document.createElement("div");
     editingHost.setAttribute("contenteditable", "true");

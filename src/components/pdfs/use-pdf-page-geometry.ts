@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useState } from "react";
+import { useState } from "react";
 import type { PageCallback } from "react-pdf/dist/shared/types.js";
 import type { OpenedPdf } from "@/components/pdfs/pdf-opening";
 import {
@@ -16,15 +16,18 @@ import {
   resolvePageWidth,
 } from "@/components/pdfs/pdf-page-layout";
 import { measurePdfPageRows } from "@/components/pdfs/pdf-text-crop";
+import { useElementSize } from "@/components/reader/use-element-size";
 
 const NO_PAGE_ROWS: ReadonlyMap<number, PdfRows> = new Map();
 
 interface UsePdfPageGeometryOptions
   extends Pick<OpenedPdf, "pageCount" | "basePage" | "textCrop"> {
-  scrollRef: RefObject<HTMLElement | null>;
+  scroller: HTMLElement | null;
   zoom: PdfZoom;
   /** Null follows the screen: phones trim margins, wider screens do not. */
   trimMargins: boolean | null;
+  /** Room floating controls take at the column's top and bottom. */
+  insets: { top: number; bottom: number };
 }
 
 /**
@@ -33,16 +36,17 @@ interface UsePdfPageGeometryOptions
  * text rows.
  *
  * @example
- * const geometry = usePdfPageGeometry({ scrollRef, zoom, trimMargins, pageCount, basePage, textCrop });
+ * const geometry = usePdfPageGeometry({ scroller, zoom, trimMargins, pageCount, basePage, textCrop });
  * geometry.slots.map((slot) => slot.height);
  */
 export function usePdfPageGeometry({
-  scrollRef,
+  scroller,
   zoom,
   trimMargins,
   pageCount,
   basePage,
   textCrop,
+  insets,
 }: UsePdfPageGeometryOptions) {
   const [pageAspects, setPageAspects] = useState<ReadonlyMap<number, number>>(
     () => new Map(),
@@ -51,7 +55,10 @@ export function usePdfPageGeometry({
   const [pageRows, setPageRows] = useState<ReadonlyMap<number, PdfRows>>(
     () => new Map(),
   );
-  const column = useElementSize(scrollRef);
+  const column = useElementSize(scroller, "content");
+  // A fitted page fits between the floating controls, which stay the same
+  // size whether shown or not, so pages never resize as they come and go.
+  const fitHeight = column.height - insets.top - insets.bottom;
   const baseAspect = basePage.height / basePage.width;
   const padding = readerColumnPadding(column.width);
   const narrow = column.width < PDF_NARROW_COLUMN_PX;
@@ -61,7 +68,7 @@ export function usePdfPageGeometry({
   // The slot shows the visible part; the page renders wider behind it.
   const pageWidth = resolvePageWidth(
     zoom,
-    { columnWidth: column.width, columnHeight: column.height, padding },
+    { columnWidth: column.width, columnHeight: fitHeight, padding },
     visiblePage,
   );
   const renderWidth = pageWidth / crop.width;
@@ -108,7 +115,6 @@ export function usePdfPageGeometry({
   return {
     columnHeight: column.height,
     padding,
-    narrow,
     trimmed,
     pageWidth,
     renderWidth,
@@ -119,26 +125,4 @@ export function usePdfPageGeometry({
     pageHeights: slots.map((slot) => slot.height),
     handlePageLoad,
   };
-}
-
-function useElementSize(ref: RefObject<HTMLElement | null>): {
-  width: number;
-  height: number;
-} {
-  const [size, setSize] = useState({ width: 0, height: 0 });
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const observer = new ResizeObserver(([entry]) => {
-      setSize({
-        width: Math.floor(entry.contentRect.width),
-        height: Math.floor(entry.contentRect.height),
-      });
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [ref]);
-
-  return size;
 }

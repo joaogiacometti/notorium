@@ -1,4 +1,4 @@
-import { act, createRef } from "react";
+import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PDF_FIT_WIDTH } from "@/components/pdfs/pdf-page-layout";
@@ -39,7 +39,6 @@ describe("PDF reading controls", () => {
           canGoBack={canGoBack}
           onGoBack={onGoBack}
           contentsOpen={false}
-          contentsToggleRef={createRef()}
           onToggleContents={vi.fn()}
           trimMargins
           canTrimMargins

@@ -78,7 +78,10 @@ verification gaps live in [Behavior Contracts](./behavior-contracts.md).
 - **Uploaded files share one record.** Every format is a `file` row whose `type`
   comes from the stored object's content type, not the browser's claim. A new
   format adds a type and its own reader; upload, storage, limits, moves, and
-  search stay shared.
+  search stay shared. Reading behavior that more than one format offers (the
+  page shell, contents, selection actions, hiding controls while reading,
+  paper colors) lives in [`src/components/reader/`](../src/components/reader/);
+  a format's reader keeps only what its rendering engine needs.
 - **AI streaming has one entry point.** The assistant service owns prompts and tools;
   [the AI layer](../src/lib/ai/) owns provider access and streaming. A streaming route
   avoids holding the Server Action queue for an entire reply. Edit tools

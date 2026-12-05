@@ -184,12 +184,13 @@ this table, and the layer test together.
 
 ## Reading and editing
 
-- **PDFs:** on phones, use the full workspace width and one bottom reading bar
-  that reserves the safe area; only the reading region scrolls. The title row
-  and reading bar hide together while reading down and return on a drag up or
-  a tap; zen mode does the same at any width. At `sm` and above, use the top
-  toolbar and left contents sidebar. Page color recolors the paper only,
-  independent of the app theme. Selected text gets one floating bar.
+- **PDFs:** on phones and in zen mode, a slim translucent title bar
+  and a bottom reading bar float over the text and slide away together while
+  reading down; a drag or scroll up, a tap, or the mouse at either edge brings
+  them back. The text keeps clear of them and never resizes when they move.
+  Otherwise the title and reading bar sit above the text. Page color recolors
+  the paper only, independent of the app theme. Selected text gets one
+  floating bar.
 - **Flashcards:** reuse `FlashcardCardEditor` everywhere. One toolbar follows the
   focused face; Front and muted Back form one panel matching the review card.
   Faces grow with content, never scroll independently, and only empty create

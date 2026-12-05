@@ -8,7 +8,7 @@ import {
   Minus,
   Plus,
 } from "lucide-react";
-import { type FormEvent, type RefObject, useState } from "react";
+import { type FormEvent, useState } from "react";
 import {
   PDF_ZOOM_MAX,
   PDF_ZOOM_MIN,
@@ -22,7 +22,7 @@ import {
   PDF_ZOOM_PRESETS,
   PdfViewSettings,
 } from "@/components/pdfs/pdf-view-settings";
-import type { PdfPageTint } from "@/components/pdfs/use-pdf-view-memory";
+import type { PaperColor } from "@/components/reader/paper-colors";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -45,16 +45,13 @@ interface PdfReaderToolbarProps {
   canGoBack: boolean;
   onGoBack: () => void;
   contentsOpen: boolean;
-  contentsToggleRef: RefObject<HTMLButtonElement | null>;
   onToggleContents: () => void;
   trimMargins: boolean;
   /** False when the PDF has no text column to trim to, such as scans. */
   canTrimMargins: boolean;
   onTrimMarginsChange: (trim: boolean) => void;
-  pageTint: PdfPageTint;
-  onPageTintChange: (tint: string) => void;
-  /** Takes the bar away while the reader moves down the pages. */
-  hidden?: "phones" | "everywhere";
+  pageTint: PaperColor;
+  onPageTintChange: (tint: PaperColor) => void;
 }
 
 export function PdfReaderToolbar({
@@ -67,23 +64,17 @@ export function PdfReaderToolbar({
   canGoBack,
   onGoBack,
   contentsOpen,
-  contentsToggleRef,
   onToggleContents,
   trimMargins,
   canTrimMargins,
   onTrimMarginsChange,
   pageTint,
   onPageTintChange,
-  hidden,
 }: Readonly<PdfReaderToolbarProps>) {
   return (
     <fieldset
       aria-label="PDF reading controls"
-      className={cn(
-        "order-last flex min-w-0 shrink-0 items-center justify-between gap-1 border-t border-border bg-background px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:order-first sm:flex-wrap sm:gap-2 sm:border-0 sm:p-0",
-        hidden === "phones" && "max-sm:hidden",
-        hidden === "everywhere" && "hidden",
-      )}
+      className="flex min-w-0 items-center justify-between gap-1 sm:flex-wrap sm:gap-2"
     >
       <div className="flex min-w-0 items-center sm:gap-1">
         <Button
@@ -92,7 +83,6 @@ export function PdfReaderToolbar({
           size="icon"
           className="size-10 sm:size-9"
           aria-label="Table of contents"
-          ref={contentsToggleRef}
           title="Table of contents"
           aria-expanded={contentsOpen}
           aria-controls={contentsOpen ? "pdf-table-of-contents" : undefined}

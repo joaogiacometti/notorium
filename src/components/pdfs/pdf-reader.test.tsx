@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PdfReader } from "@/components/pdfs/pdf-reader";
 import { measurePdfTextCrop } from "@/components/pdfs/pdf-text-crop";
+import type { ReaderChrome } from "@/components/reader/reader-chrome";
 
 const pdfFixture = vi.hoisted(() => ({
   numPages: 30,
@@ -130,7 +131,10 @@ class DeferredPdfResult<T> {
 }
 
 describe("PDF reader links", () => {
+  // The page around the reader: its controls' toolbar slot, then the reader.
   let container: HTMLDivElement;
+  let mount: HTMLDivElement;
+  let toolbarSlot: HTMLDivElement;
   let root: Root;
   const onChromeHiddenChange = vi.fn();
 
@@ -153,8 +157,11 @@ describe("PDF reader links", () => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
     vi.stubGlobal("ResizeObserver", FakeReaderResizeObserver);
     container = document.createElement("div");
+    toolbarSlot = document.createElement("div");
+    mount = document.createElement("div");
+    container.append(toolbarSlot, mount);
     document.body.append(container);
-    root = createRoot(container);
+    root = createRoot(mount);
   });
 
   afterEach(() => {
@@ -163,7 +170,7 @@ describe("PDF reader links", () => {
     vi.unstubAllGlobals();
   });
 
-  async function openReader(chromeHidden = false, immersive = false) {
+  function renderReader(chrome: Partial<ReaderChrome> = {}) {
     act(() => {
       root.render(
         <PdfReader
@@ -172,14 +179,23 @@ describe("PDF reader links", () => {
           folderPath="Books"
           fileUrl="/book.pdf"
           initialPage={1}
-          immersive={immersive}
-          chromeHidden={chromeHidden}
-          onChromeHiddenChange={onChromeHiddenChange}
+          chrome={{
+            floating: false,
+            hidden: false,
+            insets: { top: 0, bottom: 0 },
+            onHiddenChange: onChromeHiddenChange,
+            toolbarSlot,
+            ...chrome,
+          }}
         />,
       );
     });
+  }
+
+  async function openReader(chrome: Partial<ReaderChrome> = {}) {
+    renderReader(chrome);
     await act(async () => {
-      container.querySelector<HTMLButtonElement>("button")?.click();
+      mount.querySelector<HTMLButtonElement>("button")?.click();
     });
   }
 
@@ -492,9 +508,8 @@ describe("PDF reader links", () => {
     });
   }
 
-  it("asks to hide the controls when a phone reader drags down the pages", async () => {
-    await openReader();
-    act(() => FakeReaderResizeObserver.current?.resize(390, 700));
+  it("asks to hide floating controls when the reader drags down the pages", async () => {
+    await openReader({ floating: true });
 
     dragPages(400, 395);
     expect(onChromeHiddenChange).not.toHaveBeenCalled();
@@ -503,9 +518,24 @@ describe("PDF reader links", () => {
     expect(onChromeHiddenChange).toHaveBeenLastCalledWith(true);
   });
 
+  it("keeps following a drag when the reader re-renders mid-gesture", async () => {
+    await openReader({ floating: true });
+    const scroller = readerScroller();
+    function touch(type: string, clientY: number) {
+      const event = new Event(type, { bubbles: true });
+      Object.assign(event, { touches: [{ clientX: 100, clientY }] });
+      act(() => scroller.dispatchEvent(event));
+    }
+
+    touch("touchstart", 400);
+    renderReader({ floating: true });
+    touch("touchmove", 300);
+
+    expect(onChromeHiddenChange).toHaveBeenLastCalledWith(true);
+  });
+
   it("brings hidden controls back on a drag up or a tap on the page", async () => {
-    await openReader(true);
-    act(() => FakeReaderResizeObserver.current?.resize(390, 700));
+    await openReader({ floating: true, hidden: true });
 
     dragPages(300, 400);
     expect(onChromeHiddenChange).toHaveBeenLastCalledWith(false);
@@ -516,8 +546,7 @@ describe("PDF reader links", () => {
   });
 
   it("leaves the controls alone when a tap on the page closes an open panel", async () => {
-    await openReader();
-    act(() => FakeReaderResizeObserver.current?.resize(390, 700));
+    await openReader({ floating: true });
     await act(async () => clickReaderButton("View settings"));
     expect(document.querySelector('[data-slot="popover-content"]')).not.toBe(
       null,
@@ -532,10 +561,10 @@ describe("PDF reader links", () => {
     expect(onChromeHiddenChange).not.toHaveBeenCalled();
   });
 
-  it("keeps the controls for page jumps, links, wide columns, and the contents tray", async () => {
+  it("keeps the controls for page jumps, links, docked controls, and the contents tray", async () => {
     await openReader();
     dragPages(400, 300);
-    act(() => FakeReaderResizeObserver.current?.resize(390, 700));
+    renderReader({ floating: true });
     clickReaderButton("Next page");
     clickReaderButton("Chapter link on page 1");
     await act(async () => clickReaderButton("Table of contents"));
@@ -545,7 +574,7 @@ describe("PDF reader links", () => {
   });
 
   it("follows the wheel in zen mode on a wide column, and ignores mouse clicks", async () => {
-    await openReader(false, true);
+    await openReader({ floating: true });
     const scroller = readerScroller();
     act(() => {
       const click = new MouseEvent("click", { bubbles: true });
@@ -562,12 +591,39 @@ describe("PDF reader links", () => {
   });
 
   it("ignores a stray wheel wobble in zen mode", async () => {
-    await openReader(true, true);
+    await openReader({ floating: true, hidden: true });
     act(() => {
       readerScroller().dispatchEvent(new WheelEvent("wheel", { deltaY: -1 }));
     });
 
     expect(onChromeHiddenChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps the pages clear of floating controls without moving them as the controls leave", async () => {
+    await openReader({ floating: true, insets: { top: 80, bottom: 56 } });
+    const pages = readerScroller().firstElementChild as HTMLElement;
+    const firstPage = container.querySelector<HTMLElement>(
+      '[data-page-number="1"]',
+    );
+    const before = {
+      top: pages.style.paddingTop,
+      bottom: pages.style.paddingBottom,
+      width: firstPage?.style.width,
+    };
+    expect(Number.parseFloat(before.top)).toBeGreaterThanOrEqual(80);
+    expect(Number.parseFloat(before.bottom)).toBeGreaterThanOrEqual(56);
+
+    renderReader({
+      floating: true,
+      hidden: true,
+      insets: { top: 80, bottom: 56 },
+    });
+
+    expect({
+      top: pages.style.paddingTop,
+      bottom: pages.style.paddingBottom,
+      width: firstPage?.style.width,
+    }).toEqual(before);
   });
 
   it("focuses the pages on open so the scrolling keys work right away", async () => {
@@ -655,7 +711,7 @@ describe("PDF reader links", () => {
     )?.style.width;
 
     act(() => root.unmount());
-    root = createRoot(container);
+    root = createRoot(mount);
     await openReader();
 
     expect(
@@ -708,7 +764,7 @@ describe("PDF reader links", () => {
     expect(pages?.getAttribute("data-pdf-page-tint")).toBe("dark");
 
     act(() => root.unmount());
-    root = createRoot(container);
+    root = createRoot(mount);
     await openReader();
 
     expect(

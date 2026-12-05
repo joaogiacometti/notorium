@@ -580,14 +580,25 @@
   min-height: 0;
 }
 
-/* Paper colors for PDF pages (use-pdf-view-memory.ts). They recolor the
-   document, not the app, so they are fixed values rather than theme tokens.
-   Sepia multiplies the page onto tinted paper, which leaves figures natural;
-   dark inverts lightness and turns the hue back so colors stay recognizable,
-   including the white react-pdf paints behind a page that is still drawing. */
+/* Paper colors readers offer (src/components/reader/paper-colors.ts). They
+   recolor the material, not the app, so they are fixed values rather than
+   theme tokens. The EPUB reader reads these variables to color book pages.
+   For PDFs, sepia multiplies the page onto tinted paper, which leaves figures
+   natural; dark inverts lightness and turns the hue back so colors stay
+   recognizable, including the white react-pdf paints behind a page that is
+   still drawing. */
+:root {
+  --paper-original: oklch(1 0 0);
+  --paper-original-ink: oklch(0.21 0 0);
+  --paper-sepia: oklch(0.94 0.035 85);
+  --paper-sepia-ink: oklch(0.21 0 0);
+  --paper-dark: oklch(0.21 0 0);
+  --paper-dark-ink: oklch(0.9 0 0);
+}
+
 [data-pdf-page-tint="sepia"] [data-page-number],
-[data-pdf-paper-swatch="sepia"] {
-  background-color: oklch(0.94 0.035 85);
+[data-paper-swatch="sepia"] {
+  background-color: var(--paper-sepia);
 }
 
 [data-pdf-page-tint="sepia"] .react-pdf__Page {
@@ -595,8 +606,8 @@
 }
 
 [data-pdf-page-tint="dark"] [data-page-number],
-[data-pdf-paper-swatch="dark"] {
-  background-color: oklch(0.21 0 0);
+[data-paper-swatch="dark"] {
+  background-color: var(--paper-dark);
 }
 
 [data-pdf-page-tint="dark"] .react-pdf__Page {
@@ -604,22 +615,22 @@
 }
 
 /* The view settings swatches preview the same papers with sample text. */
-[data-pdf-paper-swatch="original"] {
-  background-color: oklch(1 0 0);
+[data-paper-swatch="original"] {
+  background-color: var(--paper-original);
 }
 
-[data-pdf-paper-swatch] {
-  color: oklch(0.21 0 0);
+[data-paper-swatch] {
+  color: var(--paper-original-ink);
 }
 
-[data-pdf-paper-swatch="dark"] {
-  color: oklch(0.9 0 0);
+[data-paper-swatch="dark"] {
+  color: var(--paper-dark-ink);
 }
 
 /* A page that has not drawn yet is already its paper, in any app theme, so
    pages never flash from the theme's surface color to white. */
 [data-pdf-page-tint="original"] [data-page-number] {
-  background-color: oklch(1 0 0);
+  background-color: var(--paper-original);
 }
 
 [data-pdf-page-placeholder] {

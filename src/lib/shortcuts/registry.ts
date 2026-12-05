@@ -283,19 +283,30 @@ export function getActiveShortcutCategories(
 }
 
 export function isEditableTarget(target: EventTarget | null): boolean {
-  let element: Element | null = null;
+  return (
+    closestFromTarget(target, "input, textarea, select, [contenteditable]") !==
+    null
+  );
+}
 
-  if (target instanceof Element) {
-    element = target;
-  } else if (target instanceof Node) {
-    element = target.parentElement;
-  }
-
-  if (!element) {
-    return false;
-  }
-
-  return element.closest("input, textarea, select, [contenteditable]") !== null;
+/**
+ * The nearest element matching `selector` at or above an event's target.
+ * Works for nodes inside frames too, such as a book's chapters, which are
+ * not this window's `Element`.
+ *
+ * @example closestFromTarget(event.target, "a, button");
+ */
+export function closestFromTarget(
+  target: EventTarget | null,
+  selector: string,
+): Element | null {
+  if (!target || !("nodeType" in target)) return null;
+  const node = target as Node;
+  const element =
+    node.nodeType === Node.ELEMENT_NODE
+      ? (node as Element)
+      : node.parentElement;
+  return element?.closest(selector) ?? null;
 }
 
 const SHORTCUT_KEY_LABELS: Record<string, string> = {

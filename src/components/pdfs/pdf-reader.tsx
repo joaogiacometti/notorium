@@ -22,8 +22,6 @@ import { PdfSelectionActions } from "@/components/pdfs/pdf-selection-actions";
 import { PdfTableOfContents } from "@/components/pdfs/pdf-table-of-contents";
 import { usePdfGestureZoom } from "@/components/pdfs/use-pdf-gesture-zoom";
 import { usePdfPageGeometry } from "@/components/pdfs/use-pdf-page-geometry";
-import { usePdfReadingChrome } from "@/components/pdfs/use-pdf-reading-chrome";
-import { usePdfReadingProgress } from "@/components/pdfs/use-pdf-reading-progress";
 import {
   type PdfScrollLayout,
   usePdfScrollLayout,
@@ -34,7 +32,15 @@ import {
   usePdfTrimMemory,
   usePdfZoomMemory,
 } from "@/components/pdfs/use-pdf-view-memory";
-import { Button } from "@/components/ui/button";
+import {
+  chromeInsetPadding,
+  type ReaderChrome,
+  ReaderToolbar,
+  useReadingChromeGestures,
+} from "@/components/reader/reader-chrome";
+import type { ReaderSurfaceProps } from "@/components/reader/reader-detail";
+import { ReaderLoadError } from "@/components/reader/reader-load-error";
+import { useReadingPositionSave } from "@/components/reader/use-reading-position-save";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // react-pdf requires the worker to be configured in the module that renders
@@ -52,28 +58,22 @@ const PDF_LOAD_OPTIONS = {
   rangeChunkSize: 512 * 1024,
 };
 
-interface PdfReaderProps {
+interface PdfReaderProps extends ReaderSurfaceProps {
   pdfId: string;
   title: string;
   folderPath: string;
-  fileUrl: string;
   initialPage: number;
-  /** Zen mode: the controls can leave on any screen, not only on phones. */
-  immersive: boolean;
-  /** Whether the reading controls are out of the way. */
-  chromeHidden: boolean;
-  onChromeHiddenChange: (hidden: boolean) => void;
 }
 
 /**
  * A continuous, vertically scrolling PDF reader that sizes pages
  * automatically by default, zooms with buttons, pinch, or Ctrl/⌘ + wheel, renders only
  * the pages near the viewport, remembers the page being read, and offers
- * the selected or visible text to the study assistant. On phones and in zen
- * mode it asks its host to hide the controls while the reader moves down the pages.
+ * the selected or visible text to the study assistant. Floating page controls
+ * leave while the reader moves down the pages.
  *
  * @example
- * <PdfReader pdfId={pdf.id} title={pdf.title} folderPath={folderName} fileUrl={url} initialPage={pdf.lastPage} immersive={isZenMode} chromeHidden={hidden} onChromeHiddenChange={setHidden} />
+ * <PdfReader pdfId={pdf.id} title={pdf.title} folderPath={folderName} fileUrl={url} initialPage={pdf.lastPage} chrome={chrome} />
  */
 export function PdfReader({
   pdfId,
@@ -81,9 +81,7 @@ export function PdfReader({
   folderPath,
   fileUrl,
   initialPage,
-  immersive,
-  chromeHidden,
-  onChromeHiddenChange,
+  chrome,
 }: Readonly<PdfReaderProps>) {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [opened, setOpened] = useState<OpenedPdf | null>(null);
@@ -92,11 +90,14 @@ export function PdfReader({
 
   if (failed) {
     return (
-      <PdfLoadError
+      <ReaderLoadError
+        chrome={chrome}
+        message="Couldn't load this PDF."
         onRetry={() => {
           setFailed(false);
           setLoadAttempt((attempt) => attempt + 1);
         }}
+        className="flex-1 rounded-md"
       />
     );
   }
@@ -116,7 +117,7 @@ export function PdfReader({
       }
       externalLinkTarget="_blank"
       externalLinkRel="noopener noreferrer nofollow"
-      loading={<PdfColumnSkeleton />}
+      loading={<PdfColumnSkeleton chrome={chrome} />}
       error={null}
       className="flex min-h-0 flex-1 flex-col gap-2"
     >
@@ -131,12 +132,10 @@ export function PdfReader({
           initialPage={opened.initialPage}
           basePage={opened.basePage}
           textCrop={opened.textCrop}
-          immersive={immersive}
-          chromeHidden={chromeHidden}
-          onChromeHiddenChange={onChromeHiddenChange}
+          chrome={chrome}
         />
       ) : (
-        <PdfColumnSkeleton />
+        <PdfColumnSkeleton chrome={chrome} />
       )}
     </Document>
   );
@@ -147,9 +146,7 @@ interface PdfPageColumnProps extends OpenedPdf {
   pdfId: string;
   title: string;
   folderPath: string;
-  immersive: boolean;
-  chromeHidden: boolean;
-  onChromeHiddenChange: (hidden: boolean) => void;
+  chrome: ReaderChrome;
 }
 
 function PdfPageColumn({
@@ -162,21 +159,18 @@ function PdfPageColumn({
   initialPage,
   basePage,
   textCrop,
-  immersive,
-  chromeHidden,
-  onChromeHiddenChange,
+  chrome,
 }: Readonly<PdfPageColumnProps>) {
   const scrollRef = useRef<HTMLElement>(null);
+  const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = usePdfZoomMemory();
   const [contentsOpen, setContentsOpen] = useState(false);
-  const contentsToggleRef = useRef<HTMLButtonElement>(null);
   const [trimMargins, setTrimMargins] = usePdfTrimMemory();
   const [pageTint, setPageTint] = usePdfPageTint();
   const {
     columnHeight,
     padding,
-    narrow,
     trimmed,
     pageWidth,
     renderWidth,
@@ -186,12 +180,13 @@ function PdfPageColumn({
     pageHeights,
     handlePageLoad,
   } = usePdfPageGeometry({
-    scrollRef,
+    scroller,
     zoom,
     trimMargins,
     pageCount,
     basePage,
     textCrop,
+    insets: chrome.insets,
   });
   const layout = usePdfScrollLayout({ scrollRef, pageHeights, initialPage });
   useImperativeHandle(navigationRef, () => layout);
@@ -219,19 +214,18 @@ function PdfPageColumn({
       setZoom({ kind: "ratio", ratio });
     },
   });
-  usePdfReadingChrome({
-    scrollRef,
-    // The contents tray is closed from the controls, so they stay with it.
-    enabled: (narrow || immersive) && !contentsOpen,
-    hidden: chromeHidden,
-    onHiddenChange: onChromeHiddenChange,
+  // The contents tray is closed from the controls, so they stay with it.
+  useReadingChromeGestures({
+    chrome,
+    surface: scroller,
+    paused: contentsOpen,
   });
-  usePdfReadingProgress({
-    pdfId,
-    page: layout.currentPage,
-    pageCount,
-    initialPage,
-    save: saveFileReadingPage,
+  useReadingPositionSave({
+    fileId: pdfId,
+    position: { page: layout.currentPage, pageCount },
+    keyOf: (at) => String(at.page),
+    initialKey: String(initialPage),
+    save: (id, at) => saveFileReadingPage({ id, ...at }),
   });
   usePdfStudyContext({
     pdf: { id: pdfId, title },
@@ -243,31 +237,32 @@ function PdfPageColumn({
 
   return (
     <>
-      <PdfReaderToolbar
-        currentPage={layout.currentPage}
-        pageCount={pageCount}
-        zoom={zoom}
-        zoomRatio={zoomRatio}
-        onZoomChange={setZoom}
-        onPageJump={layout.scrollToPage}
-        canGoBack={layout.canGoBack}
-        onGoBack={layout.goBack}
-        contentsOpen={contentsOpen}
-        contentsToggleRef={contentsToggleRef}
-        onToggleContents={() => setContentsOpen((open) => !open)}
-        trimMargins={trimmed}
-        canTrimMargins={textCrop !== null}
-        onTrimMarginsChange={setTrimMargins}
-        pageTint={pageTint}
-        onPageTintChange={setPageTint}
-        hidden={chromeHidden ? chromeHideScope(immersive) : undefined}
-      />
+      <ReaderToolbar chrome={chrome}>
+        <PdfReaderToolbar
+          currentPage={layout.currentPage}
+          pageCount={pageCount}
+          zoom={zoom}
+          zoomRatio={zoomRatio}
+          onZoomChange={setZoom}
+          onPageJump={layout.scrollToPage}
+          canGoBack={layout.canGoBack}
+          onGoBack={layout.goBack}
+          contentsOpen={contentsOpen}
+          onToggleContents={() => setContentsOpen((open) => !open)}
+          trimMargins={trimmed}
+          canTrimMargins={textCrop !== null}
+          onTrimMarginsChange={setTrimMargins}
+          pageTint={pageTint}
+          onPageTintChange={setPageTint}
+        />
+      </ReaderToolbar>
       <PdfSelectionActions pagesRef={contentRef} />
       <div className="flex min-h-0 flex-1 flex-col gap-2 sm:flex-row">
         {contentsOpen && (
           <aside
             aria-label="Table of contents"
             className="flex min-h-0 max-h-1/2 w-full shrink-0 px-2 sm:max-h-none sm:w-64 sm:max-w-1/2 sm:px-0"
+            style={chromeInsetPadding(chrome)}
           >
             <PdfTableOfContents
               pdfDocument={pdfDocument}
@@ -276,7 +271,10 @@ function PdfPageColumn({
           </aside>
         )}
         <section
-          ref={scrollRef}
+          ref={(element) => {
+            scrollRef.current = element;
+            setScroller(element);
+          }}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must take focus to scroll from the keyboard
           tabIndex={0}
           aria-label="PDF pages"
@@ -286,7 +284,13 @@ function PdfPageColumn({
             ref={contentRef}
             data-pdf-page-tint={pageTint}
             className="flex w-fit min-w-full flex-col items-center"
-            style={{ gap: PDF_PAGE_GAP_PX, padding }}
+            // Pages start clear of the floating controls and scroll under them.
+            style={{
+              gap: PDF_PAGE_GAP_PX,
+              padding,
+              paddingTop: padding + chrome.insets.top,
+              paddingBottom: padding + chrome.insets.bottom,
+            }}
           >
             {slots.map((slot, index) => {
               const pageNumber = index + 1;
@@ -314,29 +318,13 @@ function PdfPageColumn({
   );
 }
 
-function chromeHideScope(immersive: boolean) {
-  return immersive ? "everywhere" : "phones";
-}
-
-function PdfColumnSkeleton() {
+function PdfColumnSkeleton({ chrome }: Readonly<{ chrome: ReaderChrome }>) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <Skeleton className="order-last h-14 w-full rounded-md sm:order-first sm:h-9" />
+      <ReaderToolbar chrome={chrome}>
+        <Skeleton className="h-14 w-full shrink-0 rounded-md sm:h-9" />
+      </ReaderToolbar>
       <Skeleton className="min-h-0 flex-1 rounded-md" />
-    </div>
-  );
-}
-
-function PdfLoadError({ onRetry }: Readonly<{ onRetry: () => void }>) {
-  return (
-    <div
-      role="alert"
-      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground"
-    >
-      Couldn't load this PDF.
-      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-        Retry
-      </Button>
     </div>
   );
 }

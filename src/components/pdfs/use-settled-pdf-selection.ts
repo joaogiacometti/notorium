@@ -4,27 +4,17 @@ import { type RefObject, useEffect, useState } from "react";
 import { readPdfTextSelection } from "@/components/pdfs/pdf-selection";
 import { normalizePdfText } from "@/components/pdfs/pdf-text";
 import {
-  type ExplanationSelection,
-  selectionTextSchema,
-} from "@/features/assistant/selection-explanation-contract";
+  isInsideSelectionActions,
+  type SettledSelection,
+} from "@/components/reader/selection-action-bar";
+import { selectionTextSchema } from "@/features/assistant/selection-explanation-contract";
 import { LIMITS } from "@/lib/config/limits";
-
-export interface SettledPdfSelection extends ExplanationSelection {
-  rect: DOMRect;
-}
-
-function isInsideSelectionActions(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element &&
-    target.closest("[data-selection-actions]") !== null
-  );
-}
 
 /** The selection to offer actions for, once it settles, without touching copy. */
 export function useSettledPdfSelection(
   pagesRef: RefObject<HTMLElement | null>,
 ) {
-  const [selection, setSelection] = useState<SettledPdfSelection | null>(null);
+  const [selection, setSelection] = useState<SettledSelection | null>(null);
   useEffect(() => {
     const pages = pagesRef.current;
     if (!pages) return;
@@ -96,7 +86,7 @@ export function useSettledPdfSelection(
 function readSettledSelection(
   native: Selection,
   pages: HTMLElement,
-): SettledPdfSelection | null {
+): SettledSelection | null {
   const selected = readPdfTextSelection(native, pages);
   if (!selected) return null;
   const parsed = selectionTextSchema.safeParse(selected.text);
