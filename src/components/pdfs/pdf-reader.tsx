@@ -32,8 +32,8 @@ import {
   usePdfTrimMemory,
   usePdfZoomMemory,
 } from "@/components/pdfs/use-pdf-view-memory";
+import { ContentsPanel } from "@/components/reader/contents-tree";
 import {
-  chromeInsetPadding,
   type ReaderChrome,
   ReaderToolbar,
   useReadingChromeGestures,
@@ -257,19 +257,19 @@ function PdfPageColumn({
         />
       </ReaderToolbar>
       <PdfSelectionActions pagesRef={contentRef} />
-      <div className="flex min-h-0 flex-1 flex-col gap-2 sm:flex-row">
-        {contentsOpen && (
-          <aside
-            aria-label="Table of contents"
-            className="flex min-h-0 max-h-1/2 w-full shrink-0 px-2 sm:max-h-none sm:w-64 sm:max-w-1/2 sm:px-0"
-            style={chromeInsetPadding(chrome)}
-          >
-            <PdfTableOfContents
-              pdfDocument={pdfDocument}
-              onNavigate={(page) => navigationRef.current?.followPageLink(page)}
-            />
-          </aside>
-        )}
+      <div className="flex min-h-0 flex-1 gap-2">
+        <ContentsPanel
+          id="pdf-table-of-contents"
+          title={title}
+          open={contentsOpen}
+          onOpenChange={setContentsOpen}
+          chrome={chrome}
+        >
+          <PdfTableOfContents
+            pdfDocument={pdfDocument}
+            onNavigate={(page) => navigationRef.current?.followPageLink(page)}
+          />
+        </ContentsPanel>
         <section
           ref={(element) => {
             scrollRef.current = element;
@@ -278,7 +278,7 @@ function PdfPageColumn({
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must take focus to scroll from the keyboard
           tabIndex={0}
           aria-label="PDF pages"
-          className="min-h-0 min-w-0 flex-1 touch-pan-x touch-pan-y overflow-auto overscroll-contain bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:rounded-md"
+          className="min-h-0 min-w-0 flex-1 touch-pan-x touch-pan-y overflow-auto overscroll-contain bg-muted/40 [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_40%,transparent)_transparent] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:rounded-md"
         >
           <div
             ref={contentRef}

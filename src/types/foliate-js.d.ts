@@ -79,8 +79,13 @@ interface FoliateLocation {
 interface FoliateRenderer extends HTMLElement {
   setStyles(styles: string | [string, string]): void;
   getContents(): { doc: Document; index: number }[];
+  /** Shows a section without recording it in the view's history. */
+  goTo(target: { index: number }): Promise<void>;
   next(): Promise<void>;
   prev(): Promise<void>;
+  /** Whether no page comes before or after; fixed-layout renderers lack them. */
+  readonly atStart?: boolean;
+  readonly atEnd?: boolean;
   /** Lays reflowable text out again; fixed-layout renderers lack it. */
   render?(): void;
 }
@@ -101,7 +106,5 @@ interface FoliateView extends HTMLElement {
   goToFraction(fraction: number): Promise<void>;
   next(): Promise<void>;
   prev(): Promise<void>;
-  goLeft(): Promise<void>;
-  goRight(): Promise<void>;
   resolveNavigation(target: string | { fraction: number }): unknown;
 }

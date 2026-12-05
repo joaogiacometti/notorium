@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { resolvePdfContentsPage } from "@/components/pdfs/pdf-contents-destination";
 import {
   type ContentsEntry,
-  ContentsPanel,
+  ContentsNote,
   ContentsTree,
+  useDismissContents,
 } from "@/components/reader/contents-tree";
 import { Button } from "@/components/ui/button";
 
@@ -39,14 +40,12 @@ export function PdfTableOfContents({
 }: Readonly<PdfTableOfContentsProps>) {
   const [attempt, setAttempt] = useState(0);
   return (
-    <ContentsPanel id="pdf-table-of-contents">
-      <PdfContentsBody
-        key={attempt}
-        pdfDocument={pdfDocument}
-        onNavigate={onNavigate}
-        onRetry={() => setAttempt((value) => value + 1)}
-      />
-    </ContentsPanel>
+    <PdfContentsBody
+      key={attempt}
+      pdfDocument={pdfDocument}
+      onNavigate={onNavigate}
+      onRetry={() => setAttempt((value) => value + 1)}
+    />
   );
 }
 
@@ -65,6 +64,7 @@ function PdfContentsBody({
   const [pendingDestination, setPendingDestination] = useState<unknown>(null);
   const [navigationFailed, setNavigationFailed] = useState(false);
   const requestGenerationRef = useRef<symbol | null>(null);
+  const dismiss = useDismissContents();
   const navigating = pendingDestination !== null;
 
   useEffect(() => {
@@ -95,7 +95,10 @@ function PdfContentsBody({
     setNavigationFailed(false);
     try {
       const page = await resolvePdfContentsPage(pdfDocument, destination);
-      if (requestGenerationRef.current === generation) onNavigate(page);
+      if (requestGenerationRef.current === generation) {
+        onNavigate(page);
+        dismiss();
+      }
     } catch {
       if (requestGenerationRef.current === generation)
         setNavigationFailed(true);
@@ -108,24 +111,22 @@ function PdfContentsBody({
   return (
     <>
       {contents.status === "loading" && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Loading table of contents…
-        </p>
+        <ContentsNote role="status">Loading table of contents…</ContentsNote>
       )}
       {contents.status === "failed" && (
-        <div className="flex flex-wrap items-center gap-2">
-          <p role="alert" className="text-sm text-muted-foreground">
-            Couldn't load the table of contents.
-          </p>
-          <Button variant="ghost" size="sm" onClick={onRetry}>
-            Retry
-          </Button>
-        </div>
+        <ContentsNote
+          role="alert"
+          action={
+            <Button variant="ghost" size="sm" onClick={onRetry}>
+              Retry
+            </Button>
+          }
+        >
+          Couldn't load the table of contents.
+        </ContentsNote>
       )}
       {contents.status === "ready" && contents.items.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          This PDF has no embedded table of contents.
-        </p>
+        <ContentsNote>This PDF has no embedded table of contents.</ContentsNote>
       )}
       {contents.status === "ready" && contents.items.length > 0 && (
         <ContentsTree
@@ -135,10 +136,10 @@ function PdfContentsBody({
         />
       )}
       {navigationFailed && (
-        <p role="alert" className="text-sm text-muted-foreground">
+        <ContentsNote role="alert">
           Couldn't open this section. Try another entry or use the page
           controls.
-        </p>
+        </ContentsNote>
       )}
     </>
   );

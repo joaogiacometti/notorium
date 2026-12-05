@@ -322,6 +322,14 @@ describe("EPUB reader shortcuts", () => {
         id: "epub-previous-page",
         keys: ["arrowleft", "pageup", "shift+space"],
       }),
+      expect.objectContaining({
+        id: "epub-next-chapter",
+        keys: ["arrowright"],
+      }),
+      expect.objectContaining({
+        id: "epub-previous-chapter",
+        keys: ["arrowleft"],
+      }),
     ]);
     expect(
       getActiveShortcutCategories("/folders/f/documents/files/e"),

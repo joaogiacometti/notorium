@@ -16,7 +16,10 @@ import { RenameDocumentDialog } from "@/components/documents/rename-document-dia
 import { ZenModeToggle } from "@/components/documents/zen-mode-toggle";
 import type { ReaderChrome } from "@/components/reader/reader-chrome";
 import { useElementSize } from "@/components/reader/use-element-size";
-import { useMediaQuery } from "@/components/reader/use-media-query";
+import {
+  PHONE_QUERY,
+  useMediaQuery,
+} from "@/components/reader/use-media-query";
 import { AppPageContainer } from "@/components/shared/app-page-container";
 import { PageTopBar } from "@/components/shared/page-top-bar";
 import { Button } from "@/components/ui/button";
@@ -47,9 +50,6 @@ export interface ReaderSurfaceProps {
 // and sliding off its edge rather than collapsing.
 const FLOATING_BAR =
   "absolute inset-x-0 z-raised border-border/60 bg-background/85 backdrop-blur-md transition-transform duration-200 ease-out motion-reduce:transition-none";
-
-// Tailwind's `sm` breakpoint: below it the reader is laid out for phones.
-const PHONE_QUERY = "(max-width: 39.99rem)";
 
 interface ReaderDetailProps {
   file: ReaderDetailRecord;

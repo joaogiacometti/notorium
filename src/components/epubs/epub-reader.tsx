@@ -9,6 +9,7 @@ import {
   progressOf,
 } from "@/components/epubs/epub-position";
 import { EpubReaderToolbar } from "@/components/epubs/epub-reader-toolbar";
+import { useEpubOutsidePresses } from "@/components/epubs/use-epub-outside-presses";
 import { useEpubPageKeys } from "@/components/epubs/use-epub-page-keys";
 import { useEpubSelection } from "@/components/epubs/use-epub-selection";
 import { useEpubStudyContext } from "@/components/epubs/use-epub-study-context";
@@ -21,8 +22,10 @@ import {
 } from "@/components/epubs/use-foliate-view";
 import {
   type ContentsEntry,
+  ContentsNote,
   ContentsPanel,
   ContentsTree,
+  useDismissContents,
 } from "@/components/reader/contents-tree";
 import {
   chromeInsetPadding,
@@ -69,7 +72,7 @@ export function EpubReader({
   const [attempt, setAttempt] = useState(0);
   const [contentsOpen, setContentsOpen] = useState(false);
   const [settings, changeSettings] = useEpubViewMemory();
-  const { open, location, docs, canGoBack } = useFoliateView({
+  const { open, location, docs, canGoBack, pageEdges } = useFoliateView({
     hostRef,
     fileUrl,
     attempt,
@@ -117,7 +120,15 @@ export function EpubReader({
     save: (id, at) => saveFileReadingLocation({ id, ...at }),
   });
   const paged = settings.flow === "paginated" || fixedLayout;
-  useEpubPageKeys(view, docs, paged);
+  // Scrolled text steps by chapter; paged text by page, up to the book's ends.
+  const section = location?.section;
+  const firstChapter = section ? section.current <= 0 : false;
+  const lastChapter = section ? section.current >= section.total - 1 : false;
+  const edges = paged ? pageEdges : null;
+  const atStart = edges?.atStart ?? firstChapter;
+  const atEnd = edges?.atEnd ?? lastChapter;
+  useEpubPageKeys(view, docs, paged, step);
+  useEpubOutsidePresses(docs);
   useReadingChromeGestures({
     chrome,
     surface: view,
@@ -145,7 +156,10 @@ export function EpubReader({
     }
     const current = location?.section?.current ?? 0;
     const next = current + direction;
-    if (next >= 0 && next < view.book.sections.length) follow(view.goTo(next));
+    // Through the renderer: the view's goTo would leave a way back, which
+    // only jumps (links, contents, a typed page) should.
+    if (next >= 0 && next < view.book.sections.length)
+      follow(view.renderer.goTo({ index: next }));
   }
 
   const failed = open.status === "failed" ? open.reason : null;
@@ -162,6 +176,8 @@ export function EpubReader({
             stepUnit={paged ? "page" : "chapter"}
             onPrevious={() => step(-1)}
             onNext={() => step(1)}
+            canGoPrevious={!atStart}
+            canGoNext={!atEnd}
             canGoBack={canGoBack}
             onGoBack={() => view.history.back()}
             contentsOpen={contentsOpen}
@@ -184,19 +200,21 @@ export function EpubReader({
           onDismiss={selection.dismiss}
         />
       ) : null}
-      <div className="flex min-h-0 flex-1 flex-col gap-2 sm:flex-row">
-        {contentsOpen && book && view ? (
-          <aside
-            aria-label="Table of contents"
-            className="flex min-h-0 max-h-1/2 w-full shrink-0 px-2 sm:max-h-none sm:w-64 sm:max-w-1/2 sm:px-0"
-            style={chromeInsetPadding(chrome)}
+      <div className="flex min-h-0 flex-1 gap-2">
+        {book && view ? (
+          <ContentsPanel
+            id="epub-table-of-contents"
+            title={title}
+            open={contentsOpen}
+            onOpenChange={setContentsOpen}
+            chrome={chrome}
           >
             <EpubTableOfContents
               book={book}
               current={location?.tocItem?.href ?? null}
               onNavigate={(href) => follow(view.goTo(href))}
             />
-          </aside>
+          </ContentsPanel>
         ) : null}
         <section
           aria-label="Book"
@@ -244,25 +262,21 @@ function EpubTableOfContents({
   onNavigate: (href: string) => Promise<void>;
 }>) {
   const [pending, setPending] = useState<string | null>(null);
+  const dismiss = useDismissContents();
   const entries = toContentsEntries(book.toc ?? []);
+  if (entries.length === 0)
+    return <ContentsNote>This book has no table of contents.</ContentsNote>;
   return (
-    <ContentsPanel id="epub-table-of-contents">
-      {entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          This book has no table of contents.
-        </p>
-      ) : (
-        <ContentsTree
-          items={entries}
-          pendingTarget={pending}
-          currentTarget={current}
-          onSelect={(href) => {
-            setPending(href);
-            void onNavigate(href).finally(() => setPending(null));
-          }}
-        />
-      )}
-    </ContentsPanel>
+    <ContentsTree
+      items={entries}
+      pendingTarget={pending}
+      currentTarget={current}
+      onSelect={(href) => {
+        setPending(href);
+        dismiss();
+        void onNavigate(href).finally(() => setPending(null));
+      }}
+    />
   );
 }
 

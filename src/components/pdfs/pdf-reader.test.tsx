@@ -422,10 +422,8 @@ describe("PDF reader links", () => {
   it("returns through link jumps to the original scroll position", async () => {
     await openReader();
     expect(
-      container.querySelector<HTMLButtonElement>(
-        '[aria-label="Back to previous location"]',
-      )?.disabled,
-    ).toBe(true);
+      container.querySelector('[aria-label="Back to previous location"]'),
+    ).toBeNull();
     const scroller = readerScroller();
     scroller.scrollTop = 240;
     clickReaderButton("Chapter link on page 1");
@@ -440,10 +438,8 @@ describe("PDF reader links", () => {
     expect(container.querySelector("input")?.value).toBe("1");
     expect(scroller.scrollTop).toBe(240);
     expect(
-      container.querySelector<HTMLButtonElement>(
-        '[aria-label="Back to previous location"]',
-      )?.disabled,
-    ).toBe(true);
+      container.querySelector('[aria-label="Back to previous location"]'),
+    ).toBeNull();
   });
 
   it("preserves the return position when zoom changes after a link jump", async () => {
@@ -470,10 +466,8 @@ describe("PDF reader links", () => {
     clickReaderButton("Next page");
     expect(container.querySelector("input")?.value).toBe("2");
     expect(
-      container.querySelector<HTMLButtonElement>(
-        '[aria-label="Back to previous location"]',
-      )?.disabled,
-    ).toBe(true);
+      container.querySelector('[aria-label="Back to previous location"]'),
+    ).toBeNull();
   });
 
   it("renders embedded links and jumps to a destination outside the render window", async () => {

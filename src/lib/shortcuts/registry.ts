@@ -272,6 +272,20 @@ export const shortcutRegistry: Shortcut[] = [
     description: "Previous page (paged layout)",
     category: ShortcutCategory.BookReader,
   },
+  {
+    id: "epub-next-chapter",
+    kind: "keys",
+    keys: ["arrowright"],
+    description: "Next chapter (scrolled layout)",
+    category: ShortcutCategory.BookReader,
+  },
+  {
+    id: "epub-previous-chapter",
+    kind: "keys",
+    keys: ["arrowleft"],
+    description: "Previous chapter (scrolled layout)",
+    category: ShortcutCategory.BookReader,
+  },
 ];
 
 export function getShortcutsByCategory(category: ShortcutCategory): Shortcut[] {

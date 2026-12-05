@@ -29,6 +29,8 @@ interface FoliateViewState {
   /** The chapter documents on screen, inside the book's frames. */
   docs: readonly Document[];
   canGoBack: boolean;
+  /** Whether paged text is on its first or last page; fixed layouts don't say. */
+  pageEdges: { atStart?: boolean; atEnd?: boolean } | null;
 }
 
 interface UseFoliateViewOptions {
@@ -65,6 +67,8 @@ export function applyEpubSettings(
 ): void {
   const colors = readPaperInk(settings.paper);
   host.style.background = colors.paper;
+  // Inherited by the book's scroller: a quiet thumb on the paper itself.
+  host.style.scrollbarColor = `color-mix(in oklab, ${colors.ink} 25%, transparent) transparent`;
   if (view.isFixedLayout) return;
   setRendererAttribute(view, "flow", settings.flow);
   setRendererAttribute(
@@ -120,7 +124,15 @@ function listen(
   update: (change: Partial<FoliateViewState>) => void,
 ): void {
   view.addEventListener("relocate", (event) => {
-    update({ location: (event as CustomEvent<FoliateLocation>).detail });
+    const { renderer } = view;
+    update({
+      location: (event as CustomEvent<FoliateLocation>).detail,
+      // Only paged text has page edges; reading them costs a layout.
+      pageEdges:
+        renderer.getAttribute("flow") === "paginated"
+          ? { atStart: renderer.atStart, atEnd: renderer.atEnd }
+          : null,
+    });
   });
   view.addEventListener("load", () => {
     update({ docs: view.renderer.getContents().map(({ doc }) => doc) });
@@ -156,6 +168,7 @@ export function useFoliateView({
     location: null,
     docs: NO_DOCS,
     canGoBack: false,
+    pageEdges: null,
   });
   // Read once when the book opens, so its first chapter lays out only once.
   const openingSettings = useEffectEvent(() => settings);
@@ -174,6 +187,7 @@ export function useFoliateView({
       location: null,
       docs: NO_DOCS,
       canGoBack: false,
+      pageEdges: null,
     });
 
     async function open() {

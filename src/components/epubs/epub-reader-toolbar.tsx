@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, ListTree } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import {
   type EpubJumpTarget,
@@ -14,9 +14,12 @@ import {
   FontSizeButtons,
 } from "@/components/epubs/epub-view-settings";
 import type { EpubViewSettings as Settings } from "@/components/epubs/use-epub-view-memory";
+import {
+  ContentsToggleButton,
+  ReaderBackButton,
+} from "@/components/reader/reader-toolbar-buttons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 
 interface EpubReaderToolbarProps {
   position: EpubPosition | null;
@@ -27,6 +30,9 @@ interface EpubReaderToolbarProps {
   stepUnit: "page" | "chapter";
   onPrevious: () => void;
   onNext: () => void;
+  /** False at the book's first or last page or chapter. */
+  canGoPrevious: boolean;
+  canGoNext: boolean;
   canGoBack: boolean;
   onGoBack: () => void;
   contentsOpen: boolean;
@@ -44,6 +50,8 @@ export function EpubReaderToolbar({
   stepUnit,
   onPrevious,
   onNext,
+  canGoPrevious,
+  canGoNext,
   canGoBack,
   onGoBack,
   contentsOpen,
@@ -58,34 +66,12 @@ export function EpubReaderToolbar({
       className="flex min-w-0 items-center justify-between gap-1 sm:gap-2"
     >
       <div className="flex min-w-0 items-center sm:gap-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-10 sm:size-9"
-          aria-label="Table of contents"
-          title="Table of contents"
-          aria-expanded={contentsOpen}
-          aria-controls={contentsOpen ? "epub-table-of-contents" : undefined}
-          onClick={onToggleContents}
-        >
-          <ListTree className="size-4" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Back to previous location"
-          className={cn(
-            "size-10 sm:size-9",
-            !canGoBack && "hidden sm:inline-flex",
-          )}
-          title="Back to previous location"
-          disabled={!canGoBack}
-          onClick={onGoBack}
-        >
-          <ArrowLeft className="size-4" />
-        </Button>
+        <ContentsToggleButton
+          contentsId="epub-table-of-contents"
+          open={contentsOpen}
+          onToggle={onToggleContents}
+        />
+        <ReaderBackButton canGoBack={canGoBack} onGoBack={onGoBack} />
         <Button
           type="button"
           variant="ghost"
@@ -93,6 +79,7 @@ export function EpubReaderToolbar({
           aria-label={`Previous ${stepUnit}`}
           title={`Previous ${stepUnit}`}
           className="size-10 sm:size-9"
+          disabled={!canGoPrevious}
           onClick={onPrevious}
         >
           <ChevronLeft className="size-4" />
@@ -112,6 +99,7 @@ export function EpubReaderToolbar({
           aria-label={`Next ${stepUnit}`}
           title={`Next ${stepUnit}`}
           className="size-10 sm:size-9"
+          disabled={!canGoNext}
           onClick={onNext}
         >
           <ChevronRight className="size-4" />

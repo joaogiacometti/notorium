@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  ArrowLeft,
-  ChevronDown,
-  ChevronUp,
-  ListTree,
-  Minus,
-  Plus,
-} from "lucide-react";
+import { ChevronDown, ChevronUp, Minus, Plus } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import {
   PDF_ZOOM_MAX,
@@ -23,6 +16,10 @@ import {
   PdfViewSettings,
 } from "@/components/pdfs/pdf-view-settings";
 import type { PaperColor } from "@/components/reader/paper-colors";
+import {
+  ContentsToggleButton,
+  ReaderBackButton,
+} from "@/components/reader/reader-toolbar-buttons";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -32,7 +29,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 
 interface PdfReaderToolbarProps {
   currentPage: number;
@@ -77,34 +73,12 @@ export function PdfReaderToolbar({
       className="flex min-w-0 items-center justify-between gap-1 sm:flex-wrap sm:gap-2"
     >
       <div className="flex min-w-0 items-center sm:gap-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-10 sm:size-9"
-          aria-label="Table of contents"
-          title="Table of contents"
-          aria-expanded={contentsOpen}
-          aria-controls={contentsOpen ? "pdf-table-of-contents" : undefined}
-          onClick={onToggleContents}
-        >
-          <ListTree className="size-4" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Back to previous location"
-          className={cn(
-            "size-10 sm:size-9",
-            !canGoBack && "hidden sm:inline-flex",
-          )}
-          title="Back to previous location"
-          disabled={!canGoBack}
-          onClick={onGoBack}
-        >
-          <ArrowLeft className="size-4" />
-        </Button>
+        <ContentsToggleButton
+          contentsId="pdf-table-of-contents"
+          open={contentsOpen}
+          onToggle={onToggleContents}
+        />
+        <ReaderBackButton canGoBack={canGoBack} onGoBack={onGoBack} />
         <Button
           type="button"
           variant="ghost"
@@ -265,7 +239,7 @@ function PageJumpField({
         onBlur={() => setDraft(String(currentPage))}
       />
       <span className="whitespace-nowrap text-xs tabular-nums sm:text-sm">
-        / {pageCount}
+        of {pageCount}
       </span>
     </form>
   );

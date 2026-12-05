@@ -2,6 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 
+/** Tailwind's `sm` breakpoint: below it the readers are laid out for phones. */
+export const PHONE_QUERY = "(max-width: 39.99rem)";
+
 /**
  * Whether a CSS media query matches now, following changes. False while
  * rendering on the server.

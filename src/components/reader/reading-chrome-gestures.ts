@@ -8,7 +8,7 @@ const DRAG_THRESHOLD_PX = 16;
 const WHEEL_PAUSE_MS = 200;
 const WHEEL_LINE_PX = 16;
 // Open menus and panels render inside this wrapper.
-const OPEN_OVERLAY_SELECTOR = "[data-radix-popper-content-wrapper]";
+export const OPEN_OVERLAY_SELECTOR = "[data-radix-popper-content-wrapper]";
 
 interface ReadingChromeGestureOptions {
   /** Whether the controls are hidden now. */

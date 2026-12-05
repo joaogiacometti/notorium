@@ -1,3 +1,4 @@
+import { ReaderBodySkeleton } from "@/components/reader/reader-body-skeleton";
 import { AppPageContainer } from "@/components/shared/app-page-container";
 import { PageTopBarSkeleton } from "@/components/shared/page-top-bar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,10 +18,7 @@ export default function FileDetailLoading() {
             <Skeleton className="size-10 rounded-lg" />
           </div>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-2">
-          <Skeleton className="order-last h-14 w-full rounded-md sm:order-first sm:h-9" />
-          <Skeleton className="min-h-0 flex-1 rounded-md" />
-        </div>
+        <ReaderBodySkeleton />
       </AppPageContainer>
     </main>
   );

@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EpubDrmError } from "@/components/epubs/epub-archive";
 import { EpubReader } from "@/components/epubs/epub-reader";
+import { PHONE_QUERY } from "@/components/reader/use-media-query";
 import type { SaveFileReadingLocationForm } from "@/features/files/validation";
 
 const SAVED_CFI = "epubcfi(/6/4!/4/2/1:0)";
@@ -76,8 +77,15 @@ class FakeFoliateView extends HTMLElement {
       this.calls.push(`${name}=${value}`);
     },
     render: () => {},
+    goTo: async ({ index }: { index: number }) => {
+      this.calls.push(`renderer goTo ${index}`);
+      this.relocate({ section: index });
+    },
     setStyles: () => {},
-    getContents: () => [],
+    contents: [] as { doc: Document }[],
+    atStart: undefined as boolean | undefined,
+    atEnd: undefined as boolean | undefined,
+    getContents: () => this.renderer.contents,
   };
 
   get isFixedLayout() {
@@ -101,8 +109,11 @@ class FakeFoliateView extends HTMLElement {
     return target === SAVED_CFI ? { index: 1 } : undefined;
   }
 
+  // Like foliate-js, a jump through the view leaves a way back.
   async goTo(target: string | number) {
     this.calls.push(`goTo ${target}`);
+    this.history.canGoBack = true;
+    this.history.dispatchEvent(new Event("index-change"));
     if (typeof target === "number") this.relocate({ section: target });
   }
 
@@ -118,15 +129,15 @@ class FakeFoliateView extends HTMLElement {
     this.calls.push("prev");
   }
 
-  async goLeft() {
-    this.calls.push("goLeft");
-  }
-
-  async goRight() {
-    this.calls.push("goRight");
-  }
-
   close() {}
+
+  /** Shows a chapter in a frame of its own, as foliate-js does. */
+  loadChapter(): Document {
+    const doc = document.implementation.createHTMLDocument("Chapter");
+    this.renderer.contents = [{ doc }];
+    this.dispatchEvent(new Event("load"));
+    return doc;
+  }
 
   relocate({ section, page }: { section: number; page?: string }) {
     const tocItem = this.book.toc?.[section];
@@ -237,7 +248,7 @@ describe("EpubReader", () => {
   it("steps by chapter while scrolled and by page while paged", async () => {
     await openReader();
     await act(async () => button("Next chapter").click());
-    expect(view().calls).toContain("goTo 1");
+    expect(view().calls).toContain("renderer goTo 1");
 
     act(() => root.unmount());
     root = createRoot(container.lastElementChild as HTMLElement);
@@ -245,6 +256,40 @@ describe("EpubReader", () => {
     await openReader();
     await act(async () => button("Next page").click());
     expect(view().calls).toContain("next");
+  });
+
+  it("steps by chapter with the side arrows while scrolled", async () => {
+    await openReader();
+    const press = (key: string) =>
+      act(() => {
+        document.body.dispatchEvent(
+          new KeyboardEvent("keydown", { key, bubbles: true }),
+        );
+      });
+
+    press("ArrowRight");
+    expect(view().calls).toContain("renderer goTo 1");
+    press("ArrowLeft");
+    expect(view().calls).toContain("renderer goTo 0");
+    press("ArrowDown");
+    expect(view().calls.filter((call) => call.includes("goTo"))).toHaveLength(
+      2,
+    );
+  });
+
+  it("leaves Shift with an arrow to extend a selection", async () => {
+    await openReader();
+    act(() => {
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "ArrowRight",
+          shiftKey: true,
+          bubbles: true,
+        }),
+      );
+    });
+
+    expect(view().calls.some((call) => call.includes("goTo"))).toBe(false);
   });
 
   it("turns a fixed-layout book's pages from the keyboard", async () => {
@@ -257,7 +302,7 @@ describe("EpubReader", () => {
       );
     });
 
-    expect(view().calls).toContain("goRight");
+    expect(view().calls).toContain("next");
   });
 
   it("jumps to a print page the reader types", async () => {
@@ -330,5 +375,194 @@ describe("EpubReader", () => {
     expect(
       container.querySelector("fieldset[aria-label='EPUB reading controls']"),
     ).not.toBeNull();
+  });
+  it("closes the view settings when the reader presses the book", async () => {
+    await openReader();
+    const chapter = view().loadChapter();
+    await act(async () => {
+      button("View settings").dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true }),
+      );
+      button("View settings").click();
+    });
+    const settings = () =>
+      document.querySelector('[role="dialog"][aria-label="View settings"]');
+    expect(settings()).not.toBeNull();
+    // Overlays start listening for outside presses a tick after opening.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    await act(async () => {
+      chapter.body.dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true }),
+      );
+      chapter.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(settings()).toBeNull();
+  });
+
+  it("offers a way back after a jump but not after stepping", async () => {
+    await openReader();
+    await act(async () => button("Next chapter").click());
+    expect(() => button("Back to previous location")).toThrow();
+
+    await act(async () => button("Table of contents").click());
+    await act(async () => button("The Spouter-Inn").click());
+
+    expect(button("Back to previous location")).toBeDefined();
+  });
+
+  it("can't step past the book's first or last chapter", async () => {
+    await openReader();
+    expect(button("Previous chapter").disabled).toBe(true);
+    expect(button("Next chapter").disabled).toBe(false);
+
+    act(() => view().relocate({ section: 2 }));
+
+    expect(button("Previous chapter").disabled).toBe(false);
+    expect(button("Next chapter").disabled).toBe(true);
+  });
+
+  it("can't turn past the last page of a paged book", async () => {
+    await openReader();
+    await act(async () => button("View settings").click());
+    await act(async () => button("Paged").click());
+    view().renderer.atStart = false;
+    view().renderer.atEnd = true;
+
+    // The last page of a book whose last chapter isn't linear.
+    act(() => view().relocate({ section: 1 }));
+
+    expect(button("Previous page").disabled).toBe(false);
+    expect(button("Next page").disabled).toBe(true);
+  });
+
+  describe("table of contents", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    function contentsEntry(title: string): HTMLButtonElement {
+      const found = Array.from(
+        document.querySelectorAll<HTMLButtonElement>(
+          'nav[aria-label="Table of contents"] button',
+        ),
+      ).find((candidate) => candidate.textContent?.trim() === title);
+      if (!found) throw new Error(`Expected a "${title}" contents entry`);
+      return found;
+    }
+
+    function currentEntry(): string | undefined {
+      return document
+        .querySelector('nav[aria-label="Table of contents"] [aria-current]')
+        ?.textContent?.trim();
+    }
+
+    function contentsOpen(): boolean {
+      return document.querySelector("#epub-table-of-contents") !== null;
+    }
+
+    it("covers the book on phones and closes once a chapter opens", async () => {
+      const matchMedia = window.matchMedia;
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        ...matchMedia(query),
+        matches: query === PHONE_QUERY,
+      }));
+      await openReader();
+      await act(async () => button("Table of contents").click());
+
+      const sheet = document.querySelector('[role="dialog"]');
+      expect(sheet?.textContent).toContain("Moby-Dick");
+      expect(currentEntry()).toBe("Loomings");
+
+      await act(async () => contentsEntry("The Spouter-Inn").click());
+
+      expect(view().calls).toContain("goTo c3.xhtml");
+      expect(contentsOpen()).toBe(false);
+    });
+
+    it("stays beside the book on wider screens and follows the chapter being read", async () => {
+      await openReader();
+      await act(async () => button("Table of contents").click());
+
+      await act(async () => contentsEntry("The Spouter-Inn").click());
+      act(() => view().relocate({ section: 2 }));
+
+      expect(view().calls).toContain("goTo c3.xhtml");
+      expect(currentEntry()).toBe("The Spouter-Inn");
+      expect(contentsOpen()).toBe(true);
+    });
+
+    it("closes beside the book on a press outside it or Esc", async () => {
+      await openReader();
+      const chapter = view().loadChapter();
+      await act(async () => button("Table of contents").click());
+
+      await act(async () => {
+        chapter.body.dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true }),
+        );
+      });
+      expect(contentsOpen()).toBe(false);
+
+      await act(async () => button("Table of contents").click());
+      act(() => {
+        document.body.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        );
+      });
+      expect(contentsOpen()).toBe(false);
+    });
+
+    it("takes Esc for itself, before zen mode sees it", async () => {
+      // Zen mode listens on the document from before the contents open, and
+      // leaves on any Esc nothing else has taken.
+      const escapesLeft: boolean[] = [];
+      const zen = (event: KeyboardEvent) => {
+        if (event.key === "Escape") escapesLeft.push(!event.defaultPrevented);
+      };
+      document.addEventListener("keydown", zen);
+      try {
+        await openReader();
+        await act(async () => button("Table of contents").click());
+        act(() => {
+          document.body.dispatchEvent(
+            new KeyboardEvent("keydown", {
+              key: "Escape",
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+        });
+
+        expect(contentsOpen()).toBe(false);
+        expect(escapesLeft).toEqual([false]);
+      } finally {
+        document.removeEventListener("keydown", zen);
+      }
+    });
+
+    it("scrolls the chapter being read into view when it is out of sight", async () => {
+      // jsdom has no layout: a short list with the current entry far below.
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
+        100,
+      );
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
+        36,
+      );
+      vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(
+        function (this: HTMLElement) {
+          return this.textContent?.trim() === "The Spouter-Inn" ? 400 : 0;
+        },
+      );
+      await openReader();
+      await act(async () => button("Table of contents").click());
+      const list = document.querySelector<HTMLElement>(
+        'nav[aria-label="Table of contents"]',
+      );
+      expect(list?.scrollTop).toBe(0);
+
+      act(() => view().relocate({ section: 2 }));
+
+      expect(list?.scrollTop).toBe(400 - (100 - 36) / 2);
+    });
   });
 });
