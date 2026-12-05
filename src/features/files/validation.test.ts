@@ -3,6 +3,7 @@ import {
   createFileSchema,
   prepareFileUploadSchema,
   renameFileSchema,
+  saveFileReadingLocationSchema,
   saveFileReadingPageSchema,
 } from "@/features/files/validation";
 import { LIMITS } from "@/lib/config/limits";
@@ -80,6 +81,37 @@ describe("saveFileReadingPageSchema", () => {
       id: "p1",
       page,
       pageCount: 10,
+    });
+
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("saveFileReadingLocationSchema", () => {
+  it("accepts a CFI with progress through the book", () => {
+    const result = saveFileReadingLocationSchema.safeParse({
+      id: "e1",
+      location: "epubcfi(/6/4!/4/2/1:0)",
+      progress: 0.4,
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it.each([
+    ["a location that is not a CFI", "chapter-3.xhtml", 0.4],
+    ["progress past the end", "epubcfi(/6/4!)", 1.2],
+    ["negative progress", "epubcfi(/6/4!)", -0.1],
+    [
+      "an oversized location",
+      `epubcfi(${"/4".repeat(LIMITS.fileLocationMax)})`,
+      0.4,
+    ],
+  ])("rejects %s", (_label, location, progress) => {
+    const result = saveFileReadingLocationSchema.safeParse({
+      id: "e1",
+      location,
+      progress,
     });
 
     expect(result.success).toBe(false);

@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
+  detectFileFormat,
   fileTitleFromFileName,
   getFileProblem,
   SUPPORTED_FILE_ACCEPT,
@@ -65,6 +66,8 @@ export function AddFileDialog({
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
+  // The title this dialog filled in, which a newly picked file replaces.
+  const [autoTitle, setAutoTitle] = useState<string | null>(null);
   const isUploading = progress !== null;
   const emptyValues = { folderId: folderId ?? "", title: "" };
   const form = useForm<AddFileFormValues>({
@@ -97,8 +100,23 @@ export function AddFileDialog({
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const picked = event.target.files?.[0] ?? null;
     setFile(picked);
-    if (picked && !form.getValues("title")) {
-      form.setValue("title", fileTitleFromFileName(picked.name));
+    const title = form.getValues("title");
+    if (!picked || (title && title !== autoTitle)) return;
+    const fromName = fileTitleFromFileName(picked.name);
+    form.setValue("title", fromName);
+    setAutoTitle(fromName);
+    if (detectFileFormat(picked)?.type === "epub") {
+      void prefillBookTitle(picked, fromName);
+    }
+  }
+
+  // A book names itself better than its file does; the typed title wins.
+  async function prefillBookTitle(book: File, fromName: string) {
+    const { readEpubTitle } = await import("@/components/epubs/epub-archive");
+    const title = (await readEpubTitle(book))?.slice(0, LIMITS.fileTitleMax);
+    if (title && form.getValues("title") === fromName) {
+      form.setValue("title", title, { shouldValidate: true });
+      setAutoTitle(title);
     }
   }
 
@@ -130,6 +148,7 @@ export function AddFileDialog({
     if (!nextOpen) {
       form.reset(emptyValues);
       setFile(null);
+      setAutoTitle(null);
     }
     onOpenChange(nextOpen);
   }
@@ -177,7 +196,7 @@ export function AddFileDialog({
                 <FieldError errors={[{ message: fileProblem }]} />
               ) : (
                 <FieldDescription>
-                  Up to {LIMITS.fileMaxMegabytes} MB.
+                  PDF or EPUB, up to {LIMITS.fileMaxMegabytes} MB.
                 </FieldDescription>
               )}
             </Field>

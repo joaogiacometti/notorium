@@ -12,6 +12,7 @@ import type { FileMutationResult } from "@/features/files/types";
 import type {
   DeleteFileForm,
   RenameFileForm,
+  SaveFileReadingLocationForm,
   SaveFileReadingPageForm,
 } from "@/features/files/validation";
 import { actionError } from "@/lib/server/server-action-errors";
@@ -93,6 +94,33 @@ export async function saveFileReadingPageForUser(
       updatedAt: sql`${file.updatedAt}`,
     })
     .where(ownedFileFilter(userId, data.id))
+    .returning({ folderId: file.folderId });
+
+  const row = saved[0];
+  return row
+    ? { success: true, folderId: row.folderId }
+    : actionError("files.notFound");
+}
+
+/**
+ * Stores where the reader is in an EPUB. Only EPUBs have locations. Keeps
+ * `updatedAt` as is so reading never reorders document lists.
+ *
+ * @example
+ * await saveFileReadingLocationForUser(userId, { id, location: "epubcfi(/6/4!/4/2:0)", progress: 0.2 });
+ */
+export async function saveFileReadingLocationForUser(
+  userId: string,
+  data: SaveFileReadingLocationForm,
+): Promise<FileMutationResult> {
+  const saved = await getDb()
+    .update(file)
+    .set({
+      lastLocation: data.location,
+      progress: data.progress,
+      updatedAt: sql`${file.updatedAt}`,
+    })
+    .where(and(ownedFileFilter(userId, data.id), eq(file.type, "epub")))
     .returning({ folderId: file.folderId });
 
   const row = saved[0];

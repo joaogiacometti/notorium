@@ -112,8 +112,11 @@ describe("resolvePlatformShortcutKeys", () => {
 
 describe("shortcutRegistry", () => {
   // Only review grading keeps single keys (Space, 1–4): it runs on every card.
+  // Page turns in the paged EPUB layout take Space like every e-reader; they
+  // act only while the book has focus.
   it("gives every other key shortcut a modifier or a non-character key", () => {
     const singleKeyIds = new Set([
+      "epub-next-page",
       "flashcard-reveal-grade",
       "flashcard-grade-again",
       "flashcard-grade-hard",
@@ -305,5 +308,27 @@ describe("isEditableTarget", () => {
   it("treats plain elements and null as not editable", () => {
     expect(isEditableTarget(document.createElement("div"))).toBe(false);
     expect(isEditableTarget(null)).toBe(false);
+  });
+});
+
+describe("EPUB reader shortcuts", () => {
+  it("documents the EPUB page turns, active on file pages", () => {
+    expect(getShortcutsByCategory(ShortcutCategory.BookReader)).toEqual([
+      expect.objectContaining({
+        id: "epub-next-page",
+        keys: ["arrowright", "pagedown", "space"],
+      }),
+      expect.objectContaining({
+        id: "epub-previous-page",
+        keys: ["arrowleft", "pageup", "shift+space"],
+      }),
+    ]);
+    expect(
+      getActiveShortcutCategories("/folders/f/documents/files/e"),
+    ).toContain(ShortcutCategory.BookReader);
+    expect(formatShortcutKeys(["arrowright", "pagedown"])).toEqual([
+      "→",
+      "Page Down",
+    ]);
   });
 });

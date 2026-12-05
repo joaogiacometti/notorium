@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildDocumentContext,
+  buildEpubContext,
   buildPdfContext,
   buildReviewContext,
 } from "@/components/assistant/study-context-content";
@@ -141,5 +142,39 @@ describe("PDF study context", () => {
     expect(long.content).toHaveLength(12000);
     expect(describeStudyContext(long)).toContain("partial context");
     expect(describeStudyContext(scanned)).toContain("no selectable text");
+  });
+});
+
+describe("EPUB study context", () => {
+  const book = { id: "epub-1", title: "Origin of Species" };
+
+  it("labels the chapter and whether the text is a selection", () => {
+    const view = buildEpubContext(book, "Biology", {
+      chapter: "Variation under nature",
+      scope: "view",
+      text: "Species vary.",
+    });
+    const selection = { ...view, scope: "selection" as const };
+
+    expect(studyContextSchema.safeParse(view).success).toBe(true);
+    expect(describeStudyContext(view)).toBe(
+      "Using EPUB: Origin of Species · Variation under nature",
+    );
+    expect(describeStudyContext(selection)).toBe(
+      "Using selection · Variation under nature · “Species vary.”",
+    );
+  });
+
+  it("caps long text and leaves out a missing chapter", () => {
+    const long = buildEpubContext(book, "", {
+      scope: "view",
+      text: "x".repeat(12001),
+    });
+
+    expect(long.content).toHaveLength(12000);
+    expect(long).not.toHaveProperty("chapter");
+    expect(describeStudyContext(long)).toBe(
+      "Using EPUB: Origin of Species · partial context",
+    );
   });
 });

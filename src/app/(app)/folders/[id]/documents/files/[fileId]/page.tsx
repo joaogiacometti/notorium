@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { EpubDetail } from "@/components/epubs/epub-detail";
 import { PdfDetail } from "@/components/pdfs/pdf-detail";
 import { getFileByIdForUser } from "@/features/files/queries";
 import { getFolderByIdForUser } from "@/features/folders/queries";
@@ -45,6 +46,23 @@ export default async function FilePage({ params }: Readonly<FilePageProps>) {
               fileName: file.fileName,
               blobPathname: file.blobPathname,
               lastPage: file.lastPage,
+            }}
+            folderName={folder?.name ?? ""}
+          />
+        </main>
+      );
+    case "epub":
+      return (
+        <main>
+          <EpubDetail
+            book={{
+              id: file.id,
+              title: file.title,
+              folderId: file.folderId,
+              fileName: file.fileName,
+              blobPathname: file.blobPathname,
+              lastLocation: file.lastLocation,
+              progress: file.progress,
             }}
             folderName={folder?.name ?? ""}
           />

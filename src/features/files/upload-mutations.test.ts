@@ -98,7 +98,7 @@ describe("prepareFileUploadForUser", () => {
     });
     expect(storage.tokens[0]).toMatchObject({
       maximumSizeInBytes: LIMITS.fileMaxBytes,
-      allowedContentTypes: ["application/pdf"],
+      allowedContentTypes: ["application/pdf", "application/epub+zip"],
     });
     expect(storage.tokens[0]?.pathname).toMatch(
       /^notorium\/files\/user-1\/[0-9a-f-]{36}-book\.pdf$/,
@@ -162,6 +162,17 @@ describe("createFileForUser", () => {
       sizeBytes: 2048,
       userId: "user-1",
     });
+  });
+
+  it("registers an uploaded EPUB as an EPUB from its stored type", async () => {
+    storage.blobs.set(OWN_PDF, {
+      size: 4096,
+      contentType: "application/epub+zip",
+    });
+
+    await createFileForUser("user-1", createInput());
+
+    expect(insertedRows[0]).toMatchObject({ type: "epub", sizeBytes: 4096 });
   });
 
   it.each([

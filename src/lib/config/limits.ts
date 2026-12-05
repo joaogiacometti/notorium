@@ -24,6 +24,9 @@ export const LIMITS = {
 
   fileTitleMax: 200,
   fileNameMax: 255,
+  // An EPUB CFI is a path through the book's structure: usually tens of
+  // characters, longer only in deeply nested markup.
+  fileLocationMax: 2000,
   // 100 MB. Files upload straight from the browser to media storage with a
   // short-lived client token, so Vercel's function body cap does not apply.
   fileMaxMegabytes: 100,

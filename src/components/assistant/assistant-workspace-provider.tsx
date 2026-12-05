@@ -9,6 +9,7 @@ import { useDocumentEditWorkspace } from "@/components/assistant/use-document-ed
 import { useFlashcardEditWorkspace } from "@/components/assistant/use-flashcard-edit-workspace";
 import { flashcardDraftSchema } from "@/features/assistant/edit-contract";
 import {
+  isSelectionContext,
   type StudyContext,
   studyContextSchema,
 } from "@/features/assistant/study-context";
@@ -23,6 +24,21 @@ const sharedTransport = createAssistantChatTransport();
 interface RegisteredContext {
   snapshot: () => StudyContext | null;
   clearSelection?: () => void;
+}
+
+// Identifies a reader selection, so a resend can tell the model whether the
+// user selected something new since the last message.
+function selectionIdentity(
+  context: StudyContext | null | undefined,
+): string | null {
+  if (!isSelectionContext(context)) return null;
+  return JSON.stringify([
+    context.kind,
+    context.documentId,
+    context.title,
+    context.kind === "pdf" ? context.page : context.chapter,
+    context.content,
+  ]);
 }
 
 interface AssistantWorkspaceProviderProps {
@@ -86,7 +102,7 @@ export function AssistantWorkspaceProvider({
   const [notice, setNotice] = useState<string | null>(null);
   const chatGeneration = useRef(0);
   const preparingMessage = useRef(false);
-  const lastPdfSelection = useRef<string | null>(null);
+  const lastSelection = useRef<string | null>(null);
 
   function movePortalToActiveHost() {
     const nodes = portalNodes.current;
@@ -175,20 +191,12 @@ export function AssistantWorkspaceProvider({
         setAssistedRecallFront(studyContext.front);
       }
       setNotice(null);
-      const selection =
-        studyContext?.kind === "pdf" && studyContext.scope === "selection"
-          ? JSON.stringify([
-              studyContext.documentId,
-              studyContext.title,
-              studyContext.page,
-              studyContext.content,
-            ])
-          : null;
+      const selection = selectionIdentity(studyContext);
       const requestContext =
-        selection && studyContext?.kind === "pdf"
+        selection && isSelectionContext(studyContext)
           ? {
               ...studyContext,
-              selectionChanged: selection !== lastPdfSelection.current,
+              selectionChanged: selection !== lastSelection.current,
             }
           : studyContext;
       const options = {
@@ -205,7 +213,7 @@ export function AssistantWorkspaceProvider({
         text !== undefined
           ? chat.sendMessage({ text }, options)
           : chat.regenerate(options);
-      lastPdfSelection.current = selection;
+      lastSelection.current = selection;
       void sending.catch(() => {
         if (generation === chatGeneration.current)
           setNotice("The message could not be sent. Please retry.");
@@ -225,7 +233,7 @@ export function AssistantWorkspaceProvider({
     chat.stop();
     documents.reset();
     flashcards.reset();
-    lastPdfSelection.current = null;
+    lastSelection.current = null;
     chat.clearError();
     chat.setMessages([]);
     setNotice(null);

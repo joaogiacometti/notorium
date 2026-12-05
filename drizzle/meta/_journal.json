@@ -610,6 +610,13 @@
       "when": 1796409010586,
       "tag": "0086_file_type_required",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796424953572,
+      "tag": "0087_epub_files",
+      "breakpoints": true
     }
   ]
 }

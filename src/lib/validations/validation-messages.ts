@@ -45,7 +45,7 @@ const VALIDATION_MESSAGES: Record<string, string> = {
   "Validation.notes.titleRequired": "Title is required.",
   "Validation.files.titleMaxLength": "Title must be at most 200 characters.",
   "Validation.files.titleRequired": "Title is required.",
-  "Validation.files.fileRequired": "Choose a PDF file.",
+  "Validation.files.fileRequired": "Choose a PDF or EPUB file.",
   "Validation.files.fileEmpty": "This file is empty.",
   "Validation.files.fileMaxSize": "Files can be at most {maxMb} MB.",
   "Validation.search.queryMaxLength":

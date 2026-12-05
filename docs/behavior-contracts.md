@@ -28,6 +28,7 @@ Update this file only when intent changes or a verification gap is resolved. Mov
 - New cards do not record a source note. For cards that already have one, renames and moves resolve current link metadata, and deleting the source preserves the card.
 - Failed saves retain the draft for retry. Uploads and unresolved AI suggestions block saving until their content is safe to persist. Preview decorations never become stored content.
 - PDF context is selectable text from a selection or the current page, not the entire book or OCR. Empty or failed extraction must not be presented as successfully read content. A selection stays the context until the user clears it, presses on the pages, or scrolls far enough that its text is no longer rendered. Explaining a selection is transient: it never enters the conversation.
+- EPUB context is the book text from a selection or what is on screen, named by its chapter, never the whole book or its images. A selection stays the context until the user clears it, presses on the text, or another chapter is shown. Book scripts never run.
 
 **Coverage to strengthen:** source preservation through edit/move/reset and deletion, upload-attempt accounting for invalid requests, and actual byte-range loading.
 

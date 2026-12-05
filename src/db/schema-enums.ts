@@ -28,4 +28,4 @@ export const flashcardReviewRatingEnum = pgEnum("flashcard_review_rating", [
 ]);
 
 /** Format of an uploaded file; each type has its own reader. */
-export const fileTypeEnum = pgEnum("file_type", ["pdf"]);
+export const fileTypeEnum = pgEnum("file_type", ["pdf", "epub"]);

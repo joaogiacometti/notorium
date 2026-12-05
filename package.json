@@ -66,6 +66,7 @@
     "date-fns": "^4.4.0",
     "dompurify": "^3.5.1",
     "drizzle-orm": "^0.45.4",
+    "foliate-js": "github:johnfactotum/foliate-js#78914aef4466eb960965702401634c2cb348e9b1",
     "katex": "0.18.10",
     "lowlight": "^3.3.0",
     "lucide-react": "^1.87.0",

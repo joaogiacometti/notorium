@@ -40,6 +40,7 @@ vi.mock("@/features/folders/queries", () => ({
 
 import {
   moveFileForUser,
+  saveFileReadingLocationForUser,
   saveFileReadingPageForUser,
 } from "@/features/files/mutations";
 import { LIMITS } from "@/lib/config/limits";
@@ -84,6 +85,35 @@ describe("saveFileReadingPageForUser", () => {
       id: "other",
       page: 1,
       pageCount: 1,
+    });
+
+    expect(result).toMatchObject({ errorCode: "files.notFound" });
+  });
+});
+
+describe("saveFileReadingLocationForUser", () => {
+  it("stores the location and progress without touching updatedAt", async () => {
+    const result = await saveFileReadingLocationForUser("user-1", {
+      id: "e1",
+      location: "epubcfi(/6/4!/4/2/1:0)",
+      progress: 0.25,
+    });
+
+    expect(result).toEqual({ success: true, folderId: "folder-1" });
+    expect(updateCalls[0]).toMatchObject({
+      lastLocation: "epubcfi(/6/4!/4/2/1:0)",
+      progress: 0.25,
+    });
+    expect(updateCalls[0]?.updatedAt).not.toBeInstanceOf(Date);
+  });
+
+  it("reports a file the user does not own or that is not an EPUB", async () => {
+    updateReturning.rows = [];
+
+    const result = await saveFileReadingLocationForUser("user-1", {
+      id: "other",
+      location: "epubcfi(/6/2!)",
+      progress: 0,
     });
 
     expect(result).toMatchObject({ errorCode: "files.notFound" });

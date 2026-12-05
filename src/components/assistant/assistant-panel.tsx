@@ -10,7 +10,10 @@ import {
   useAssistantWorkspace,
 } from "@/components/assistant/assistant-workspace-context";
 import { Button } from "@/components/ui/button";
-import { describeStudyContext } from "@/features/assistant/study-context";
+import {
+  describeStudyContext,
+  isSelectionContext,
+} from "@/features/assistant/study-context";
 import { isAssistantReplyInFlight } from "@/features/assistant/utils";
 import { readAssistantErrorMessage } from "@/lib/ai/chat-error";
 import { getStatusToneClasses } from "@/lib/ui/status-tones";
@@ -95,8 +98,7 @@ function AssistantConversationPanel({
           >
             {describeStudyContext(workspace.context)}
           </p>
-          {workspace.context.kind === "pdf" &&
-          workspace.context.scope === "selection" ? (
+          {isSelectionContext(workspace.context) ? (
             <Button
               type="button"
               variant="ghost"

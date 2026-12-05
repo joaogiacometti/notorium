@@ -184,7 +184,7 @@ this table, and the layer test together.
 
 ## Reading and editing
 
-- **PDFs:** on phones and in zen mode, a slim translucent title bar
+- **PDFs and EPUBs:** on phones and in zen mode, a slim translucent title bar
   and a bottom reading bar float over the text and slide away together while
   reading down; a drag or scroll up, a tap, or the mouse at either edge brings
   them back. The text keeps clear of them and never resizes when they move.

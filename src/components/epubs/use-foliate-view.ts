@@ -1,0 +1,232 @@
+"use client";
+
+import {
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
+import { EpubDrmError } from "@/components/epubs/epub-archive";
+import { openEpubBook } from "@/components/epubs/epub-book";
+import {
+  buildBookStyles,
+  EPUB_COLUMN_WIDTH_PX,
+  readPaperInk,
+} from "@/components/epubs/epub-book-styles";
+import type { EpubPrintPage } from "@/components/epubs/epub-position";
+import type { EpubViewSettings } from "@/components/epubs/use-epub-view-memory";
+
+type FoliateViewStatus =
+  | { status: "loading" }
+  | { status: "failed"; reason: "drm" | "unreadable" }
+  | { status: "ready"; view: FoliateView; book: FoliateBook };
+
+interface FoliateViewState {
+  open: FoliateViewStatus;
+  /** Null until the book shows its first location. */
+  location: FoliateLocation | null;
+  /** The chapter documents on screen, inside the book's frames. */
+  docs: readonly Document[];
+  canGoBack: boolean;
+}
+
+interface UseFoliateViewOptions {
+  hostRef: RefObject<HTMLElement | null>;
+  fileUrl: string;
+  /** Bumped to try loading again after a failure. */
+  attempt: number;
+  initialLocation: string | null;
+  initialProgress: number | null;
+  settings: EpubViewSettings;
+}
+
+const NO_DOCS: readonly Document[] = [];
+// The styles each view shows, so an unchanged setting doesn't restyle it.
+const appliedStyles = new WeakMap<FoliateView, string>();
+
+// Foliate lays the book out again on every `flow` write, even an unchanged one.
+function setRendererAttribute(view: FoliateView, name: string, value: string) {
+  if (view.renderer.getAttribute(name) !== value) {
+    view.renderer.setAttribute(name, value);
+  }
+}
+
+/**
+ * Shows a book with the reader's settings. Fixed-layout books position their
+ * own pages, so only the paper around them changes.
+ *
+ * @example applyEpubSettings(view, host, settings);
+ */
+export function applyEpubSettings(
+  view: FoliateView,
+  host: HTMLElement,
+  settings: EpubViewSettings,
+): void {
+  const colors = readPaperInk(settings.paper);
+  host.style.background = colors.paper;
+  if (view.isFixedLayout) return;
+  setRendererAttribute(view, "flow", settings.flow);
+  setRendererAttribute(
+    view,
+    "max-inline-size",
+    `${EPUB_COLUMN_WIDTH_PX[settings.columnWidth]}px`,
+  );
+  const styles = buildBookStyles({
+    fontScale: settings.fontScale,
+    paper: settings.paper,
+    colors,
+  });
+  if (appliedStyles.get(view) !== styles) {
+    appliedStyles.set(view, styles);
+    view.renderer.setStyles(styles);
+  }
+}
+
+/**
+ * Keeps reflowable text this far clear of the top and bottom edges, where
+ * floating controls may sit. Foliate's own default is 48px.
+ *
+ * @example applyEpubMargin(view, 96);
+ */
+export function applyEpubMargin(view: FoliateView, margin: number): void {
+  const value = `${margin}px`;
+  if (view.isFixedLayout || view.renderer.getAttribute("margin") === value) {
+    return;
+  }
+  view.renderer.setAttribute("margin", value);
+  // The attribute only sets a CSS variable; scrolled text reads it on layout.
+  view.renderer.render?.();
+}
+
+// A saved CFI can stop resolving when the book file changes; the saved
+// progress then still lands near the same place.
+function startTarget(
+  view: FoliateView,
+  location: string | null,
+  progress: number | null,
+): string | { fraction: number } | null {
+  if (location) {
+    const resolved = view.resolveNavigation(location) as
+      | { index: number }
+      | undefined;
+    if (resolved && view.book.sections[resolved.index]) return location;
+  }
+  return progress === null ? null : { fraction: progress };
+}
+
+function listen(
+  view: FoliateView,
+  update: (change: Partial<FoliateViewState>) => void,
+): void {
+  view.addEventListener("relocate", (event) => {
+    update({ location: (event as CustomEvent<FoliateLocation>).detail });
+  });
+  view.addEventListener("load", () => {
+    update({ docs: view.renderer.getContents().map(({ doc }) => doc) });
+  });
+  // foliate-js would open the link with access back to this page.
+  view.addEventListener("external-link", (event) => {
+    event.preventDefault();
+    const { href_ } = (event as CustomEvent<{ href_: string }>).detail;
+    window.open(href_, "_blank", "noopener,noreferrer");
+  });
+  view.history.addEventListener("index-change", () => {
+    update({ canGoBack: view.history.canGoBack });
+  });
+}
+
+/**
+ * Downloads an EPUB, opens it in a `<foliate-view>` inside `hostRef`, and
+ * moves to where the reader left off, then follows where reading goes.
+ *
+ * @example
+ * const { open, location, docs } = useFoliateView({ hostRef, fileUrl, attempt, initialLocation, initialProgress, settings });
+ */
+export function useFoliateView({
+  hostRef,
+  fileUrl,
+  attempt,
+  initialLocation,
+  initialProgress,
+  settings,
+}: UseFoliateViewOptions): FoliateViewState {
+  const [state, setState] = useState<FoliateViewState>({
+    open: { status: "loading" },
+    location: null,
+    docs: NO_DOCS,
+    canGoBack: false,
+  });
+  // Read once when the book opens, so its first chapter lays out only once.
+  const openingSettings = useEffectEvent(() => settings);
+  const start = useRef({ initialLocation, initialProgress });
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    let cancelled = false;
+    let view: FoliateView | null = null;
+    const update = (change: Partial<FoliateViewState>) => {
+      if (!cancelled) setState((current) => ({ ...current, ...change }));
+    };
+    setState({
+      open: { status: "loading" },
+      location: null,
+      docs: NO_DOCS,
+      canGoBack: false,
+    });
+
+    async function open() {
+      // The viewer's code loads while the book downloads. A retry skips the
+      // HTTP cache in case it kept a broken download.
+      const [response] = await Promise.all([
+        fetch(fileUrl, { cache: attempt > 0 ? "reload" : "default" }),
+        import("foliate-js/view.js"),
+      ]);
+      if (!response.ok) throw new Error(`EPUB request: ${response.status}`);
+      const book = await openEpubBook(await response.blob());
+      if (cancelled || !host) return;
+      view = document.createElement("foliate-view") as FoliateView;
+      view.className = "block size-full";
+      host.replaceChildren(view);
+      listen(view, update);
+      await view.open(book);
+      if (cancelled) return;
+      applyEpubSettings(view, host, openingSettings());
+      update({ open: { status: "ready", view, book } });
+      const { initialLocation: location, initialProgress: progress } =
+        start.current;
+      await view.init({
+        lastLocation: startTarget(view, location, progress),
+        showTextStart: true,
+      });
+    }
+
+    open().catch((error: unknown) => {
+      update({
+        open: {
+          status: "failed",
+          reason: error instanceof EpubDrmError ? "drm" : "unreadable",
+        },
+      });
+    });
+    return () => {
+      cancelled = true;
+      view?.close();
+      view?.remove();
+    };
+  }, [hostRef, fileUrl, attempt]);
+
+  return state;
+}
+
+/**
+ * The book's print page numbers, when its publisher included them.
+ * @example readPrintPages(book); // [{ label: "1", href: "c1.xhtml#p1" }, …]
+ */
+export function readPrintPages(book: FoliateBook): EpubPrintPage[] {
+  return (book.pageList ?? []).map((item) => ({
+    label: item.label.trim(),
+    href: item.href,
+  }));
+}

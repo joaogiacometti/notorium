@@ -9,6 +9,7 @@ export async function getFileByTitle(userId: string, title: string) {
       id: file.id,
       title: file.title,
       lastPage: file.lastPage,
+      lastLocation: file.lastLocation,
       pageCount: file.pageCount,
       blobPathname: file.blobPathname,
     })

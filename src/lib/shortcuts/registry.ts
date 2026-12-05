@@ -3,6 +3,7 @@ export enum ShortcutCategory {
   StudyAssistant = "study_assistant",
   NotesEditor = "notes_editor",
   FlashcardReview = "flashcard_review",
+  BookReader = "book_reader",
 }
 
 /**
@@ -36,6 +37,7 @@ export const shortcutCategorySections: ShortcutCategorySection[] = [
   { category: ShortcutCategory.StudyAssistant, label: "Assistant" },
   { category: ShortcutCategory.NotesEditor, label: "Notes editor" },
   { category: ShortcutCategory.FlashcardReview, label: "Flashcard review" },
+  { category: ShortcutCategory.BookReader, label: "EPUB reader" },
 ];
 
 export const shortcutRegistry: Shortcut[] = [
@@ -256,6 +258,20 @@ export const shortcutRegistry: Shortcut[] = [
     description: "Exit review / exam",
     category: ShortcutCategory.FlashcardReview,
   },
+  {
+    id: "epub-next-page",
+    kind: "keys",
+    keys: ["arrowright", "pagedown", "space"],
+    description: "Next page (paged layout)",
+    category: ShortcutCategory.BookReader,
+  },
+  {
+    id: "epub-previous-page",
+    kind: "keys",
+    keys: ["arrowleft", "pageup", "shift+space"],
+    description: "Previous page (paged layout)",
+    category: ShortcutCategory.BookReader,
+  },
 ];
 
 export function getShortcutsByCategory(category: ShortcutCategory): Shortcut[] {
@@ -278,6 +294,10 @@ export function getActiveShortcutCategories(
   }
   if (pathname.startsWith("/flashcards")) {
     active.push(ShortcutCategory.FlashcardReview);
+  }
+  // Files share one route; the EPUB keys simply do nothing in a PDF.
+  if (pathname.includes("/documents/files/")) {
+    active.push(ShortcutCategory.BookReader);
   }
   return active;
 }
@@ -324,6 +344,10 @@ const SHORTCUT_KEY_LABELS: Record<string, string> = {
   f10: "F10",
   arrowup: "↑",
   arrowdown: "↓",
+  arrowleft: "←",
+  arrowright: "→",
+  pageup: "Page Up",
+  pagedown: "Page Down",
 };
 
 /**

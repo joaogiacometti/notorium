@@ -1,8 +1,8 @@
 # Notorium
 
-Notorium is a self-hosted knowledge editor. Write notes, read PDFs, and keep what matters in memory with spaced repetition.
+Notorium is a self-hosted knowledge editor. Write notes, read PDFs and EPUBs, and keep what matters in memory with spaced repetition.
 
-Organize notes, PDFs, and flashcards in nested folders. Each account has its own workspace. You can ask the assistant about your material and review its suggested edits before applying them. It helps you write flashcards but does not create them for you.
+Organize notes, PDFs, EPUBs, and flashcards in nested folders. Each account has its own workspace. You can ask the assistant about your material and review its suggested edits before applying them. It helps you write flashcards but does not create them for you.
 
 The first person to sign up becomes the admin and can approve later users from **Account → Admin Panel**.
 

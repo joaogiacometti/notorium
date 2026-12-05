@@ -12,6 +12,7 @@ const isolatedDomTests = [
   "src/components/flashcards/dialogs/flashcard-editor-dialog-content.test.tsx",
   "src/components/flashcards/review/review-session-card-content.test.tsx",
   "src/components/account/delete-account-dialog.test.tsx",
+  "src/components/files/add-file-dialog.test.tsx",
   "src/components/navbar/logout-button.test.tsx",
   "src/components/pdfs/pdf-selection-actions.test.tsx",
   "src/components/pdfs/use-pdf-study-context.test.tsx",

@@ -3,6 +3,7 @@
 import {
   deleteFileForUser,
   renameFileForUser,
+  saveFileReadingLocationForUser,
   saveFileReadingPageForUser,
 } from "@/features/files/mutations";
 import type {
@@ -23,7 +24,9 @@ import {
   prepareFileUploadSchema,
   type RenameFileForm,
   renameFileSchema,
+  type SaveFileReadingLocationForm,
   type SaveFileReadingPageForm,
+  saveFileReadingLocationSchema,
   saveFileReadingPageSchema,
 } from "@/features/files/validation";
 import { runValidatedUserAction } from "@/lib/server/action-runner";
@@ -110,5 +113,18 @@ export async function saveFileReadingPage(
     data,
     "files.invalidData",
     (userId, parsedData) => saveFileReadingPageForUser(userId, parsedData),
+  );
+}
+
+/** Saves the EPUB reader's location. Nothing in the app shell shows it. */
+export async function saveFileReadingLocation(
+  data: SaveFileReadingLocationForm,
+): Promise<FileMutationResult> {
+  return runValidatedUserAction(
+    "files.saveFileReadingLocation",
+    saveFileReadingLocationSchema,
+    data,
+    "files.invalidData",
+    (userId, parsedData) => saveFileReadingLocationForUser(userId, parsedData),
   );
 }

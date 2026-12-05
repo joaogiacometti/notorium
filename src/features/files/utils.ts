@@ -11,6 +11,7 @@ interface FileFormat {
 /** How each file type is recognized on upload. Supporting a new type starts here. */
 const FORMAT_BY_TYPE = {
   pdf: { contentType: "application/pdf", extension: ".pdf" },
+  epub: { contentType: "application/epub+zip", extension: ".epub" },
 } as const satisfies Record<FileType, Omit<FileFormat, "type">>;
 
 const FILE_FORMATS: readonly FileFormat[] = Object.entries(FORMAT_BY_TYPE).map(
@@ -45,18 +46,17 @@ export function fileTypeFromContentType(contentType: string): FileType | null {
 }
 
 /**
- * The format of a picked file. Some browsers leave `type` empty, so the
- * extension decides then.
+ * The format of a picked file. Browsers often leave `type` empty or generic
+ * for e-books (no registered type on the system), so the extension decides
+ * when the type names no supported format.
  *
- * @example detectFileFormat({ name: "book.pdf", type: "" })?.contentType; // "application/pdf"
+ * @example detectFileFormat({ name: "book.epub", type: "" })?.contentType; // "application/epub+zip"
  */
 export function detectFileFormat(file: {
   name: string;
   type: string;
 }): FileFormat | null {
-  return file.type === ""
-    ? formatFromName(file.name)
-    : formatFromContentType(file.type);
+  return formatFromContentType(file.type) ?? formatFromName(file.name);
 }
 
 /**

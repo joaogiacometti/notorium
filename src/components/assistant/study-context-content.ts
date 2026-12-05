@@ -70,6 +70,33 @@ export function buildPdfContext(
   };
 }
 
+/** Where an EPUB snapshot's text came from: a selection or what is on screen. */
+interface EpubStudyText {
+  chapter?: string;
+  scope: "selection" | "view";
+  text: string;
+}
+
+/** Build a bounded snapshot of an EPUB's selected or visible text.
+ * @example buildEpubContext(book, folderPath, { chapter: "I", scope: "view", text });
+ */
+export function buildEpubContext(
+  book: { id: string; title: string },
+  folderPath: string,
+  source: EpubStudyText,
+): Extract<StudyContext, { kind: "epub" }> {
+  return {
+    kind: "epub",
+    documentId: book.id,
+    title: book.title,
+    folderPath,
+    content: source.text.slice(0, STUDY_CONTEXT_MAX_CHARS),
+    partial: source.text.length > STUDY_CONTEXT_MAX_CHARS,
+    ...(source.chapter ? { chapter: source.chapter.slice(0, 200) } : {}),
+    scope: source.scope,
+  };
+}
+
 function studyRichText(content: RichTextDocument): string {
   function hideImages(node: JSONContent): JSONContent {
     if (node.type === "image")

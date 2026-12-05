@@ -16,6 +16,12 @@ describe("fileTitleFromFileName", () => {
     expect(fileTitleFromFileName("Chapter 1.2")).toBe("Chapter 1.2");
   });
 
+  it("drops an EPUB extension", () => {
+    expect(fileTitleFromFileName("Origin of Species.epub")).toBe(
+      "Origin of Species",
+    );
+  });
+
   it("clips long names to the title limit", () => {
     const title = fileTitleFromFileName(`${"a".repeat(300)}.pdf`);
     expect(title).toHaveLength(LIMITS.fileTitleMax);
@@ -33,10 +39,20 @@ describe("getFileProblem", () => {
     expect(getFileProblem({ name: "a.pdf", type: "", size: 10 })).toBeNull();
   });
 
+  it("accepts an EPUB by type or, when the type is missing or generic, by extension", () => {
+    for (const type of [
+      "application/epub+zip",
+      "",
+      "application/octet-stream",
+    ]) {
+      expect(getFileProblem({ name: "book.epub", type, size: 10 })).toBeNull();
+    }
+  });
+
   it("rejects other file types", () => {
     expect(
       fileProblemText({ name: "a.png", type: "image/png", size: 10 }),
-    ).toBe("Choose a PDF file.");
+    ).toBe("Choose a PDF or EPUB file.");
   });
 
   it("rejects an empty file", () => {

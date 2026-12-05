@@ -125,7 +125,7 @@ const ERROR_MESSAGES = {
   "limits.fileUploadsPerDay": "Daily file upload limit reached.",
   "files.invalidData": "Invalid file data.",
   "files.notFound": "File not found.",
-  "files.unsupportedType": "Only PDF files are supported.",
+  "files.unsupportedType": "Only PDF and EPUB files are supported.",
   "files.uploadMissing": "The uploaded file could not be found. Try again.",
   "notes.invalidData": "Invalid note data.",
   "notes.notFound": "Note not found.",

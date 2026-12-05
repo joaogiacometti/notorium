@@ -8,6 +8,7 @@ import {
   jsonb,
   numeric,
   pgTable,
+  real,
   text,
   timestamp,
   unique,
@@ -193,7 +194,9 @@ export const note = pgTable(
 );
 
 // An uploaded file. The bytes live in media storage at `blobPathname`; `type`
-// picks the reader. `lastPage` is the reading position. Saving it leaves
+// picks the reader. The reading position is `lastPage` for PDFs and, for
+// EPUBs, `lastLocation` (an EPUB CFI) with `progress` (0..1 through the book)
+// to fall back on when the CFI no longer resolves. Saving it leaves
 // `updatedAt` untouched so reading never reorders document lists.
 export const file = pgTable(
   "file",
@@ -208,6 +211,8 @@ export const file = pgTable(
     sizeBytes: integer("size_bytes").notNull(),
     pageCount: integer("page_count"),
     lastPage: integer("last_page").notNull().default(1),
+    lastLocation: text("last_location"),
+    progress: real("progress"),
     folderId: text("folder_id")
       .notNull()
       .references((): AnyPgColumn => folder.id, { onDelete: "cascade" }),

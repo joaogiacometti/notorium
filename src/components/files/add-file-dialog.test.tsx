@@ -6,6 +6,7 @@ import { AddFileDialog } from "@/components/files/add-file-dialog";
 import type { CreateFileResult } from "@/features/files/types";
 import type { FolderOption } from "@/features/folders/types";
 import type { UploadFileDocumentInput } from "@/lib/attachments/upload-file-document";
+import { buildEpubFixture } from "@/test/epub-fixture";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -87,24 +88,47 @@ describe("AddFileDialog with a folder picker", () => {
     });
   }
 
-  async function pickFileAndSubmit() {
+  function formElements() {
     const input = document.querySelector<HTMLInputElement>(
       "#form-add-file-file",
     );
     const form = document.querySelector<HTMLFormElement>("#form-add-file");
-    if (!input || !form) {
-      throw new Error("Expected the file input and form to render");
+    const title = document.querySelector<HTMLInputElement>(
+      "#form-add-file-title",
+    );
+    if (!input || !form || !title) {
+      throw new Error("Expected the file input, title, and form to render");
     }
-    const file = new File(["%PDF-1.7"], "Cell Biology.pdf", {
-      type: "application/pdf",
+    return { input, form, title };
+  }
+
+  async function pickFile(file: File) {
+    const { input } = formElements();
+    Object.defineProperty(input, "files", {
+      value: [file],
+      configurable: true,
     });
-    Object.defineProperty(input, "files", { value: [file] });
     await act(async () => {
       input.dispatchEvent(new Event("change", { bubbles: true }));
     });
+  }
+
+  async function pickFileAndSubmit() {
+    await pickFile(
+      new File(["%PDF-1.7"], "Cell Biology.pdf", { type: "application/pdf" }),
+    );
     await act(async () => {
-      form.requestSubmit();
+      formElements().form.requestSubmit();
     });
+  }
+
+  function epubFile(title: string, fileName: string): File {
+    const bytes = buildEpubFixture({
+      title,
+      chapters: [{ title: "One", paragraphs: ["Call me Ishmael."] }],
+    });
+    // Systems without a registered e-book type leave `type` empty.
+    return new File([bytes.slice().buffer], fileName, { type: "" });
   }
 
   it("uploads to the preselected folder and reports it on success", async () => {
@@ -120,6 +144,46 @@ describe("AddFileDialog with a folder picker", () => {
     });
     expect(onSuccess).toHaveBeenCalledWith("pdf-1", "folder-1");
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["search-data"] });
+  });
+
+  it("titles an EPUB with the title the book declares", async () => {
+    await renderDialog("folder-1");
+    await pickFile(epubFile("Moby-Dick", "melville_1851.epub"));
+
+    await vi.waitFor(() =>
+      expect(formElements().title.value).toBe("Moby-Dick"),
+    );
+  });
+
+  it("retitles when another file replaces the picked one", async () => {
+    await renderDialog("folder-1");
+    await pickFile(epubFile("Moby-Dick", "melville_1851.epub"));
+    await vi.waitFor(() =>
+      expect(formElements().title.value).toBe("Moby-Dick"),
+    );
+
+    await pickFile(
+      new File(["%PDF-1.7"], "Cell Biology.pdf", { type: "application/pdf" }),
+    );
+
+    expect(formElements().title.value).toBe("Cell Biology");
+  });
+
+  it("keeps a title typed while the EPUB is read", async () => {
+    await renderDialog("folder-1");
+    await pickFile(epubFile("Moby-Dick", "melville_1851.epub"));
+    const { title } = formElements();
+    await act(async () => {
+      const setValue = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )?.set;
+      setValue?.call(title, "My whale notes");
+      title.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(title.value).toBe("My whale notes");
   });
 
   it("does not upload until a folder is chosen", async () => {

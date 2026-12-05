@@ -51,6 +51,17 @@ export const saveFileReadingPageSchema = z.object({
 
 export type SaveFileReadingPageForm = z.infer<typeof saveFileReadingPageSchema>;
 
+/** An EPUB's position: its CFI, and how far through the book it is. */
+export const saveFileReadingLocationSchema = z.object({
+  id: z.string().min(1),
+  location: z.string().startsWith("epubcfi(").max(LIMITS.fileLocationMax),
+  progress: z.number().min(0).max(1),
+});
+
+export type SaveFileReadingLocationForm = z.infer<
+  typeof saveFileReadingLocationSchema
+>;
+
 /** Title-only client form for the Rename dialog. */
 export const fileTitleFormSchema = renameFileSchema.pick({ title: true });
 

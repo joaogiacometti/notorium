@@ -71,6 +71,8 @@ export const searchCommands: SearchCommand[] = [
       "upload",
       "file",
       "pdf",
+      "epub",
+      "ebook",
       "book",
       "document",
     ],
