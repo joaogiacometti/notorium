@@ -1,5 +1,6 @@
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { ThemeProvider } from "@/components/navbar/theme-provider";
 import { ServiceWorkerRegister } from "@/components/shared/service-worker-register";
 import { Toaster } from "@/components/ui/sonner";
@@ -40,6 +41,8 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await getOptionalSession();
+  // Set by src/proxy.ts; next-themes renders an inline script before paint.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const userTheme = session
     ? await getUserPreferredTheme(session.user.id)
     : "system";
@@ -52,6 +55,7 @@ export default async function RootLayout({
           defaultTheme={userTheme}
           enableSystem
           disableTransitionOnChange
+          nonce={nonce}
           storageKey={themeStorageKey}
           themes={validThemes.filter((theme) => theme !== "system")}
         >

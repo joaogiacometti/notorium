@@ -116,6 +116,13 @@ Detailed contributor rules belong in [AGENTS.md](../AGENTS.md), not here.
   live in [editor infrastructure](../src/lib/editor/) and [math infrastructure](../src/lib/math/).
   Diverging schemas can silently discard stored nodes. Autosave is an in-memory
   write queue, not offline persistence or cross-tab conflict resolution.
+- **Every page runs under a nonce CSP.** [The proxy](../src/proxy.ts) gives each
+  request a fresh nonce and the [policy](../src/lib/server/content-security-policy.ts)
+  allows only scripts that carry it or that the app's own scripts load. It is
+  app-wide because client navigation keeps the first document's policy. E-book
+  chapters render in `blob:` frames that inherit it, so book scripts cannot run
+  even where the reader's frame sandbox allows them; book markup is sanitized
+  as well. New script, frame, or connection origins must be added to the policy.
 - **Search must match its indexes.** [Shared SQL builders](../src/features/search/match-sql.ts)
   use the same accent-folding expression as the database indexes; different wrapping
   can prevent index use. Schema and migrations own the exact database definitions.
