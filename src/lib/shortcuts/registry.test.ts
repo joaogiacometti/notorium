@@ -223,6 +223,13 @@ describe("shortcutRegistry", () => {
     expect(shortcut).toMatchObject({ kind: "keys", keys: ["alt+a"] });
   });
 
+  it("lists the read-front-aloud shortcut under flashcard review", () => {
+    const shortcut = getShortcutsByCategory(
+      ShortcutCategory.FlashcardReview,
+    ).find((item) => item.id === "flashcard-speak-front");
+    expect(shortcut).toMatchObject({ kind: "keys", keys: ["alt+s"] });
+  });
+
   it("lists the toggle-assistant shortcut under Global", () => {
     const shortcut = getShortcutsByCategory(ShortcutCategory.Global).find(
       (item) => item.id === "global-toggle-assistant",

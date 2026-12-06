@@ -266,6 +266,8 @@ export const flashcard = pgTable(
     // count, and exam but keeps its content, history, and scheduling state.
     // Null means active.
     archivedAt: timestamp("archived_at"),
+    // Review offers to read the front aloud only on cards that opt in.
+    speakFront: boolean("speak_front").notNull().default(false),
     folderId: text("folder_id")
       .notNull()
       .references((): AnyPgColumn => folder.id, { onDelete: "cascade" }),

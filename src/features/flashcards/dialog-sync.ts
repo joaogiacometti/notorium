@@ -8,6 +8,25 @@ interface FlashcardDialogSyncOptions<TValues extends FlashcardFormValues> {
   nextValues: TValues;
 }
 
+/**
+ * Whether two form states hold the same card: one place to list the fields,
+ * so a new card field counts as a change everywhere.
+ *
+ * @example flashcardFormValuesEqual(saved, current);
+ */
+export function flashcardFormValuesEqual(
+  a: FlashcardFormValues,
+  b: FlashcardFormValues,
+): boolean {
+  return (
+    a.id === b.id &&
+    a.folderId === b.folderId &&
+    (a.speakFront ?? false) === (b.speakFront ?? false) &&
+    documentsEqual(a.front, b.front) &&
+    documentsEqual(a.back, b.back)
+  );
+}
+
 export function haveFlashcardDialogValuesChanged<
   TValues extends FlashcardFormValues,
 >(previousValues: TValues | null, nextValues: TValues) {
@@ -15,12 +34,7 @@ export function haveFlashcardDialogValuesChanged<
     return true;
   }
 
-  return (
-    previousValues.id !== nextValues.id ||
-    previousValues.folderId !== nextValues.folderId ||
-    !documentsEqual(previousValues.front, nextValues.front) ||
-    !documentsEqual(previousValues.back, nextValues.back)
-  );
+  return !flashcardFormValuesEqual(previousValues, nextValues);
 }
 
 export function shouldSyncFlashcardDialogValues<

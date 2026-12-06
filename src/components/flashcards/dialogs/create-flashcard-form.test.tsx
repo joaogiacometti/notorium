@@ -32,17 +32,20 @@ vi.mock("@/components/shared/lazy-tiptap-editor", () => ({
 function Harness({
   folders = [],
   onCreateFolder,
+  onSubmit = async () => {},
   isDuplicate = false,
 }: Readonly<{
   isDuplicate?: boolean;
   folders?: FolderOption[];
   onCreateFolder?: (name: string) => Promise<boolean>;
+  onSubmit?: (values: FlashcardFormValues) => Promise<void>;
 }>) {
   const form = useForm<FlashcardFormValues>({
     defaultValues: {
       folderId: "",
       front: testDocument(""),
       back: testDocument(""),
+      speakFront: false,
     },
   });
 
@@ -53,7 +56,7 @@ function Harness({
       formId="form-create-flashcard"
       folders={folders}
       onCreateFolder={onCreateFolder}
-      onSubmit={async () => {}}
+      onSubmit={onSubmit}
       isSubmitting={false}
       duplicateFrontMessage={
         isDuplicate ? "A flashcard with this front already exists." : null
@@ -210,5 +213,30 @@ describe("CreateFlashcardForm", () => {
     });
 
     expect(onCreateFolder).toHaveBeenCalledWith("Biology");
+  });
+
+  it("submits the card opted into reading its front aloud", async () => {
+    const submitted: FlashcardFormValues[] = [];
+    await act(async () => {
+      root.render(
+        <Harness onSubmit={async (values) => void submitted.push(values)} />,
+      );
+    });
+
+    const speakToggle = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Read front aloud in review"]',
+    );
+    expect(speakToggle?.getAttribute("aria-pressed")).toBe("false");
+    await act(async () => speakToggle?.click());
+    expect(speakToggle?.getAttribute("aria-pressed")).toBe("true");
+    await act(async () => {
+      container
+        .querySelector("form")
+        ?.dispatchEvent(
+          new Event("submit", { bubbles: true, cancelable: true }),
+        );
+    });
+
+    expect(submitted).toEqual([expect.objectContaining({ speakFront: true })]);
   });
 });

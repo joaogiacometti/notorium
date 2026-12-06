@@ -12,6 +12,7 @@ import {
   FlashcardFace,
   type FlashcardSide,
 } from "@/components/flashcards/shared/flashcard-face";
+import { SpeakFrontToggle } from "@/components/flashcards/shared/speak-front-toggle";
 import { LazyTiptapEditor as TiptapEditor } from "@/components/shared/lazy-tiptap-editor";
 import type { EditorToolbarTarget } from "@/components/shared/tiptap-editor";
 import {
@@ -136,7 +137,15 @@ export function FlashcardCardEditor<TValues extends FlashcardFormValues>({
             const sideError = side === "front" ? frontError : null;
             const pending = review.pending?.fields[side];
             return (
-              <FlashcardFace side={side} htmlFor={id}>
+              <FlashcardFace
+                side={side}
+                htmlFor={id}
+                action={
+                  side === "front" ? (
+                    <SpeakFrontToggle form={form} idPrefix={idPrefix} />
+                  ) : null
+                }
+              >
                 {pending ? (
                   <FlashcardFieldReview
                     key={`${review.pending?.toolCallId}-${side}`}

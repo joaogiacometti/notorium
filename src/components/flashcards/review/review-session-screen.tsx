@@ -6,6 +6,7 @@ import { ReviewCardEditor } from "@/components/flashcards/review/review-card-edi
 import { ReviewGradeButtons } from "@/components/flashcards/review/review-grade-buttons";
 import { ReviewSessionCardContent } from "@/components/flashcards/review/review-session-card-content";
 import { ReviewSessionShell } from "@/components/flashcards/review/review-session-shell";
+import type { FrontSpeech } from "@/components/flashcards/review/use-front-speech";
 import { copyFlashcardsWithToast } from "@/components/flashcards/shared/copy-flashcards-with-toast";
 import { FlashcardActionMenuItems } from "@/components/flashcards/shared/flashcard-action-menu-items";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ interface ReviewSessionScreenProps {
   folders: Array<FolderEntity | FolderOption>;
   progress: number;
   revealed: boolean;
+  frontSpeech: FrontSpeech;
   isPending: boolean;
   onReveal: () => void;
   onGrade: (grade: ReviewGrade) => void;
@@ -126,6 +128,7 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
         card={currentCard}
         folderLabel={getFolderLabel(currentCard, folders)}
         revealed={props.revealed}
+        frontSpeech={props.frontSpeech}
       />
     </ReviewSessionShell>
   );

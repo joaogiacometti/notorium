@@ -6,6 +6,7 @@ import { ExamResultsScreen } from "@/components/flashcards/review/exam-results-s
 import { ReviewSessionDialogs } from "@/components/flashcards/review/review-session-dialogs";
 import { ReviewSessionScreen } from "@/components/flashcards/review/review-session-screen";
 import { useFlashcardExamController } from "@/components/flashcards/review/use-flashcard-exam-controller";
+import { useFrontSpeech } from "@/components/flashcards/review/use-front-speech";
 import { usePreloadCardImages } from "@/components/flashcards/review/use-preload-card-images";
 import { useSessionCardView } from "@/components/flashcards/review/use-session-card-view";
 import { useShortcutsDialogOpen } from "@/components/shortcuts/shortcuts-suspension-context";
@@ -55,6 +56,7 @@ export function FlashcardExamSession({
   });
   const { currentCard, session } = exam;
   usePreloadCardImages(currentCard, exam.nextCard);
+  const frontSpeech = useFrontSpeech(currentCard);
 
   useFlashcardReviewShortcuts({
     shortcutsSuspended,
@@ -69,6 +71,7 @@ export function FlashcardExamSession({
     onReset: () => setResetOpen(true),
     onUndo: () => {},
     onToggleStudyLater: exam.handleToggleStudyLater,
+    onSpeak: frontSpeech.status === "ready" ? frontSpeech.speak : undefined,
     onGrade: exam.handleGrade,
     onExit: exam.handleExit,
   });
@@ -94,6 +97,7 @@ export function FlashcardExamSession({
         folders={folders}
         progress={exam.progress}
         revealed={revealed}
+        frontSpeech={frontSpeech}
         isPending={false}
         onReveal={() => setRevealed(true)}
         onGrade={exam.handleGrade}

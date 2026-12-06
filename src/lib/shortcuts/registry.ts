@@ -252,6 +252,13 @@ export const shortcutRegistry: Shortcut[] = [
     category: ShortcutCategory.FlashcardReview,
   },
   {
+    id: "flashcard-speak-front",
+    kind: "keys",
+    keys: ["alt+s"],
+    description: "Read the front aloud",
+    category: ShortcutCategory.FlashcardReview,
+  },
+  {
     id: "flashcard-exit-session",
     kind: "keys",
     keys: ["escape"],

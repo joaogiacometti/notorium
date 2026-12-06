@@ -243,6 +243,36 @@ describe("editFlashcardForUser", () => {
       back: testDocument("<p>Updated back</p>"),
     });
   });
+
+  it("saves whether the card reads its front aloud, and keeps it when omitted", async () => {
+    const { editFlashcardForUser } = await import(
+      "@/features/flashcards/mutations"
+    );
+    const edit = {
+      id: "flashcard-1",
+      folderId: "deck-2",
+      front: testDocument("<p>Front</p>"),
+      back: testDocument("<p>Back</p>"),
+    };
+    for (const speakFront of [true, undefined]) {
+      getFlashcardByIdForUserMock.mockResolvedValueOnce({
+        id: "flashcard-1",
+        folderId: "deck-2",
+      });
+      updateReturningMock.mockResolvedValueOnce([{ id: "flashcard-1" }]);
+      await editFlashcardForUser("user-1", { ...edit, speakFront });
+    }
+
+    expect(updateSetMock).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ speakFront: true }),
+    );
+    // Drizzle leaves undefined columns out of the UPDATE, so a save without
+    // the field keeps the stored value.
+    expect(updateSetMock).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ speakFront: expect.anything() }),
+    );
+  });
 });
 
 describe("bulkDeleteFlashcardsForUser", () => {

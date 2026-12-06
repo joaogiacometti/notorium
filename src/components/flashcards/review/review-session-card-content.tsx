@@ -1,10 +1,12 @@
 "use client";
 
 import { Clock, Lightbulb } from "lucide-react";
-import { type RefObject, useEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
 import { buildReviewContext } from "@/components/assistant/study-context-content";
 import { useStudyContext } from "@/components/assistant/use-study-context";
+import { SpeakFrontButton } from "@/components/flashcards/review/speak-front-button";
+import type { FrontSpeech } from "@/components/flashcards/review/use-front-speech";
 import {
   FlashcardFace,
   type FlashcardSide,
@@ -21,6 +23,7 @@ interface ReviewSessionCardContentProps {
   card: ReviewCard;
   folderLabel: string;
   revealed: boolean;
+  frontSpeech: FrontSpeech;
   mode?: "review" | "exam";
 }
 
@@ -49,6 +52,7 @@ function ReviewSessionCardAttempt({
   card,
   folderLabel,
   revealed,
+  frontSpeech,
   mode = "review",
 }: Readonly<ReviewSessionCardContentProps>) {
   const context = buildReviewContext(card, folderLabel, revealed, mode);
@@ -88,7 +92,15 @@ function ReviewSessionCardAttempt({
       </div>
       <div className="relative flex flex-col overflow-hidden rounded-lg border bg-card">
         <div className="flex flex-col">
-          <CardFace side="front" content={card.front} />
+          <CardFace
+            side="front"
+            content={card.front}
+            action={
+              frontSpeech.status !== "off" ? (
+                <SpeakFrontButton speech={frontSpeech} />
+              ) : null
+            }
+          />
           {revealed ? (
             <div
               ref={answerRef}
@@ -128,12 +140,13 @@ function AssistedRecallNote() {
 interface CardFaceProps {
   side: FlashcardSide;
   content: RichTextDocument;
+  action?: ReactNode;
 }
 
-function CardFace({ side, content }: Readonly<CardFaceProps>) {
+function CardFace({ side, content, action }: Readonly<CardFaceProps>) {
   return (
     // No scroller of its own: the session's card area is the one scroll region.
-    <FlashcardFace side={side}>
+    <FlashcardFace side={side} action={action}>
       <TiptapRenderer
         content={content}
         className={`${reviewRichTextClassName} text-lg leading-relaxed`}

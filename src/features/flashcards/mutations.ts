@@ -103,6 +103,7 @@ function flashcardContentColumns(data: CreateFlashcardForm) {
     frontNormalized: documentUniquenessText(data.front),
     back: data.back,
     backText: documentText(data.back),
+    speakFront: data.speakFront,
   };
 }
 

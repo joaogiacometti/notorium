@@ -57,6 +57,7 @@ const flashcard: FlashcardDetailEntity = {
   back: testDocument("<p>4</p>"),
   frontNormalized: "what is 2 + 2?",
   sourceNoteId: null,
+  speakFront: false,
   source: null,
   state: "new",
   dueAt: new Date("2026-04-20T10:00:00.000Z"),

@@ -26,6 +26,7 @@ export function getCreateFlashcardFormValues(
     folderId: folderId ?? "",
     front: emptyDocument(),
     back: emptyDocument(),
+    speakFront: false,
   };
 }
 

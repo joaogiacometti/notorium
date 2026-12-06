@@ -1,0 +1,1 @@
+ALTER TABLE "flashcard" ADD COLUMN "speak_front" boolean DEFAULT false NOT NULL;

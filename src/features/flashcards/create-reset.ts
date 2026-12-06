@@ -12,6 +12,7 @@ export function getCreateFlashcardResetValues(
 ): FlashcardFormValues {
   return {
     folderId: values.folderId,
+    speakFront: values.speakFront,
     front: options.keepFrontAfterSubmit ? values.front : emptyDocument(),
     back: options.keepBackAfterSubmit ? values.back : emptyDocument(),
   };

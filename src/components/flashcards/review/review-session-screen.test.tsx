@@ -52,6 +52,7 @@ function makeCard(): FlashcardReviewEntity {
     reviewCount: 0,
     lapseCount: 0,
     studyLaterAt: null,
+    speakFront: false,
     folderId: "deck-1",
     folderName: "Biology",
     folderPath: "Biology",
@@ -307,6 +308,7 @@ describe("ReviewSessionScreen", () => {
           folders={[]}
           progress={0}
           revealed={false}
+          frontSpeech={{ status: "off" }}
           isPending={false}
           canUndoReview={false}
           editing={false}

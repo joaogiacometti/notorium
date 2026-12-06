@@ -32,6 +32,7 @@ export function makeReviewCard(
     reviewCount: 0,
     lapseCount: 0,
     studyLaterAt: null,
+    speakFront: false,
     folderId: "deck-1",
     ...overrides,
   };

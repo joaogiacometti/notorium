@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ReviewSessionDialogs } from "@/components/flashcards/review/review-session-dialogs";
 import { ReviewSessionScreen } from "@/components/flashcards/review/review-session-screen";
 import { useFlashcardReviewController } from "@/components/flashcards/review/use-flashcard-review-controller";
+import { useFrontSpeech } from "@/components/flashcards/review/use-front-speech";
 import { usePreloadCardImages } from "@/components/flashcards/review/use-preload-card-images";
 import { useSessionCardView } from "@/components/flashcards/review/use-session-card-view";
 import { useShortcutsDialogOpen } from "@/components/shortcuts/shortcuts-suspension-context";
@@ -63,6 +64,7 @@ export function FlashcardReviewSession({
   }, [exitRequested, hasPendingWrites, router, folderId]);
 
   const isPending = controller.isPending || exitRequested;
+  const frontSpeech = useFrontSpeech(currentCard);
   useFlashcardReviewShortcuts({
     shortcutsSuspended,
     revealed,
@@ -77,6 +79,7 @@ export function FlashcardReviewSession({
     onUndo: controller.handleUndoReview,
     onToggleStudyLater: controller.handleToggleStudyLater,
     onArchive: controller.handleArchive,
+    onSpeak: frontSpeech.status === "ready" ? frontSpeech.speak : undefined,
     onGrade: controller.handleGrade,
     onExit: () => setExitRequested(true),
   });
@@ -89,6 +92,7 @@ export function FlashcardReviewSession({
         folders={folders}
         progress={totalCount > 0 ? (totalCount - dueCount) / totalCount : 0}
         revealed={revealed}
+        frontSpeech={frontSpeech}
         isPending={isPending}
         onReveal={() => setRevealed(true)}
         onGrade={controller.handleGrade}

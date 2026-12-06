@@ -40,6 +40,7 @@ function getFlashcardReviewUpdateValues(
 const flashcardReviewSelection = {
   id: flashcard.id,
   front: flashcard.front,
+  speakFront: flashcard.speakFront,
   back: flashcard.back,
   state: flashcard.state,
   dueAt: flashcard.dueAt,

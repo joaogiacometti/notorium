@@ -32,6 +32,7 @@ export type FlashcardReviewEntity = Pick<
   FlashcardEntity,
   | "id"
   | "front"
+  | "speakFront"
   | "back"
   | "folderId"
   | "state"

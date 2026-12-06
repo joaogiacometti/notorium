@@ -41,6 +41,7 @@ async function renderCard(
           card={makeCard(cardId)}
           folderLabel="Biology"
           revealed={revealed}
+          frontSpeech={{ status: "off" }}
           mode={mode}
         />
         <AskButton />

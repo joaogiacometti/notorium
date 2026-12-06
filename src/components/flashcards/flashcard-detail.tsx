@@ -77,10 +77,8 @@ export function FlashcardDetail({
     mode: "onChange",
   });
 
-  const watchedFront = form.watch("front");
-  const watchedBack = form.watch("back");
-  const watchedFolderId = form.watch("folderId");
-  const watchedNewFolderPath = form.watch("newFolderPath");
+  // The whole form, so every field (present or future) autosaves.
+  const watched = form.watch();
   const { folders, foldersLoading, handleCreateFolder } =
     useFlashcardFolderPicker(form);
   // AI review pauses autosave; the availability check reads autosave after render.
@@ -96,13 +94,7 @@ export function FlashcardDetail({
   const autosave = useDocumentAutosave({
     documentId: flashcard.id,
     initialValue: getEditFlashcardFormValues(flashcard),
-    value: {
-      id: flashcard.id,
-      folderId: watchedFolderId,
-      newFolderPath: watchedNewFolderPath,
-      front: watchedFront,
-      back: watchedBack,
-    },
+    value: { ...watched, id: flashcard.id },
     blocked: isImageUploading || review.blocked,
     persist: async (values) => {
       // onChange validation already shows why; nothing to save yet.
@@ -164,8 +156,8 @@ export function FlashcardDetail({
                 onCopy={() =>
                   void copyFlashcardsWithToast([
                     {
-                      front: watchedFront,
-                      back: watchedBack,
+                      front: watched.front,
+                      back: watched.back,
                       folderPath: flashcard.folderPath,
                     },
                   ])
@@ -227,14 +219,14 @@ export function FlashcardDetail({
 
       <ResetFlashcardDialog
         flashcardId={flashcard.id}
-        flashcardFront={watchedFront}
+        flashcardFront={watched.front}
         open={resetOpen}
         onOpenChange={setResetOpen}
         onReset={() => setResetOpen(false)}
       />
       <DeleteFlashcardDialog
         flashcardId={flashcard.id}
-        flashcardFront={watchedFront}
+        flashcardFront={watched.front}
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         onDeleted={() => {

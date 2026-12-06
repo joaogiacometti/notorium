@@ -37,6 +37,7 @@ function makeCard(): FlashcardReviewEntity {
     reviewCount: 0,
     lapseCount: 0,
     studyLaterAt: null,
+    speakFront: false,
     folderId: "folder-1",
     userId: "user-1",
     createdAt: new Date("2026-03-07T11:00:00.000Z"),

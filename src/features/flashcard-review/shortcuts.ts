@@ -30,6 +30,9 @@ export type FlashcardReviewShortcutAction =
       type: "archive";
     }
   | {
+      type: "speak";
+    }
+  | {
       type: "grade";
       grade: ReviewGrade;
     };
@@ -64,6 +67,8 @@ interface UseFlashcardReviewShortcutsOptions {
   onToggleStudyLater: () => void;
   /** Omit where archiving does not apply (exam sessions). */
   onArchive?: () => void;
+  /** Omit when the current card does not read its front aloud. */
+  onSpeak?: () => void;
   onGrade: (grade: ReviewGrade) => void;
   onExit: () => void;
 }
@@ -83,6 +88,7 @@ const cardActionKeyMap: Record<
   r: "reset",
   l: "studyLater",
   a: "archive",
+  s: "speak",
 };
 
 /**
@@ -211,5 +217,6 @@ function runFlashcardReviewShortcutAction(
   else if (action.type === "undo") options.onUndo();
   else if (action.type === "studyLater") options.onToggleStudyLater();
   else if (action.type === "archive") options.onArchive?.();
+  else if (action.type === "speak") options.onSpeak?.();
   else options.onGrade(action.grade);
 }

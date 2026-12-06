@@ -7,6 +7,8 @@ interface FlashcardFaceProps {
   side: FlashcardSide;
   /** Labels an editable face; read-only faces get a heading instead. */
   htmlFor?: string;
+  /** A control beside the face label, e.g. reading the front aloud. */
+  action?: ReactNode;
   children: ReactNode;
 }
 
@@ -25,6 +27,7 @@ const faceLabels: Record<FlashcardSide, string> = {
 export function FlashcardFace({
   side,
   htmlFor,
+  action,
   children,
 }: Readonly<FlashcardFaceProps>) {
   const labelClassName = cn(
@@ -39,13 +42,16 @@ export function FlashcardFace({
         side === "back" && "border-t bg-muted/50",
       )}
     >
-      {htmlFor ? (
-        <label htmlFor={htmlFor} className={cn(labelClassName, "w-fit")}>
-          {faceLabels[side]}
-        </label>
-      ) : (
-        <h3 className={labelClassName}>{faceLabels[side]}</h3>
-      )}
+      <div className="flex items-center justify-between gap-2">
+        {htmlFor ? (
+          <label htmlFor={htmlFor} className={cn(labelClassName, "w-fit")}>
+            {faceLabels[side]}
+          </label>
+        ) : (
+          <h3 className={labelClassName}>{faceLabels[side]}</h3>
+        )}
+        {action}
+      </div>
       {children}
     </section>
   );

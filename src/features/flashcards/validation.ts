@@ -74,6 +74,9 @@ const createFlashcardObject = z.object({
   newFolderPath: folderPathSchema.optional(),
   front: flashcardFrontSchema,
   back: flashcardBackSchema,
+  // Optional so a save from a client built before this field (mid-deploy)
+  // still validates and leaves the stored value unchanged.
+  speakFront: z.boolean().optional(),
 });
 
 export const createFlashcardSchema = withFlashcardRules(createFlashcardObject);

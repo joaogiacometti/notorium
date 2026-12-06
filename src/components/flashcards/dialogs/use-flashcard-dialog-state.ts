@@ -5,7 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { type UseFormReturn, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
-import { shouldSyncFlashcardDialogValues } from "@/features/flashcards/dialog-sync";
+import {
+  flashcardFormValuesEqual,
+  shouldSyncFlashcardDialogValues,
+} from "@/features/flashcards/dialog-sync";
 import type { FlashcardEntity } from "@/features/flashcards/types";
 import {
   adoptSavedFolder,
@@ -158,11 +161,7 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
     const savedValues = savedValuesRef.current;
     const hasUnsavedChanges =
       mode === "edit"
-        ? JSON.stringify(currentValues.front) !==
-            JSON.stringify(savedValues.front) ||
-          JSON.stringify(currentValues.back) !==
-            JSON.stringify(savedValues.back) ||
-          currentValues.folderId !== savedValues.folderId
+        ? !flashcardFormValuesEqual(currentValues, savedValues)
         : hasContent;
 
     if ((hasUnsavedChanges || hasPendingEdits) && !isSubmitting) {

@@ -5,11 +5,12 @@ import { testDocument } from "@/test/document";
 vi.mock("@/app/actions/flashcards", () => ({ createFlashcard: vi.fn() }));
 
 describe("getCreateFlashcardFormValues", () => {
-  it("starts new cards empty in the chosen folder", () => {
+  it("starts new cards empty, not read aloud, in the chosen folder", () => {
     expect(getCreateFlashcardFormValues("folder-1")).toEqual({
       folderId: "folder-1",
       front: testDocument(""),
       back: testDocument(""),
+      speakFront: false,
     });
   });
 });

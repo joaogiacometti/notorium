@@ -48,4 +48,13 @@ describe("getCreateFlashcardResetValues", () => {
       back: testDocument("<p>Back</p>"),
     });
   });
+
+  it("keeps reading the front aloud on for the next card", () => {
+    expect(
+      getCreateFlashcardResetValues(
+        { ...values, speakFront: true },
+        { keepFrontAfterSubmit: false, keepBackAfterSubmit: false },
+      ),
+    ).toMatchObject({ speakFront: true });
+  });
 });
