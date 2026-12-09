@@ -12,7 +12,6 @@ function StudySurface({ review = false }: { review?: boolean }) {
     review
       ? {
           kind: "review",
-          mode: "review",
           front: "Question",
           ...(revealed ? { back: "Answer" } : {}),
         }
@@ -64,7 +63,7 @@ it("refreshes visible card context and restores the underlying note on exit", as
     );
     await act(async () => container.querySelectorAll("button")[3].click());
     expect(transport.requests.at(-1)?.body).toEqual({
-      context: { kind: "review", mode: "review", front: "Question" },
+      context: { kind: "review", front: "Question" },
     });
     await act(async () => container.querySelectorAll("button")[1].click());
     expect(container.querySelector("output")?.textContent).toContain("Answer");
@@ -72,7 +71,6 @@ it("refreshes visible card context and restores the underlying note on exit", as
     expect(transport.requests.at(-1)?.body).toEqual({
       context: {
         kind: "review",
-        mode: "review",
         front: "Question",
         back: "Answer",
       },

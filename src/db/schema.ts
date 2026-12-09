@@ -262,8 +262,8 @@ export const flashcard = pgTable(
     // Set when the user defers the card to the end of review sessions; null
     // means unmarked. Cleared only by the user.
     studyLaterAt: timestamp("study_later_at"),
-    // Set when the user archives the card: it leaves every review queue, due
-    // count, and exam but keeps its content, history, and scheduling state.
+    // Set when the user archives the card: it leaves every review queue and due
+    // count but keeps its content, history, and scheduling state.
     // Null means active.
     archivedAt: timestamp("archived_at"),
     // Review offers to read the front aloud only on cards that opt in.

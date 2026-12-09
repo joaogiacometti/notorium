@@ -7,7 +7,6 @@ const HIDDEN_ANSWER = /helicase/i;
 const reviewCard = {
   context: {
     kind: "review" as const,
-    mode: "review" as const,
     front: "Which enzyme unwinds DNA during replication?",
     hiddenBack: "Helicase",
   },

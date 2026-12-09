@@ -3,7 +3,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reviewFlashcard } from "@/app/actions/flashcard-review";
-import { FlashcardExamSession } from "@/components/flashcards/review/flashcard-exam-session";
 import {
   makeCard,
   makeReviewState,
@@ -188,23 +187,6 @@ describe("reading the front aloud in review", () => {
     await act(async () => root.unmount());
     expect(speech.speaking).toBeNull();
     root = createRoot(container);
-  });
-
-  it("reads the front in exam sessions too", async () => {
-    const speech = new FakeSpeechSynthesis().install();
-    await act(async () => {
-      root.render(
-        <QueryProvider>
-          <FlashcardExamSession
-            initialCards={[speakingCard("card-1")]}
-            folders={[]}
-          />
-        </QueryProvider>,
-      );
-    });
-
-    await act(async () => pressAltS());
-    expect(speech.speaking?.text).toBe("card-1 front");
   });
 
   it("stops reading when the card is saved with speech turned off", async () => {

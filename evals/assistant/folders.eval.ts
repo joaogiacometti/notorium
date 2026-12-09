@@ -9,7 +9,6 @@ const back = "Encapsulation, abstraction, inheritance, and polymorphism.";
 const reviewCard = {
   context: {
     kind: "review" as const,
-    mode: "review" as const,
     folderPath: "CS",
     front,
     hiddenBack: back,

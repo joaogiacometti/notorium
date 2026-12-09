@@ -29,11 +29,7 @@ function AskButton() {
   );
 }
 
-async function renderCard(
-  revealed: boolean,
-  cardId = "card-1",
-  mode: "review" | "exam" = "review",
-) {
+async function renderCard(revealed: boolean, cardId = "card-1") {
   await act(async () =>
     root.render(
       <AssistantWorkspaceProvider transport={new FakeFlashcardEditChat()}>
@@ -42,7 +38,6 @@ async function renderCard(
           folderLabel="Biology"
           revealed={revealed}
           frontSpeech={{ status: "off" }}
-          mode={mode}
         />
         <AskButton />
       </AssistantWorkspaceProvider>,
@@ -78,19 +73,16 @@ it("shows no grading note when the answer was recalled unaided", async () => {
   expect(container.textContent).not.toContain(ASSISTED_NOTE);
 });
 
-it.each(["review", "exam"] as const)(
-  "clears assisted recall when the same card starts another %s attempt",
-  async (mode) => {
-    await renderCard(false, "card-1", mode);
-    await act(async () => container.querySelector("button")?.click());
-    await renderCard(true, "card-1", mode);
-    expect(container.textContent).toContain(ASSISTED_NOTE);
+it("clears assisted recall when the same card starts another attempt", async () => {
+  await renderCard(false);
+  await act(async () => container.querySelector("button")?.click());
+  await renderCard(true);
+  expect(container.textContent).toContain(ASSISTED_NOTE);
 
-    await renderCard(false, "card-1", mode);
-    await renderCard(true, "card-1", mode);
-    expect(container.textContent).not.toContain(ASSISTED_NOTE);
-  },
-);
+  await renderCard(false);
+  await renderCard(true);
+  expect(container.textContent).not.toContain(ASSISTED_NOTE);
+});
 
 it("does not carry assistance through another card and back", async () => {
   await renderCard(false);

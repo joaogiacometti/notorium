@@ -20,7 +20,7 @@ interface ReviewSessionDialogsProps {
 }
 
 /**
- * Delete and reset dialogs for the card shown in a review or exam session.
+ * Delete and reset dialogs for the card shown in a review session.
  *
  * @example
  * <ReviewSessionDialogs currentCard={card} deleteOpen={false} resetOpen={false} ... />

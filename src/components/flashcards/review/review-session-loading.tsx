@@ -1,35 +1,17 @@
-import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 
-interface SessionLoadingFrameProps {
-  badge?: ReactNode;
-}
-
-/** Review page skeleton: the review header has no badge. */
-export function ReviewSessionLoading() {
-  return <SessionLoadingFrame />;
-}
-
-/** Exam page skeleton: includes the exam badge placeholder in the header. */
-export function ExamSessionLoading() {
-  return (
-    <SessionLoadingFrame badge={<Skeleton className="h-6.5 w-16 shrink-0" />} />
-  );
-}
-
 /**
- * Mirrors `ReviewSessionShell` with an unrevealed card: header (assistant,
- * actions, exit), progress bar, folder label over the Front face, and the
- * Show answer footer.
+ * Review page skeleton. Mirrors `ReviewSessionShell` with an unrevealed card:
+ * header (assistant, actions, exit), progress bar, folder label over the Front
+ * face, and the Show answer footer.
  */
-function SessionLoadingFrame({ badge }: Readonly<SessionLoadingFrameProps>) {
+export function ReviewSessionLoading() {
   return (
     <div
       className="flex h-svh flex-col overflow-hidden bg-background"
       data-testid="review-session-loading"
     >
       <div className="flex items-center gap-2 px-4 py-2 sm:px-6">
-        {badge}
         <div className="flex h-5 min-w-0 flex-1 items-center">
           <Skeleton className="h-4 w-40" />
         </div>

@@ -34,6 +34,7 @@ const baseHandlers = {
   onStopEditing: vi.fn(),
   onFlashcardUpdated: vi.fn(),
   onToggleStudyLater: vi.fn(),
+  onArchiveFlashcard: vi.fn(),
 };
 
 function makeCard(): FlashcardReviewEntity {
@@ -141,21 +142,6 @@ describe("ReviewSessionScreen", () => {
     const onToggleStudyLater = vi.fn();
     await renderReviewSessionScreen({
       currentCard: { ...makeCard(), studyLaterAt: new Date() },
-      onToggleStudyLater,
-    });
-
-    expect(container.textContent).toContain("Study later");
-    const item = await clickMenuItem("Study later");
-
-    expect(item?.getAttribute("aria-checked")).toBe("true");
-    expect(onToggleStudyLater).toHaveBeenCalledOnce();
-  });
-
-  it("offers study later in exam mode too", async () => {
-    const onToggleStudyLater = vi.fn();
-    await renderReviewSessionScreen({
-      currentCard: { ...makeCard(), studyLaterAt: new Date() },
-      isExamMode: true,
       onToggleStudyLater,
     });
 

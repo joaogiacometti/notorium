@@ -7,7 +7,7 @@ import { documentNodes, type RichTextDocument } from "@/lib/editor/document";
 type SessionCard = Pick<FlashcardReviewEntity, "front" | "back">;
 
 /**
- * Downloads the images a review or exam session shows next, so they are
+ * Downloads the images a review session shows next, so they are
  * ready when they render: the current card's Back, which renders only on
  * reveal, and both faces of the next card.
  *

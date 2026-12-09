@@ -216,7 +216,6 @@ describe("assistant tool availability", () => {
     const tools = buildAssistantTools(new EmptyToolReads(), {
       context: {
         kind: "review",
-        mode: "review",
         front: "What is the **function** of the mitochondria?",
         hiddenBack: "Makes ATP",
       },

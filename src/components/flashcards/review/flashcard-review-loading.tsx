@@ -19,7 +19,7 @@ export function FlashcardReviewLoading() {
 }
 
 /**
- * Mirrors `ReviewHubView`'s two action cards. Shared by the route loading
+ * Mirrors `ReviewHubView`'s action card. Shared by the route loading
  * state and the in-page folder change.
  */
 export function FlashcardReviewLoadingBody() {
@@ -28,11 +28,7 @@ export function FlashcardReviewLoadingBody() {
       className="flex min-h-0 flex-1 flex-col overflow-y-auto"
       data-testid="flashcards-review-loading"
     >
-      <div className="grid gap-3 lg:grid-cols-2">
-        {(["review", "exam"] as const).map((key) => (
-          <FlashcardReviewActionCardSkeleton key={key} />
-        ))}
-      </div>
+      <FlashcardReviewActionCardSkeleton />
     </div>
   );
 }

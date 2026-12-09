@@ -114,7 +114,7 @@ export function AppLayoutClient({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [collapsed, setCollapsed]);
 
-  // Review and exam sessions are distraction-free pages without the sidebar.
+  // Review sessions are distraction-free pages without the sidebar.
   const showSidebar = tree != null && !isFlashcardSessionPath(pathname);
 
   // The sidebar mounts twice (mobile sheet + desktop aside), so the keyboard

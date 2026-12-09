@@ -355,26 +355,3 @@ export async function getReviewableFlashcardForUser(
 
   return rows[0] ?? null;
 }
-
-export async function getAllFlashcardsForExam(
-  userId: string,
-  options: Pick<GetDueFlashcardsOptions, "folderId" | "folderIds"> = {},
-): Promise<FlashcardReviewEntity[]> {
-  const [filters, folderPathMap] = await Promise.all([
-    getScopedFilters(userId, options),
-    getFolderPathMapForUser(userId),
-  ]);
-
-  return getDb()
-    .select({ flashcard, folderName: folder.name })
-    .from(flashcard)
-    .innerJoin(folder, eq(flashcard.folderId, folder.id))
-    .where(and(...filters))
-    .orderBy(asc(flashcard.createdAt))
-    .then((rows) =>
-      attachFlashcardSources(
-        userId,
-        rows.map((row) => toReviewEntity(row, folderPathMap)),
-      ),
-    );
-}

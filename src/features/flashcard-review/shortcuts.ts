@@ -65,8 +65,7 @@ interface UseFlashcardReviewShortcutsOptions {
   onReset: () => void;
   onUndo: () => void;
   onToggleStudyLater: () => void;
-  /** Omit where archiving does not apply (exam sessions). */
-  onArchive?: () => void;
+  onArchive: () => void;
   /** Omit when the current card does not read its front aloud. */
   onSpeak?: () => void;
   onGrade: (grade: ReviewGrade) => void;
@@ -104,7 +103,7 @@ function getChordKey(key: string, code: string): string {
 }
 
 /**
- * Wires flashcard review keyboard shortcuts for the review and exam session pages.
+ * Wires flashcard review keyboard shortcuts for the review session page.
  *
  * @example
  * useFlashcardReviewShortcuts({ shortcutsSuspended, revealed, hasCurrentCard, canUndoReview, isPending, isDialogOpen, onReveal, onEdit, onDelete, onReset, onUndo, onGrade, onExit });
@@ -216,7 +215,7 @@ function runFlashcardReviewShortcutAction(
   else if (action.type === "reset") options.onReset();
   else if (action.type === "undo") options.onUndo();
   else if (action.type === "studyLater") options.onToggleStudyLater();
-  else if (action.type === "archive") options.onArchive?.();
+  else if (action.type === "archive") options.onArchive();
   else if (action.type === "speak") options.onSpeak?.();
   else options.onGrade(action.grade);
 }

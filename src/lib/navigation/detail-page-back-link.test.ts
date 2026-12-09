@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   getDocumentDetailHref,
   getFlashcardDetailHref,
-  getFlashcardExamSessionHref,
   getFlashcardReviewSessionHref,
   getFlashcardsHref,
   getNoteDetailHref,
@@ -109,16 +108,8 @@ describe("flashcard session hrefs", () => {
     );
   });
 
-  it("links the exam session with an optional folder scope", () => {
-    expect(getFlashcardExamSessionHref()).toBe("/flashcards/exam");
-    expect(getFlashcardExamSessionHref("deck-1")).toBe(
-      "/flashcards/exam?folderId=deck-1",
-    );
-  });
-
-  it("recognizes only the session routes", () => {
+  it("recognizes only the session route", () => {
     expect(isFlashcardSessionPath("/flashcards/review")).toBe(true);
-    expect(isFlashcardSessionPath("/flashcards/exam")).toBe(true);
     expect(isFlashcardSessionPath("/flashcards")).toBe(false);
     expect(isFlashcardSessionPath("/flashcards/card-1")).toBe(false);
     expect(isFlashcardSessionPath(null)).toBe(false);

@@ -37,7 +37,6 @@ export const studyContextSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("review"),
-    mode: z.enum(["review", "exam"]),
     folderPath: z.string().max(FOLDER_PATH_MAX_CHARS).optional(),
     front: z.string().max(ASSISTANT_CARD_SIDE_MAX_CHARS),
     back: z.string().max(ASSISTANT_CARD_SIDE_MAX_CHARS).optional(),
@@ -65,11 +64,11 @@ export function isSelectionContext(
 }
 
 /** Describe the exact material selected for the next message.
- * @example describeStudyContext({kind: "review", mode: "review", front: "Why?"});
+ * @example describeStudyContext({kind: "review", front: "Why?"});
  */
 export function describeStudyContext(context: StudyContext): string {
   if (context.kind === "review")
-    return `Using current ${context.mode === "exam" ? "exam" : "review"} card · ${context.back === undefined ? "answer hidden" : "front and answer"}`;
+    return `Using current review card · ${context.back === undefined ? "answer hidden" : "front and answer"}`;
   if (context.kind === "pdf") return describePdfContext(context);
   if (context.kind === "epub") return describeEpubContext(context);
   return `Using ${context.kind}: ${context.title || "Untitled"}${context.partial ? " · partial context" : ""}`;

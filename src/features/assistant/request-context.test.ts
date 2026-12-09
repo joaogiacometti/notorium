@@ -135,7 +135,6 @@ describe("assembleAssistantMessages", () => {
     {
       context: {
         kind: "review" as const,
-        mode: "review" as const,
         front: "Tides?",
         hiddenBack: "Gravity.",
       },

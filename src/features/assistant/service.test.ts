@@ -376,7 +376,6 @@ describe("streamAssistantReplyForUser", () => {
       messages,
       context: {
         kind: "review",
-        mode: "exam",
         front: "Current visible question",
       },
     });
@@ -439,7 +438,6 @@ describe("streamAssistantReplyForUser", () => {
       ],
       context: {
         kind: "review",
-        mode: "review",
         front: "What is a prime number?",
         hiddenBack: "A whole number above one with exactly two factors.",
       },

@@ -6,57 +6,36 @@ import { cn } from "@/lib/utils";
 interface ReviewHubViewProps {
   hasDueCards: boolean;
   dueBadgeText: string;
-  hasExamCards: boolean;
-  examBadgeText: string;
-  examScopeLabel: string;
   reviewHref: string;
-  examHref: string;
 }
 
 /**
- * Shows the flashcard review landing hub and its links to the review and exam
- * session pages.
+ * Shows the flashcard review landing hub and its link to the review session.
  *
  * @example
- * <ReviewHubView hasDueCards dueBadgeText="3 due" hasExamCards examBadgeText="12 cards" examScopeLabel="All flashcards" reviewHref="/flashcards/review" examHref="/flashcards/exam" />
+ * <ReviewHubView hasDueCards dueBadgeText="3 due" reviewHref="/flashcards/review" />
  */
 export function ReviewHubView({
   hasDueCards,
   dueBadgeText,
-  hasExamCards,
-  examBadgeText,
-  examScopeLabel,
   reviewHref,
-  examHref,
 }: Readonly<ReviewHubViewProps>) {
   return (
-    <div className="min-w-0 space-y-3" data-testid="flashcard-review-hub">
-      <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-        <ReviewActionCard
-          title="Review"
-          badgeText={dueBadgeText}
-          isBadgeActive={hasDueCards}
-          description="Review cards that are due on your spaced repetition schedule."
-          bullets={[
-            "Updates scheduling",
-            "Uses memory ratings",
-            hasDueCards ? "Ready now" : "No due cards",
-          ]}
-          action={() => (
-            <StartReviewButton disabled={!hasDueCards} href={reviewHref} />
-          )}
-        />
-        <ReviewActionCard
-          title="Exam"
-          badgeText={examBadgeText}
-          isBadgeActive={hasExamCards}
-          description="Practice every card in this scope without changing its review schedule."
-          bullets={[examScopeLabel, "Shuffled practice", "Weak-card retry"]}
-          action={() => (
-            <StartExamButton disabled={!hasExamCards} href={examHref} />
-          )}
-        />
-      </div>
+    <div className="min-w-0" data-testid="flashcard-review-hub">
+      <ReviewActionCard
+        title="Review"
+        badgeText={dueBadgeText}
+        isBadgeActive={hasDueCards}
+        description="Review cards that are due on your spaced repetition schedule."
+        bullets={[
+          "Updates scheduling",
+          "Uses memory ratings",
+          hasDueCards ? "Ready now" : "No due cards",
+        ]}
+        action={() => (
+          <StartReviewButton disabled={!hasDueCards} href={reviewHref} />
+        )}
+      />
     </div>
   );
 }
@@ -120,8 +99,6 @@ function ActionCardFooter({
   action,
 }: Readonly<{ bullets: string[]; action: () => ReactNode }>) {
   return (
-    // mt-auto pins the footer to the card bottom so both start buttons align
-    // even when the descriptions wrap to different line counts.
     <div className="mt-auto hidden flex-col gap-1 pt-4 lg:flex">
       <ul className="grid gap-2 pb-4 text-sm text-muted-foreground">
         {bullets.map((bullet) => (
@@ -149,23 +126,6 @@ function StartReviewButton({
       className="h-11 w-full text-base"
     >
       {disabled ? "Start review" : <Link href={href}>Start review</Link>}
-    </Button>
-  );
-}
-
-function StartExamButton({
-  disabled,
-  href,
-}: Readonly<{ disabled: boolean; href: string }>) {
-  return (
-    <Button
-      asChild={!disabled}
-      data-testid="flashcard-exam-start-button"
-      variant="outline"
-      disabled={disabled}
-      className="h-11 w-full text-base"
-    >
-      {disabled ? "Start exam" : <Link href={href}>Start exam</Link>}
     </Button>
   );
 }

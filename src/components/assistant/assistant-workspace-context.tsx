@@ -69,7 +69,7 @@ export interface AssistantWorkspace {
     fallback: HTMLElement,
   ) => () => void;
   context: StudyContext | null;
-  /** Front assisted during the current review or exam attempt before reveal. */
+  /** Front assisted during the current review attempt before reveal. */
   assistedRecallFront: string | null;
   clearAssistedRecall: () => void;
   registerContext: (

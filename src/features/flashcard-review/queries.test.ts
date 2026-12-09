@@ -339,7 +339,7 @@ describe("getFlashcardReviewStateForUser", () => {
     expect(dueAtTerm).toBe("flashcard_due_at_column");
   });
 
-  it("keeps archived cards out of the review queue, counts, and exams", async () => {
+  it("keeps archived cards out of the review queue and counts", async () => {
     const activeOnly = {
       column: "flashcard_archived_at_column",
       operator: "isNull",
@@ -368,13 +368,11 @@ describe("getFlashcardReviewStateForUser", () => {
       }),
     }));
 
-    const { getAllFlashcardsForExam, getFlashcardReviewStateForUser } =
-      await import("./queries");
+    const { getFlashcardReviewStateForUser } = await import("./queries");
     await getFlashcardReviewStateForUser("user-1", "UTC");
-    await getAllFlashcardsForExam("user-1");
 
-    // Due batch, due/total counts, exam cards.
-    expect(whereArgs).toHaveLength(3);
+    // Due batch, due/total counts.
+    expect(whereArgs).toHaveLength(2);
     for (const condition of whereArgs) {
       expect(JSON.stringify(condition)).toContain(JSON.stringify(activeOnly));
     }

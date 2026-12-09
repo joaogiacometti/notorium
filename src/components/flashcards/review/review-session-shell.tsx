@@ -11,13 +11,12 @@ interface ReviewSessionShellProps {
   exitLabel: string;
   onExit: () => void;
   actions?: ReactNode;
-  badge?: ReactNode;
   children: ReactNode;
   footer: ReactNode;
 }
 
 /**
- * Provides the page layout shared by review and exam sessions.
+ * Provides the review session page layout.
  *
  * @example
  * <ReviewSessionShell progress={0.5} headerText="1 due" exitLabel="Exit" onExit={onExit} footer={buttons}>...</ReviewSessionShell>
@@ -28,14 +27,12 @@ export function ReviewSessionShell({
   exitLabel,
   onExit,
   actions,
-  badge,
   children,
   footer,
 }: Readonly<ReviewSessionShellProps>) {
   return (
     <div className="flex h-svh flex-col overflow-hidden bg-background">
       <SessionHeader
-        badge={badge}
         headerText={headerText}
         exitLabel={exitLabel}
         onExit={onExit}
@@ -62,7 +59,6 @@ export function ReviewSessionShell({
 }
 
 interface SessionHeaderProps {
-  badge?: ReactNode;
   headerText: string;
   exitLabel: string;
   onExit: () => void;
@@ -70,7 +66,6 @@ interface SessionHeaderProps {
 }
 
 function SessionHeader({
-  badge,
   headerText,
   exitLabel,
   onExit,
@@ -78,7 +73,6 @@ function SessionHeader({
 }: Readonly<SessionHeaderProps>) {
   return (
     <div className="flex items-center gap-2 px-4 py-2 sm:px-6">
-      {badge}
       <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
         {headerText}
       </span>

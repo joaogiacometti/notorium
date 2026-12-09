@@ -36,7 +36,6 @@ describe("study context snapshots", () => {
       { front: testDocument(html), back: testDocument("Answer") },
       "",
       false,
-      "review",
     );
     expect(note.content).toContain("https://example.com/figure.png");
     expect(card.front).toContain("https://example.com/figure.png");
@@ -61,20 +60,17 @@ describe("study context snapshots", () => {
       front: testDocument('<p>Question</p><img src="https://private/image">'),
       back: testDocument("Hidden answer"),
     };
-    expect(buildReviewContext(card, "Math", false, "review")).toMatchObject({
+    expect(buildReviewContext(card, "Math", false)).toMatchObject({
       hiddenBack: "Hidden answer",
     });
+    expect(buildReviewContext(card, "Math", false)).not.toHaveProperty("back");
     expect(
-      buildReviewContext(card, "Math", false, "review"),
-    ).not.toHaveProperty("back");
-    expect(
-      JSON.stringify(buildReviewContext(card, "Math", false, "review")),
+      JSON.stringify(buildReviewContext(card, "Math", false)),
     ).not.toContain("https://private");
-    expect(buildReviewContext(card, "Math", true, "exam")).toMatchObject({
-      mode: "exam",
+    expect(buildReviewContext(card, "Math", true)).toMatchObject({
       back: "Hidden answer",
     });
-    expect(buildReviewContext(card, "Math", true, "exam")).not.toHaveProperty(
+    expect(buildReviewContext(card, "Math", true)).not.toHaveProperty(
       "hiddenBack",
     );
     expect(
@@ -82,18 +78,16 @@ describe("study context snapshots", () => {
         { front: testDocument("Next"), back: testDocument("Next answer") },
         "Math",
         false,
-        "review",
       ),
     ).toMatchObject({ front: "Next" });
   });
   it("distinguishes hidden and revealed answers", () => {
-    expect(
-      describeStudyContext({ kind: "review", mode: "exam", front: "Q" }),
-    ).toContain("exam card · answer hidden");
+    expect(describeStudyContext({ kind: "review", front: "Q" })).toContain(
+      "review card · answer hidden",
+    );
     expect(
       describeStudyContext({
         kind: "review",
-        mode: "review",
         front: "Q",
         back: "A",
       }),
@@ -103,7 +97,7 @@ describe("study context snapshots", () => {
     expect(
       assistantChatRequestSchema.safeParse({
         draft: { sessionId: "s", revision: 0, front: "Q", back: "A" },
-        context: { kind: "review", mode: "review", front: "Q" },
+        context: { kind: "review", front: "Q" },
         messages: [
           { id: "m", role: "user", parts: [{ type: "text", text: "Explain" }] },
         ],

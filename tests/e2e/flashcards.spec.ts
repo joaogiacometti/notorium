@@ -244,9 +244,6 @@ test("can switch between folder-scoped flashcards views", async ({
     await expect(
       page.getByRole("button", { name: "Start review", exact: true }),
     ).toBeDisabled();
-    await expect(
-      page.getByRole("button", { name: "Start exam", exact: true }),
-    ).toBeDisabled();
 
     await page.getByRole("tab", { name: "Manage", exact: true }).click();
     await expect(
@@ -430,25 +427,22 @@ test("new cards per day caps the new cards a review session starts", async ({
   }
 });
 
-test("review and exam actions respect folder scope", async ({
-  page,
-  e2eUser,
-}) => {
+test("review respects folder scope", async ({ page, e2eUser }) => {
   const dueFolderName = getUniqueFolderName("scope-actions-due");
-  const examFolderName = getUniqueFolderName("scope-actions-exam-only");
+  const otherFolderName = getUniqueFolderName("scope-actions-other");
   const dueFront = getUniqueFlashcardFront("scope-actions-due");
   const dueBack = getUniqueFlashcardBack("scope-actions-due");
-  const examFront = getUniqueFlashcardFront("scope-actions-exam-only");
-  const examBack = getUniqueFlashcardBack("scope-actions-exam-only");
+  const otherFront = getUniqueFlashcardFront("scope-actions-other");
+  const otherBack = getUniqueFlashcardBack("scope-actions-other");
 
   await clearUserFoldersByNames(e2eUser.userId, [
     dueFolderName,
-    examFolderName,
+    otherFolderName,
   ]);
 
   try {
     const dueFolder = await createFolder(e2eUser.userId, dueFolderName);
-    const examFolder = await createFolder(e2eUser.userId, examFolderName);
+    const otherFolder = await createFolder(e2eUser.userId, otherFolderName);
     await createFlashcardForFolder(
       e2eUser.userId,
       dueFolder.id,
@@ -457,26 +451,19 @@ test("review and exam actions respect folder scope", async ({
     );
     await createFlashcardForFolder(
       e2eUser.userId,
-      examFolder.id,
-      examFront,
-      examBack,
-      new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      otherFolder.id,
+      otherFront,
+      otherBack,
     );
 
     await openFlashcardsReviewPage(page, dueFolder.id);
     await page.getByRole("link", { name: "Start review", exact: true }).click();
     await expect(page.getByText(dueFront, { exact: true })).toBeVisible();
-    await expect(page.getByText(examFront, { exact: true })).toHaveCount(0);
-
-    await page.getByRole("button", { name: "Exit review" }).click();
-    await openFlashcardsReviewPage(page, examFolder.id);
-    await page.getByRole("link", { name: "Start exam", exact: true }).click();
-    await expect(page.getByText("Card 1 of 1", { exact: true })).toBeVisible();
-    await expect(getSessionFolderLabel(page, examFolderName)).toBeVisible();
+    await expect(page.getByText(otherFront, { exact: true })).toHaveCount(0);
   } finally {
     await clearUserFoldersByNames(e2eUser.userId, [
       dueFolderName,
-      examFolderName,
+      otherFolderName,
     ]);
   }
 });

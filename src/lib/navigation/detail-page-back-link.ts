@@ -78,15 +78,9 @@ export function getFlashcardReviewSessionHref(folderId?: string) {
   return withSearchParams("/flashcards/review", { folderId });
 }
 
-export function getFlashcardExamSessionHref(folderId?: string) {
-  return withSearchParams("/flashcards/exam", { folderId });
-}
-
-const flashcardSessionPaths = ["/flashcards/review", "/flashcards/exam"];
-
-/** True for the distraction-free review and exam session routes. */
+/** True for the distraction-free review session route. */
 export function isFlashcardSessionPath(pathname: string | null) {
-  return pathname !== null && flashcardSessionPaths.includes(pathname);
+  return pathname === "/flashcards/review";
 }
 
 export function getFlashcardDetailHref(

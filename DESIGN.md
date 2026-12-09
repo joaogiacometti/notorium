@@ -49,7 +49,7 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
   short for the shell's `min-h-128` floor, where the page scrolls as a whole.
 - Use `dvh` only for frames whose document does not scroll (the shells above);
   cap overlay heights with `svh`.
-- Note workspaces own their full-width layout for zen mode. Review/exam sessions
+- Note workspaces own their full-width layout for zen mode. Review sessions
   are in-flow pages with the sidebar hidden, not modal overlays or scroll locks.
 - When changing a page or header, update its matching `loading.tsx` and
   `PageTopBarSkeleton` so loading and loaded layouts agree. Skeletons mirror the
@@ -194,7 +194,7 @@ this table, and the layer test together.
 - **Flashcards:** reuse `FlashcardCardEditor` everywhere. One toolbar follows the
   focused face; Front and muted Back form one panel matching the review card.
   Faces grow with content, never scroll independently, and only empty create
-  editors need a minimum-height floor. Review/exam editing stays inline, with
+  editors need a minimum-height floor. Review editing stays inline, with
   Cancel/Save in the session footer, not another dialog.
 - **Review scrolling:** the session owns one scroll region. New cards start at
   the top; revealing Back anchors its start while rendering, until the user scrolls.

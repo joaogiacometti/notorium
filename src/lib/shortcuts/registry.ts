@@ -262,7 +262,7 @@ export const shortcutRegistry: Shortcut[] = [
     id: "flashcard-exit-session",
     kind: "keys",
     keys: ["escape"],
-    description: "Exit review / exam",
+    description: "Exit review",
     category: ShortcutCategory.FlashcardReview,
   },
   {

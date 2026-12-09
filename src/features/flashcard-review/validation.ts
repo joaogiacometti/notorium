@@ -20,11 +20,8 @@ export const undoFlashcardReviewSchema = z.object({
 
 export type UndoFlashcardReviewForm = z.infer<typeof undoFlashcardReviewSchema>;
 
-export const flashcardExamScopeSchema = z.object({
+export const flashcardReviewStateQuerySchema = z.object({
   folderId: idSchema.optional(),
-});
-
-export const flashcardReviewStateQuerySchema = flashcardExamScopeSchema.extend({
   limit: z.number().int().positive().max(LIMITS.reviewDueLimitMax).optional(),
 });
 

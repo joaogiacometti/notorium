@@ -1,7 +1,6 @@
 "use client";
 
 import { Loader2, MoreVertical, Undo2 } from "lucide-react";
-import { ExamBadge } from "@/components/flashcards/review/exam-badge";
 import { ReviewCardEditor } from "@/components/flashcards/review/review-card-editor";
 import { ReviewGradeButtons } from "@/components/flashcards/review/review-grade-buttons";
 import { ReviewSessionCardContent } from "@/components/flashcards/review/review-session-card-content";
@@ -43,9 +42,7 @@ interface ReviewSessionScreenProps {
   onResetFlashcard: () => void;
   onDeleteFlashcard: () => void;
   onToggleStudyLater: () => void;
-  /** Due review only; exams leave archiving to the manage and detail pages. */
-  onArchiveFlashcard?: () => void;
-  isExamMode?: boolean;
+  onArchiveFlashcard: () => void;
   /** The current card is open in the inline editor instead of being reviewed. */
   editing: boolean;
   onStopEditing: () => void;
@@ -53,7 +50,7 @@ interface ReviewSessionScreenProps {
 }
 
 /**
- * Routes the session page to the due-review or exam session presentation.
+ * Routes the review session page to its empty or active card presentation.
  *
  * @example
  * <ReviewSessionScreen currentCard={card} headerText="3 due of 10 total cards" folders={folders} progress={0} revealed={false} isPending={false} onReveal={showBack} onGrade={gradeCard} onExit={exit} />
@@ -79,13 +76,12 @@ interface SessionScreenProps extends ReviewSessionScreenProps {
 }
 
 function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
-  const { currentCard, folders, isExamMode = false } = props;
+  const { currentCard, folders } = props;
   const shellProps = {
     progress: props.progress,
     headerText: props.headerText,
-    exitLabel: isExamMode ? "Exit exam" : "Exit review",
+    exitLabel: "Exit review",
     onExit: props.onExit,
-    badge: isExamMode ? <ExamBadge /> : undefined,
   };
 
   if (props.editing) {
@@ -110,7 +106,7 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
       actions={
         <SessionCardActions
           isPending={props.isPending}
-          canUndoReview={!isExamMode && props.canUndoReview}
+          canUndoReview={props.canUndoReview}
           onUndoReview={props.onUndoReview}
           onCopyFlashcard={() => copyReviewCard(currentCard, folders)}
           studyLaterMarked={currentCard.studyLaterAt !== null}
@@ -124,7 +120,6 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
       footer={getSessionFooter(props)}
     >
       <ReviewSessionCardContent
-        mode={isExamMode ? "exam" : "review"}
         card={currentCard}
         folderLabel={getFolderLabel(currentCard, folders)}
         revealed={props.revealed}
@@ -188,7 +183,7 @@ function SessionCardActions({
             onCopy={() => onCopyFlashcard?.()}
             studyLaterMarked={studyLaterMarked}
             onToggleStudyLater={() => onToggleStudyLater?.()}
-            onToggleArchived={onArchiveFlashcard}
+            onToggleArchived={() => onArchiveFlashcard?.()}
             onReset={() => onResetFlashcard?.()}
             onDelete={() => onDeleteFlashcard?.()}
           />

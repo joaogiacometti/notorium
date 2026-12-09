@@ -24,7 +24,6 @@ interface ReviewSessionCardContentProps {
   folderLabel: string;
   revealed: boolean;
   frontSpeech: FrontSpeech;
-  mode?: "review" | "exam";
 }
 
 const reviewRichTextClassName =
@@ -37,7 +36,7 @@ const answerEnterClassName =
   "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200";
 
 /**
- * Renders the active flashcard content for review and exam sessions.
+ * Renders the active flashcard content for the review session.
  *
  * @example
  * <ReviewSessionCardContent card={card} folderLabel="Biology" revealed />
@@ -53,9 +52,8 @@ function ReviewSessionCardAttempt({
   folderLabel,
   revealed,
   frontSpeech,
-  mode = "review",
 }: Readonly<ReviewSessionCardContentProps>) {
-  const context = buildReviewContext(card, folderLabel, revealed, mode);
+  const context = buildReviewContext(card, folderLabel, revealed);
   useStudyContext(context);
   const workspace = useAssistantWorkspace();
   const clearAssistedRecall = workspace?.clearAssistedRecall;

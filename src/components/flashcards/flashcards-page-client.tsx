@@ -10,10 +10,7 @@ import type { FlashcardManagePage } from "@/features/flashcards/types";
 import type { FlashcardManageFilter } from "@/features/flashcards/validation";
 import type { FlashcardsView } from "@/features/flashcards/view";
 import type { FolderOption } from "@/features/folders/types";
-import {
-  getFlashcardExamSessionHref,
-  getFlashcardReviewSessionHref,
-} from "@/lib/navigation/detail-page-back-link";
+import { getFlashcardReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
 
 interface FlashcardsPageClientProps {
   currentView: FlashcardsView;
@@ -84,15 +81,7 @@ export function FlashcardsPageClient({
           <ReviewHubView
             hasDueCards={reviewSummary.dueCount > 0}
             dueBadgeText={`${reviewSummary.dueCount} due`}
-            hasExamCards={reviewSummary.totalCount > 0}
-            examBadgeText={`${reviewSummary.totalCount} ${
-              reviewSummary.totalCount === 1 ? "card" : "cards"
-            }`}
-            examScopeLabel={
-              scopedFolderId ? "All cards in folder" : "All flashcards"
-            }
             reviewHref={getFlashcardReviewSessionHref(scopedFolderId)}
-            examHref={getFlashcardExamSessionHref(scopedFolderId)}
           />
         </div>
       )}

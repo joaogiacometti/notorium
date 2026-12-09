@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 /**
- * Holds the per-card view state shared by review and exam sessions: answer
- * revealed, inline editing, and the delete and reset dialogs.
+ * Holds the review session's per-card view state: answer revealed, inline
+ * editing, and the delete and reset dialogs.
  *
  * @example
  * const view = useSessionCardView();

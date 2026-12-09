@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  flashcardExamScopeSchema,
   flashcardReviewStateQuerySchema,
   reviewFlashcardSchema,
 } from "@/features/flashcard-review/validation";
@@ -66,23 +65,6 @@ describe("flashcardReviewStateQuerySchema", () => {
     const result = flashcardReviewStateQuerySchema.safeParse({
       folderId: "",
     });
-
-    expect(result.success).toBe(false);
-  });
-});
-
-describe("flashcardExamScopeSchema", () => {
-  it("strips fields outside the exam scope", () => {
-    const result = flashcardExamScopeSchema.safeParse({
-      folderId: "folder-1",
-      folderIds: ["folder-2"],
-    });
-
-    expect(result.success && result.data).toEqual({ folderId: "folder-1" });
-  });
-
-  it("rejects a non-string folder id", () => {
-    const result = flashcardExamScopeSchema.safeParse({ folderId: 42 });
 
     expect(result.success).toBe(false);
   });

@@ -24,17 +24,15 @@ export function buildDocumentContext(
 }
 
 /** Snapshot the card, marking the answer hidden until the session reveals it.
- * @example buildReviewContext(card, folderPath, false, "review");
+ * @example buildReviewContext(card, folderPath, false);
  */
 export function buildReviewContext(
   card: { front: RichTextDocument; back: RichTextDocument },
   folderPath: string,
   revealed: boolean,
-  mode: "review" | "exam",
 ): Extract<StudyContext, { kind: "review" }> {
   return {
     kind: "review",
-    mode,
     folderPath,
     front: studyRichText(card.front),
     ...(revealed

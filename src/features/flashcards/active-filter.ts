@@ -3,8 +3,8 @@ import { flashcard } from "@/db/schema";
 
 /**
  * Cards that take part in review: not archived. The due rule, review totals,
- * exams, and the struggling filter all apply it, so archiving removes a card
- * from every one of them.
+ * and the struggling filter all apply it, so archiving removes a card from
+ * every one of them.
  *
  * @example
  * filters.push(activeFlashcardFilter());

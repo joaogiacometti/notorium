@@ -108,21 +108,15 @@ describe("FlashcardsPageClient", () => {
     ).toBeTruthy();
   });
 
-  it("links the review hub to the scoped session pages", async () => {
+  it("links the review hub to the scoped review session", async () => {
     await render({ currentView: "review", scopedFolderId: "folder-1" });
 
     const reviewLink = container.querySelector(
       '[data-testid="flashcard-review-start-button"]',
     );
-    const examLink = container.querySelector(
-      '[data-testid="flashcard-exam-start-button"]',
-    );
 
     expect(reviewLink?.getAttribute("href")).toBe(
       "/flashcards/review?folderId=folder-1",
-    );
-    expect(examLink?.getAttribute("href")).toBe(
-      "/flashcards/exam?folderId=folder-1",
     );
   });
 
