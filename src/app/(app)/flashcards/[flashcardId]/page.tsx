@@ -6,7 +6,7 @@ import { resolveFlashcardDetailBackLink } from "@/lib/navigation/detail-page-bac
 
 interface FlashcardDetailPageProps {
   params: Promise<{ flashcardId: string }>;
-  searchParams: Promise<{ from?: string; view?: string; folderId?: string }>;
+  searchParams: Promise<{ folderId?: string }>;
 }
 
 export default async function FlashcardDetailPage({

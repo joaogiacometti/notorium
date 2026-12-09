@@ -71,7 +71,7 @@ describe("getFolderTreeForUser", () => {
       "@/features/folders/tree-queries"
     );
 
-    const roots = await getFolderTreeForUser("user-1", "UTC");
+    const { roots } = await getFolderTreeForUser("user-1", "UTC");
 
     expect(roots.map((root) => root.id)).toEqual(["math", "history"]);
     const [math, history] = roots;
@@ -122,7 +122,9 @@ describe("getFolderTreeForUser", () => {
       "@/features/folders/tree-queries"
     );
 
-    const [math] = await getFolderTreeForUser("user-1", "America/Sao_Paulo");
+    const {
+      roots: [math],
+    } = await getFolderTreeForUser("user-1", "America/Sao_Paulo");
 
     // Calc: 1 started + min(4 new, 5). Math subtree: 1 started + min(7 new, 5).
     expect(math?.children[0]?.dueFlashcardCount).toBe(5);
@@ -132,5 +134,29 @@ describe("getFolderTreeForUser", () => {
       expect.any(Date),
       "America/Sao_Paulo",
     );
+  });
+
+  it("caps due new cards once across all folders for the full review", async () => {
+    rowsByTable.set(folder, [
+      makeFolder("math", "Math", null),
+      makeFolder("history", "History", null),
+    ]);
+    rowsByTable.set(flashcard, [
+      { folderId: "math", total: 6, new: 4 },
+      { folderId: "history", total: 5, new: 4 },
+    ]);
+    newCardAllowanceMock.mockResolvedValue(5);
+    const { getFolderTreeForUser } = await import(
+      "@/features/folders/tree-queries"
+    );
+
+    const { roots, dueFlashcardCount } = await getFolderTreeForUser(
+      "user-1",
+      "UTC",
+    );
+
+    // Each root alone fits the allowance; together 8 new cards cap at 5.
+    expect(roots.map((root) => root.dueFlashcardCount)).toEqual([6, 5]);
+    expect(dueFlashcardCount).toBe(3 + 5);
   });
 });

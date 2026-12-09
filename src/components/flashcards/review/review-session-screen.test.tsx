@@ -290,7 +290,7 @@ describe("ReviewSessionScreen", () => {
       root.render(
         <ReviewSessionScreen
           currentCard={currentCard}
-          headerText="1 due of 1 total cards"
+          headerText="1 left"
           folders={[]}
           progress={0}
           revealed={false}

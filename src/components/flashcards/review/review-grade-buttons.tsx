@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, CircleAlert, Gauge, Sparkles } from "lucide-react";
+import { CheckCircle2, CircleAlert, Feather, Gauge } from "lucide-react";
 import { gradeTones } from "@/components/flashcards/shared/grade-tones";
 import { Button } from "@/components/ui/button";
 import { gradeLabels, type ReviewGrade } from "@/features/flashcards/fsrs";
@@ -23,8 +23,12 @@ const gradeIcons: Record<ReviewGrade, typeof CircleAlert> = {
   again: CircleAlert,
   hard: Gauge,
   good: CheckCircle2,
-  easy: Sparkles,
+  easy: Feather,
 };
+
+// Sparkles stays reserved for AI; grades carry plain recall icons. The
+// buttons show no next intervals so the user rates recall from memory alone
+// (see docs/behavior-contracts.md).
 export function ReviewGradeButtons({
   isPending,
   onGrade,

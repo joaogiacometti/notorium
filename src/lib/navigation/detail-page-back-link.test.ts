@@ -6,50 +6,16 @@ import {
   getFlashcardsHref,
   getNoteDetailHref,
   isFlashcardSessionPath,
-  resolveDetailPageReturnContext,
   resolveFlashcardDetailBackLink,
 } from "@/lib/navigation/detail-page-back-link";
 
-describe("resolveDetailPageReturnContext", () => {
-  it("returns the parsed context for supported origins", () => {
-    expect(
-      resolveDetailPageReturnContext({
-        from: "flashcards-manage",
-        folderId: "folder-1",
-        view: "review",
-      }),
-    ).toEqual({
-      from: "flashcards-manage",
-      folderId: "folder-1",
-      view: "review",
-    });
-  });
-
-  it("drops unsupported origins", () => {
-    expect(
-      resolveDetailPageReturnContext({
-        from: "invalid",
-        folderId: "folder-1",
-        view: "invalid",
-      }),
-    ).toEqual({
-      from: undefined,
-      folderId: "folder-1",
-      view: undefined,
-    });
-  });
-});
-
 describe("detail href builders", () => {
-  it("builds a flashcard detail href with return context", () => {
-    expect(
-      getFlashcardDetailHref("flashcard-1", {
-        from: "flashcards-manage",
-        view: "manage",
-        folderId: "deck-1",
-      }),
-    ).toBe(
-      "/flashcards/flashcard-1?from=flashcards-manage&view=manage&folderId=deck-1",
+  it("builds a flashcard detail href with its list scope", () => {
+    expect(getFlashcardDetailHref("flashcard-1")).toBe(
+      "/flashcards/flashcard-1",
+    );
+    expect(getFlashcardDetailHref("flashcard-1", "deck-1")).toBe(
+      "/flashcards/flashcard-1?folderId=deck-1",
     );
   });
 
@@ -70,24 +36,9 @@ describe("detail href builders", () => {
 });
 
 describe("resolveFlashcardDetailBackLink", () => {
-  it("returns the flashcards manager destination when opened from manage", () => {
-    expect(
-      resolveFlashcardDetailBackLink({ from: "flashcards-manage" }),
-    ).toEqual({
-      href: getFlashcardsHref(),
-      label: "flashcards",
-    });
-  });
-
-  it("returns the scoped flashcards destination when view context is present", () => {
-    expect(
-      resolveFlashcardDetailBackLink({
-        from: "flashcards-manage",
-        view: "review",
-        folderId: "deck-1",
-      }),
-    ).toEqual({
-      href: getFlashcardsHref("review", "deck-1"),
+  it("returns to the flashcards list in the card's folder scope", () => {
+    expect(resolveFlashcardDetailBackLink({ folderId: "deck-1" })).toEqual({
+      href: "/flashcards?folderId=deck-1",
       label: "flashcards",
     });
   });
@@ -101,6 +52,11 @@ describe("resolveFlashcardDetailBackLink", () => {
 });
 
 describe("flashcard session hrefs", () => {
+  it("links the flashcards list with an optional folder scope", () => {
+    expect(getFlashcardsHref()).toBe("/flashcards");
+    expect(getFlashcardsHref("deck-1")).toBe("/flashcards?folderId=deck-1");
+  });
+
   it("links the review session with an optional folder scope", () => {
     expect(getFlashcardReviewSessionHref()).toBe("/flashcards/review");
     expect(getFlashcardReviewSessionHref("deck-1")).toBe(

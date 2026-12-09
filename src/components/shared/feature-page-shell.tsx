@@ -8,8 +8,6 @@ import {
 interface FeaturePageShellProps {
   children: ReactNode;
   icon: BreadcrumbIcon;
-  /** View switch shown in the top bar, beside the title. */
-  switcher?: ReactNode;
   title: string;
 }
 
@@ -21,15 +19,11 @@ interface FeaturePageShellProps {
 export function FeaturePageShell({
   children,
   icon,
-  switcher,
   title,
 }: Readonly<FeaturePageShellProps>) {
   return (
     <>
-      <PageTopBar
-        breadcrumb={{ current: { label: title, icon } }}
-        switcher={switcher}
-      />
+      <PageTopBar breadcrumb={{ current: { label: title, icon } }} />
       <main className="h-[calc(100dvh-3.5rem)] overflow-y-auto">
         {/* Below this height the page scrolls as a whole rather than
             squeezing the content's scroll region to nothing. */}

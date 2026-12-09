@@ -71,7 +71,7 @@ describe("AccountSettingsProvider deep link", () => {
     window.history.replaceState(
       null,
       "",
-      "/flashcards?settings=flashcards&view=manage",
+      "/flashcards?settings=flashcards&folderId=folder-1",
     );
 
     await renderProvider();
@@ -79,9 +79,12 @@ describe("AccountSettingsProvider deep link", () => {
     expect(
       container.querySelector('[data-testid="settings-dialog"]')?.textContent,
     ).toBe("flashcards");
-    expect(routerReplaceMock).toHaveBeenCalledWith("/flashcards?view=manage", {
-      scroll: false,
-    });
+    expect(routerReplaceMock).toHaveBeenCalledWith(
+      "/flashcards?folderId=folder-1",
+      {
+        scroll: false,
+      },
+    );
   });
 
   it("leaves the URL alone when no deep link is present", async () => {

@@ -21,6 +21,12 @@ export interface FolderTreeNode extends FolderEntity {
   children: FolderTreeNode[];
   path: string;
 }
+/** The app-shell sidebar's data: the folder tree and what a full review holds. */
+export interface FolderTree {
+  roots: FolderTreeNode[];
+  /** Cards due now across every folder, new cards capped once. */
+  dueFlashcardCount: number;
+}
 export type FolderEditDto = Pick<FolderEntity, "id" | "name">;
 
 export type MoveFolderResult = ActionResult<{

@@ -21,7 +21,7 @@ describe("FlashcardsDueCard", () => {
       <FlashcardsDueCard summary={{ dueCount: 0, totalCount: 16 }} />,
     );
 
-    expect(hrefOf(markup)).toBe("/flashcards?view=review");
+    expect(hrefOf(markup)).toBe("/flashcards");
     expect(markup).toContain("Browse flashcards");
   });
 });

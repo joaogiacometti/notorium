@@ -142,7 +142,7 @@ export function FolderActionsMenu({
               </DropdownMenuItem>
             )}
             <DropdownMenuItem asChild>
-              <Link href={getFlashcardsHref("manage", node.id)}>
+              <Link href={getFlashcardsHref(node.id)}>
                 <ListChecks className="size-4" />
                 Manage flashcards
               </Link>

@@ -71,7 +71,7 @@ describe("AppSidebar", () => {
     await act(async () => {
       root.render(
         <AppSidebar
-          tree={[]}
+          tree={{ roots: [], dueFlashcardCount: 0 }}
           accountName="João"
           email="joao@example.com"
           isAdmin={false}
@@ -96,7 +96,7 @@ describe("AppSidebar", () => {
     await act(async () => {
       root.render(
         <AppSidebar
-          tree={[]}
+          tree={{ roots: [], dueFlashcardCount: 0 }}
           accountName="João"
           email="joao@example.com"
           isAdmin={false}

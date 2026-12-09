@@ -116,14 +116,15 @@ export function FileResultGroup({
 interface FlashcardResultGroupProps {
   flashcards: SearchFlashcard[];
   highlightQuery: string;
-  detailOptions: Parameters<typeof getFlashcardDetailHref>[1];
+  /** The flashcards list scope a result's back link returns to. */
+  folderId?: string;
   onSelect: (href: string) => void;
 }
 
 export function FlashcardResultGroup({
   flashcards,
   highlightQuery,
-  detailOptions,
+  folderId,
   onSelect,
 }: Readonly<FlashcardResultGroupProps>) {
   if (flashcards.length === 0) {
@@ -135,9 +136,7 @@ export function FlashcardResultGroup({
         <CommandItem
           key={fc.id}
           value={fc.id}
-          onSelect={() =>
-            onSelect(getFlashcardDetailHref(fc.id, detailOptions))
-          }
+          onSelect={() => onSelect(getFlashcardDetailHref(fc.id, folderId))}
           className={RESULT_ITEM_CLASS}
         >
           <div className="flex w-full min-w-0 items-center gap-2">

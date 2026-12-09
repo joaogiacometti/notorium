@@ -6,22 +6,23 @@ import {
   newFlashcardFilter,
 } from "@/features/flashcard-review/due-filter";
 import { getNewCardAllowanceForToday } from "@/features/flashcard-review/new-card-limit";
-import type { FolderTreeNode } from "@/features/folders/types";
+import type { FolderTree, FolderTreeNode } from "@/features/folders/types";
 
 /**
  * The user's folders as a name-sorted tree for the app-shell sidebar, with
  * `::` paths and document/due-card counts rolled up from each subtree. Due new
  * cards are capped per subtree at today's remaining new-card allowance, so a
- * badge matches what a review session of that folder would show.
+ * badge matches what a review session of that folder would show. The total
+ * caps them once across all folders, matching a review of everything.
  *
  * @example
- * const roots = await getFolderTreeForUser(userId, "UTC");
+ * const { roots } = await getFolderTreeForUser(userId, "UTC");
  * roots[0]?.children[0]?.path; // "Math::Calculus"
  */
 export async function getFolderTreeForUser(
   userId: string,
   timeZone: string,
-): Promise<FolderTreeNode[]> {
+): Promise<FolderTree> {
   const now = new Date();
   const allFolders = await getDb()
     .select()
@@ -95,11 +96,18 @@ export async function getFolderTreeForUser(
     return { documents: node.documentCount, dueStarted, dueNew };
   }
 
+  let dueStarted = 0;
+  let dueNew = 0;
   for (const rootNode of roots) {
-    applySubtreeCounts(rootNode);
+    const totals = applySubtreeCounts(rootNode);
+    dueStarted += totals.dueStarted;
+    dueNew += totals.dueNew;
   }
 
-  return roots;
+  return {
+    roots,
+    dueFlashcardCount: dueStarted + Math.min(dueNew, newCardAllowance),
+  };
 }
 
 /**

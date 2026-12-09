@@ -4,10 +4,10 @@ import { FolderTreeSidebar } from "@/components/folders/tree/folder-tree-sidebar
 import { AccountMenu } from "@/components/navbar/account-menu";
 import { AppSidebarNav } from "@/components/navbar/app-sidebar-nav";
 import { SidebarCollapseToggle } from "@/components/shared/sidebar-collapse-toggle";
-import type { FolderTreeNode } from "@/features/folders/types";
+import type { FolderTree } from "@/features/folders/types";
 
 interface AppSidebarProps {
-  tree: FolderTreeNode[];
+  tree: FolderTree;
   accountName: string;
   email: string;
   isAdmin: boolean;
@@ -41,10 +41,13 @@ export function AppSidebar({
         </div>
       </div>
 
-      <AppSidebarNav onOpenSearch={onOpenSearch} />
+      <AppSidebarNav
+        onOpenSearch={onOpenSearch}
+        dueFlashcardCount={tree.dueFlashcardCount}
+      />
 
       <div className="mt-3 min-h-0 flex-1">
-        <FolderTreeSidebar tree={tree} />
+        <FolderTreeSidebar tree={tree.roots} />
       </div>
     </div>
   );

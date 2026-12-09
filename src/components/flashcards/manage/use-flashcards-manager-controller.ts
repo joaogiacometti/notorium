@@ -32,7 +32,7 @@ type FlashcardManagerDialog =
   | { kind: "delete" | "move" | "reset"; target: FlashcardTarget }
   | null;
 
-function buildManageParams({
+function buildManageSearch({
   folderId,
   pageSize,
   search,
@@ -43,14 +43,15 @@ function buildManageParams({
   search: string;
   filter?: FlashcardManageFilter;
 }>) {
-  const query = new URLSearchParams({ view: "manage" });
+  const query = new URLSearchParams();
 
   if (folderId) query.set("folderId", folderId);
   if (search) query.set("search", search);
   if (filter) query.set("filter", filter);
   if (pageSize !== DEFAULT_PAGE_SIZE) query.set("pageSize", String(pageSize));
 
-  return query.toString();
+  const encoded = query.toString();
+  return encoded ? `?${encoded}` : "";
 }
 
 export function useFlashcardsManagerController({
@@ -104,7 +105,7 @@ export function useFlashcardsManagerController({
       return;
     }
 
-    const query = buildManageParams({
+    const search = buildManageSearch({
       folderId: selectedFolderIdRef.current,
       pageSize: pageSizeState,
       search: resolvedSearchQuery,
@@ -112,7 +113,7 @@ export function useFlashcardsManagerController({
     });
 
     startTransition(() => {
-      routerRef.current.replace(`${pathnameRef.current}?${query}`);
+      routerRef.current.replace(`${pathnameRef.current}${search}`);
     });
   }, [pageSizeState, resolvedSearchQuery, filter]);
 
@@ -120,7 +121,7 @@ export function useFlashcardsManagerController({
     setSelectedFlashcardIds([]);
     setSelectedFolderId(nextFolderId);
 
-    const query = buildManageParams({
+    const search = buildManageSearch({
       folderId: nextFolderId,
       pageSize: pageSizeState,
       search: resolvedSearchQuery,
@@ -128,7 +129,7 @@ export function useFlashcardsManagerController({
     });
 
     startTransition(() => {
-      router.replace(`${pathname}?${query}`);
+      router.replace(`${pathname}${search}`);
     });
   }
 

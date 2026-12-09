@@ -2,13 +2,12 @@
 
 import {
   Archive,
+  CircleDot,
   Clock,
   CopyPlus,
   Flame,
   Layers,
   Loader2,
-  type LucideIcon,
-  Repeat,
   Sparkles,
 } from "lucide-react";
 import type { JSX, ReactNode } from "react";
@@ -17,25 +16,19 @@ import {
   ToolbarClearButton,
 } from "@/components/flashcards/manage/flashcards-manager-toolbar-actions";
 import type { BulkCardMarks } from "@/components/flashcards/manage/use-bulk-card-marks";
+import {
+  OptionSelect,
+  type SelectOption,
+} from "@/components/shared/option-select";
 import { SearchInput } from "@/components/shared/search-input";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  type FlashcardManageFilter,
-  flashcardManageFilterSchema,
-} from "@/features/flashcards/validation";
+import type { FlashcardManageFilter } from "@/features/flashcards/validation";
 
 interface FlashcardsManagerToolbarProps {
   searchQuery: string;
@@ -64,21 +57,20 @@ interface FlashcardsManagerToolbarProps {
   };
 }
 
-const inReviewValue = "inReview";
+// The default, unarchived cards, needs a value the select can hold.
+const activeValue = "active";
 
-const manageFilterOptions: Array<{
-  value: FlashcardManageFilter | typeof inReviewValue;
-  label: string;
-  icon: LucideIcon;
-}> = [
-  { value: inReviewValue, label: "In review", icon: Repeat },
+const manageFilterOptions: SelectOption<
+  FlashcardManageFilter | typeof activeValue
+>[] = [
+  { value: activeValue, label: "Active", icon: CircleDot },
   { value: "studyLater", label: "Study later", icon: Clock },
   { value: "struggling", label: "Struggling", icon: Flame },
   { value: "archived", label: "Archived", icon: Archive },
   { value: "all", label: "All cards", icon: Layers },
 ];
 
-// One pick-one list choice; the default is what review will show.
+// One pick-one list choice; the default, Active, is what review draws from.
 function ManageFilterSelect({
   filter,
   onFilterChange,
@@ -87,25 +79,15 @@ function ManageFilterSelect({
   onFilterChange: (filter: FlashcardManageFilter | undefined) => void;
 }>): JSX.Element {
   return (
-    <Select
-      value={filter ?? inReviewValue}
-      onValueChange={(value) => {
-        const parsed = flashcardManageFilterSchema.safeParse(value);
-        onFilterChange(parsed.success ? parsed.data : undefined);
-      }}
-    >
-      <SelectTrigger aria-label="Show cards" className="shrink-0">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {manageFilterOptions.map(({ value, label, icon: Icon }) => (
-          <SelectItem key={value} value={value}>
-            <Icon className="size-3.5" />
-            {label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <OptionSelect
+      aria-label="Show cards"
+      className="shrink-0"
+      value={filter ?? activeValue}
+      options={manageFilterOptions}
+      onValueChange={(value) =>
+        onFilterChange(value === activeValue ? undefined : value)
+      }
+    />
   );
 }
 

@@ -27,6 +27,7 @@ every caller (focus ring, close button), never to fit one surface.
 | Feature index                   | `FeaturePageShell`                                            |
 | List of records                 | `ManagerDataTable` in a `Card`; `TableHeaderLabel` headers    |
 | List search                     | `SearchInput`                                                 |
+| Pick-one dropdown               | `OptionSelect`, never a bare `SelectValue`                    |
 | Home card header                | `DashboardCardHeader`                                         |
 | Settings group                  | `SettingsCard` inside a `SettingsPage`                        |
 
@@ -36,9 +37,10 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
 ## Page frames and spacing
 
 - One bar sits above the content: `PageTopBar`. It holds, in order, the menu
-  button (below `lg`), the breadcrumb, an optional view switch beside the title
-  (at the end on phones), and the assistant launcher. Page actions never go in
-  it; they sit beside the page's `h1` as `size-10` icon buttons.
+  button (below `lg`), the breadcrumb, and the assistant launcher. Page actions
+  never go in it; they sit beside the page's `h1` as `size-10` icon buttons.
+- A section is one page, not views behind tabs. A recurring task gets its own
+  sidebar link with a count, like Review, instead of a button on a list page.
 - Every page has one `h1`. When the title shows only in the breadcrumb or as an
   editable field, render it as an `sr-only` `h1`.
 - Section indexes use `FeaturePageShell`: the page fits the viewport at every
@@ -107,8 +109,7 @@ and above.
 
 Use semantic theme colors, not hardcoded palette classes or per-component hex
 values. Hover fill is `bg-muted/50`; selected fill is `bg-muted` plus a second
-cue (text color, weight, or a mark). The active segment of a view switch uses the
-primary fill. Primary marks the main action and selection; `ring` marks focus. Intent colors communicate status through
+cue (text color, weight, or a mark). Primary marks the main action and selection; `ring` marks focus. Intent colors communicate status through
 [status tones](./src/lib/ui/status-tones.ts), not bespoke per-status maps; review
 grades map to tones once, in `gradeTones`.
 

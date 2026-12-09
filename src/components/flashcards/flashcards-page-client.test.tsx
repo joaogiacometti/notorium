@@ -30,9 +30,6 @@ const mockManagePageData: import("@/features/flashcards/types").FlashcardManageP
     folderCardCount: null,
   };
 
-const mockReviewSummary: import("@/features/flashcard-review/types").FlashcardReviewSummary =
-  { dueCount: 3, totalCount: 10 };
-
 const mockFolders: import("@/features/folders/types").FolderOption[] = [
   {
     id: "folder-1",
@@ -46,12 +43,10 @@ const mockFolders: import("@/features/folders/types").FolderOption[] = [
 ];
 
 const defaultProps: ComponentProps<typeof FlashcardsPageClient> = {
-  currentView: "manage",
   scopedFolderId: undefined,
   initialPageSize: 25,
   folders: mockFolders,
   initialManagePageData: mockManagePageData,
-  reviewSummary: mockReviewSummary,
 };
 
 describe("FlashcardsPageClient", () => {
@@ -86,50 +81,17 @@ describe("FlashcardsPageClient", () => {
     vi.clearAllMocks();
   });
 
-  it.each(["manage", "review"] as const)(
-    "shows the folder scope filter and no deck tree on %s",
-    async (currentView) => {
-      await render({ currentView });
-
-      expect(
-        container.querySelector('[data-testid="folder-scope-filter"]'),
-      ).toBeTruthy();
-      expect(
-        container.querySelector('[data-testid="deck-tree-sidebar"]'),
-      ).toBeNull();
-    },
-  );
-
-  it("renders the manager on the manage view", async () => {
+  it("renders the manager with the folder scope filter and no deck tree", async () => {
     await render();
 
     expect(
       container.querySelector('[data-testid="flashcards-manager"]'),
     ).toBeTruthy();
-  });
-
-  it("links the review hub to the scoped review session", async () => {
-    await render({ currentView: "review", scopedFolderId: "folder-1" });
-
-    const reviewLink = container.querySelector(
-      '[data-testid="flashcard-review-start-button"]',
-    );
-
-    expect(reviewLink?.getAttribute("href")).toBe(
-      "/flashcards/review?folderId=folder-1",
-    );
-  });
-
-  it("disables the review start when no cards are due", async () => {
-    await render({
-      currentView: "review",
-      reviewSummary: { dueCount: 0, totalCount: 4 },
-    });
-
-    const reviewButton = container.querySelector<HTMLButtonElement>(
-      '[data-testid="flashcard-review-start-button"]',
-    );
-
-    expect(reviewButton?.disabled).toBe(true);
+    expect(
+      container.querySelector('[data-testid="folder-scope-filter"]'),
+    ).toBeTruthy();
+    expect(
+      container.querySelector('[data-testid="deck-tree-sidebar"]'),
+    ).toBeNull();
   });
 });

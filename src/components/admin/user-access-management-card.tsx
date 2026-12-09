@@ -7,6 +7,10 @@ import { toast } from "sonner";
 import { updateUserAccessStatus } from "@/app/actions/account";
 import { ManagerDataTable } from "@/components/shared/manager-data-table";
 import type { ManagerColumnDef } from "@/components/shared/manager-table-features";
+import {
+  OptionSelect,
+  type SelectOption,
+} from "@/components/shared/option-select";
 import { SearchInput } from "@/components/shared/search-input";
 import { StatusToneBadge } from "@/components/shared/status-tone-badge";
 import { TableHeaderLabel } from "@/components/shared/table-header-label";
@@ -19,13 +23,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { ManagedUser } from "@/lib/auth/access-control";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 import type { StatusTone } from "@/lib/ui/status-tones";
@@ -43,6 +40,14 @@ const accessStatusBadges = {
   approved: { label: "Approved", tone: "success" },
   blocked: { label: "Blocked", tone: "danger" },
 } satisfies Record<AccessStatus, { label: string; tone: StatusTone }>;
+
+const statusFilterOptions: SelectOption<AccessStatus | "all">[] = [
+  { value: "all", label: "All" },
+  ...Object.entries(accessStatusBadges).map(([status, { label }]) => ({
+    value: status as AccessStatus,
+    label,
+  })),
+];
 
 function getColumnClassName(columnId: string) {
   switch (columnId) {
@@ -208,22 +213,13 @@ export function UserAccessManagementCard({
           aria-label="Search users"
         />
         <div className="flex min-h-9 items-center gap-2">
-          <Select
+          <OptionSelect
+            aria-label="Filter by status"
+            className="w-32"
             value={statusFilter}
-            onValueChange={(value) =>
-              setStatusFilter(value as AccessStatus | "all")
-            }
-          >
-            <SelectTrigger aria-label="Filter by status" className="w-32">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="approved">Approved</SelectItem>
-              <SelectItem value="blocked">Blocked</SelectItem>
-            </SelectContent>
-          </Select>
+            options={statusFilterOptions}
+            onValueChange={setStatusFilter}
+          />
         </div>
       </div>
       <Card className="min-w-0 overflow-hidden rounded-lg bg-card py-0">

@@ -105,9 +105,6 @@ export function GlobalSearch({
 
   const commands = filterSearchCommands(query);
   const onFlashcards = pathname === "/flashcards";
-  const view = onFlashcards
-    ? (searchParams.get("view") ?? undefined)
-    : undefined;
   const folderId = onFlashcards
     ? (searchParams.get("folderId") ?? undefined)
     : undefined;
@@ -154,11 +151,7 @@ export function GlobalSearch({
           <FlashcardResultGroup
             flashcards={results.flashcards}
             highlightQuery={results.highlightQuery}
-            detailOptions={{
-              from: view ? "flashcards-manage" : undefined,
-              view,
-              folderId,
-            }}
+            folderId={folderId}
             onSelect={navigate}
           />
         </CommandList>

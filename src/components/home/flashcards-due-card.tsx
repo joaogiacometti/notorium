@@ -41,9 +41,7 @@ export function FlashcardsDueCard({
       <Button asChild variant={caughtUp ? "outline" : "default"}>
         <Link
           href={
-            caughtUp
-              ? getFlashcardsHref("review")
-              : getFlashcardReviewSessionHref()
+            caughtUp ? getFlashcardsHref() : getFlashcardReviewSessionHref()
           }
         >
           {caughtUp ? "Browse flashcards" : "Review now"}

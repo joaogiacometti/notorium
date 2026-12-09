@@ -1,11 +1,9 @@
-import { redirect } from "next/navigation";
 import { FlashcardReviewSession } from "@/components/flashcards/review/flashcard-review-session";
 import { getFlashcardReviewStateForUser } from "@/features/flashcard-review/queries";
 import { resolveScopedFolderId } from "@/features/flashcards/scope";
 import { getAllFoldersWithPathsForUser } from "@/features/folders/queries";
 import { requireSession } from "@/lib/auth/auth";
 import { LIMITS } from "@/lib/config/limits";
-import { getFlashcardsHref } from "@/lib/navigation/detail-page-back-link";
 
 interface FlashcardReviewPageProps {
   searchParams: Promise<{ folderId?: string }>;
@@ -25,10 +23,8 @@ export default async function FlashcardReviewPage({
     { folderId: scopedFolderId, limit: LIMITS.reviewDueLimitDefault },
   );
 
-  if (initialState.summary.dueCount === 0) {
-    redirect(getFlashcardsHref("review", scopedFolderId));
-  }
-
+  // With nothing due the session opens on its caught-up state, so the
+  // sidebar's Review always lands somewhere that says so.
   return (
     <FlashcardReviewSession
       key={scopedFolderId ?? "all"}

@@ -25,14 +25,8 @@ import {
   type ManagerTableRow,
   managerTableFeatures,
 } from "@/components/shared/manager-table-features";
+import { OptionSelect } from "@/components/shared/option-select";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -382,26 +376,18 @@ export function ManagerDataTable<TRow extends RowData>({
                 // Phones keep the default page size; the row stays one line.
                 <div className="flex items-center gap-2 text-sm text-muted-foreground max-sm:hidden">
                   <span className="whitespace-nowrap">{pageSizeLabel}</span>
-                  <Select
-                    value={String(pageSize)}
-                    onValueChange={(value) => onPageSizeChange?.(Number(value))}
+                  <OptionSelect
+                    aria-label={pageSizeLabel}
+                    size="sm"
+                    className="border-border"
                     disabled={isLoading}
-                  >
-                    <SelectTrigger
-                      size="sm"
-                      className="border-border"
-                      aria-label={pageSizeLabel}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent align="end">
-                      {pageSizeOptions?.map((option) => (
-                        <SelectItem key={option} value={String(option)}>
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    value={String(pageSize)}
+                    options={(pageSizeOptions ?? []).map((option) => ({
+                      value: String(option),
+                      label: String(option),
+                    }))}
+                    onValueChange={(value) => onPageSizeChange?.(Number(value))}
+                  />
                 </div>
               ) : null}
               {hasPages ? (

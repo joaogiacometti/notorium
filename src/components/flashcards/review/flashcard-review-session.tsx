@@ -54,12 +54,17 @@ export function FlashcardReviewSession({
     resetCardViewState,
   });
   const { reviewState, currentCard, nextCard, hasPendingWrites } = controller;
-  const { dueCount, totalCount } = reviewState.summary;
+  const { dueCount } = reviewState.summary;
+  // The session's size: what was due on entry, grown if the queue outgrows
+  // it. Progress is the share done, so the bar starts empty however large the
+  // deck is, and steps back when a card returns (undo, a failed save).
+  const [sessionSize, setSessionSize] = useState(dueCount);
+  if (dueCount > sessionSize) setSessionSize(dueCount);
   usePreloadCardImages(currentCard, nextCard);
 
   useEffect(() => {
     if (exitRequested && !hasPendingWrites) {
-      router.push(getFlashcardsHref("review", folderId));
+      router.push(getFlashcardsHref(folderId));
     }
   }, [exitRequested, hasPendingWrites, router, folderId]);
 
@@ -88,9 +93,9 @@ export function FlashcardReviewSession({
     <>
       <ReviewSessionScreen
         currentCard={currentCard}
-        headerText={getDueReviewHeaderText(dueCount, totalCount)}
+        headerText={getDueReviewHeaderText(dueCount)}
         folders={folders}
-        progress={totalCount > 0 ? (totalCount - dueCount) / totalCount : 0}
+        progress={sessionSize > 0 ? (sessionSize - dueCount) / sessionSize : 0}
         revealed={revealed}
         frontSpeech={frontSpeech}
         isPending={isPending}
@@ -129,10 +134,10 @@ export function FlashcardReviewSession({
   );
 }
 
-function getDueReviewHeaderText(dueCount: number, totalCount: number) {
+function getDueReviewHeaderText(dueCount: number) {
   if (dueCount === 0) {
     return "No cards due right now";
   }
 
-  return `${dueCount} due of ${totalCount} total cards`;
+  return `${dueCount} left`;
 }

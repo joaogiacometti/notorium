@@ -2,7 +2,7 @@ import { FlashcardsManagerTableSkeleton } from "@/components/flashcards/manage/f
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
- * Route loading state for the manage view. Mirrors `FlashcardsManager`: the
+ * Route loading state for the card list. Mirrors `FlashcardsManager`: the
  * search and Create row, the folder and card filter row, then the table.
  */
 export function FlashcardsManageLoading() {

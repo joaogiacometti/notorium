@@ -24,6 +24,8 @@ interface SidebarNavLinkProps {
   icon: LucideIcon;
   /** Match the path exactly instead of treating descendants as active. */
   exact?: boolean;
+  /** Due cards behind this link; hidden at 0. */
+  dueCount?: number;
 }
 
 /**
@@ -37,6 +39,7 @@ export function SidebarNavLink({
   label,
   icon: Icon,
   exact = false,
+  dueCount = 0,
 }: Readonly<SidebarNavLinkProps>) {
   const pathname = usePathname();
   const active = exact
@@ -51,6 +54,12 @@ export function SidebarNavLink({
     >
       <Icon className="size-4 shrink-0" />
       {label}
+      {dueCount > 0 ? (
+        <span className="ml-auto rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium tabular-nums text-foreground">
+          {dueCount}
+          <span className="sr-only"> due</span>
+        </span>
+      ) : null}
     </Link>
   );
 }

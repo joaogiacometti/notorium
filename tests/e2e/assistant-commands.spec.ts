@@ -6,7 +6,7 @@ test("starts a fresh chat from the composer command menu without sending a comma
 }) => {
   const assistant = new AssistantChatFixture();
   await assistant.install(page);
-  await page.goto("/flashcards?view=manage");
+  await page.goto("/flashcards");
   await page.getByRole("button", { name: "Open assistant" }).click();
   const composer = page.getByRole("textbox", {
     name: "Message the assistant",

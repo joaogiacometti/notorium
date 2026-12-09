@@ -27,7 +27,7 @@ test("improves an unsaved card and keeps one conversation across review and edit
   const assistant = new AssistantChatFixture();
   await assistant.install(page);
   try {
-    await page.goto(`/flashcards?view=manage&folderId=${folder.id}`);
+    await page.goto(`/flashcards?folderId=${folder.id}`);
     await page.getByRole("button", { name: "Open assistant" }).click();
     await askAssistant(page, "Explain retrieval practice");
     await expect(
@@ -65,8 +65,7 @@ test("improves an unsaved card and keeps one conversation across review and edit
     await expect(
       page.getByRole("link", { name: front, exact: true }).first(),
     ).toBeVisible();
-    await page.getByRole("tab", { name: "Review", exact: true }).click();
-    await page.getByRole("link", { name: "Start review", exact: true }).click();
+    await page.goto(`/flashcards/review?folderId=${folder.id}`);
     await expect(
       page.getByText("I can help you study.", { exact: true }),
     ).toBeVisible();

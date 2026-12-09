@@ -3,51 +3,11 @@ import {
   type DocumentKind,
 } from "@/features/documents/types";
 
-export const detailPageOriginValues = ["flashcards-manage"] as const;
+type DetailPageBackLabel = "flashcards";
 
-export type DetailPageOrigin = (typeof detailPageOriginValues)[number];
-
-export type DetailPageBackLabel = "flashcards";
-export type FlashcardsReturnView = "manage" | "review";
-
-export interface DetailPageBackLink {
+interface DetailPageBackLink {
   href: string;
   label: DetailPageBackLabel;
-}
-
-interface DetailPageReturnContextInput {
-  from?: string;
-  folderId?: string;
-  view?: string;
-}
-
-interface DetailPageReturnContext {
-  from?: DetailPageOrigin;
-  folderId?: string;
-  view?: FlashcardsReturnView;
-}
-
-function isDetailPageOrigin(value: string): value is DetailPageOrigin {
-  return detailPageOriginValues.includes(value as DetailPageOrigin);
-}
-
-function isFlashcardsReturnView(value: string): value is FlashcardsReturnView {
-  return ["manage", "review"].includes(value);
-}
-
-export function resolveDetailPageReturnContext(
-  input: DetailPageReturnContextInput,
-): DetailPageReturnContext {
-  const from =
-    input.from && isDetailPageOrigin(input.from) ? input.from : undefined;
-
-  return {
-    from,
-    folderId:
-      input.folderId && input.folderId.length > 0 ? input.folderId : undefined,
-    view:
-      input.view && isFlashcardsReturnView(input.view) ? input.view : undefined,
-  };
 }
 
 function withSearchParams(
@@ -67,11 +27,8 @@ function withSearchParams(
   return query.length > 0 ? `${pathname}?${query}` : pathname;
 }
 
-export function getFlashcardsHref(
-  view: FlashcardsReturnView = "manage",
-  folderId?: string,
-) {
-  return withSearchParams("/flashcards", { view, folderId });
+export function getFlashcardsHref(folderId?: string) {
+  return withSearchParams("/flashcards", { folderId });
 }
 
 export function getFlashcardReviewSessionHref(folderId?: string) {
@@ -83,19 +40,9 @@ export function isFlashcardSessionPath(pathname: string | null) {
   return pathname === "/flashcards/review";
 }
 
-export function getFlashcardDetailHref(
-  flashcardId: string,
-  returnContext?: DetailPageReturnContextInput,
-) {
-  const context = returnContext
-    ? resolveDetailPageReturnContext(returnContext)
-    : {};
-
-  return withSearchParams(`/flashcards/${flashcardId}`, {
-    from: context.from,
-    view: context.view,
-    folderId: context.folderId,
-  });
+/** A card's detail page; `folderId` is the list scope its back link returns to. */
+export function getFlashcardDetailHref(flashcardId: string, folderId?: string) {
+  return withSearchParams(`/flashcards/${flashcardId}`, { folderId });
 }
 
 export function getNoteDetailHref(folderId: string, noteId: string) {
@@ -110,27 +57,8 @@ export function getDocumentDetailHref(item: {
   return `/folders/${item.folderId}/documents/${DOCUMENT_ROUTE_SEGMENTS[item.kind]}/${item.id}`;
 }
 
-export function resolveFlashcardDetailBackLink(
-  input: DetailPageReturnContextInput,
-): DetailPageBackLink {
-  const context = resolveDetailPageReturnContext(input);
-
-  if (context.from === "flashcards-manage") {
-    return {
-      href: getFlashcardsHref(context.view, context.folderId),
-      label: "flashcards",
-    };
-  }
-
-  if (context.view || context.folderId) {
-    return {
-      href: getFlashcardsHref(context.view ?? "manage", context.folderId),
-      label: "flashcards",
-    };
-  }
-
-  return {
-    href: "/flashcards",
-    label: "flashcards",
-  };
+export function resolveFlashcardDetailBackLink(input: {
+  folderId?: string;
+}): DetailPageBackLink {
+  return { href: getFlashcardsHref(input.folderId), label: "flashcards" };
 }

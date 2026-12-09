@@ -154,11 +154,7 @@ export function FlashcardsManager({
             }
             onSelectedFlashcardIdsChange={setSelectedFlashcardIds}
             getRowHref={(row) =>
-              getFlashcardDetailHref(row.id, {
-                from: "flashcards-manage",
-                view: "manage",
-                folderId: selectedFolderId,
-              })
+              getFlashcardDetailHref(row.id, selectedFolderId)
             }
           />
         </Card>

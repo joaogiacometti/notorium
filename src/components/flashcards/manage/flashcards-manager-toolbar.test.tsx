@@ -78,8 +78,10 @@ describe("FlashcardsManagerToolbar", () => {
     expect(baseProps.onOpenCreateDialog).toHaveBeenCalledOnce();
   });
 
+  // Regression: the select filled its label in only once mounted, so the
+  // server-rendered page showed a blank filter until hydration.
   it.each([
-    [undefined, "In review"],
+    [undefined, "Active"],
     ["studyLater", "Study later"],
     ["struggling", "Struggling"],
     ["archived", "Archived"],
@@ -97,7 +99,7 @@ describe("FlashcardsManagerToolbar", () => {
 
   it.each([
     ["Archived", "archived"],
-    ["In review", undefined],
+    ["Active", undefined],
   ] as const)("picking %s sets the filter", async (label, filter) => {
     await act(async () => {
       root.render(<FlashcardsManagerToolbar {...baseProps} filter="all" />);

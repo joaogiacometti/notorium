@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, Layers, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -8,18 +8,19 @@ import { AssistantAppFrame } from "@/components/assistant/assistant-app-frame";
 import { AssistantWorkspaceProvider } from "@/components/assistant/assistant-workspace-provider";
 import { StudyAssistant } from "@/components/assistant/study-assistant";
 import { AppSidebar } from "@/components/navbar/app-sidebar";
+import { sidebarSections } from "@/components/navbar/app-sidebar-nav";
 import { GlobalSearch } from "@/components/navbar/global-search";
 import { MobileSidebarSheet } from "@/components/shared/mobile-sidebar-sheet";
 import { SidebarCollapseProvider } from "@/components/shared/sidebar-collapse-context";
 import { SidebarCollapseToggle } from "@/components/shared/sidebar-collapse-toggle";
 import { useSidebarCollapsed } from "@/components/shared/use-sidebar-collapsed";
-import type { FolderTreeNode } from "@/features/folders/types";
+import type { FolderTree } from "@/features/folders/types";
 import { isFlashcardSessionPath } from "@/lib/navigation/detail-page-back-link";
 import { isEditableTarget } from "@/lib/shortcuts/registry";
 import { cn } from "@/lib/utils";
 
 interface AppLayoutClientProps {
-  tree: FolderTreeNode[] | null;
+  tree: FolderTree | null;
   accountName: string;
   email: string;
   isAdmin: boolean;
@@ -28,20 +29,16 @@ interface AppLayoutClientProps {
   children: React.ReactNode;
 }
 
-const collapsedLinks = [
-  // Home matches `/` exactly so it doesn't stay active on every nested route.
-  { href: "/", label: "Home", icon: Home, exact: true },
-  { href: "/flashcards", label: "Flashcards", icon: Layers },
-] as const;
-
 /**
  * Collapsed sidebar icon rail shown when the sidebar is collapsed.
  * Displays the expand toggle plus icon-only nav links (RemNote style).
  */
 function CollapsedSidebar({
   onOpenSearch,
+  dueFlashcardCount,
 }: Readonly<{
   onOpenSearch: () => void;
+  dueFlashcardCount: number;
 }>) {
   const pathname = usePathname();
 
@@ -59,8 +56,9 @@ function CollapsedSidebar({
           <Search className="size-4" />
         </button>
 
-        {collapsedLinks.map((link) => {
-          const exact = "exact" in link ? link.exact : false;
+        {sidebarSections.map((link) => {
+          const exact = link.exact;
+          const due = link.review ? dueFlashcardCount : 0;
           const active = exact
             ? pathname === link.href
             : pathname === link.href || pathname.startsWith(`${link.href}/`);
@@ -69,13 +67,16 @@ function CollapsedSidebar({
             <Link
               key={link.href}
               href={link.href}
-              aria-label={link.label}
+              aria-label={due > 0 ? `${link.label} ${due} due` : link.label}
               className={cn(
-                "flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                "relative flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-foreground",
                 active && "bg-muted text-foreground",
               )}
             >
               <Icon className="size-4" />
+              {due > 0 ? (
+                <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary" />
+              ) : null}
             </Link>
           );
         })}
@@ -135,7 +136,10 @@ export function AppLayoutClient({
     <SidebarCollapseProvider value={{ collapsed, setCollapsed }}>
       <div className="flex min-h-dvh">
         {collapsed ? (
-          <CollapsedSidebar onOpenSearch={() => setSearchOpen(true)} />
+          <CollapsedSidebar
+            onOpenSearch={() => setSearchOpen(true)}
+            dueFlashcardCount={tree?.dueFlashcardCount ?? 0}
+          />
         ) : (
           <aside className="hidden w-72 shrink-0 border-r lg:block">
             <div className="sticky top-0 flex h-svh flex-col px-2 pb-3">

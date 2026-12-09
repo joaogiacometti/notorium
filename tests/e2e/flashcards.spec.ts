@@ -1,5 +1,9 @@
 import type { Locator, Page } from "@playwright/test";
 import { LIMITS } from "@/lib/config/limits";
+import {
+  getFlashcardReviewSessionHref,
+  getFlashcardsHref,
+} from "@/lib/navigation/detail-page-back-link";
 import { expect, test } from "./support/authenticated-test";
 import { getPrefixedValue } from "./support/data";
 import {
@@ -33,20 +37,13 @@ function escapeRegex(value: string) {
   return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
-async function openFlashcardsManagePage(page: Page, folderId?: string) {
-  const query = new URLSearchParams({ view: "manage" });
-  if (folderId) query.set("folderId", folderId);
-
-  await page.goto(`/flashcards?${query.toString()}`);
+async function openFlashcardsPage(page: Page, folderId?: string) {
+  await page.goto(getFlashcardsHref(folderId));
   await expect(breadcrumbCurrent(page, "Flashcards")).toBeVisible();
 }
 
-async function openFlashcardsReviewPage(page: Page, folderId?: string) {
-  const query = new URLSearchParams({ view: "review" });
-  if (folderId) query.set("folderId", folderId);
-
-  await page.goto(`/flashcards?${query.toString()}`);
-  await expect(breadcrumbCurrent(page, "Flashcards")).toBeVisible();
+async function openReviewSession(page: Page, folderId: string) {
+  await page.goto(getFlashcardReviewSessionHref(folderId));
 }
 
 function getSessionFolderLabel(page: Page, folderName: string) {
@@ -123,7 +120,7 @@ test("can create and open a flashcard", async ({ page, e2eUser }) => {
   try {
     const folder = await createFolder(e2eUser.userId, folderName);
 
-    await openFlashcardsManagePage(page, folder.id);
+    await openFlashcardsPage(page, folder.id);
     await createFlashcardFromManageDialog(page, flashcardFront, flashcardBack);
 
     await openFlashcardDetailFromManage(page, flashcardFront);
@@ -154,7 +151,7 @@ test("can edit a flashcard", async ({ page, e2eUser }) => {
       initialBack,
     );
 
-    await page.goto(`/flashcards/${flashcard.id}?from=flashcards-manage`);
+    await page.goto(`/flashcards/${flashcard.id}`);
     await expect(page.locator("#form-edit-flashcard-front")).toContainText(
       initialFront,
     );
@@ -204,7 +201,7 @@ test("can delete a flashcard", async ({ page, e2eUser }) => {
       flashcardBack,
     );
 
-    await page.goto(`/flashcards/${flashcard.id}?from=flashcards-manage`);
+    await page.goto(`/flashcards/${flashcard.id}`);
     await expect(page.locator("#form-edit-flashcard-front")).toContainText(
       flashcardFront,
     );
@@ -219,8 +216,8 @@ test("can delete a flashcard", async ({ page, e2eUser }) => {
       .click();
 
     await expect(deleteDialog).toHaveCount(0);
-    await expect(page).toHaveURL(/\/flashcards\?view=manage/);
-    await openFlashcardsManagePage(page, folder.id);
+    await expect(page).toHaveURL(/\/flashcards$/);
+    await openFlashcardsPage(page, folder.id);
     await expect(page.getByText(flashcardFront, { exact: true })).toHaveCount(
       0,
     );
@@ -229,27 +226,32 @@ test("can delete a flashcard", async ({ page, e2eUser }) => {
   }
 });
 
-test("can switch between folder-scoped flashcards views", async ({
+test("review with nothing due opens on the caught-up state", async ({
   page,
   e2eUser,
 }) => {
-  const folderName = getUniqueFolderName("view-switch");
+  const folderName = getUniqueFolderName("empty-scope");
 
   await clearUserFoldersByNames(e2eUser.userId, [folderName]);
 
   try {
     const folder = await createFolder(e2eUser.userId, folderName);
 
-    await openFlashcardsReviewPage(page, folder.id);
+    await openFlashcardsPage(page);
     await expect(
-      page.getByRole("button", { name: "Start review", exact: true }),
-    ).toBeDisabled();
+      page
+        .getByRole("navigation", { name: "Sections" })
+        .getByRole("link", { name: /^Review/ }),
+    ).toHaveAttribute("href", "/flashcards/review");
 
-    await page.getByRole("tab", { name: "Manage", exact: true }).click();
+    await openReviewSession(page, folder.id);
     await expect(
-      page.getByRole("button", { name: "Create flashcard", exact: true }),
+      page.getByRole("heading", { name: "All caught up" }),
     ).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`folderId=${folder.id}`));
+    await page.getByRole("button", { name: "Back to flashcards" }).click();
+    await expect(page).toHaveURL(
+      new RegExp(`/flashcards\\?folderId=${folder.id}$`),
+    );
   } finally {
     await clearUserFoldersByNames(e2eUser.userId, [folderName]);
   }
@@ -283,7 +285,7 @@ test("can search folder-scoped manage flashcards without hanging", async ({
       otherBack,
     );
 
-    await openFlashcardsManagePage(page, folder.id);
+    await openFlashcardsPage(page, folder.id);
     await page
       .getByPlaceholder("Search front, back, or folder path…")
       .fill(searchTerm);
@@ -324,12 +326,9 @@ test("can enter, reload, and exit a review session", async ({
       flashcardBack,
     );
 
-    await openFlashcardsReviewPage(page, folder.id);
-    await page.getByRole("link", { name: "Start review", exact: true }).click();
+    await openReviewSession(page, folder.id);
 
-    await expect(
-      page.getByText(/due of \d+ total cards/).first(),
-    ).toBeVisible();
+    await expect(page.getByText(/^\d+ left$/).first()).toBeVisible();
     await expect(getSessionFolderLabel(page, folderName)).toBeVisible();
     await expect(page.getByText(flashcardFront)).toBeVisible();
     await expect(page).toHaveURL(
@@ -362,8 +361,7 @@ test("can complete a review session", async ({ page, e2eUser }) => {
       flashcardBack,
     );
 
-    await openFlashcardsReviewPage(page, folder.id);
-    await page.getByRole("link", { name: "Start review", exact: true }).click();
+    await openReviewSession(page, folder.id);
 
     await expect(page.getByText(flashcardFront)).toBeVisible();
     await page.getByRole("button", { name: "Show answer" }).click();
@@ -414,9 +412,8 @@ test("new cards per day caps the new cards a review session starts", async ({
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
 
-    await openFlashcardsReviewPage(page, folder.id);
-    await page.getByRole("link", { name: "Start review", exact: true }).click();
-    await expect(page.getByText("1 due of 2 total cards")).toBeVisible();
+    await openReviewSession(page, folder.id);
+    await expect(page.getByText("1 left", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Show answer" }).click();
     await page.getByRole("button", { name: /Easy/i }).click();
 
@@ -456,8 +453,7 @@ test("review respects folder scope", async ({ page, e2eUser }) => {
       otherBack,
     );
 
-    await openFlashcardsReviewPage(page, dueFolder.id);
-    await page.getByRole("link", { name: "Start review", exact: true }).click();
+    await openReviewSession(page, dueFolder.id);
     await expect(page.getByText(dueFront, { exact: true })).toBeVisible();
     await expect(page.getByText(otherFront, { exact: true })).toHaveCount(0);
   } finally {
@@ -495,8 +491,7 @@ test("study later defers a card in review and lists it in manage", async ({
       new Date(Date.now() - 60 * 1000),
     );
 
-    await openFlashcardsReviewPage(page, folder.id);
-    await page.getByRole("link", { name: "Start review", exact: true }).click();
+    await openReviewSession(page, folder.id);
     await expect(page.getByText(deferredFront)).toBeVisible();
 
     // The mark saves in the background; reload only once it has landed.
@@ -519,7 +514,7 @@ test("study later defers a card in review and lists it in manage", async ({
     await page.getByRole("button", { name: "Exit review" }).click();
     await expect(breadcrumbCurrent(page, "Flashcards")).toBeVisible();
 
-    await openFlashcardsManagePage(page, folder.id);
+    await openFlashcardsPage(page, folder.id);
     await page.getByRole("combobox", { name: "Show cards" }).click();
     await page.getByRole("option", { name: "Study later" }).click();
     await expect(page).toHaveURL(/filter=studyLater/);

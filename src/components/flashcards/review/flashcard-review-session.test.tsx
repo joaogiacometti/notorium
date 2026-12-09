@@ -68,6 +68,8 @@ vi.mock("@/components/flashcards/dialogs/reset-flashcard-dialog", () => ({
 vi.mock("@/components/flashcards/review/review-session-screen", () => ({
   ReviewSessionScreen: ({
     currentCard,
+    headerText,
+    progress,
     isLoadingMoreCards,
     canUndoReview,
     onGrade,
@@ -78,6 +80,8 @@ vi.mock("@/components/flashcards/review/review-session-screen", () => ({
     onFlashcardUpdated,
   }: {
     currentCard?: { id: string; folderId: string | null } | null;
+    headerText: string;
+    progress: number;
     isLoadingMoreCards?: boolean;
     canUndoReview: boolean;
     onGrade: (grade: "good") => void;
@@ -89,6 +93,8 @@ vi.mock("@/components/flashcards/review/review-session-screen", () => ({
   }) => (
     <div
       data-current-card-id={currentCard?.id}
+      data-header-text={headerText}
+      data-progress={progress}
       data-loading-more-cards={isLoadingMoreCards ? "true" : "false"}
       data-testid="review-session"
     >
@@ -302,9 +308,7 @@ describe("FlashcardReviewSession", () => {
 
     await act(async () => clickButton("Exit session"));
 
-    expect(router.pushedHrefs).toEqual([
-      "/flashcards?view=review&folderId=deck-1",
-    ]);
+    expect(router.pushedHrefs).toEqual(["/flashcards?folderId=deck-1"]);
   });
 
   it("waits for a grade to finish saving before leaving", async () => {
@@ -329,7 +333,7 @@ describe("FlashcardReviewSession", () => {
       await save.promise;
     });
 
-    expect(router.pushedHrefs).toEqual(["/flashcards?view=review"]);
+    expect(router.pushedHrefs).toEqual(["/flashcards"]);
   });
 
   it("exits on Escape", async () => {
@@ -339,7 +343,7 @@ describe("FlashcardReviewSession", () => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
 
-    expect(router.pushedHrefs).toEqual(["/flashcards?view=review"]);
+    expect(router.pushedHrefs).toEqual(["/flashcards"]);
   });
 
   function makeReviewCard(id: string): FlashcardReviewEntity {
@@ -362,6 +366,30 @@ describe("FlashcardReviewSession", () => {
         ?.getAttribute("data-current-card-id") ?? undefined
     );
   }
+
+  it("measures progress through this session, not the whole deck", async () => {
+    reviewFlashcardMock.mockReturnValue(new Promise(() => {}));
+    const state = makeReviewState(2, [
+      makeReviewCard("card-1"),
+      makeReviewCard("card-2"),
+    ]);
+    await renderSession({
+      ...state,
+      summary: { dueCount: 2, totalCount: 29 },
+    });
+    const session = () =>
+      document.querySelector<HTMLElement>('[data-testid="review-session"]');
+
+    expect(session()?.dataset.progress).toBe("0");
+    expect(session()?.dataset.headerText).toBe("2 left");
+
+    await act(async () => {
+      clickButton("Grade good");
+    });
+
+    expect(session()?.dataset.progress).toBe("0.5");
+    expect(session()?.dataset.headerText).toBe("1 left");
+  });
 
   it("shows the next card before the grade is saved and offers undo once it is", async () => {
     const save = createDeferred<Awaited<ReturnType<typeof reviewFlashcard>>>();

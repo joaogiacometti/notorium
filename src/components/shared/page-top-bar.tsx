@@ -8,7 +8,6 @@ import {
   Shield,
 } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { AssistantLauncherButton } from "@/components/assistant/assistant-launcher-button";
 import { MobileMenuButton } from "@/components/shared/mobile-sidebar-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -53,11 +52,6 @@ export interface Breadcrumb {
 
 interface PageTopBarProps {
   breadcrumb: Breadcrumb;
-  /**
-   * Optional view switch. It sits beside the title, as view tabs do in most
-   * apps; phones move it to the end, beside the assistant launcher.
-   */
-  switcher?: ReactNode;
 }
 
 /**
@@ -75,10 +69,7 @@ interface PageTopBarProps {
  *   }}
  * />
  */
-export function PageTopBar({
-  breadcrumb,
-  switcher,
-}: Readonly<PageTopBarProps>) {
+export function PageTopBar({ breadcrumb }: Readonly<PageTopBarProps>) {
   return (
     <div className="sticky top-0 z-chrome flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur sm:px-6">
       <MobileMenuButton />
@@ -94,10 +85,7 @@ export function PageTopBar({
         ) : null}
         <BreadcrumbCrumb item={breadcrumb.current} isCurrent />
       </nav>
-      {switcher ? (
-        <div className="shrink-0 max-sm:ml-auto sm:ml-2">{switcher}</div>
-      ) : null}
-      <div className={cn("shrink-0", switcher ? "sm:ml-auto" : "ml-auto")}>
+      <div className="ml-auto shrink-0">
         <AssistantLauncherButton />
       </div>
     </div>

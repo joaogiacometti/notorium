@@ -8,6 +8,7 @@ import {
   editFlashcardSchema,
   flashcardsManageQuerySchema,
   resetFlashcardSchema,
+  resolveFlashcardManageFilter,
 } from "@/features/flashcards/validation";
 import { LIMITS } from "@/lib/config/limits";
 import { testDocument } from "@/test/document";
@@ -151,5 +152,17 @@ describe("flashcardsManageQuerySchema", () => {
     });
 
     expect(result.success).toBe(true);
+  });
+});
+
+describe("resolveFlashcardManageFilter", () => {
+  it("keeps the study later and struggling filters", () => {
+    expect(resolveFlashcardManageFilter("studyLater")).toBe("studyLater");
+    expect(resolveFlashcardManageFilter("struggling")).toBe("struggling");
+  });
+
+  it("drops missing or unknown filters", () => {
+    expect(resolveFlashcardManageFilter(undefined)).toBeUndefined();
+    expect(resolveFlashcardManageFilter("unknown")).toBeUndefined();
   });
 });

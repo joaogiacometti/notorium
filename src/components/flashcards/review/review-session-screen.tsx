@@ -53,7 +53,7 @@ interface ReviewSessionScreenProps {
  * Routes the review session page to its empty or active card presentation.
  *
  * @example
- * <ReviewSessionScreen currentCard={card} headerText="3 due of 10 total cards" folders={folders} progress={0} revealed={false} isPending={false} onReveal={showBack} onGrade={gradeCard} onExit={exit} />
+ * <ReviewSessionScreen currentCard={card} headerText="3 left" folders={folders} progress={0} revealed={false} isPending={false} onReveal={showBack} onGrade={gradeCard} onExit={exit} />
  */
 export function ReviewSessionScreen(props: Readonly<ReviewSessionScreenProps>) {
   if (!props.currentCard) {

@@ -15,14 +15,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import type { FlashcardsView } from "@/features/flashcards/view";
 import type { FolderOption } from "@/features/folders/types";
+import { getFlashcardsHref } from "@/lib/navigation/detail-page-back-link";
 import { useSmoothedLoadingState } from "@/lib/react/use-smoothed-loading-state";
 import { cn } from "@/lib/utils";
 
 interface FolderScopeFilterProps {
   folders: FolderOption[];
-  view: FlashcardsView;
   selectedFolderId?: string;
   className?: string;
   onPendingChange?: (pending: boolean) => void;
@@ -32,15 +31,14 @@ const allFoldersValue = "__all_folders__";
 
 /**
  * Folder filter for the flashcards hub. Replaces the old in-page deck tree:
- * picking a folder scopes the current view to that folder (and descendants)
- * by setting `?folderId`; "All folders" clears the filter.
+ * picking a folder scopes the card list to that folder (and descendants) by
+ * setting `?folderId`; "All folders" clears the filter.
  *
  * @example
- * <FolderScopeFilter folders={folders} view="manage" selectedFolderId="s-1" />
+ * <FolderScopeFilter folders={folders} selectedFolderId="s-1" />
  */
 export function FolderScopeFilter({
   folders,
-  view,
   selectedFolderId,
   className,
   onPendingChange,
@@ -100,7 +98,7 @@ export function FolderScopeFilter({
     setPendingFolderId(value);
 
     startTransition(() => {
-      router.replace(getScopeHref(view, nextFolderId));
+      router.replace(getFlashcardsHref(nextFolderId));
     });
   }
 
@@ -203,15 +201,4 @@ function getFilteredFolders(folders: FolderOption[], query: string) {
   return folders.filter((folder) =>
     folder.path.toLowerCase().includes(normalizedQuery),
   );
-}
-
-function getScopeHref(view: FlashcardsView, folderId?: string) {
-  const params = new URLSearchParams();
-  params.set("view", view);
-
-  if (folderId) {
-    params.set("folderId", folderId);
-  }
-
-  return `/flashcards?${params.toString()}`;
 }
