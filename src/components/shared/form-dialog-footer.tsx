@@ -8,6 +8,8 @@ interface FormDialogFooterProps {
   pendingLabel: string;
   /** Id of the form to submit, when the footer sits outside it. */
   form?: string;
+  /** Blocks submitting while there is nothing to submit. */
+  disabled?: boolean;
 }
 
 /**
@@ -21,6 +23,7 @@ export function FormDialogFooter({
   idleLabel,
   pendingLabel,
   form,
+  disabled = false,
 }: Readonly<FormDialogFooterProps>) {
   return (
     <DialogFooter>
@@ -29,7 +32,7 @@ export function FormDialogFooter({
           Cancel
         </Button>
       </DialogClose>
-      <Button type="submit" form={form} disabled={pending}>
+      <Button type="submit" form={form} disabled={pending || disabled}>
         <AsyncButtonContent
           pending={pending}
           idleLabel={idleLabel}

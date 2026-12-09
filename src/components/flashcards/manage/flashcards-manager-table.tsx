@@ -4,6 +4,7 @@ import { Archive, Clock, Flame } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { FlashcardsTableRowActions } from "@/components/flashcards/manage/flashcards-table-row-actions";
+import { RowTriageSuggestion } from "@/components/flashcards/manage/triage-suggestion-cell";
 import type { FlashcardTarget } from "@/components/flashcards/manage/use-flashcards-manager-controller";
 import { DocumentInlinePreview } from "@/components/shared/document-inline-preview";
 import { ManagerDataTable } from "@/components/shared/manager-data-table";
@@ -88,12 +89,14 @@ const markerClassName = "size-3.5 shrink-0 text-muted-foreground";
 // archiving clears study later. Archived cards also read as set aside (muted).
 // Phones, which hide the folder column, show the folder beneath the front.
 function FrontCell({
+  id,
   href,
   front,
   folderPath,
   archived,
   studyLater,
 }: Readonly<{
+  id: string;
   href: string;
   front: RichTextDocument;
   folderPath: string;
@@ -136,9 +139,20 @@ function FrontCell({
           {folderPath}
         </p>
       ) : null}
+      <RowTriageSuggestion cardId={id} />
     </div>
   );
 }
+
+// A triage suggestion adds a line under the front; the row's other cells
+// stay level with the front's first line instead of centering, and the 16px
+// checkbox drops to the middle of that line's 24px box. Duplicate block rows
+// share a tint and a left accent, with no rule between them.
+const triageRowClassName = cn(
+  "[&:has([data-triage-suggestion])>td]:align-top [&:has([data-triage-suggestion])>td:first-child>*]:mt-2",
+  "[&:has([data-triage-block])]:bg-muted/40 [&:has([data-triage-block])>td:first-child]:shadow-[inset_2px_0_0_var(--intent-info-fill)]",
+  "[&:has([data-triage-block=inner])]:border-b-0",
+);
 
 const lapseCountColumn: ManagerColumnDef<FlashcardManageItem> = {
   id: "lapseCount",
@@ -156,6 +170,7 @@ function getFrontColumn(
     header: () => <TableHeaderLabel>Front</TableHeaderLabel>,
     cell: ({ row }) => (
       <FrontCell
+        id={row.original.id}
         href={getRowHref(row.original)}
         front={row.original.front}
         folderPath={row.original.folderPath}
@@ -317,6 +332,7 @@ export function FlashcardsManagerTable({
       nextLabel="Next"
       emptyLabel="No flashcards match your filters."
       getRowId={(row) => row.id}
+      getRowClassName={() => triageRowClassName}
       getRowHref={getRowHref}
       tableClassName="w-full"
       getColumnClassName={getColumnClassName}

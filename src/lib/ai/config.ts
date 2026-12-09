@@ -7,9 +7,10 @@ export type AiReasoningEffort = NonNullable<
   ReturnType<typeof getServerEnv>["OPENROUTER_REASONING_EFFORT"]
 >;
 
-// No AI feature needs thinking: its tokens are billed as output and count
-// against each call's small `maxOutputTokens`, so a thinking model can cut the
-// answer short. A model whose reasoning is mandatory rejects `none`; set
+// Most AI features need no thinking: its tokens are billed as output and
+// count against each call's small `maxOutputTokens`, so a thinking model can
+// cut the answer short. A feature that needs thinking raises the effort for
+// its own call. A model whose reasoning is mandatory rejects `none`; set
 // OPENROUTER_REASONING_EFFORT for it.
 const DEFAULT_REASONING_EFFORT: AiReasoningEffort = "none";
 

@@ -32,6 +32,12 @@ export type FlashcardContentItem = Pick<
   folderName: string;
   folderPath: string;
 };
+/** An existing card whose front looks like one being written. */
+export interface SimilarFlashcard {
+  id: string;
+  frontText: string;
+  folderPath: string;
+}
 export interface FlashcardManagePage {
   items: FlashcardManageItem[];
   total: number;

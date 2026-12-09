@@ -159,10 +159,10 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
     const hasBackContent = documentHasContent(currentValues.back);
     const hasContent = hasFrontContent || hasBackContent;
     const savedValues = savedValuesRef.current;
+    // A create dialog may start from a draft: only edits to it are unsaved.
     const hasUnsavedChanges =
-      mode === "edit"
-        ? !flashcardFormValuesEqual(currentValues, savedValues)
-        : hasContent;
+      !flashcardFormValuesEqual(currentValues, savedValues) &&
+      (mode === "edit" || hasContent);
 
     if ((hasUnsavedChanges || hasPendingEdits) && !isSubmitting) {
       setDiscardDialogOpen(true);

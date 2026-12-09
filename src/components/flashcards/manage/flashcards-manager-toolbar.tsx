@@ -6,11 +6,16 @@ import {
   CopyPlus,
   Flame,
   Layers,
+  Loader2,
   type LucideIcon,
   Repeat,
+  Sparkles,
 } from "lucide-react";
 import type { JSX, ReactNode } from "react";
-import { ToolbarActionBar } from "@/components/flashcards/manage/flashcards-manager-toolbar-actions";
+import {
+  ToolbarActionBar,
+  ToolbarClearButton,
+} from "@/components/flashcards/manage/flashcards-manager-toolbar-actions";
 import type { BulkCardMarks } from "@/components/flashcards/manage/use-bulk-card-marks";
 import { SearchInput } from "@/components/shared/search-input";
 import { Button } from "@/components/ui/button";
@@ -21,7 +26,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   type FlashcardManageFilter,
   flashcardManageFilterSchema,
@@ -43,6 +53,15 @@ interface FlashcardsManagerToolbarProps {
   onOpenBulkResetDialog: () => void;
   onClearSelection: () => void;
   bulkMarks: BulkCardMarks;
+  /** Triage of the current page: analyze it, then leave the suggestions. */
+  triage: {
+    analyzing: boolean;
+    onAnalyze: () => void;
+    /** Suggestions on this page; while any show, they replace the filters. */
+    suggestionCount: number;
+    /** Drop the suggestions, back to the plain list. */
+    onClear: () => void;
+  };
 }
 
 const inReviewValue = "inReview";
@@ -105,6 +124,7 @@ export function FlashcardsManagerToolbar({
   onOpenBulkResetDialog,
   onClearSelection,
   bulkMarks,
+  triage,
 }: Readonly<FlashcardsManagerToolbarProps>): JSX.Element {
   const selectedCount = selectedFlashcardIds.length;
 
@@ -147,6 +167,20 @@ export function FlashcardsManagerToolbar({
                 bulkMarks={bulkMarks}
               />
             </>
+          ) : triage.suggestionCount > 0 ? (
+            <>
+              <p className="whitespace-nowrap text-sm text-muted-foreground">
+                {triage.suggestionCount === 1
+                  ? "1 suggestion on this page"
+                  : `${triage.suggestionCount} suggestions on this page`}
+              </p>
+              <div className="ml-auto flex items-center">
+                <ToolbarClearButton
+                  label="Clear suggestions"
+                  onClick={triage.onClear}
+                />
+              </div>
+            </>
           ) : (
             <>
               {folderFilter}
@@ -154,6 +188,32 @@ export function FlashcardsManagerToolbar({
                 filter={filter}
                 onFilterChange={onFilterChange}
               />
+              {/* Phones show the icon; the tooltip and aria-label name it. */}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="ml-auto shrink-0"
+                    aria-label="Analyze this page"
+                    disabled={triage.analyzing}
+                    onClick={triage.onAnalyze}
+                  >
+                    {triage.analyzing ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="size-4" />
+                    )}
+                    <span className="max-sm:hidden">
+                      {triage.analyzing ? "Analyzing…" : "Analyze"}
+                    </span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Find duplicate, low-value, and badly written cards on this
+                  page
+                </TooltipContent>
+              </Tooltip>
             </>
           )}
         </div>

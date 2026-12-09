@@ -3,6 +3,7 @@ import type { FlashcardReviewStateQueryInput } from "@/features/flashcard-review
 import type {
   FlashcardContentItem,
   FlashcardManagePage,
+  SimilarFlashcard,
 } from "@/features/flashcards/types";
 import type { FlashcardsManageQueryInput } from "@/features/flashcards/validation";
 import { LIMITS } from "@/lib/config/limits";
@@ -60,6 +61,18 @@ export function fetchFlashcardReviewState(
     "/api/flashcards/review-state",
     query,
   );
+}
+
+/**
+ * Load the user's active cards whose front looks like `front`.
+ *
+ * @example
+ * const similar = await fetchSimilarFlashcards("What does DNS resolve?");
+ */
+export function fetchSimilarFlashcards(
+  front: string,
+): Promise<SimilarFlashcard[]> {
+  return fetchReadApi<SimilarFlashcard[]>("/api/flashcards/similar", { front });
 }
 
 function chunkFlashcardIds(flashcardIds: readonly string[]): string[][] {

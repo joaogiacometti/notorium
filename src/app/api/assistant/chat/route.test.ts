@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getOptionalSessionMock = vi.fn();
 const streamAssistantReplyForUserMock = vi.fn();
 const streamSelectionExplanationForUserMock = vi.fn();
+const streamFlashcardTriageForUserMock = vi.fn();
 
 vi.mock("@/lib/auth/auth", () => ({
   getOptionalSession: getOptionalSessionMock,
@@ -14,6 +15,10 @@ vi.mock("@/features/assistant/service", () => ({
 
 vi.mock("@/features/assistant/selection-explanation", () => ({
   streamSelectionExplanationForUser: streamSelectionExplanationForUserMock,
+}));
+
+vi.mock("@/features/flashcard-triage/service", () => ({
+  streamFlashcardTriageForUser: streamFlashcardTriageForUserMock,
 }));
 
 const validBody = {
@@ -201,5 +206,46 @@ describe("POST /api/assistant/chat", () => {
     const failed = await postChat(body);
     expect(failed.status).toBe(500);
     expect(await failed.text()).not.toContain("provider secret");
+  });
+
+  it("streams a flashcard triage for the session user", async () => {
+    streamFlashcardTriageForUserMock.mockResolvedValueOnce({
+      success: true,
+      response: new Response("triage stream"),
+    });
+    const response = await postChat({
+      intent: "triage-flashcards",
+      cardIds: ["card-1", "card-2"],
+    });
+
+    expect(await response.text()).toBe("triage stream");
+    expect(streamFlashcardTriageForUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "user-1",
+        request: {
+          intent: "triage-flashcards",
+          cardIds: ["card-1", "card-2"],
+        },
+      }),
+    );
+    expect(streamAssistantReplyForUserMock).not.toHaveBeenCalled();
+  });
+
+  it("answers triage refusals with their own status", async () => {
+    streamFlashcardTriageForUserMock.mockResolvedValueOnce({
+      success: false,
+      errorCode: "flashcards.triage.nothingToTriage",
+    });
+    const body = { intent: "triage-flashcards", cardIds: ["card-1"] };
+
+    const done = await postChat(body);
+    const invalid = await postChat({ ...body, cardIds: [] });
+
+    expect(done.status).toBe(409);
+    expect(await done.json()).toMatchObject({
+      errorCode: "flashcards.triage.nothingToTriage",
+    });
+    expect(invalid.status).toBe(400);
+    expect(streamFlashcardTriageForUserMock).toHaveBeenCalledTimes(1);
   });
 });

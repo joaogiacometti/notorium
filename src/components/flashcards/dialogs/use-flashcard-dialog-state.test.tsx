@@ -441,4 +441,29 @@ describe("useFlashcardDialogState", () => {
     expect(getByTestId(container, "discard").textContent).toBe("false");
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
+
+  it("closes a create dialog opened on a draft without asking until the draft is edited", async () => {
+    const onOpenChange = vi.fn();
+    await act(async () => {
+      root.render(
+        <TestHarness
+          open
+          onOpenChange={onOpenChange}
+          values={{
+            folderId: "deck-1",
+            front: testDocument("<p>Drafted front</p>"),
+            back: testDocument("<p>Drafted back</p>"),
+          }}
+        />,
+      );
+    });
+
+    await act(async () => getByTestId(container, "close").click());
+    expect(getByTestId(container, "discard").textContent).toBe("false");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+
+    await act(async () => getByTestId(container, "edit-front").click());
+    await act(async () => getByTestId(container, "close").click());
+    expect(getByTestId(container, "discard").textContent).toBe("true");
+  });
 });

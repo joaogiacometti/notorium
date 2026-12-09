@@ -5,7 +5,10 @@ import {
   fetchFolderDocuments,
   fetchNoteConnections,
 } from "@/lib/read-api/documents";
-import { fetchFlashcardsManagePage } from "@/lib/read-api/flashcards";
+import {
+  fetchFlashcardsManagePage,
+  fetchSimilarFlashcards,
+} from "@/lib/read-api/flashcards";
 import {
   fetchFolderDeletionSummary,
   fetchFolderOptions,
@@ -83,6 +86,16 @@ export function flashcardsManageQuery(input: FlashcardsManageQueryInput) {
     queryKey: [...libraryKeys.flashcards, input],
     queryFn: () => fetchFlashcardsManagePage(input),
     staleTime: 20 * 1000,
+    retry: false,
+  });
+}
+
+/** Under the flashcards prefix, so card writes refresh the hint. */
+export function similarFlashcardsQuery(front: string) {
+  return queryOptions({
+    queryKey: [...libraryKeys.flashcards, "similar", front] as const,
+    queryFn: () => fetchSimilarFlashcards(front),
+    staleTime: 60 * 1000,
     retry: false,
   });
 }

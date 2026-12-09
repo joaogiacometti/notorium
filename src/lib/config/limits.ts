@@ -85,6 +85,28 @@ export const LIMITS = {
   assistantLibrarySearchTermMaxChars: 60,
   assistantLibraryHitsPerKind: 4,
   assistantLibraryExcerptMaxChars: 120,
+  // Cards one triage run judges. Their text plus duplicate candidates must fit
+  // one model request, and the suggestions one sitting of review.
+  flashcardTriageBatchMax: 60,
+  // Similar cards from the whole library offered per batch card as duplicates.
+  flashcardTriageCandidatesPerCard: 3,
+  // Per card face in the triage prompt; enough to judge what a card asks.
+  flashcardTriageFaceMaxChars: 500,
+  flashcardTriageReasonMaxChars: 300,
+  flashcardTriageConceptMaxChars: 200,
+  // Each face of a drafted card, as model Markdown.
+  flashcardTriageDraftMaxChars: 1500,
+  // Cards a rewrite may split one card into, as for a list of items; each is
+  // reviewed one by one.
+  flashcardTriageSplitMax: 8,
+  // Real duplicates come in twos and threes; a bigger group is a model
+  // grouping unrelated cards, and accepting it would delete them.
+  flashcardTriageMergeMax: 5,
+  // The create dialog's "similar cards" hint: shortest front worth checking,
+  // how close a front must be (pg_trgm similarity), and how many to show.
+  similarFlashcardFrontMinChars: 8,
+  similarFlashcardMinScore: 0.5,
+  similarFlashcardsMax: 3,
   trustedProxyCount: 0,
   ipAddressMaxLength: 64,
 } as const;
@@ -98,4 +120,7 @@ export const AI_LIMITS = {
   // Well above the reply's 80 words: thinking counts against this budget, and a
   // cut-off explanation is shown as a failure rather than as partial text.
   selectionExplanationMaxOutputTokens: 1000,
+  // A full batch's suggestions and drafts, plus the low-effort thinking
+  // triage always uses, fit well below.
+  flashcardTriageMaxOutputTokens: 12000,
 } as const;

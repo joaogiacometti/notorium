@@ -139,12 +139,28 @@ export function ToolbarActionBar({
         icon={<Trash2 className="size-4" />}
       />
       <div className="hidden h-5 w-px bg-border/60 sm:block" />
-      <ToolbarIconActionButton
-        ariaLabel="Clear selection"
-        onClick={onClearSelection}
-        className={actionClassName}
-        icon={<X className="size-4" />}
-      />
+      <ToolbarClearButton label="Clear selection" onClick={onClearSelection} />
     </div>
+  );
+}
+
+/**
+ * Ends a toolbar mode that replaced the filters (a selection, triage
+ * suggestions), back to the plain list.
+ *
+ * @example
+ * <ToolbarClearButton label="Clear selection" onClick={clearSelection} />
+ */
+export function ToolbarClearButton({
+  label,
+  onClick,
+}: Readonly<{ label: string; onClick: () => void }>): JSX.Element {
+  return (
+    <ToolbarIconActionButton
+      ariaLabel={label}
+      onClick={onClick}
+      className={actionClassName}
+      icon={<X className="size-4" />}
+    />
   );
 }

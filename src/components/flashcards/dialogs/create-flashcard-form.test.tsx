@@ -1,4 +1,5 @@
-import { act } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { useForm } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +11,15 @@ import { testDocument } from "@/test/document";
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
 };
+
+const similarCards = vi.hoisted(() => ({
+  current: [] as { id: string; frontText: string; folderPath: string }[],
+}));
+
+vi.mock("@/lib/read-api/flashcards", () => ({
+  fetchSimilarFlashcards: async () => similarCards.current,
+  fetchFlashcardsManagePage: vi.fn(),
+}));
 
 const editorCallbacks = new Map<string, (pending: boolean) => void>();
 
@@ -34,8 +44,12 @@ function Harness({
   onCreateFolder,
   onSubmit = async () => {},
   isDuplicate = false,
+  front = "",
+  isSubmitting = false,
 }: Readonly<{
   isDuplicate?: boolean;
+  front?: string;
+  isSubmitting?: boolean;
   folders?: FolderOption[];
   onCreateFolder?: (name: string) => Promise<boolean>;
   onSubmit?: (values: FlashcardFormValues) => Promise<void>;
@@ -43,31 +57,36 @@ function Harness({
   const form = useForm<FlashcardFormValues>({
     defaultValues: {
       folderId: "",
-      front: testDocument(""),
+      front: testDocument(front),
       back: testDocument(""),
       speakFront: false,
     },
   });
 
+  // The form's similar-cards hint reads through the app's query cache.
+  const [queryClient] = useState(() => new QueryClient());
+
   return (
-    <CreateFlashcardForm
-      open
-      form={form}
-      formId="form-create-flashcard"
-      folders={folders}
-      onCreateFolder={onCreateFolder}
-      onSubmit={onSubmit}
-      isSubmitting={false}
-      duplicateFrontMessage={
-        isDuplicate ? "A flashcard with this front already exists." : null
-      }
-      keepOptions={{
-        keepFrontAfterSubmit: false,
-        onKeepFrontAfterSubmitChange: () => {},
-        keepBackAfterSubmit: false,
-        onKeepBackAfterSubmitChange: () => {},
-      }}
-    />
+    <QueryClientProvider client={queryClient}>
+      <CreateFlashcardForm
+        open
+        form={form}
+        formId="form-create-flashcard"
+        folders={folders}
+        onCreateFolder={onCreateFolder}
+        onSubmit={onSubmit}
+        isSubmitting={isSubmitting}
+        duplicateFrontMessage={
+          isDuplicate ? "A flashcard with this front already exists." : null
+        }
+        keepOptions={{
+          keepFrontAfterSubmit: false,
+          onKeepFrontAfterSubmitChange: () => {},
+          keepBackAfterSubmit: false,
+          onKeepBackAfterSubmitChange: () => {},
+        }}
+      />
+    </QueryClientProvider>
   );
 }
 
@@ -99,6 +118,7 @@ describe("CreateFlashcardForm", () => {
 
   beforeEach(() => {
     editorCallbacks.clear();
+    similarCards.current = [];
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -238,5 +258,25 @@ describe("CreateFlashcardForm", () => {
     });
 
     expect(submitted).toEqual([expect.objectContaining({ speakFront: true })]);
+  });
+
+  it("does not list the card being saved as a similar card", async () => {
+    // Saving refreshes card reads, so the check would find the new card.
+    similarCards.current = [
+      {
+        id: "new",
+        frontText: "What does DNS resolve?",
+        folderPath: "Networks",
+      },
+    ];
+    const front = "<p>What does DNS resolve?</p>";
+    await act(async () => root.render(<Harness front={front} />));
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain("1 similar card"),
+    );
+
+    await act(async () => root.render(<Harness front={front} isSubmitting />));
+
+    expect(container.textContent).not.toContain("similar card");
   });
 });

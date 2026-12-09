@@ -219,3 +219,11 @@ export type FlashcardsManageQueryInput = z.infer<
 export const flashcardContentsQuerySchema = z.object({
   ids: z.array(idSchema).min(1).max(LIMITS.flashcardContentsReadMax),
 });
+
+export const similarFlashcardsQuerySchema = z.object({
+  front: z
+    .string()
+    .trim()
+    .min(LIMITS.similarFlashcardFrontMinChars)
+    .max(LIMITS.flashcardFrontMax),
+});

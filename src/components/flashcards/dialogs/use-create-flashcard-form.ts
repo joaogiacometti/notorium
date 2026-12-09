@@ -12,21 +12,27 @@ import {
   flashcardFormSchema,
 } from "@/features/flashcards/validation";
 import { emptyDocument } from "@/lib/editor/document";
+import type { ActionResult } from "@/lib/server/server-action-errors";
+
+export type FlashcardDraft = Pick<FlashcardFormValues, "front" | "back"> &
+  Partial<Pick<FlashcardFormValues, "speakFront">>;
 
 /**
- * Empty create-flashcard form values, optionally pre-selecting a folder.
+ * Create-flashcard form values: empty, or a drafted card's faces, optionally
+ * pre-selecting a folder.
  *
  * @example
  * getCreateFlashcardFormValues("folder-1");
  */
 export function getCreateFlashcardFormValues(
   folderId?: string | null,
+  draft?: FlashcardDraft,
 ): FlashcardFormValues {
   return {
     folderId: folderId ?? "",
-    front: emptyDocument(),
-    back: emptyDocument(),
-    speakFront: false,
+    front: draft?.front ?? emptyDocument(),
+    back: draft?.back ?? emptyDocument(),
+    speakFront: draft?.speakFront ?? false,
   };
 }
 
@@ -35,6 +41,11 @@ interface UseCreateFlashcardFormOptions {
   onOpenChange: (open: boolean) => void;
   onCreated?: (flashcard: FlashcardEntity) => void;
   folderId?: string;
+  draft?: FlashcardDraft;
+  /** Saves the form instead of creating a card, as a triage merge does. */
+  save?: (
+    values: FlashcardFormValues,
+  ) => Promise<ActionResult<{ flashcard?: FlashcardEntity }>>;
 }
 
 /**
@@ -50,10 +61,13 @@ export function useCreateFlashcardForm({
   onOpenChange,
   onCreated,
   folderId,
+  draft,
+  save,
 }: Readonly<UseCreateFlashcardFormOptions>) {
+  const values = getCreateFlashcardFormValues(folderId, draft);
   const form = useForm<FlashcardFormValues>({
     resolver: zodResolver(flashcardFormSchema),
-    defaultValues: getCreateFlashcardFormValues(folderId),
+    defaultValues: values,
   });
   const { folders, foldersLoading, handleCreateFolder } =
     useCreateInlineFolderPicker({
@@ -70,9 +84,9 @@ export function useCreateFlashcardForm({
     mode: "create",
     open,
     onOpenChange,
-    values: getCreateFlashcardFormValues(folderId),
+    values,
     form,
-    onSubmitAction: (values) => createFlashcard(values),
+    onSubmitAction: (values) => (save ?? createFlashcard)(values),
     onSuccess: (flashcard) => {
       if (flashcard) {
         onCreated?.(flashcard);

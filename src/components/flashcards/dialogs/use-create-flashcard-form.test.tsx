@@ -13,4 +13,17 @@ describe("getCreateFlashcardFormValues", () => {
       speakFront: false,
     });
   });
+
+  it("starts from a drafted card's faces when one is given", () => {
+    const draft = {
+      front: testDocument("What does DNS do?"),
+      back: testDocument("Resolves names to IP addresses."),
+    };
+
+    expect(getCreateFlashcardFormValues("folder-1", draft)).toEqual({
+      folderId: "folder-1",
+      ...draft,
+      speakFront: false,
+    });
+  });
 });

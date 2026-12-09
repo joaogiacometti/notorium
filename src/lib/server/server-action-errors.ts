@@ -81,6 +81,12 @@ const ERROR_MESSAGES = {
   "flashcards.invalidData": "Invalid flashcard data.",
   "flashcards.notFound": "Flashcard not found.",
   "flashcards.duplicateFront": "A flashcard with this front already exists.",
+  "flashcards.triage.nothingToTriage":
+    "Every active card in this folder has already been triaged.",
+  "flashcards.triage.unavailable":
+    "Couldn't triage these flashcards. Please try again.",
+  "flashcards.triage.mergeChanged":
+    "These cards changed since triage. Run triage again.",
   "flashcards.review.invalidData": "Invalid review input.",
   "flashcards.review.notFound": "Flashcard not found for review.",
   "flashcards.review.notDue": "This flashcard is not due yet.",

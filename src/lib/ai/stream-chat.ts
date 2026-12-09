@@ -2,6 +2,7 @@ import {
   convertToModelMessages,
   isStepCount,
   streamText,
+  type ToolChoice,
   type ToolSet,
   type UIMessage,
 } from "ai";
@@ -20,6 +21,8 @@ interface StreamChatResponseOptions {
   tools?: ToolSet;
   /** Available this reply; all definitions remain available for history. */
   activeTools?: string[];
+  /** Force a tool call, for requests whose only answer is that tool's input. */
+  toolChoice?: ToolChoice<ToolSet>;
   /**
    * Model calls allowed per reply (default 1). Above 1, results of tools with
    * `execute` go back to the model so it can answer from them; each extra
@@ -64,6 +67,7 @@ export async function streamChatResponse({
   maxOutputTokens,
   tools,
   activeTools,
+  toolChoice,
   maxModelSteps = 1,
   stopAfterTools = [],
   singleUseTools = [],
@@ -77,6 +81,7 @@ export async function streamChatResponse({
     maxOutputTokens,
     tools,
     activeTools,
+    toolChoice,
     prepareStep: ({ steps }) => {
       const completed = new Set(
         steps.flatMap((step) =>

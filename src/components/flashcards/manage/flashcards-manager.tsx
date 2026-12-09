@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Lock } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { DeleteFlashcardDialog } from "@/components/flashcards/dialogs/delete-flashcard-dialog";
 import { LazyCreateFlashcardDialog as CreateFlashcardDialog } from "@/components/flashcards/dialogs/lazy-create-flashcard-dialog";
 import { ResetFlashcardDialog } from "@/components/flashcards/dialogs/reset-flashcard-dialog";
@@ -13,8 +13,16 @@ import { FlashcardsManagerToolbar } from "@/components/flashcards/manage/flashca
 import { LazyBulkDeleteFlashcardsDialog as BulkDeleteFlashcardsDialog } from "@/components/flashcards/manage/lazy-bulk-delete-flashcards-dialog";
 import { LazyBulkMoveFlashcardsDialog as BulkMoveFlashcardsDialog } from "@/components/flashcards/manage/lazy-bulk-move-flashcards-dialog";
 import { LazyBulkResetFlashcardsDialog as BulkResetFlashcardsDialog } from "@/components/flashcards/manage/lazy-bulk-reset-flashcards-dialog";
+import {
+  startDrafting,
+  TriageDraftDialogs,
+  type TriageDrafting,
+} from "@/components/flashcards/manage/triage-draft-dialogs";
+import { arrangeDuplicateBlocks } from "@/components/flashcards/manage/triage-rows";
+import { TriageProvider } from "@/components/flashcards/manage/triage-suggestion-cell";
 import { useBulkCardMarks } from "@/components/flashcards/manage/use-bulk-card-marks";
 import { useFlashcardCopy } from "@/components/flashcards/manage/use-flashcard-copy";
+import { useFlashcardTriage } from "@/components/flashcards/manage/use-flashcard-triage";
 import { useFlashcardsManagerController } from "@/components/flashcards/manage/use-flashcards-manager-controller";
 import { saveFlashcardsArchived } from "@/components/flashcards/shared/save-flashcard-mark";
 import { toggleStudyLater } from "@/components/flashcards/shared/toggle-study-later";
@@ -81,6 +89,13 @@ export function FlashcardsManager({
     selectedIds: selectedFlashcardIds,
     onSaved: clearSelection,
   });
+  const [drafting, setDrafting] = useState<TriageDrafting | null>(null);
+  const triage = useFlashcardTriage({
+    onDraft: (suggestion) => setDrafting(startDrafting(suggestion)),
+  });
+  const pageIds = flashcards.map((card) => card.id);
+  // While suggestions show, only their cards do, duplicates side by side.
+  const triageRows = arrangeDuplicateBlocks(flashcards, triage.suggestionFor);
   const isManageScopeLoading =
     isScopeChanging ||
     (managePageQuery.isFetching && managePageQuery.isPlaceholderData);
@@ -102,45 +117,49 @@ export function FlashcardsManager({
     }
 
     return (
-      <Card className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg bg-card py-0">
-        <FlashcardsManagerTable
-          flashcards={flashcards}
-          total={total}
-          selectedFlashcardIds={selectedFlashcardIds}
-          pageIndex={pageIndex}
-          pageSize={pageSize}
-          isLoading={isManageScopeLoading}
-          showLapseCount={filter === "struggling"}
-          onCopyRequested={(flashcardId) =>
-            void copyFlashcardsById([flashcardId])
-          }
-          onMoveRequested={(target) => setDialog({ kind: "move", target })}
-          onPageIndexChange={setPageIndex}
-          onPageSizeChange={setPageSize}
-          onDeleteRequested={(target) => setDialog({ kind: "delete", target })}
-          onResetRequested={(target) => setDialog({ kind: "reset", target })}
-          onStudyLaterToggleRequested={(item) =>
-            void toggleStudyLater(queryClient, item, () => clearSelection())
-          }
-          onArchiveToggleRequested={(item) =>
-            void saveFlashcardsArchived(
-              queryClient,
-              [item.id],
-              item.archivedAt === null,
-            ).then((saved) => {
-              if (saved) clearSelection();
-            })
-          }
-          onSelectedFlashcardIdsChange={setSelectedFlashcardIds}
-          getRowHref={(row) =>
-            getFlashcardDetailHref(row.id, {
-              from: "flashcards-manage",
-              view: "manage",
-              folderId: selectedFolderId,
-            })
-          }
-        />
-      </Card>
+      <TriageProvider triage={triage} blockPositions={triageRows.positions}>
+        <Card className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg bg-card py-0">
+          <FlashcardsManagerTable
+            flashcards={triageRows.rows}
+            total={total}
+            selectedFlashcardIds={selectedFlashcardIds}
+            pageIndex={pageIndex}
+            pageSize={pageSize}
+            isLoading={isManageScopeLoading}
+            showLapseCount={filter === "struggling"}
+            onCopyRequested={(flashcardId) =>
+              void copyFlashcardsById([flashcardId])
+            }
+            onMoveRequested={(target) => setDialog({ kind: "move", target })}
+            onPageIndexChange={setPageIndex}
+            onPageSizeChange={setPageSize}
+            onDeleteRequested={(target) =>
+              setDialog({ kind: "delete", target })
+            }
+            onResetRequested={(target) => setDialog({ kind: "reset", target })}
+            onStudyLaterToggleRequested={(item) =>
+              void toggleStudyLater(queryClient, item, () => clearSelection())
+            }
+            onArchiveToggleRequested={(item) =>
+              void saveFlashcardsArchived(
+                queryClient,
+                [item.id],
+                item.archivedAt === null,
+              ).then((saved) => {
+                if (saved) clearSelection();
+              })
+            }
+            onSelectedFlashcardIdsChange={setSelectedFlashcardIds}
+            getRowHref={(row) =>
+              getFlashcardDetailHref(row.id, {
+                from: "flashcards-manage",
+                view: "manage",
+                folderId: selectedFolderId,
+              })
+            }
+          />
+        </Card>
+      </TriageProvider>
     );
   };
 
@@ -155,6 +174,12 @@ export function FlashcardsManager({
         }
         filter={filter}
         onFilterChange={setFilter}
+        triage={{
+          analyzing: triage.analyzing,
+          onAnalyze: () => void triage.analyze(flashcards),
+          suggestionCount: triage.countFor(pageIds),
+          onClear: triage.clear,
+        }}
         isCopyingSelection={isCopying}
         onCopySelection={() =>
           void copySelectedFlashcards(flashcards, selectedFlashcardIds)
@@ -182,6 +207,12 @@ export function FlashcardsManager({
         onOpenChange={(open) => setDialog(open ? { kind: "create" } : null)}
         onCreated={clearSelection}
         folderId={selectedFolderId}
+      />
+      <TriageDraftDialogs
+        drafting={drafting}
+        onDraftingChange={setDrafting}
+        triage={triage}
+        onSaved={clearSelection}
       />
       <BulkDeleteFlashcardsDialog
         ids={selectedFlashcardIds}

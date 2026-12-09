@@ -22,6 +22,12 @@ const baseProps = {
   onOpenBulkDeleteDialog: vi.fn(),
   onOpenBulkResetDialog: vi.fn(),
   onClearSelection: vi.fn(),
+  triage: {
+    analyzing: false,
+    onAnalyze: vi.fn(),
+    suggestionCount: 0,
+    onClear: vi.fn(),
+  },
   bulkMarks: {
     intents: { studyLater: "mark", archive: "archive" },
     isSaving: false,

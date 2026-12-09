@@ -1,11 +1,19 @@
 "use client";
 
-import { CreateFlashcardForm } from "@/components/flashcards/dialogs/create-flashcard-form";
+import {
+  CreateFlashcardForm,
+  type SubmitLabels,
+} from "@/components/flashcards/dialogs/create-flashcard-form";
 import { FlashcardEditorDialogContent } from "@/components/flashcards/dialogs/flashcard-editor-dialog-content";
-import { useCreateFlashcardForm } from "@/components/flashcards/dialogs/use-create-flashcard-form";
+import {
+  type FlashcardDraft,
+  useCreateFlashcardForm,
+} from "@/components/flashcards/dialogs/use-create-flashcard-form";
 import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import type { FlashcardEntity } from "@/features/flashcards/types";
+import type { FlashcardFormValues } from "@/features/flashcards/validation";
+import type { ActionResult } from "@/lib/server/server-action-errors";
 
 interface CreateFlashcardDialogProps {
   folderId?: string;
@@ -13,6 +21,19 @@ interface CreateFlashcardDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated?: (flashcard: FlashcardEntity) => void;
+  /** Starts the form from a drafted card instead of an empty one. */
+  draft?: FlashcardDraft;
+  /** Cards the draft replaces, left out of the similar-card hint. */
+  replaces?: readonly string[];
+  title?: string;
+  /**
+   * Saves the form instead of creating a card, as a triage merge does;
+   * `onCreated` then receives the saved card.
+   */
+  save?: (
+    values: FlashcardFormValues,
+  ) => Promise<ActionResult<{ flashcard?: FlashcardEntity }>>;
+  submitLabels?: SubmitLabels;
 }
 
 export function CreateFlashcardDialog({
@@ -21,6 +42,11 @@ export function CreateFlashcardDialog({
   open,
   onOpenChange,
   onCreated,
+  draft,
+  replaces,
+  title = "Create flashcard",
+  save,
+  submitLabels,
 }: Readonly<CreateFlashcardDialogProps>) {
   const { folders, foldersLoading, form, dialog, handleCreateFolder } =
     useCreateFlashcardForm({
@@ -28,13 +54,15 @@ export function CreateFlashcardDialog({
       onOpenChange,
       onCreated,
       folderId,
+      draft,
+      save,
     });
 
   return (
     <>
       <Dialog open={open} onOpenChange={dialog.handleOpenChange}>
         {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
-        <FlashcardEditorDialogContent title="Create flashcard">
+        <FlashcardEditorDialogContent title={title}>
           <CreateFlashcardForm
             open={open}
             form={form}
@@ -49,12 +77,19 @@ export function CreateFlashcardDialog({
             duplicateFrontMessage={
               dialog.isDuplicateFront ? dialog.duplicateFrontMessage : null
             }
-            keepOptions={{
-              keepFrontAfterSubmit: dialog.keepFrontAfterSubmit,
-              onKeepFrontAfterSubmitChange: dialog.setKeepFrontAfterSubmit,
-              keepBackAfterSubmit: dialog.keepBackAfterSubmit,
-              onKeepBackAfterSubmitChange: dialog.setKeepBackAfterSubmit,
-            }}
+            submitLabels={submitLabels}
+            replaces={replaces}
+            keepOptions={
+              draft
+                ? undefined
+                : {
+                    keepFrontAfterSubmit: dialog.keepFrontAfterSubmit,
+                    onKeepFrontAfterSubmitChange:
+                      dialog.setKeepFrontAfterSubmit,
+                    keepBackAfterSubmit: dialog.keepBackAfterSubmit,
+                    onKeepBackAfterSubmitChange: dialog.setKeepBackAfterSubmit,
+                  }
+            }
           />
         </FlashcardEditorDialogContent>
       </Dialog>

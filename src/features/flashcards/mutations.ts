@@ -65,7 +65,6 @@ export async function createFlashcardForUser(
   const folderError = await validateFolderTarget(userId, target, null);
   if (folderError) return folderError;
 
-  const schedulingState = getInitialFlashcardSchedulingState();
   const written = await writeFlashcardIntoFolder(
     getDb(),
     userId,
@@ -73,21 +72,7 @@ export async function createFlashcardForUser(
     async (writer, folderId) => {
       const [inserted] = await writer
         .insert(flashcard)
-        .values({
-          folderId,
-          userId,
-          ...flashcardContentColumns(data),
-          state: schedulingState.state,
-          dueAt: schedulingState.dueAt,
-          stability: schedulingState.stability,
-          stabilityFast: schedulingState.stabilityFast,
-          difficulty: schedulingState.difficulty,
-          intervalDays: schedulingState.intervalDays,
-          learningStep: schedulingState.learningStep,
-          lastReviewedAt: schedulingState.lastReviewedAt,
-          reviewCount: schedulingState.reviewCount,
-          lapseCount: schedulingState.lapseCount,
-        })
+        .values(newFlashcardColumns(userId, folderId, data))
         .returning();
       return inserted;
     },
@@ -96,7 +81,32 @@ export async function createFlashcardForUser(
   return { success: true, flashcard: written.value };
 }
 
-function flashcardContentColumns(data: CreateFlashcardForm) {
+/** A new card's row: its content, unscheduled, in `folderId`. */
+export function newFlashcardColumns(
+  userId: string,
+  folderId: string,
+  data: CreateFlashcardForm,
+) {
+  const schedulingState = getInitialFlashcardSchedulingState();
+  return {
+    folderId,
+    userId,
+    ...flashcardContentColumns(data),
+    state: schedulingState.state,
+    dueAt: schedulingState.dueAt,
+    stability: schedulingState.stability,
+    stabilityFast: schedulingState.stabilityFast,
+    difficulty: schedulingState.difficulty,
+    intervalDays: schedulingState.intervalDays,
+    learningStep: schedulingState.learningStep,
+    lastReviewedAt: schedulingState.lastReviewedAt,
+    reviewCount: schedulingState.reviewCount,
+    lapseCount: schedulingState.lapseCount,
+  };
+}
+
+/** The columns a card's content writes, with its derived text. */
+export function flashcardContentColumns(data: CreateFlashcardForm) {
   return {
     front: data.front,
     frontText: documentText(data.front),

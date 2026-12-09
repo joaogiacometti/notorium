@@ -70,7 +70,8 @@ async function insertTargetPath(
  * @example await writeFlashcardIntoFolder(getDb(), userId, target, (db, folderId) => update(db, folderId));
  */
 export async function writeFlashcardIntoFolder<T>(
-  db: ReturnType<typeof getDb>,
+  // The database, or a transaction the write joins.
+  db: CardWriter & Pick<ReturnType<typeof getDb>, "transaction">,
   userId: string,
   target: FlashcardFolderTarget,
   write: (writer: CardWriter, folderId: string) => Promise<T | undefined>,

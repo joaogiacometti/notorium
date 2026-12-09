@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { useActiveFlashcardEditor } from "@/components/assistant/use-active-flashcard-editor";
+import { SimilarFlashcardsNotice } from "@/components/flashcards/dialogs/similar-flashcards-notice";
 import { FlashcardCardEditor } from "@/components/flashcards/shared/flashcard-card-editor";
 import { FlashcardFolderField } from "@/components/flashcards/shared/flashcard-folder-field";
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
@@ -31,8 +32,25 @@ interface CreateFlashcardFormProps<TValues extends FlashcardFormValues> {
   isSubmitting: boolean;
   isSaved?: boolean;
   duplicateFrontMessage: string | null;
-  keepOptions: CreateFlashcardKeepOptions;
+  /** "Keep front/back" serve a run of captures; a reviewed draft has none. */
+  keepOptions?: CreateFlashcardKeepOptions;
+  /** Submit button labels, when saving does more than create the card. */
+  submitLabels?: SubmitLabels;
+  /** Cards this save replaces (merged or rewritten): not listed as similar. */
+  replaces?: readonly string[];
 }
+
+export interface SubmitLabels {
+  idle: string;
+  pending: string;
+  saved: string;
+}
+
+const createLabels: SubmitLabels = {
+  idle: "Create",
+  pending: "Creating…",
+  saved: "Created",
+};
 
 /**
  * Body and footer of the create dialog: folder, the shared card editor, and
@@ -53,6 +71,8 @@ export function CreateFlashcardForm<TValues extends FlashcardFormValues>({
   isSaved,
   duplicateFrontMessage,
   keepOptions,
+  submitLabels = createLabels,
+  replaces,
 }: Readonly<CreateFlashcardFormProps<TValues>>) {
   const [pendingImageUploads, setPendingImageUploads] = useState(0);
   const isImageUploading = pendingImageUploads > 0;
@@ -101,39 +121,48 @@ export function CreateFlashcardForm<TValues extends FlashcardFormValues>({
         />
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-t px-4 py-3 sm:px-6">
-        <KeepFieldToggle
-          id={`${formId}-keep-front`}
-          label="Keep front"
-          checked={keepOptions.keepFrontAfterSubmit}
-          disabled={isSubmitting}
-          onCheckedChange={keepOptions.onKeepFrontAfterSubmitChange}
-        />
-        <KeepFieldToggle
-          id={`${formId}-keep-back`}
-          label="Keep back"
-          checked={keepOptions.keepBackAfterSubmit}
-          disabled={isSubmitting}
-          onCheckedChange={keepOptions.onKeepBackAfterSubmitChange}
-        />
-        <Button
-          type="submit"
-          form={formId}
-          disabled={submitBlocked}
-          aria-keyshortcuts="Control+Enter Meta+Enter"
-          className={cn(
-            "ml-auto",
-            isSaved &&
-              "bg-(--intent-success-fill) text-primary-foreground hover:bg-(--intent-success-fill)/90",
+        {keepOptions ? (
+          <>
+            <KeepFieldToggle
+              id={`${formId}-keep-front`}
+              label="Keep front"
+              checked={keepOptions.keepFrontAfterSubmit}
+              disabled={isSubmitting}
+              onCheckedChange={keepOptions.onKeepFrontAfterSubmitChange}
+            />
+            <KeepFieldToggle
+              id={`${formId}-keep-back`}
+              label="Keep back"
+              checked={keepOptions.keepBackAfterSubmit}
+              disabled={isSubmitting}
+              onCheckedChange={keepOptions.onKeepBackAfterSubmitChange}
+            />
+          </>
+        ) : null}
+        <div className="ml-auto flex items-center gap-2">
+          {/* Saving refreshes card reads, and the check would find the card being saved. */}
+          {isSubmitting ? null : (
+            <SimilarFlashcardsNotice form={form} exclude={replaces} />
           )}
-        >
-          <AsyncButtonContent
-            pending={isSubmitting}
-            idleLabel="Create"
-            pendingLabel="Creating…"
-            saved={isSaved}
-            savedLabel="Created"
-          />
-        </Button>
+          <Button
+            type="submit"
+            form={formId}
+            disabled={submitBlocked}
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+            className={cn(
+              isSaved &&
+                "bg-(--intent-success-fill) text-primary-foreground hover:bg-(--intent-success-fill)/90",
+            )}
+          >
+            <AsyncButtonContent
+              pending={isSubmitting}
+              idleLabel={submitLabels.idle}
+              pendingLabel={submitLabels.pending}
+              saved={isSaved}
+              savedLabel={submitLabels.saved}
+            />
+          </Button>
+        </div>
       </div>
     </form>
   );
