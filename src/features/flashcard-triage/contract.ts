@@ -6,7 +6,7 @@ import type {
   ActionErrorResult,
   ActionResult,
 } from "@/lib/server/server-action-errors";
-import { idSchema } from "@/lib/validations/schemas";
+import { bulkIdsSchema, idSchema } from "@/lib/validations/schemas";
 
 /** The cards to triage: the active ones among them, up to the batch cap. */
 export const flashcardTriageRequestSchema = z.strictObject({
@@ -40,26 +40,24 @@ export interface TriageDraft {
   back: RichTextDocument;
 }
 
+/**
+ * What triage found about a card. Analysis only judges; the cards that fix a
+ * merge or rewrite are drafted separately, after analysis.
+ */
 export type TriageSuggestion =
   | {
       kind: "merge";
       keep: TriageCard;
       duplicates: TriageCard[];
       reason: string;
-      /** The one card the group becomes, saved in place of `keep`. */
-      draft: TriageDraft;
     }
   | { kind: "archive"; card: TriageCard; reason: string }
   | {
       kind: "rewrite";
       card: TriageCard;
+      /** What the new card asks, or the cards it is split into. */
       concept: string;
       reason: string;
-      /**
-       * The replacement cards, one or several when the card is split; the old
-       * card is archived once they are reviewed.
-       */
-      drafts: TriageDraft[];
     };
 
 export interface FlashcardTriageResult {
@@ -73,11 +71,58 @@ export function suggestionCards(suggestion: TriageSuggestion): TriageCard[] {
     : [suggestion.card];
 }
 
-/** A suggestion whose drafted card the user reviews before it is saved. */
-export type DraftedSuggestion = Extract<
+/** A suggestion fixed by new cards, drafted separately after analysis. */
+export type FixSuggestion = Extract<
   TriageSuggestion,
   { kind: "merge" | "rewrite" }
 >;
+
+/**
+ * A suggestion with the cards drafted for it, for the user to review: a
+ * merge's one card, or a rewrite's card or cards when it is split. The old
+ * cards are replaced once they are saved.
+ */
+export type DraftedSuggestion = FixSuggestion & { drafts: TriageDraft[] };
+
+const draftReasonSchema = z
+  .string()
+  .trim()
+  .max(LIMITS.flashcardTriageReasonMaxChars);
+
+/**
+ * Ask for the cards that fix one suggestion. `cardIds` are its cards as
+ * `suggestionCards` lists them: a merge's kept card first, or the one card a
+ * rewrite replaces.
+ */
+export const triageDraftRequestSchema = z.strictObject({
+  intent: z.literal("draft-triage-fix"),
+  suggestion: z.discriminatedUnion("kind", [
+    z.strictObject({
+      kind: z.literal("merge"),
+      cardIds: bulkIdsSchema.min(2).max(LIMITS.flashcardTriageMergeMax),
+      reason: draftReasonSchema,
+    }),
+    z.strictObject({
+      kind: z.literal("rewrite"),
+      cardIds: z.tuple([idSchema]),
+      concept: z
+        .string()
+        .trim()
+        .min(1)
+        .max(LIMITS.flashcardTriageConceptMaxChars),
+      reason: draftReasonSchema,
+    }),
+  ]),
+});
+
+export type TriageDraftRequest = z.infer<typeof triageDraftRequestSchema>;
+
+/** Name of the tool whose output carries the drafted cards to the client. */
+export const TRIAGE_DRAFT_TOOL_NAME = "draftCards";
+
+export interface TriageDraftResult {
+  drafts: TriageDraft[];
+}
 
 /**
  * A drafted card as the editor opens it: read aloud in review if a card it
@@ -87,8 +132,7 @@ export type DraftedSuggestion = Extract<
  * getCreateFlashcardFormValues(rewrite.card.folderId, triageDraft(rewrite, 2));
  */
 export function triageDraft(suggestion: DraftedSuggestion, index = 0) {
-  const draft =
-    suggestion.kind === "merge" ? suggestion.draft : suggestion.drafts[index];
+  const draft = suggestion.drafts[index];
   if (!draft) return undefined;
   return {
     ...draft,

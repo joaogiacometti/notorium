@@ -1,9 +1,16 @@
+import { z } from "zod";
 import { streamSelectionExplanationForUser } from "@/features/assistant/selection-explanation";
 import { selectionExplanationRequestSchema } from "@/features/assistant/selection-explanation-contract";
 import { streamAssistantReplyForUser } from "@/features/assistant/service";
 import { assistantChatRequestSchema } from "@/features/assistant/validation";
-import { flashcardTriageRequestSchema } from "@/features/flashcard-triage/contract";
-import { streamFlashcardTriageForUser } from "@/features/flashcard-triage/service";
+import {
+  flashcardTriageRequestSchema,
+  triageDraftRequestSchema,
+} from "@/features/flashcard-triage/contract";
+import {
+  streamFlashcardTriageForUser,
+  streamTriageDraftsForUser,
+} from "@/features/flashcard-triage/service";
 import { getOptionalSession } from "@/lib/auth/auth";
 import { logServerFailure } from "@/lib/server/action-failure";
 import { actionError, type ErrorCode } from "@/lib/server/server-action-errors";
@@ -13,8 +20,8 @@ import { actionError, type ErrorCode } from "@/lib/server/server-action-errors";
 // queue every other write behind it) and cannot stream a response body. It is
 // the one sanctioned streaming AI endpoint; see AGENTS.md and
 // docs/architecture.md. Besides chat it serves one-shot intents (selection
-// explanations, flashcard triage). It writes nothing: authenticate, validate,
-// delegate.
+// explanations, flashcard triage and its drafts). It writes nothing:
+// authenticate, validate, delegate.
 export async function POST(request: Request): Promise<Response> {
   const session = await getOptionalSession();
   if (!session) {
@@ -31,17 +38,7 @@ export async function POST(request: Request): Promise<Response> {
     const input = parsed.data;
     const result =
       "intent" in input
-        ? input.intent === "triage-flashcards"
-          ? await streamFlashcardTriageForUser({
-              userId,
-              request: input,
-              abortSignal: request.signal,
-            })
-          : await streamSelectionExplanationForUser({
-              userId,
-              selection: input.selection,
-              abortSignal: request.signal,
-            })
+        ? await streamIntent(userId, input, request.signal)
         : await streamAssistantReplyForUser({
             userId,
             messages: input.messages,
@@ -67,18 +64,50 @@ export async function POST(request: Request): Promise<Response> {
   }
 }
 
+// One-shot requests name their intent; anything else is a chat turn.
+const intentRequestSchema = z.discriminatedUnion("intent", [
+  selectionExplanationRequestSchema,
+  flashcardTriageRequestSchema,
+  triageDraftRequestSchema,
+]);
+
 function parseRequest(body: unknown) {
-  if (typeof body !== "object" || body === null || !("intent" in body)) {
-    return assistantChatRequestSchema.safeParse(body);
-  }
-  return body.intent === "triage-flashcards"
-    ? flashcardTriageRequestSchema.safeParse(body)
-    : selectionExplanationRequestSchema.safeParse(body);
+  return typeof body === "object" && body !== null && "intent" in body
+    ? intentRequestSchema.safeParse(body)
+    : assistantChatRequestSchema.safeParse(body);
 }
 
+function streamIntent(
+  userId: string,
+  input: z.infer<typeof intentRequestSchema>,
+  abortSignal: AbortSignal,
+) {
+  switch (input.intent) {
+    case "triage-flashcards":
+      return streamFlashcardTriageForUser({
+        userId,
+        request: input,
+        abortSignal,
+      });
+    case "draft-triage-fix":
+      return streamTriageDraftsForUser({
+        userId,
+        suggestion: input.suggestion,
+        abortSignal,
+      });
+    case "explain-selection":
+      return streamSelectionExplanationForUser({
+        userId,
+        selection: input.selection,
+        abortSignal,
+      });
+  }
+}
+
+// The daily AI budget is a rate limit; other refusals mean the request no
+// longer fits the user's data, such as triage cards that changed.
 function refusalStatus(errorCode: ErrorCode): number {
-  if (errorCode === "flashcards.triage.nothingToTriage") return 409;
-  return 429;
+  return errorCode.startsWith("limits.") ? 429 : 409;
 }
 
 async function readJsonOrNull(request: Request): Promise<unknown> {

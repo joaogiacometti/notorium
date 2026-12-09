@@ -25,16 +25,7 @@ export async function getFlashcardTriageBatchForUser(
   userId: string,
   cardIds: string[],
 ): Promise<FlashcardTriageBatch> {
-  const batchRows = await getDb()
-    .select(triageColumns)
-    .from(flashcard)
-    .where(
-      and(
-        eq(flashcard.userId, userId),
-        inArray(flashcard.id, cardIds),
-        activeFlashcardFilter(),
-      ),
-    )
+  const batchRows = await activeTriageRows(userId, cardIds)
     .orderBy(asc(flashcard.createdAt), asc(flashcard.id))
     .limit(LIMITS.flashcardTriageBatchMax);
 
@@ -45,7 +36,54 @@ export async function getFlashcardTriageBatchForUser(
     ),
     getFolderPathMapForUser(userId),
   ]);
-  const toCard = (row: TriageRow): TriageCard => ({
+  const toCard = triageCardFrom(folderPaths);
+
+  return {
+    cards: batchRows.map(toCard),
+    candidates: candidateRows.map(toCard),
+  };
+}
+
+/**
+ * The user's active cards among `cardIds`, in that order, for drafting the
+ * cards that fix a suggestion. Ids that are not the user's, archived, or gone
+ * are skipped.
+ *
+ * @example
+ * const cards = await getTriageCardsForUser(userId, [keepId, ...duplicateIds]);
+ */
+export async function getTriageCardsForUser(
+  userId: string,
+  cardIds: string[],
+): Promise<TriageCard[]> {
+  const [rows, folderPaths] = await Promise.all([
+    activeTriageRows(userId, cardIds),
+    getFolderPathMapForUser(userId),
+  ]);
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const toCard = triageCardFrom(folderPaths);
+  return cardIds.flatMap((id) => {
+    const row = byId.get(id);
+    return row ? [toCard(row)] : [];
+  });
+}
+
+// The user's active cards among `cardIds`, as triage reads them.
+function activeTriageRows(userId: string, cardIds: string[]) {
+  return getDb()
+    .select(triageColumns)
+    .from(flashcard)
+    .where(
+      and(
+        eq(flashcard.userId, userId),
+        inArray(flashcard.id, cardIds),
+        activeFlashcardFilter(),
+      ),
+    );
+}
+
+function triageCardFrom(folderPaths: Map<string, string>) {
+  return (row: TriageRow): TriageCard => ({
     id: row.id,
     frontText: row.frontText,
     backText: row.backText,
@@ -54,11 +92,6 @@ export async function getFlashcardTriageBatchForUser(
     lapseCount: row.lapseCount,
     speakFront: row.speakFront,
   });
-
-  return {
-    cards: batchRows.map(toCard),
-    candidates: candidateRows.map(toCard),
-  };
 }
 
 const triageColumns = {

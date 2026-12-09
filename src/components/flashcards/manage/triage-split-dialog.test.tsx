@@ -36,15 +36,12 @@ const rewrite: Extract<TriageSuggestion, { kind: "rewrite" }> = {
   },
   concept: "Each OSI layer's role",
   reason: "Seven layers recalled at once.",
-  drafts: layers.map((layer) => ({
-    front: testDocument(`Which layer is ${layer}?`),
-    back: testDocument(layer),
-  })),
 };
 
-const drafts: FlashcardFormValues[] = rewrite.drafts.map((draft) => ({
+const drafts: FlashcardFormValues[] = layers.map((layer) => ({
   folderId: "folder-networks",
-  ...draft,
+  front: testDocument(`Which layer is ${layer}?`),
+  back: testDocument(layer),
   speakFront: false,
 }));
 

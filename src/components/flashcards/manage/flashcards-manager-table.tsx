@@ -35,6 +35,11 @@ interface FlashcardsManagerTableProps {
   onArchiveToggleRequested: (flashcard: FlashcardManageItem) => void;
   onSelectedFlashcardIdsChange: (ids: string[]) => void;
   getRowHref: (flashcard: FlashcardManageItem) => string;
+  /**
+   * The rows are the current page's triage suggestions. Paging or a new page
+   * size would leave the analyzed page, so both wait until they are cleared.
+   */
+  triaging?: boolean;
 }
 
 interface FlashcardRowActionHandlers {
@@ -270,7 +275,9 @@ export function FlashcardsManagerTable({
   onArchiveToggleRequested,
   onSelectedFlashcardIdsChange,
   getRowHref,
+  triaging = false,
 }: Readonly<FlashcardsManagerTableProps>) {
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const hasSelection = selectedFlashcardIds.length > 0;
   // Kept apart from the selection-dependent columns: a new cell function makes
   // TanStack remount every front cell, which would rerun KaTeX on each row
@@ -309,7 +316,7 @@ export function FlashcardsManagerTable({
       data={flashcards}
       columns={columns}
       pageIndex={pageIndex}
-      pageCount={Math.max(1, Math.ceil(total / pageSize))}
+      pageCount={triaging ? 1 : pageCount}
       pageSize={pageSize}
       pageSizeOptions={PAGE_SIZE_OPTIONS}
       pageSizeLabel="Rows"
@@ -322,11 +329,15 @@ export function FlashcardsManagerTable({
         </div>
       }
       onPageIndexChange={onPageIndexChange}
-      onPageSizeChange={onPageSizeChange}
+      onPageSizeChange={triaging ? undefined : onPageSizeChange}
       selectedRowIds={selectedFlashcardIds}
       onSelectedRowIdsChange={onSelectedFlashcardIdsChange}
       selectionAriaLabel="Select flashcard"
-      summary={`${total} ${total === 1 ? "flashcard" : "flashcards"}`}
+      summary={
+        triaging
+          ? `Suggestions for page ${pageIndex + 1} of ${pageCount}`
+          : `${total} ${total === 1 ? "flashcard" : "flashcards"}`
+      }
       pageLabel={(current, total) => `Page ${current} of ${total}`}
       prevLabel="Previous"
       nextLabel="Next"

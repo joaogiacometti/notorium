@@ -48,3 +48,25 @@ export async function readAssistantIntentReply(
   signal?.throwIfAborted();
   return { reply, finishReason };
 }
+
+/**
+ * Send a one-off intent whose answer is a server-run tool call, and return
+ * that tool's output, or `undefined` when the reply ended without it.
+ *
+ * @example
+ * const output = await readAssistantToolOutput(body, "reportTriage");
+ */
+export async function readAssistantToolOutput(
+  body: { intent: string } & Record<string, unknown>,
+  toolName: string,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  const { reply } = await readAssistantIntentReply(body, signal);
+  const part = reply?.parts.find(
+    (candidate) =>
+      candidate.type === `tool-${toolName}` &&
+      "state" in candidate &&
+      candidate.state === "output-available",
+  );
+  return part && "output" in part ? part.output : undefined;
+}

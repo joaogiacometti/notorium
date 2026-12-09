@@ -4,6 +4,7 @@ const getOptionalSessionMock = vi.fn();
 const streamAssistantReplyForUserMock = vi.fn();
 const streamSelectionExplanationForUserMock = vi.fn();
 const streamFlashcardTriageForUserMock = vi.fn();
+const streamTriageDraftsForUserMock = vi.fn();
 
 vi.mock("@/lib/auth/auth", () => ({
   getOptionalSession: getOptionalSessionMock,
@@ -19,6 +20,7 @@ vi.mock("@/features/assistant/selection-explanation", () => ({
 
 vi.mock("@/features/flashcard-triage/service", () => ({
   streamFlashcardTriageForUser: streamFlashcardTriageForUserMock,
+  streamTriageDraftsForUser: streamTriageDraftsForUserMock,
 }));
 
 const validBody = {
@@ -247,5 +249,60 @@ describe("POST /api/assistant/chat", () => {
     });
     expect(invalid.status).toBe(400);
     expect(streamFlashcardTriageForUserMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("streams the drafts for one triage suggestion", async () => {
+    streamTriageDraftsForUserMock.mockResolvedValueOnce({
+      success: true,
+      response: new Response("draft stream"),
+    });
+    const suggestion = {
+      kind: "merge",
+      cardIds: ["card-1", "card-2"],
+      reason: "Same question.",
+    };
+
+    const response = await postChat({ intent: "draft-triage-fix", suggestion });
+
+    expect(await response.text()).toBe("draft stream");
+    expect(streamTriageDraftsForUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "user-1", suggestion }),
+    );
+    expect(streamFlashcardTriageForUserMock).not.toHaveBeenCalled();
+  });
+
+  it("answers a draft for changed cards as a conflict", async () => {
+    streamTriageDraftsForUserMock.mockResolvedValueOnce({
+      success: false,
+      errorCode: "flashcards.triage.cardsChanged",
+    });
+    const body = {
+      intent: "draft-triage-fix",
+      suggestion: {
+        kind: "rewrite",
+        cardIds: ["card-1"],
+        concept: "DNS caching",
+        reason: "Exam exercise.",
+      },
+    };
+
+    const changed = await postChat(body);
+    const invalid = await postChat({
+      ...body,
+      suggestion: { ...body.suggestion, concept: "" },
+    });
+    const repeated = await postChat({
+      ...body,
+      suggestion: {
+        kind: "merge",
+        cardIds: ["card-1", "card-1"],
+        reason: "Same question.",
+      },
+    });
+
+    expect(changed.status).toBe(409);
+    expect(invalid.status).toBe(400);
+    expect(repeated.status).toBe(400);
+    expect(streamTriageDraftsForUserMock).toHaveBeenCalledTimes(1);
   });
 });

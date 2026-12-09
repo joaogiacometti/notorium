@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { TriageCard } from "@/features/flashcard-triage/contract";
 import type { FlashcardTriageBatch } from "@/features/flashcard-triage/queries";
 import { resolveTriageReport } from "@/features/flashcard-triage/report";
-import { modelMarkdownToDocument } from "@/lib/ai/model-markdown";
 
 function card(id: string, folderPath = "Networks"): TriageCard {
   return {
@@ -27,7 +26,6 @@ function suggestion(
     card: string;
     duplicates: string[];
     concept: string;
-    drafts: Array<{ front: string; back: string }>;
     reason: string;
   }>,
 ) {
@@ -36,23 +34,13 @@ function suggestion(
     card: "A1",
     duplicates: [],
     concept: "",
-    drafts: [],
     reason: "Exam-only detail.",
     ...overrides,
   };
 }
 
 function duplicate(overrides: Parameters<typeof suggestion>[0]) {
-  return suggestion({
-    kind: "merge",
-    drafts: [
-      {
-        front: "What does a cache do?",
-        back: "Answers repeated lookups from memory.",
-      },
-    ],
-    ...overrides,
-  });
+  return suggestion({ kind: "merge", ...overrides });
 }
 
 describe("resolveTriageReport", () => {
@@ -65,12 +53,6 @@ describe("resolveTriageReport", () => {
             kind: "rewrite",
             card: "A3",
             concept: "Why caching speeds up lookups",
-            drafts: [
-              {
-                front: "Why does a **cache** speed up repeated lookups?",
-                back: "- Answers from memory, skipping the slow source",
-              },
-            ],
           }),
         ],
       },
@@ -84,28 +66,12 @@ describe("resolveTriageReport", () => {
           keep: card("b1", "Databases"),
           duplicates: [card("a2")],
           reason: "Exam-only detail.",
-          draft: {
-            front: modelMarkdownToDocument("What does a cache do?"),
-            back: modelMarkdownToDocument(
-              "Answers repeated lookups from memory.",
-            ),
-          },
         },
         {
           kind: "rewrite",
           card: card("a3"),
           concept: "Why caching speeds up lookups",
           reason: "Exam-only detail.",
-          drafts: [
-            {
-              front: modelMarkdownToDocument(
-                "Why does a **cache** speed up repeated lookups?",
-              ),
-              back: modelMarkdownToDocument(
-                "- Answers from memory, skipping the slow source",
-              ),
-            },
-          ],
         },
       ],
     });
@@ -129,11 +95,11 @@ describe("resolveTriageReport", () => {
     ]);
   });
 
-  it("drops a rewrite without its draft rather than archiving the card", () => {
+  it("drops a rewrite without its concept rather than archiving the card", () => {
     const result = resolveTriageReport(
       {
         suggestions: [
-          suggestion({ kind: "rewrite", card: "A1", concept: "Caching" }),
+          suggestion({ kind: "rewrite", card: "A1", concept: " " }),
           suggestion({ card: "A1" }),
         ],
       },
@@ -143,39 +109,6 @@ describe("resolveTriageReport", () => {
     expect(result.suggestions).toEqual([
       { kind: "archive", card: card("a1"), reason: "Exam-only detail." },
     ]);
-  });
-
-  it("splits a rewrite into its complete drafts, up to the cap", () => {
-    const layer = (n: number) => ({
-      front: `Which layer is number ${n}?`,
-      back: `Layer ${n}`,
-    });
-    const result = resolveTriageReport(
-      {
-        suggestions: [
-          suggestion({
-            kind: "rewrite",
-            card: "A1",
-            concept: "Each OSI layer's role",
-            drafts: [
-              layer(1),
-              { front: "Incomplete", back: "" },
-              ...[2, 3, 4, 5, 6, 7, 8, 9].map(layer),
-            ],
-          }),
-        ],
-      },
-      batch,
-    );
-
-    const [rewrite] = result.suggestions;
-    if (rewrite?.kind !== "rewrite") throw new Error("Expected a rewrite");
-    expect(rewrite.drafts).toEqual(
-      [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
-        front: modelMarkdownToDocument(layer(n).front),
-        back: modelMarkdownToDocument(layer(n).back),
-      })),
-    );
   });
 
   it("clips a long reason", () => {
@@ -211,17 +144,12 @@ describe("resolveTriageReport", () => {
     ]);
   });
 
-  it("needs a batch card, another card, and the merged draft for a merge", () => {
+  it("needs a batch card and another card for a merge", () => {
     const result = resolveTriageReport(
       {
         suggestions: [
           duplicate({ card: "A1", duplicates: ["A1"] }),
           duplicate({ card: "B1", duplicates: [] }),
-          duplicate({
-            card: "A2",
-            duplicates: ["A3"],
-            drafts: [{ front: "What does a cache do?", back: " " }],
-          }),
         ],
       },
       batch,

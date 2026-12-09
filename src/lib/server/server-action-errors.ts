@@ -85,7 +85,9 @@ const ERROR_MESSAGES = {
     "Every active card in this folder has already been triaged.",
   "flashcards.triage.unavailable":
     "Couldn't triage these flashcards. Please try again.",
-  "flashcards.triage.mergeChanged":
+  "flashcards.triage.draftUnavailable":
+    "Couldn't draft these cards. Please try again.",
+  "flashcards.triage.cardsChanged":
     "These cards changed since triage. Run triage again.",
   "flashcards.review.invalidData": "Invalid review input.",
   "flashcards.review.notFound": "Flashcard not found for review.",

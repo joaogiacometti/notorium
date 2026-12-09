@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { TriageCard } from "@/features/flashcard-triage/contract";
 import type { FlashcardTriageBatch } from "@/features/flashcard-triage/queries";
+import { modelMarkdownToDocument } from "@/lib/ai/model-markdown";
 import { FakeDailyRateLimiter } from "@/test/fake-daily-rate-limiter";
 import {
   createFakeToolCallModel,
@@ -12,6 +14,9 @@ const limiter = vi.hoisted(() => ({
 }));
 const batchStore = vi.hoisted(() => ({
   current: null as FlashcardTriageBatch | null,
+}));
+const cardStore = vi.hoisted(() => ({
+  current: [] as TriageCard[],
 }));
 
 vi.mock("@/lib/ai/provider", () => ({ getAiModel: getAiModelMock }));
@@ -29,6 +34,8 @@ vi.mock("@/lib/rate-limit/user-rate-limit", () => ({
 }));
 vi.mock("@/features/flashcard-triage/queries", () => ({
   getFlashcardTriageBatchForUser: async () => batchStore.current,
+  getTriageCardsForUser: async (_userId: string, ids: string[]) =>
+    cardStore.current.filter((card) => ids.includes(card.id)),
 }));
 
 const dnsCard = {
@@ -78,7 +85,6 @@ describe("flashcard triage", () => {
           card: "A2",
           duplicates: [],
           concept: "",
-          drafts: [],
           reason: "Slide wording, not a concept.",
         },
       ],
@@ -132,6 +138,85 @@ describe("flashcard triage", () => {
     expect(await runTriage()).toMatchObject({
       success: false,
       errorCode: "flashcards.triage.nothingToTriage",
+    });
+    expect(getAiModelMock).not.toHaveBeenCalled();
+    expect(limiter.current?.calls).toEqual([]);
+  });
+});
+
+async function runDrafting() {
+  const { streamTriageDraftsForUser } = await import(
+    "@/features/flashcard-triage/service"
+  );
+  return streamTriageDraftsForUser({
+    userId: "user-1",
+    suggestion: {
+      kind: "rewrite",
+      cardIds: [slideCard.id],
+      concept: "What the layered model separates",
+      reason: "Slide wording hides a concept.",
+    },
+  });
+}
+
+describe("drafting a triage suggestion", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    limiter.current = new FakeDailyRateLimiter();
+    cardStore.current = [dnsCard, slideCard];
+  });
+
+  it("streams the drafted cards as the draft tool's output", async () => {
+    const model = createFakeToolCallModel("draftCards", {
+      drafts: [
+        {
+          front: "Why are networks built in **layers**?",
+          back: "- Each layer hides the one below",
+        },
+      ],
+    });
+    getAiModelMock.mockReturnValue(model);
+
+    const result = await runDrafting();
+    if (!result.success) throw new Error("Expected a draft stream");
+    const chunks = readStreamedChunks(await result.response.text());
+
+    expect(chunks).toContainEqual(
+      expect.objectContaining({
+        type: "tool-output-available",
+        output: {
+          drafts: [
+            {
+              front: modelMarkdownToDocument(
+                "Why are networks built in **layers**?",
+              ),
+              back: modelMarkdownToDocument("- Each layer hides the one below"),
+            },
+          ],
+        },
+      }),
+    );
+    const call = model.doStreamCalls[0];
+    expect(call.toolChoice).toEqual({ type: "tool", toolName: "draftCards" });
+    // Only the suggestion's card reaches the model, and only as user material.
+    expect(JSON.stringify(call.prompt[0])).not.toContain(slideCard.frontText);
+    expect(JSON.stringify(call.prompt[1])).toContain(slideCard.frontText);
+    expect(JSON.stringify(call.prompt[1])).toContain(
+      "What the layered model separates",
+    );
+    expect(JSON.stringify(call.prompt)).not.toContain(dnsCard.frontText);
+    expect(limiter.current?.calls[0]).toMatchObject({
+      userId: "user-1",
+      prefix: "ratelimit:ai:assistant",
+    });
+  });
+
+  it("refuses without the model or the daily budget when a card is gone", async () => {
+    cardStore.current = [dnsCard];
+
+    expect(await runDrafting()).toMatchObject({
+      success: false,
+      errorCode: "flashcards.triage.cardsChanged",
     });
     expect(getAiModelMock).not.toHaveBeenCalled();
     expect(limiter.current?.calls).toEqual([]);

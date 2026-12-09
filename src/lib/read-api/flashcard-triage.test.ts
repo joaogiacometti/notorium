@@ -1,9 +1,16 @@
 import type { UIMessageChunk } from "ai";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { FlashcardTriageResult } from "@/features/flashcard-triage/contract";
+import type {
+  FlashcardTriageResult,
+  TriageCard,
+} from "@/features/flashcard-triage/contract";
 import { readAssistantErrorMessage } from "@/lib/ai/chat-error";
-import { fetchFlashcardTriage } from "@/lib/read-api/flashcard-triage";
+import {
+  fetchFlashcardTriage,
+  fetchTriageDrafts,
+} from "@/lib/read-api/flashcard-triage";
 import { t } from "@/lib/server/server-action-errors";
+import { testDocument } from "@/test/document";
 
 const result: FlashcardTriageResult = {
   suggestions: [
@@ -58,14 +65,17 @@ class FakeTriageApi {
   }
 }
 
-function reportChunks(output: unknown): UIMessageChunk[] {
+function reportChunks(
+  output: unknown,
+  toolName = "reportTriage",
+): UIMessageChunk[] {
   return [
     { type: "start", messageId: "reply" },
     {
       type: "tool-input-available",
       toolCallId: "call-1",
-      toolName: "reportTriage",
-      input: { suggestions: [] },
+      toolName,
+      input: {},
     },
     { type: "tool-output-available", toolCallId: "call-1", output },
     { type: "finish", finishReason: "tool-calls" },
@@ -115,6 +125,67 @@ describe("fetchFlashcardTriage", () => {
 
     expect(readAssistantErrorMessage(error as Error)).toBe(
       t("flashcards.triage.unavailable"),
+    );
+  });
+});
+
+function card(id: string): TriageCard {
+  return {
+    id,
+    frontText: `Front ${id}`,
+    backText: `Back ${id}`,
+    folderId: "folder-1",
+    folderPath: "Networks",
+    lapseCount: 0,
+    speakFront: false,
+  };
+}
+
+describe("fetchTriageDrafts", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const draft = {
+    front: testDocument("What does DNS resolve?"),
+    back: testDocument("Names to IP addresses."),
+  };
+
+  it("asks for a merge's drafts by card id and reads the draft tool's output", async () => {
+    const api = new FakeTriageApi({
+      chunks: reportChunks({ drafts: [draft] }, "draftCards"),
+    }).install();
+
+    const drafts = await fetchTriageDrafts({
+      kind: "merge",
+      keep: card("a"),
+      duplicates: [card("b")],
+      reason: "Same question.",
+    });
+
+    expect(drafts).toEqual([draft]);
+    expect(JSON.parse(String(api.requests[0]?.init.body))).toEqual({
+      intent: "draft-triage-fix",
+      suggestion: {
+        kind: "merge",
+        cardIds: ["a", "b"],
+        reason: "Same question.",
+      },
+    });
+  });
+
+  it("fails when no card was drafted", async () => {
+    new FakeTriageApi({
+      chunks: reportChunks({ drafts: [] }, "draftCards"),
+    }).install();
+
+    const error = await fetchTriageDrafts({
+      kind: "rewrite",
+      card: card("a"),
+      concept: "DNS caching",
+      reason: "Exam exercise.",
+    }).catch((caught: unknown) => caught);
+
+    expect(readAssistantErrorMessage(error as Error)).toBe(
+      t("flashcards.triage.draftUnavailable"),
     );
   });
 });

@@ -91,7 +91,9 @@ export function FlashcardsManager({
   });
   const [drafting, setDrafting] = useState<TriageDrafting | null>(null);
   const triage = useFlashcardTriage({
-    onDraft: (suggestion) => setDrafting(startDrafting(suggestion)),
+    onDraft: (suggestion) =>
+      // Drafts that finish during another review wait for the user.
+      setDrafting((current) => current ?? startDrafting(suggestion)),
   });
   const pageIds = flashcards.map((card) => card.id);
   // While suggestions show, only their cards do, duplicates side by side.
@@ -121,6 +123,7 @@ export function FlashcardsManager({
         <Card className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg bg-card py-0">
           <FlashcardsManagerTable
             flashcards={triageRows.rows}
+            triaging={triageRows.triaging}
             total={total}
             selectedFlashcardIds={selectedFlashcardIds}
             pageIndex={pageIndex}

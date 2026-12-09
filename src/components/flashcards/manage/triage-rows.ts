@@ -25,6 +25,8 @@ export function arrangeDuplicateBlocks(
 ): {
   rows: FlashcardManageItem[];
   positions: Map<string, DuplicateBlockPosition>;
+  /** Whether the rows are the page's suggestions rather than the page. */
+  triaging: boolean;
 } {
   const byId = new Map(pageRows.map((row) => [row.id, row]));
   const placed = new Set<string>();
@@ -48,7 +50,7 @@ export function arrangeDuplicateBlocks(
     });
   }
 
-  return { rows, positions };
+  return { rows, positions, triaging };
 }
 
 // Built once per triage card, so a memoized row does not re-render (and

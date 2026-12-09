@@ -138,7 +138,7 @@ export async function mergeFlashcardsForUser(
     const kept = rows.find((row) => row.id === data.keepId);
     if (!kept || rows.length !== ids.length) {
       throw new TriageWriteFailure(
-        actionError("flashcards.triage.mergeChanged"),
+        actionError("flashcards.triage.cardsChanged"),
       );
     }
 

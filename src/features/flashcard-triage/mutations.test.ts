@@ -247,7 +247,7 @@ describe("mergeFlashcardsForUser", () => {
     });
 
     expect(result).toMatchObject({
-      errorCode: "flashcards.triage.mergeChanged",
+      errorCode: "flashcards.triage.cardsChanged",
     });
     expect(table.cards.map((c) => c.id)).toEqual(["clear", "dup"]);
   });

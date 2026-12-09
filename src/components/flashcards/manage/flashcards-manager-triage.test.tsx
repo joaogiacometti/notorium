@@ -1,17 +1,27 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FlashcardsManagerTable } from "@/components/flashcards/manage/flashcards-manager-table";
+import {
+  startDrafting,
+  type TriageDrafting,
+} from "@/components/flashcards/manage/triage-draft-dialogs";
 import { arrangeDuplicateBlocks } from "@/components/flashcards/manage/triage-rows";
 import { TriageProvider } from "@/components/flashcards/manage/triage-suggestion-cell";
 import { useFlashcardTriage } from "@/components/flashcards/manage/use-flashcard-triage";
 import type {
+  DraftedSuggestion,
+  FixSuggestion,
   FlashcardTriageResult,
   TriageCard,
+  TriageDraft,
   TriageSuggestion,
 } from "@/features/flashcard-triage/contract";
-import { triageDraft } from "@/features/flashcard-triage/contract";
+import {
+  suggestionCards,
+  triageDraft,
+} from "@/features/flashcard-triage/contract";
 import type { FlashcardManageItem } from "@/features/flashcards/types";
 import { testDocument } from "@/test/document";
 
@@ -19,14 +29,41 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
 };
 
-/** Stands in for the AI endpoint: answers each run with the queued result. */
+/**
+ * Stands in for the AI endpoint: answers each run with the queued result, and
+ * each draft request, once `releaseDrafts` is called, with a merge's or a
+ * rewrite's draft (or a failure, with `failDrafts`).
+ */
 class FakeTriageEndpoint {
   readonly requests: string[][] = [];
+  readonly draftRequests: Array<{
+    suggestion: FixSuggestion;
+    signal?: AbortSignal;
+  }> = [];
   next: FlashcardTriageResult = { suggestions: [] };
+  failDrafts = false;
+  private pendingDrafts: Array<() => void> = [];
 
   async fetch(request: string[]) {
     this.requests.push(request);
     return this.next;
+  }
+
+  fetchDrafts(suggestion: FixSuggestion, signal?: AbortSignal) {
+    this.draftRequests.push({ suggestion, signal });
+    return new Promise<TriageDraft[]>((resolve, reject) => {
+      this.pendingDrafts.push(() => {
+        if (this.failDrafts) reject(new Error("draft failed"));
+        else
+          resolve(
+            suggestion.kind === "merge" ? [mergedDraft] : [rewrittenDraft],
+          );
+      });
+    });
+  }
+
+  releaseDrafts() {
+    for (const release of this.pendingDrafts.splice(0)) release();
   }
 }
 
@@ -46,6 +83,8 @@ const {
 
 vi.mock("@/lib/read-api/flashcard-triage", () => ({
   fetchFlashcardTriage: (request: string[]) => endpoint.current?.fetch(request),
+  fetchTriageDrafts: (suggestion: FixSuggestion, signal?: AbortSignal) =>
+    endpoint.current?.fetchDrafts(suggestion, signal),
 }));
 vi.mock("@/app/actions/flashcards", () => ({
   setFlashcardsArchived: setFlashcardsArchivedMock,
@@ -87,29 +126,34 @@ function card(id: string): TriageCard {
   };
 }
 
-function rewriteOf(id: string, splitInto = 1): TriageSuggestion {
+const mergedDraft: TriageDraft = {
+  front: testDocument("What does DNS resolve?"),
+  back: testDocument("Domain names to IP addresses."),
+};
+
+const rewrittenDraft: TriageDraft = {
+  front: testDocument("Why does DNS caching help?"),
+  back: testDocument("Answers repeat queries without asking upstream."),
+};
+
+function rewriteOf(id: string): Extract<TriageSuggestion, { kind: "rewrite" }> {
   return {
     kind: "rewrite",
     card: card(id),
     concept: "How DNS caching speeds up lookups",
     reason: "Exam exercise.",
-    drafts: Array.from({ length: splitInto }, (_, index) => ({
-      front: testDocument(`Why does DNS caching help, part ${index + 1}?`),
-      back: testDocument("Answers repeat queries without asking upstream."),
-    })),
   };
 }
 
-function mergeOf(keep: string, duplicate: string): TriageSuggestion {
+function mergeOf(
+  keep: string,
+  duplicate: string,
+): Extract<TriageSuggestion, { kind: "merge" }> {
   return {
     kind: "merge",
     keep: card(keep),
     duplicates: [card(duplicate)],
     reason: "Same question.",
-    draft: {
-      front: testDocument("What does DNS resolve?"),
-      back: testDocument("Domain names to IP addresses."),
-    },
   };
 }
 
@@ -120,15 +164,33 @@ const draftValues = {
   speakFront: false,
 };
 
+function reviewedCards(reviewing: TriageDrafting | null): string {
+  if (!reviewing) return "none";
+  const suggestion =
+    reviewing.kind === "single" ? reviewing.suggestion : reviewing.rewrite;
+  return suggestionCards(suggestion)
+    .map((card) => card.id)
+    .join(",");
+}
+
 // The manager's wiring, reduced to the table and the toolbar's triggers.
 function TriageHarness({
   cards,
   onDraft,
+  total = cards.length,
 }: Readonly<{
   cards: FlashcardManageItem[];
-  onDraft: (suggestion: TriageSuggestion) => void;
+  onDraft: (suggestion: DraftedSuggestion) => void;
+  /** Cards across every page; the harness shows the first. */
+  total?: number;
 }>) {
-  const triage = useFlashcardTriage({ onDraft });
+  const [reviewing, setReviewing] = useState<TriageDrafting | null>(null);
+  const triage = useFlashcardTriage({
+    onDraft: (suggestion) => {
+      onDraft(suggestion);
+      setReviewing((current) => current ?? startDrafting(suggestion));
+    },
+  });
   const ids = cards.map((item) => item.id);
   const arranged = arrangeDuplicateBlocks(cards, triage.suggestionFor);
   return (
@@ -148,18 +210,21 @@ function TriageHarness({
       </button>
       <button
         type="button"
-        onClick={() => {
-          const merge = mergeOf("a", "b");
-          if (merge.kind === "merge") void triage.saveMerge(merge, draftValues);
-        }}
+        onClick={() => void triage.saveMerge(mergeOf("a", "b"), draftValues)}
       >
         Merged draft saved
       </button>
       <p>{`${triage.countFor(ids)} suggestions`}</p>
+      {/* Stands in for the review dialogs the manager opens. */}
+      <p>{`Reviewing: ${reviewedCards(reviewing)}`}</p>
+      <button type="button" onClick={() => setReviewing(null)}>
+        Close review
+      </button>
       <TriageProvider triage={triage} blockPositions={arranged.positions}>
         <FlashcardsManagerTable
           flashcards={arranged.rows}
-          total={cards.length}
+          triaging={arranged.triaging}
+          total={total}
           selectedFlashcardIds={[]}
           pageIndex={0}
           pageSize={25}
@@ -210,11 +275,11 @@ describe("triage in the manage list", () => {
     vi.clearAllMocks();
   });
 
-  async function render(cards: FlashcardManageItem[]) {
+  async function render(cards: FlashcardManageItem[], total?: number) {
     await act(async () => {
       root.render(
         <QueryClientProvider client={new QueryClient()}>
-          <TriageHarness cards={cards} onDraft={onDraft} />
+          <TriageHarness cards={cards} onDraft={onDraft} total={total} />
         </QueryClientProvider>,
       );
     });
@@ -270,7 +335,7 @@ describe("triage in the manage list", () => {
     expect(rowFronts()).toEqual(["Front a", "Front elsewhere"]);
   });
 
-  it("opens the merged draft and merges the duplicates into it once saved", async () => {
+  it("drafts in the background and opens the merged card once ready, merging the duplicates when saved", async () => {
     if (endpoint.current) {
       endpoint.current.next = {
         suggestions: [mergeOf("a", "b")],
@@ -278,10 +343,20 @@ describe("triage in the manage list", () => {
     }
     await render([row("a"), row("b")]);
     await click("Analyze");
+    expect(endpoint.current?.draftRequests[0]?.suggestion).toEqual(
+      mergeOf("a", "b"),
+    );
 
     await click("Merge 2 cards");
+    expect(buttons("Drafting…")[0]?.disabled).toBe(true);
+    expect(onDraft).not.toHaveBeenCalled();
+    await act(async () => endpoint.current?.releaseDrafts());
 
-    expect(onDraft).toHaveBeenCalledWith(mergeOf("a", "b"));
+    expect(endpoint.current?.draftRequests).toHaveLength(1);
+    expect(onDraft).toHaveBeenCalledWith({
+      ...mergeOf("a", "b"),
+      drafts: [mergedDraft],
+    });
     expect(mergeFlashcardsMock).not.toHaveBeenCalled();
     await click("Merged draft saved");
     expect(mergeFlashcardsMock).toHaveBeenCalledWith({
@@ -292,9 +367,44 @@ describe("triage in the manage list", () => {
     expect(buttons("Merge 2 cards")).toHaveLength(0);
   });
 
+  it("opens a suggestion drafted in the background right away", async () => {
+    if (endpoint.current) {
+      endpoint.current.next = { suggestions: [rewriteOf("c")] };
+    }
+    await render([row("c")]);
+    await click("Analyze");
+    await act(async () => endpoint.current?.releaseDrafts());
+    expect(onDraft).not.toHaveBeenCalled();
+
+    await click("Rewrite");
+
+    expect(onDraft).toHaveBeenCalledWith({
+      ...rewriteOf("c"),
+      drafts: [rewrittenDraft],
+    });
+    expect(endpoint.current?.draftRequests).toHaveLength(1);
+  });
+
+  it("drafts a few suggestions at a time, then the rest", async () => {
+    const ids = ["c1", "c2", "c3", "c4", "c5", "c6"];
+    if (endpoint.current) {
+      endpoint.current.next = { suggestions: ids.map((id) => rewriteOf(id)) };
+    }
+    await render(ids.map((id) => row(id)));
+    await click("Analyze");
+    expect(endpoint.current?.draftRequests).toHaveLength(4);
+
+    await act(async () => endpoint.current?.releaseDrafts());
+
+    expect(
+      endpoint.current?.draftRequests.map(
+        ({ suggestion }) => suggestionCards(suggestion)[0]?.id,
+      ),
+    ).toEqual(ids);
+  });
+
   it("keeps a merged card read aloud when one of the duplicates was", () => {
-    const merge = mergeOf("a", "b");
-    if (merge.kind !== "merge") throw new Error("not a merge");
+    const merge = { ...mergeOf("a", "b"), drafts: [mergedDraft] };
     const spoken = {
       ...merge,
       duplicates: [{ ...card("b"), speakFront: true }],
@@ -315,6 +425,8 @@ describe("triage in the manage list", () => {
     }
     await render([row("x"), row("y")]);
     await click("Analyze");
+    // Archiving needs no drafted cards.
+    expect(endpoint.current?.draftRequests).toEqual([]);
 
     await click("Archive", 0);
 
@@ -355,8 +467,12 @@ describe("triage in the manage list", () => {
     );
 
     await click("Rewrite");
+    await act(async () => endpoint.current?.releaseDrafts());
 
-    expect(onDraft).toHaveBeenCalledWith(rewriteOf("c"));
+    expect(onDraft).toHaveBeenCalledWith({
+      ...rewriteOf("c"),
+      drafts: [rewrittenDraft],
+    });
     expect(replaceFlashcardMock).not.toHaveBeenCalled();
     await click("Draft saved");
     expect(replaceFlashcardMock).toHaveBeenCalledWith({
@@ -403,5 +519,141 @@ describe("triage in the manage list", () => {
     expect(rowFronts()).toEqual(["Front a", "Front b", "Front c"]);
     expect(container.textContent).toContain("0 suggestions");
     expect(setFlashcardsArchivedMock).not.toHaveBeenCalled();
+  });
+
+  it("drafts again when opened after a quiet background failure, and says so if it fails", async () => {
+    if (endpoint.current) {
+      endpoint.current.next = { suggestions: [rewriteOf("c")] };
+      endpoint.current.failDrafts = true;
+    }
+    await render([row("c")]);
+    await click("Analyze");
+    await act(async () => endpoint.current?.releaseDrafts());
+    expect(toastMock.error).not.toHaveBeenCalled();
+
+    await click("Rewrite");
+    await act(async () => endpoint.current?.releaseDrafts());
+
+    expect(endpoint.current?.draftRequests).toHaveLength(2);
+    expect(onDraft).not.toHaveBeenCalled();
+    expect(toastMock.error).toHaveBeenCalled();
+    expect(buttons("Rewrite")[0]?.disabled).toBe(false);
+  });
+
+  it("cancels the drafting and opens nothing when the suggestion is dismissed", async () => {
+    if (endpoint.current) {
+      endpoint.current.next = { suggestions: [rewriteOf("c")] };
+    }
+    await render([row("c")]);
+    await click("Analyze");
+
+    await click("Rewrite");
+    await click("Dismiss");
+    await act(async () => endpoint.current?.releaseDrafts());
+
+    expect(endpoint.current?.draftRequests[0]?.signal?.aborted).toBe(true);
+    expect(onDraft).not.toHaveBeenCalled();
+    expect(toastMock.error).not.toHaveBeenCalled();
+    expect(container.textContent).not.toContain("Better as:");
+  });
+
+  it("opens the first ready of several opened suggestions without replacing its review", async () => {
+    if (endpoint.current) {
+      endpoint.current.next = {
+        suggestions: [mergeOf("a", "b"), rewriteOf("c")],
+      };
+    }
+    await render([row("a"), row("b"), row("c")]);
+    await click("Analyze");
+
+    await click("Rewrite");
+    await click("Merge 2 cards");
+    expect(buttons("Drafting…")).toHaveLength(2);
+    await act(async () => endpoint.current?.releaseDrafts());
+
+    expect(container.textContent).toContain("Reviewing: a,b");
+    expect(endpoint.current?.draftRequests).toHaveLength(2);
+
+    // The rewrite waits, drafted, until the user is done with the merge.
+    await click("Close review");
+    await click("Rewrite");
+
+    expect(container.textContent).toContain("Reviewing: c");
+    expect(endpoint.current?.draftRequests).toHaveLength(2);
+  });
+
+  it("reopens a drafted suggestion without drafting it again", async () => {
+    if (endpoint.current) {
+      endpoint.current.next = { suggestions: [mergeOf("a", "b")] };
+    }
+    await render([row("a"), row("b")]);
+    await click("Analyze");
+    await click("Merge 2 cards");
+    await act(async () => endpoint.current?.releaseDrafts());
+    await click("Close review");
+
+    await click("Merge 2 cards");
+
+    expect(endpoint.current?.draftRequests).toHaveLength(1);
+    expect(onDraft).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain("Reviewing: a,b");
+  });
+
+  it("cancels a pending draft when its cards are analyzed again", async () => {
+    if (endpoint.current) {
+      endpoint.current.next = { suggestions: [rewriteOf("c")] };
+    }
+    await render([row("c")]);
+    await click("Analyze");
+    await click("Rewrite");
+
+    await click("Analyze");
+    await act(async () => endpoint.current?.releaseDrafts());
+
+    expect(endpoint.current?.draftRequests[0]?.signal?.aborted).toBe(true);
+    expect(onDraft).not.toHaveBeenCalled();
+  });
+
+  it("stays on the analyzed page until its suggestions are cleared", async () => {
+    if (endpoint.current) {
+      endpoint.current.next = {
+        suggestions: [
+          { kind: "archive", card: card("a"), reason: "Course logistics." },
+        ],
+      };
+    }
+    await render([row("a"), row("b")], 40);
+    expect(buttons("Next")).toHaveLength(1);
+
+    await click("Analyze");
+
+    expect(buttons("Next")).toHaveLength(0);
+    expect(buttons("Previous")).toHaveLength(0);
+    expect(buttons("Rows")).toHaveLength(0);
+    expect(container.textContent).toContain("Suggestions for page 1 of 2");
+
+    await click("Clear suggestions");
+
+    expect(buttons("Next")).toHaveLength(1);
+    expect(container.textContent).toContain("40 flashcards");
+  });
+
+  it("cancels background drafting and starts no more when the list unmounts", async () => {
+    const ids = ["c1", "c2", "c3", "c4", "c5", "c6"];
+    if (endpoint.current) {
+      endpoint.current.next = { suggestions: ids.map((id) => rewriteOf(id)) };
+    }
+    await render(ids.map((id) => row(id)));
+    await click("Analyze");
+
+    await act(async () => root.render(<div />));
+    await act(async () => endpoint.current?.releaseDrafts());
+
+    expect(endpoint.current?.draftRequests).toHaveLength(4);
+    expect(
+      endpoint.current?.draftRequests.every(
+        (request) => request.signal?.aborted,
+      ),
+    ).toBe(true);
   });
 });

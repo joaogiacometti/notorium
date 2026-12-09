@@ -71,7 +71,9 @@ export const LIMITS = {
   passwordResetRateLimitPrefix: "ratelimit:auth:password-reset",
   passwordResetRateLimitPerDay: 3,
   aiAssistantRateLimitPrefix: "ratelimit:ai:assistant",
-  aiAssistantRateLimitPerDay: 300,
+  // Chat, explanations, and triage share it; triage also drafts every merge
+  // and rewrite in the background, one unit each.
+  aiAssistantRateLimitPerDay: 1000,
   // The whole chat is resent each turn (it is not persisted), so these caps
   // bound the prompt size of every assistant request.
   assistantMaxMessages: 40,
@@ -102,6 +104,9 @@ export const LIMITS = {
   // Real duplicates come in twos and threes; a bigger group is a model
   // grouping unrelated cards, and accepting it would delete them.
   flashcardTriageMergeMax: 5,
+  // Suggestions whose cards are drafted at once after a triage run; the rest
+  // wait, so a large run does not hold every browser connection.
+  flashcardTriageDraftsInFlightMax: 4,
   // The create dialog's "similar cards" hint: shortest front worth checking,
   // how close a front must be (pg_trgm similarity), and how many to show.
   similarFlashcardFrontMinChars: 8,
@@ -120,7 +125,9 @@ export const AI_LIMITS = {
   // Well above the reply's 80 words: thinking counts against this budget, and a
   // cut-off explanation is shown as a failure rather than as partial text.
   selectionExplanationMaxOutputTokens: 1000,
-  // A full batch's suggestions and drafts, plus the low-effort thinking
-  // triage always uses, fit well below.
-  flashcardTriageMaxOutputTokens: 12000,
+  // A full batch's suggestions, plus the low-effort thinking triage always
+  // uses, fit well below; the cards are drafted per suggestion.
+  flashcardTriageMaxOutputTokens: 8000,
+  // The cards for one suggestion: a merged card, or a split's few cards.
+  flashcardTriageDraftMaxOutputTokens: 4000,
 } as const;

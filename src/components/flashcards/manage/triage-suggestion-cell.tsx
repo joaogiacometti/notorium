@@ -45,7 +45,7 @@ const tones: Record<TriageSuggestion["kind"], StatusTone> = {
 /**
  * Triage under a manage row's front: one line with the suggestion, why, and
  * the choice. Duplicate groups sit together as a block, and its last row
- * holds the decision, which opens the merged card the assistant drafted.
+ * holds the decision, which opens the merged card drafted for it.
  *
  * @example
  * <RowTriageSuggestion cardId={row.id} />
@@ -75,7 +75,7 @@ export function RowTriageSuggestion({ cardId }: Readonly<{ cardId: string }>) {
       onAccept={() =>
         suggestion.kind === "archive"
           ? void triage.archive(entry)
-          : triage.openDraft(suggestion)
+          : triage.openDraft(entry)
       }
     />
   );
@@ -105,17 +105,15 @@ function decisionLine(suggestion: TriageSuggestion): {
         acceptLabel: "Archive",
       };
     case "rewrite": {
-      const split = suggestion.drafts.length > 1;
-      const detail = split
-        ? `Split into ${suggestion.drafts.length} cards: ${suggestion.concept}`
-        : `Better as: ${suggestion.concept}`;
+      const detail = `Better as: ${suggestion.concept}`;
       return {
         // A badly formulated card, or a low-value form of an idea worth a card.
         label: "Rewrite",
         detail,
         title: `${suggestion.reason}\n${detail}`,
-        // Opens the drafted cards; the old one is archived once they are saved.
-        acceptLabel: split ? "Split" : "Rewrite",
+        // Drafts the new card or cards; the old one is archived once they are
+        // saved.
+        acceptLabel: "Rewrite",
       };
     }
   }
@@ -174,10 +172,10 @@ function DecisionLine({
           type="button"
           variant="outline"
           size="xs"
-          disabled={entry.saving}
+          disabled={entry.saving || entry.opening}
           onClick={onAccept}
         >
-          {acceptLabel}
+          {entry.opening ? "Drafting…" : acceptLabel}
         </Button>
       </div>
     </div>

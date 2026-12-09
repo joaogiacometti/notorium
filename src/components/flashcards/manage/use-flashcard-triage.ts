@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   mergeFlashcards,
@@ -10,27 +10,38 @@ import {
 import { saveFlashcardsArchived } from "@/components/flashcards/shared/save-flashcard-mark";
 import {
   type DraftedSuggestion,
+  type FixSuggestion,
   type MergeFlashcardsResult,
   type ReplaceFlashcardResult,
   suggestionCards,
+  type TriageDraft,
   type TriageSuggestion,
 } from "@/features/flashcard-triage/contract";
 import type { FlashcardManageItem } from "@/features/flashcards/types";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
 import { readAssistantErrorMessage } from "@/lib/ai/chat-error";
 import { LIMITS } from "@/lib/config/limits";
-import { fetchFlashcardTriage } from "@/lib/read-api/flashcard-triage";
+import {
+  fetchFlashcardTriage,
+  fetchTriageDrafts,
+} from "@/lib/read-api/flashcard-triage";
 
 export interface TriageEntry {
   key: string;
   suggestion: TriageSuggestion;
   saving: boolean;
+  /** The user opened it and its cards are still being drafted. */
+  opening: boolean;
+  /** Its drafted cards, once ready; opening it then is instant. */
+  drafts?: TriageDraft[];
 }
 
 /**
  * Triage for the manage list: analyzes the active cards on the current page
- * and keeps the suggestions by card, so they show on those rows (and again
- * when the user pages back). Nothing is written until the user accepts; an
+ * and keeps the suggestions by card, so they show on those rows while they
+ * are on screen. Analysis only judges; each merge and rewrite
+ * then has its cards drafted in the background, a few at a time, so opening
+ * it is usually instant. Nothing is written until the user accepts; an
  * accepted or declined suggestion is dropped, and the list itself shows the
  * outcome (archived, or merged away).
  *
@@ -41,8 +52,11 @@ export function useFlashcardTriage({
   onDraft,
 }: Readonly<{
   /**
-   * Open the drafted cards for the user to review, then save them through
-   * `saveMerge` or `saveRewrite`.
+   * The user opened a suggestion and its drafted cards are ready. Open them
+   * for review unless another review is open: a suggestion opened while its
+   * cards were drafting opens when they finish, and must not replace the
+   * cards being edited. Its drafts stay on the entry for the user to open
+   * again. Save the reviewed cards through `saveMerge` or `saveRewrite`.
    */
   onDraft: (suggestion: DraftedSuggestion) => void;
 }>) {
@@ -51,6 +65,23 @@ export function useFlashcardTriage({
   const [analyzing, setAnalyzing] = useState(false);
   // Only makes entry keys unique across runs; nothing renders it.
   const runCount = useRef(0);
+  // Drafting in the background: suggestions waiting their turn, and those in
+  // flight by entry key. Dropping an entry or leaving the page cancels its
+  // model call. `waiting` holds the ones the user opened before their cards
+  // were ready, read when a draft finishes; `opening` renders the same.
+  const draftQueue = useRef<QueuedDraft[]>([]);
+  const draftRequests = useRef(new Map<string, AbortController>());
+  const waiting = useRef(new Set<string>());
+  const unmounted = useRef(false);
+  useEffect(() => {
+    // Set again on mount: Strict Mode unmounts and remounts once in dev.
+    unmounted.current = false;
+    const requests = draftRequests.current;
+    return () => {
+      unmounted.current = true;
+      for (const controller of requests.values()) controller.abort();
+    };
+  }, []);
 
   const byCard = new Map<string, TriageEntry>();
   for (const entry of entries) {
@@ -75,19 +106,28 @@ export function useFlashcardTriage({
       runCount.current += 1;
       const run = runCount.current;
       const analyzed = new Set(cardIds);
-      setEntries((current) => [
-        // A new run replaces what earlier runs said about these cards.
-        ...current.filter((entry) =>
-          suggestionCards(entry.suggestion).every(
-            (card) => !analyzed.has(card.id),
-          ),
-        ),
-        ...result.suggestions.map((suggestion, index) => ({
+      // A new run replaces what earlier runs said about these cards.
+      const replaced = (entry: TriageEntry) =>
+        suggestionCards(entry.suggestion).some((card) => analyzed.has(card.id));
+      for (const entry of entries.filter(replaced)) cancelDraft(entry.key);
+      const added = result.suggestions.map(
+        (suggestion, index): TriageEntry => ({
           key: `${run}-${index}`,
           suggestion,
           saving: false,
-        })),
+          opening: false,
+        }),
+      );
+      setEntries((current) => [
+        ...current.filter((entry) => !replaced(entry)),
+        ...added,
       ]);
+      for (const { key, suggestion } of added) {
+        if (suggestion.kind !== "archive") {
+          draftQueue.current.push({ key, suggestion });
+        }
+      }
+      drainDraftQueue();
       const partial =
         active.length > cardIds.length
           ? ` Analyzed the first ${cardIds.length} cards on this page.`
@@ -100,26 +140,80 @@ export function useFlashcardTriage({
         toast.info(partial.trim());
       }
     } catch (error) {
-      toast.error(
-        readAssistantErrorMessage(
-          error instanceof Error ? error : new Error(String(error)),
-        ),
-      );
+      toastAssistantError(error);
     } finally {
       setAnalyzing(false);
     }
   }
 
-  function setSaving(key: string, saving: boolean) {
+  function update(key: string, change: Partial<TriageEntry>) {
     setEntries((current) =>
       current.map((entry) =>
-        entry.key === key ? { ...entry, saving } : entry,
+        entry.key === key ? { ...entry, ...change } : entry,
       ),
     );
   }
 
+  function cancelDraft(key: string) {
+    draftQueue.current = draftQueue.current.filter(
+      (entry) => entry.key !== key,
+    );
+    waiting.current.delete(key);
+    draftRequests.current.get(key)?.abort();
+    draftRequests.current.delete(key);
+  }
+
   function drop(key: string) {
+    cancelDraft(key);
     setEntries((current) => current.filter((entry) => entry.key !== key));
+  }
+
+  // Start queued drafts while fewer than the cap are in flight.
+  function drainDraftQueue() {
+    while (
+      !unmounted.current &&
+      draftRequests.current.size < LIMITS.flashcardTriageDraftsInFlightMax
+    ) {
+      const next = draftQueue.current.shift();
+      if (!next) return;
+      void draft(next.key, next.suggestion);
+    }
+  }
+
+  async function draft(key: string, suggestion: FixSuggestion) {
+    if (draftRequests.current.has(key)) return;
+    const controller = new AbortController();
+    draftRequests.current.set(key, controller);
+    try {
+      const drafts = await fetchTriageDrafts(suggestion, controller.signal);
+      if (controller.signal.aborted) return;
+      update(key, { drafts, opening: false });
+      if (waiting.current.delete(key)) onDraft({ ...suggestion, drafts });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      // A background failure stays quiet: opening the suggestion retries.
+      if (waiting.current.delete(key)) toastAssistantError(error);
+      update(key, { opening: false });
+    } finally {
+      draftRequests.current.delete(key);
+      drainDraftQueue();
+    }
+  }
+
+  function openDraft(entry: TriageEntry) {
+    const { suggestion } = entry;
+    if (entry.saving || suggestion.kind === "archive") return;
+    if (entry.drafts) {
+      onDraft({ ...suggestion, drafts: entry.drafts });
+      return;
+    }
+    waiting.current.add(entry.key);
+    update(entry.key, { opening: true });
+    // Opened ahead of its turn: draft it now rather than after the queue.
+    draftQueue.current = draftQueue.current.filter(
+      (queued) => queued.key !== entry.key,
+    );
+    void draft(entry.key, suggestion);
   }
 
   // Saving a drafted suggestion is one write; once it lands, the suggestion
@@ -144,22 +238,26 @@ export function useFlashcardTriage({
     /** Accept a low-value suggestion: its card is archived. */
     archive: async (entry: TriageEntry) => {
       if (entry.saving || entry.suggestion.kind !== "archive") return;
-      setSaving(entry.key, true);
+      update(entry.key, { saving: true });
       const saved = await saveFlashcardsArchived(
         queryClient,
         [entry.suggestion.card.id],
         true,
       );
       if (saved) drop(entry.key);
-      else setSaving(entry.key, false);
+      else update(entry.key, { saving: false });
     },
-    openDraft: onDraft,
+    /**
+     * Open a merge's or rewrite's drafted cards for review, as soon as they
+     * are ready.
+     */
+    openDraft,
     /**
      * Merge the duplicates into the kept card with the reviewed content: the
      * card keeps the group's strongest review history.
      */
     saveMerge: (
-      merge: Extract<DraftedSuggestion, { kind: "merge" }>,
+      merge: Extract<TriageSuggestion, { kind: "merge" }>,
       card: FlashcardFormValues,
     ): Promise<MergeFlashcardsResult> =>
       settle(
@@ -179,8 +277,24 @@ export function useFlashcardTriage({
     /** Keep the cards as they are: their suggestions are declined. */
     dismiss: (entry: TriageEntry) => drop(entry.key),
     /** Drop every suggestion, back to the plain list. */
-    clear: () => setEntries([]),
+    clear: () => {
+      for (const entry of entries) cancelDraft(entry.key);
+      setEntries([]);
+    },
   };
 }
 
 export type FlashcardTriage = ReturnType<typeof useFlashcardTriage>;
+
+interface QueuedDraft {
+  key: string;
+  suggestion: FixSuggestion;
+}
+
+function toastAssistantError(error: unknown) {
+  toast.error(
+    readAssistantErrorMessage(
+      error instanceof Error ? error : new Error(String(error)),
+    ),
+  );
+}

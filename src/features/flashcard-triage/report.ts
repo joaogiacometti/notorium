@@ -2,11 +2,10 @@ import { z } from "zod";
 import type {
   FlashcardTriageResult,
   TriageCard,
-  TriageDraft,
   TriageSuggestion,
 } from "@/features/flashcard-triage/contract";
 import type { FlashcardTriageBatch } from "@/features/flashcard-triage/queries";
-import { modelMarkdownToDocument } from "@/lib/ai/model-markdown";
+import { clipModelText } from "@/features/flashcard-triage/text";
 import { LIMITS } from "@/lib/config/limits";
 import { uniqueItems } from "@/lib/utils";
 
@@ -32,17 +31,7 @@ export const triageReportInputSchema = z.object({
         concept: z
           .string()
           .describe(
-            "rewrite only: the recall target the drafted card asks, as a short phrase.",
-          ),
-        drafts: z
-          .array(
-            z.object({
-              front: z.string().describe("The card's front, in Markdown."),
-              back: z.string().describe("The card's back, in Markdown."),
-            }),
-          )
-          .describe(
-            `merge: exactly one, the card the group becomes. rewrite: the new card, or one card per item when splitting (at most ${LIMITS.flashcardTriageSplitMax}). archive: empty.`,
+            "rewrite only: the recall target the new card asks, as a short phrase; when splitting, what the new cards each ask.",
           ),
         reason: z
           .string()
@@ -69,8 +58,7 @@ export function triageRefs(
 /**
  * Turn the model's report into suggestions the user can act on. Each card
  * takes part in at most one suggestion; archive and rewrite apply only to
- * batch cards, and a merge needs a batch card, one to a few other cards, and
- * the drafted card they become.
+ * batch cards, and a merge needs a batch card and one to a few other cards.
  *
  * @example
  * const result = resolveTriageReport(input, batch);
@@ -91,9 +79,10 @@ export function resolveTriageReport(
   for (const item of input.suggestions) {
     const card = available(item.card);
     if (!card) continue;
-    const reason = clip(item.reason, LIMITS.flashcardTriageReasonMaxChars);
-    const drafts = resolveDrafts(item);
-    const draft = drafts[0];
+    const reason = clipModelText(
+      item.reason,
+      LIMITS.flashcardTriageReasonMaxChars,
+    );
 
     if (item.kind === "merge") {
       // Refs resolve to one object per card, so equal cards are the same one.
@@ -102,7 +91,6 @@ export function resolveTriageReport(
       ).filter((duplicate) => duplicate.id !== card.id);
       const group = [card, ...duplicates];
       if (
-        !draft ||
         duplicates.length === 0 ||
         group.length > LIMITS.flashcardTriageMergeMax ||
         !group.some((c) => batchIds.has(c.id))
@@ -115,7 +103,6 @@ export function resolveTriageReport(
         keep: card,
         duplicates,
         reason,
-        draft,
       });
       continue;
     }
@@ -126,42 +113,16 @@ export function resolveTriageReport(
       suggestions.push({ kind: "archive", card, reason });
       continue;
     }
-    const concept = clip(item.concept, LIMITS.flashcardTriageConceptMaxChars);
-    // A rewrite without its draft is dropped, not archived: it may be about a
-    // card worth keeping that is only badly written.
-    if (!concept || drafts.length === 0) continue;
+    const concept = clipModelText(
+      item.concept,
+      LIMITS.flashcardTriageConceptMaxChars,
+    );
+    // A rewrite without its concept is dropped, not archived: it may be about
+    // a card worth keeping that is only badly written.
+    if (!concept) continue;
     used.add(card.id);
-    suggestions.push({
-      kind: "rewrite",
-      card,
-      concept,
-      reason,
-      drafts: drafts.slice(0, LIMITS.flashcardTriageSplitMax),
-    });
+    suggestions.push({ kind: "rewrite", card, concept, reason });
   }
 
   return { suggestions };
-}
-
-// Drafts with both faces, as documents; an incomplete one is skipped.
-function resolveDrafts(
-  item: TriageReportInput["suggestions"][number],
-): TriageDraft[] {
-  return item.drafts.flatMap((draft) => {
-    const front = clip(draft.front, LIMITS.flashcardTriageDraftMaxChars);
-    const back = clip(draft.back, LIMITS.flashcardTriageDraftMaxChars);
-    return front && back
-      ? [
-          {
-            front: modelMarkdownToDocument(front),
-            back: modelMarkdownToDocument(back),
-          },
-        ]
-      : [];
-  });
-}
-
-function clip(text: string, max: number): string {
-  const trimmed = text.trim();
-  return trimmed.length > max ? `${trimmed.slice(0, max - 1)}…` : trimmed;
 }
