@@ -10,6 +10,7 @@ import {
   clearUserFoldersByNames,
   countNewCardsStartedToday,
   createFolder,
+  readNewCardsPerDay,
   setNewCardsPerDay,
 } from "./support/db";
 import { createFlashcardForFolder } from "./support/flashcards";
@@ -406,9 +407,12 @@ test("new cards per day caps the new cards a review session starts", async ({
     const allowOneMore = (await countNewCardsStartedToday(e2eUser.userId)) + 1;
     await page.goto("/flashcards?settings=flashcards");
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Daily limit").fill(String(allowOneMore));
-    await dialog.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText("New cards per day saved.")).toBeVisible();
+    const limit = dialog.getByLabel("New cards per day");
+    await limit.fill(String(allowOneMore));
+    await limit.press("Enter");
+    await expect
+      .poll(() => readNewCardsPerDay(e2eUser.userId))
+      .toBe(allowOneMore);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
 

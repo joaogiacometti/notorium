@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Shared theme presentation metadata and preview. Used by both the
- * navbar/floating `ModeToggle` dropdown and the account settings appearance
- * card so labels, descriptions, icons, and previews stay in one place.
+ * navbar/floating `ModeToggle` dropdown and the Appearance settings so
+ * labels, icons, and previews stay in one place.
  */
 
 export const themeLabelByKey: Record<
@@ -15,13 +15,6 @@ export const themeLabelByKey: Record<
   light: "Light",
   dark: "Dark",
   halloween: "Halloween",
-};
-
-export const themeDescriptionById: Record<AppTheme, string> = {
-  system: "Match your device appearance",
-  light: "Clean and bright workspace",
-  dark: "Classic low-light contrast",
-  halloween: "Warm seasonal orange accents",
 };
 
 const themePreviewPaletteById: Record<

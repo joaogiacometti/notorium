@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { DeleteAccountDialog } from "@/components/account/delete-account-dialog";
-import { SettingsCard } from "@/components/account/settings-section";
+import { SettingsRow } from "@/components/account/settings-section";
 import { Button } from "@/components/ui/button";
 
 /**
- * Account deletion entry point as a danger-toned settings card. Opens the confirmation
- * dialog before the destructive action runs.
+ * Account deletion row. Opens the confirmation dialog before the destructive
+ * action runs.
  *
  * @example
  * <DangerZoneCard />
@@ -17,14 +17,14 @@ export function DangerZoneCard() {
 
   return (
     <>
-      <SettingsCard
+      <SettingsRow
         title="Delete account"
-        description="Permanently removes your folders, notes, flashcards, and review history. This cannot be undone."
+        description="Permanently removes your folders, notes, flashcards, and review history."
         keywords="remove danger erase"
-        tone="danger"
         control={
           <Button
-            variant="destructive"
+            variant="outline"
+            className="text-destructive hover:text-destructive"
             onClick={() => setDeleteDialogOpen(true)}
           >
             Delete account

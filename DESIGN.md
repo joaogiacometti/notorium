@@ -29,7 +29,7 @@ every caller (focus ring, close button), never to fit one surface.
 | List search                     | `SearchInput`                                                 |
 | Pick-one dropdown               | `OptionSelect`, never a bare `SelectValue`                    |
 | Home card header                | `DashboardCardHeader`                                         |
-| Settings group                  | `SettingsCard` inside a `SettingsPage`                        |
+| Setting                         | `SettingsRow` in a `SettingsGroup` inside a `SettingsPage`    |
 
 Page components live in [shared components](./src/components/shared/). Raw buttons
 are for custom controls such as segmented toggles and drop zones, not ordinary actions.
@@ -100,8 +100,11 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
 ## Surfaces, color, and type
 
 Keep the UI flat: no decorative gradients, shadows, or nested bordered panels.
-Settings dialog groups are the one exception: each is a flat `SettingsCard` whose
-header holds its title, description, and controls; richer content goes below.
+Settings are divided rows, not cards: title and description on the left, the
+control on the right, richer content below. They save on change (fields on
+Enter or blur) without Save buttons or success toasts; failures toast and keep
+the edit. Ordinary actions there use outline buttons, the destructive one
+outline with destructive text.
 Use `Card` for panels, plain `border-border`, and theme radius defaults: controls
 and badges use `rounded-md`, panels/dialogs `rounded-lg`. Reserve `rounded-full`
 for avatars, status dots, and progress bars. Floating surfaces may use `shadow-md`

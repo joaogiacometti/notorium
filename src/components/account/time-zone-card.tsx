@@ -5,7 +5,7 @@ import { ChevronsUpDown } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { updateTimeZone } from "@/app/actions/account";
-import { SettingsCard } from "@/components/account/settings-section";
+import { SettingsRow } from "@/components/account/settings-section";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -71,7 +71,6 @@ export function TimeZoneCard({
           return;
         }
         await invalidateAccountSettings(queryClient);
-        toast.success("Time zone saved.");
       } catch {
         toast.error("Couldn't save your time zone. Try again.");
       }
@@ -79,9 +78,27 @@ export function TimeZoneCard({
   }
 
   return (
-    <SettingsCard
+    <SettingsRow
       title="Time zone"
-      description="Sets when your day starts for review activity, streaks, and dates."
+      description={
+        <div className="flex flex-col items-start gap-1">
+          <p>
+            Sets when your day starts for reviews and streaks. Your time now:{" "}
+            {localTime(timeZone, now)}.
+          </p>
+          {suggestDevice ? (
+            <Button
+              type="button"
+              variant="link"
+              disabled={saving}
+              onClick={() => selectTimeZone(deviceZone)}
+              className="h-auto p-0"
+            >
+              Use device time zone ({zoneLabel(deviceZone)})
+            </Button>
+          ) : null}
+        </div>
+      }
       keywords="timezone region utc clock date"
       control={
         <Popover open={open} onOpenChange={setOpen}>
@@ -90,7 +107,7 @@ export function TimeZoneCard({
               variant="outline"
               aria-label={`Time zone: ${timeZone}`}
               disabled={saving}
-              className="w-60 justify-between"
+              className="w-64 justify-between"
             >
               <span className="truncate">
                 {saving ? "Saving…" : zoneLabel(timeZone)}
@@ -126,21 +143,6 @@ export function TimeZoneCard({
           </PopoverPortal>
         </Popover>
       }
-    >
-      <div className="flex flex-col items-start gap-1 text-sm text-muted-foreground">
-        <p>Your time now: {localTime(timeZone, now)}</p>
-        {suggestDevice ? (
-          <Button
-            type="button"
-            variant="link"
-            disabled={saving}
-            onClick={() => selectTimeZone(deviceZone)}
-            className="h-auto p-0"
-          >
-            Use device time zone ({zoneLabel(deviceZone)})
-          </Button>
-        ) : null}
-      </div>
-    </SettingsCard>
+    />
   );
 }

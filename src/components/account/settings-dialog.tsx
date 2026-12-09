@@ -2,13 +2,13 @@
 
 import { Loader2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { AccountAvatar } from "@/components/account/account-avatar";
 import { AccountProfileCard } from "@/components/account/account-profile-card";
 import { AppearanceCard } from "@/components/account/appearance-card";
 import { DangerZoneCard } from "@/components/account/danger-zone-card";
 import { FlashcardOptimizationCard } from "@/components/account/flashcard-optimization-card";
 import { NewCardsPerDayCard } from "@/components/account/new-cards-per-day-card";
 import {
+  SettingsGroup,
   SettingsPage,
   SettingsSearchProvider,
 } from "@/components/account/settings-section";
@@ -40,9 +40,8 @@ interface SettingsDialogProps {
 }
 
 /**
- * Settings overlay: a sidebar (search, grouped section list, signed-in account)
- * on the left and either the active section's cards or cross-section search
- * results on the right.
+ * Settings overlay: a sidebar (search and section list) on the left and either
+ * the active section's rows or cross-section search results on the right.
  *
  * @example
  * <SettingsDialog open={open} onOpenChange={setOpen} activeSection="account"
@@ -86,7 +85,6 @@ export function SettingsDialog({
           onSelectSection={handleSelectSection}
           query={query}
           onQueryChange={setQuery}
-          settings={settings}
         />
         <div className="min-w-0 flex-1 overflow-y-auto p-4 sm:px-8 sm:py-7">
           <DialogDescription className="sr-only">
@@ -111,17 +109,12 @@ export function SettingsDialog({
   );
 }
 
-const sectionGroups = [
-  ...new Set(settingsSections.map((section) => section.group)),
-];
-
 interface SettingsSidebarProps {
   sections: SettingsSection[];
   activeSection: SettingsSectionId;
   onSelectSection: (section: SettingsSectionId) => void;
   query: string;
   onQueryChange: (query: string) => void;
-  settings: AccountSettings | undefined;
 }
 
 function SettingsSidebar({
@@ -130,7 +123,6 @@ function SettingsSidebar({
   onSelectSection,
   query,
   onQueryChange,
-  settings,
 }: Readonly<SettingsSidebarProps>) {
   const searching = query.trim().length > 0;
   return (
@@ -148,50 +140,28 @@ function SettingsSidebar({
         className="px-1 sm:px-0"
       />
       {searching ? null : (
-        <div className="mt-2 flex gap-1 overflow-x-auto sm:mt-3 sm:block sm:space-y-3 sm:overflow-visible">
-          {sectionGroups.map((group) => (
-            <div key={group} className="contents sm:block">
-              <p className="hidden px-2 pb-1 text-xs font-medium text-muted-foreground sm:block">
-                {group}
-              </p>
-              <div className="contents sm:grid sm:gap-0.5">
-                {sections
-                  .filter((section) => section.group === group)
-                  .map((section) => {
-                    const Icon = section.icon;
-                    const active = section.id === activeSection;
-                    return (
-                      <button
-                        key={section.id}
-                        type="button"
-                        onClick={() => onSelectSection(section.id)}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "flex shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground",
-                          active && "bg-muted font-medium text-foreground",
-                        )}
-                      >
-                        <Icon className="size-4 shrink-0" />
-                        {section.label}
-                      </button>
-                    );
-                  })}
-              </div>
-            </div>
-          ))}
+        <div className="mt-2 flex gap-1 overflow-x-auto sm:mt-3 sm:grid sm:gap-0.5 sm:overflow-visible">
+          {sections.map((section) => {
+            const Icon = section.icon;
+            const active = section.id === activeSection;
+            return (
+              <button
+                key={section.id}
+                type="button"
+                onClick={() => onSelectSection(section.id)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground",
+                  active && "bg-muted font-medium text-foreground",
+                )}
+              >
+                <Icon className="size-4 shrink-0" />
+                {section.label}
+              </button>
+            );
+          })}
         </div>
       )}
-      {settings ? (
-        <div className="mt-auto hidden items-center gap-2.5 border-t px-1 pt-3 sm:flex">
-          <AccountAvatar name={settings.name} className="size-8 text-xs" />
-          <div className="min-w-0 text-sm">
-            <p className="truncate">{settings.name}</p>
-            <p className="truncate text-xs text-muted-foreground">
-              {settings.email}
-            </p>
-          </div>
-        </div>
-      ) : null}
     </nav>
   );
 }
@@ -213,13 +183,16 @@ function SettingsSectionContent({
   const shows = (section: SettingsSectionId) =>
     searching || activeSection === section;
 
-  if (activeSection === "appearance") {
-    return (
-      <SectionPage id="appearance">
+  const appearance = (
+    <SectionPage id="appearance">
+      <SettingsGroup>
         <AppearanceCard />
-      </SectionPage>
-    );
-  }
+      </SettingsGroup>
+    </SectionPage>
+  );
+
+  // Appearance needs no account data, so it shows while settings load.
+  if (activeSection === "appearance") return appearance;
 
   if (!settings) {
     const loading = (
@@ -233,30 +206,34 @@ function SettingsSectionContent({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {shows("account") && (
         <SectionPage id="account">
-          <AccountProfileCard
-            name={settings.name}
-            email={settings.email}
-            memberSince={settings.memberSince}
-          />
-          <TimeZoneCard
-            timeZone={settings.timeZone}
-            options={settings.timeZoneOptions}
-          />
-          <DangerZoneCard />
+          <SettingsGroup>
+            <AccountProfileCard
+              name={settings.name}
+              email={settings.email}
+              memberSince={settings.memberSince}
+            />
+            <TimeZoneCard
+              timeZone={settings.timeZone}
+              options={settings.timeZoneOptions}
+            />
+          </SettingsGroup>
+          <SettingsGroup title="Danger zone">
+            <DangerZoneCard />
+          </SettingsGroup>
         </SectionPage>
       )}
-      {searching && (
-        <SectionPage id="appearance">
-          <AppearanceCard />
-        </SectionPage>
-      )}
+      {searching && appearance}
       {shows("flashcards") && (
         <SectionPage id="flashcards">
-          <NewCardsPerDayCard newCardsPerDay={settings.newCardsPerDay} />
-          <FlashcardOptimizationCard settings={settings.fsrsOptimization} />
+          <SettingsGroup>
+            <NewCardsPerDayCard newCardsPerDay={settings.newCardsPerDay} />
+          </SettingsGroup>
+          <SettingsGroup title="Scheduler">
+            <FlashcardOptimizationCard settings={settings.fsrsOptimization} />
+          </SettingsGroup>
         </SectionPage>
       )}
     </div>
@@ -269,11 +246,7 @@ function SectionPage({
 }: Readonly<{ id: SettingsSectionId; children: ReactNode }>) {
   const section = settingsSections.find((entry) => entry.id === id);
   if (!section) return null;
-  return (
-    <SettingsPage title={section.label} description={section.description}>
-      {children}
-    </SettingsPage>
-  );
+  return <SettingsPage title={section.label}>{children}</SettingsPage>;
 }
 
 function SettingsLoadingState({

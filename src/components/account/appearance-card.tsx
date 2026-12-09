@@ -1,10 +1,9 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { SettingsCard } from "@/components/account/settings-section";
+import { SettingsRow } from "@/components/account/settings-section";
 import {
   ThemeScenePreview,
-  themeDescriptionById,
   themeLabelByKey,
 } from "@/components/navbar/theme-options";
 import { useThemeControl } from "@/components/navbar/use-theme-control";
@@ -17,19 +16,16 @@ import { cn } from "@/lib/utils";
  * selecting a theme never shifts the label.
  */
 export function AppearanceCard() {
-  const { currentTheme, resolvedTheme, mounted, setAppTheme } =
-    useThemeControl(true);
-  const resolvedThemeLabel =
-    mounted && resolvedTheme === "dark" ? "dark" : "light";
+  const { currentTheme, mounted, setAppTheme } = useThemeControl(true);
 
   function handleThemeChange(nextTheme: AppTheme) {
     void setAppTheme(nextTheme);
   }
 
   return (
-    <SettingsCard
+    <SettingsRow
       title="Theme"
-      description={`Saved to your account and applied on every device. System currently resolves to ${resolvedThemeLabel}.`}
+      description="Saved to your account and applied on every device."
       keywords="appearance dark light mode color"
     >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -61,13 +57,10 @@ export function AppearanceCard() {
                 />
                 {themeLabelByKey[option.labelKey]}
               </span>
-              <span className="line-clamp-2 text-xs text-muted-foreground">
-                {themeDescriptionById[option.id]}
-              </span>
             </button>
           );
         })}
       </div>
-    </SettingsCard>
+    </SettingsRow>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { RotateCcw, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -10,7 +9,7 @@ import {
   resetFlashcardSchedulerOptimization,
   updateFsrsOptimizationPreferences,
 } from "@/app/actions/account";
-import { SettingsCard } from "@/components/account/settings-section";
+import { SettingsRow } from "@/components/account/settings-section";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { Button } from "@/components/ui/button";
@@ -74,11 +73,6 @@ export function FlashcardOptimizationCard({
         automaticOptimizationEnabled: enabled,
       });
       if (result.success) {
-        toast.success(
-          enabled
-            ? "Automatic optimization turned on."
-            : "Automatic optimization turned off.",
-        );
         router.refresh();
         await invalidateAccountSettings(queryClient);
         return;
@@ -93,49 +87,39 @@ export function FlashcardOptimizationCard({
 
   return (
     <>
-      <SettingsCard
-        title="Scheduler optimization"
-        description="FSRS learns from your review history to predict when you'll forget each card."
-        keywords="fsrs flashcard scheduler optimize review last optimized"
-        control={
+      <SettingsRow
+        title="Optimize scheduler"
+        description={
           <>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setResetOpen(true)}
-              disabled={busy}
-            >
-              <RotateCcw />
-              Reset to defaults
-            </Button>
-            <Button type="button" onClick={handleOptimizeNow} disabled={busy}>
-              <AsyncButtonContent
-                pending={isOptimizing}
-                idleIcon={<Sparkles />}
-                idleLabel="Optimize now"
-                pendingLabel="Optimizing…"
-              />
-            </Button>
+            <p>
+              FSRS learns from your review history to predict when you'll forget
+              each card.
+            </p>
+            <p className="mt-1 text-xs tabular-nums">
+              Last optimized {settings.lastOptimizedOn ?? "never"} ·{" "}
+              {settings.reviewCount} reviews logged ·{" "}
+              {settings.optimizedReviewCount} used in last run
+            </p>
           </>
         }
-      >
-        <dl className="grid grid-cols-3 divide-x rounded-md border">
-          <OptimizationStat
-            label="Last optimized"
-            value={settings.lastOptimizedOn ?? "Never"}
-          />
-          <OptimizationStat
-            label="Reviews logged"
-            value={settings.reviewCount}
-          />
-          <OptimizationStat
-            label="Used in last run"
-            value={settings.optimizedReviewCount}
-          />
-        </dl>
-      </SettingsCard>
+        keywords="fsrs flashcard scheduler optimization review last optimized"
+        control={
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleOptimizeNow}
+            disabled={busy}
+          >
+            <AsyncButtonContent
+              pending={isOptimizing}
+              idleLabel="Optimize now"
+              pendingLabel="Optimizing…"
+            />
+          </Button>
+        }
+      />
 
-      <SettingsCard
+      <SettingsRow
         title="Automatic optimization"
         description="Re-optimize every 30 days when the scheduled workflow runs."
         keywords="fsrs flashcard scheduler auto"
@@ -147,6 +131,22 @@ export function FlashcardOptimizationCard({
             onCheckedChange={handleAutomaticChange}
             disabled={isSaving}
           />
+        }
+      />
+
+      <SettingsRow
+        title="Default scheduler"
+        description="Discard the optimized tuning. Review history and card progress are kept."
+        keywords="fsrs flashcard scheduler reset defaults"
+        control={
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setResetOpen(true)}
+            disabled={busy}
+          >
+            Reset to defaults
+          </Button>
         }
       />
 
@@ -162,17 +162,5 @@ export function FlashcardOptimizationCard({
         onConfirm={handleReset}
       />
     </>
-  );
-}
-
-function OptimizationStat({
-  label,
-  value,
-}: Readonly<{ label: string; value: string | number }>) {
-  return (
-    <div className="min-w-0 px-3.5 py-2.5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 truncate font-semibold tabular-nums">{value}</dd>
-    </div>
   );
 }

@@ -353,6 +353,15 @@ export async function setNewCardsPerDay(
     });
 }
 
+export async function readNewCardsPerDay(userId: string) {
+  const [settings] = await getDb()
+    .select({ newCardsPerDay: flashcardSchedulerSettings.newCardsPerDay })
+    .from(flashcardSchedulerSettings)
+    .where(eq(flashcardSchedulerSettings.userId, userId))
+    .limit(1);
+  return settings?.newCardsPerDay;
+}
+
 /** New cards the user has started today, in their account time zone. */
 export async function countNewCardsStartedToday(userId: string) {
   const [row] = await getDb()

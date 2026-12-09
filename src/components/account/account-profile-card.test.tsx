@@ -40,11 +40,7 @@ afterEach(async () => {
   (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
 });
 
-it("refreshes the cached settings after a rename so reopening shows the new name", async () => {
-  updateAccountMock.mockResolvedValueOnce({ success: true });
-  const queryClient = new QueryClient();
-  queryClient.setQueryData(libraryKeys.accountSettings, { name: "Ada" });
-
+async function renderProfile(queryClient = new QueryClient()) {
   await act(async () => {
     root.render(
       <QueryClientProvider client={queryClient}>
@@ -56,17 +52,34 @@ it("refreshes the cached settings after a rename so reopening shows the new name
       </QueryClientProvider>,
     );
   });
-
   const input = container.querySelector<HTMLInputElement>("#form-account-name");
   if (!input) throw new Error("Display name input missing");
+  return input;
+}
+
+async function blur(input: HTMLInputElement) {
   await act(async () => {
-    const setValue = Object.getOwnPropertyDescriptor(
+    input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  });
+}
+
+async function typeName(input: HTMLInputElement, value: string) {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
       "value",
-    )?.set;
-    setValue?.call(input, "Grace");
+    )?.set?.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
+}
+
+it("refreshes the cached settings after a rename so reopening shows the new name", async () => {
+  updateAccountMock.mockResolvedValueOnce({ success: true });
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(libraryKeys.accountSettings, { name: "Ada" });
+  const input = await renderProfile(queryClient);
+
+  await typeName(input, "Grace");
   await act(async () => {
     container
       .querySelector("form")
@@ -79,43 +92,33 @@ it("refreshes the cached settings after a rename so reopening shows the new name
   ).toBe(true);
 });
 
-it("shows Save only after an edit and Cancel restores the saved name", async () => {
-  await act(async () => {
-    root.render(
-      <QueryClientProvider client={new QueryClient()}>
-        <AccountProfileCard
-          name="Ada"
-          email="ada@example.com"
-          memberSince="January 1, 2026"
-        />
-      </QueryClientProvider>,
-    );
-  });
+it("saves a changed name when the field loses focus", async () => {
+  updateAccountMock.mockResolvedValueOnce({ success: true });
+  const input = await renderProfile();
 
-  const findButton = (label: string) =>
-    Array.from(container.querySelectorAll("button")).find(
-      (button) => button.textContent === label,
-    );
-  const input = container.querySelector<HTMLInputElement>("#form-account-name");
-  if (!input) throw new Error("Display name input missing");
-  expect(findButton("Save")).toBeUndefined();
-  expect(findButton("Cancel")).toBeUndefined();
+  await typeName(input, "Grace");
+  await blur(input);
 
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(
-      HTMLInputElement.prototype,
-      "value",
-    )?.set?.call(input, "Grace");
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  expect(findButton("Save")?.disabled).toBe(false);
+  expect(updateAccountMock).toHaveBeenCalledExactlyOnceWith({ name: "Grace" });
+});
 
-  await act(async () => {
-    findButton("Cancel")?.dispatchEvent(
-      new MouseEvent("click", { bubbles: true }),
-    );
-  });
-  expect(input.value).toBe("Ada");
-  expect(findButton("Save")).toBeUndefined();
+it("does not save when the field loses focus unchanged", async () => {
+  const input = await renderProfile();
+  await blur(input);
+
   expect(updateAccountMock).not.toHaveBeenCalled();
+});
+
+it("saves a changed name when Escape closes the dialog", async () => {
+  updateAccountMock.mockResolvedValueOnce({ success: true });
+  const input = await renderProfile();
+
+  await typeName(input, "Grace");
+  await act(async () => {
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+  });
+
+  expect(updateAccountMock).toHaveBeenCalledExactlyOnceWith({ name: "Grace" });
 });

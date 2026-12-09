@@ -54,6 +54,12 @@ async function typeValue(value: string) {
   });
 }
 
+async function blur() {
+  await act(async () => {
+    getInput().dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  });
+}
+
 async function submit() {
   await act(async () => {
     container
@@ -112,4 +118,16 @@ it("rejects an empty or fractional limit without saving", async () => {
     expect(container.textContent).toContain("Enter a whole number from 0 to");
   }
   expect(updateNewCardsPerDayMock).not.toHaveBeenCalled();
+});
+
+it("saves a changed limit when the field loses focus", async () => {
+  updateNewCardsPerDayMock.mockResolvedValueOnce({ success: true });
+  await renderCard(20);
+
+  await typeValue("7");
+  await blur();
+
+  expect(updateNewCardsPerDayMock).toHaveBeenCalledExactlyOnceWith({
+    newCardsPerDay: 7,
+  });
 });

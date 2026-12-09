@@ -5,10 +5,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { updateNewCardsPerDay } from "@/app/actions/account";
-import { SettingsCard } from "@/components/account/settings-section";
-import { AsyncButtonContent } from "@/components/shared/async-button-content";
-import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { SettingsRow } from "@/components/account/settings-section";
+import { useSaveOnBlur } from "@/components/account/use-save-on-blur";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   type UpdateNewCardsPerDayForm,
@@ -18,6 +17,7 @@ import { invalidateAccountSettings } from "@/lib/client-cache/invalidation";
 import { LIMITS } from "@/lib/config/limits";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
+/** Daily new-card limit, saved on Enter, blur, or Escape. */
 export function NewCardsPerDayCard({
   newCardsPerDay,
 }: Readonly<{ newCardsPerDay: number }>) {
@@ -26,39 +26,36 @@ export function NewCardsPerDayCard({
     resolver: zodResolver(updateNewCardsPerDaySchema),
     defaultValues: { newCardsPerDay },
   });
-  const { isDirty, isSubmitting } = form.formState;
 
   async function onSubmit(data: UpdateNewCardsPerDayForm) {
     const result = await updateNewCardsPerDay(data);
     if (result.success) {
       form.reset(data);
-      toast.success("New cards per day saved.");
       await invalidateAccountSettings(queryClient);
       return;
     }
     toast.error(resolveActionErrorMessage(result));
   }
 
+  const { save, fieldProps } = useSaveOnBlur(form, onSubmit);
+
   return (
-    <SettingsCard
+    <SettingsRow
       title="New cards per day"
-      description="How many unseen cards you start each day. Reviews of cards you've started are never limited."
+      htmlFor="form-new-cards-per-day-input"
+      description="Reviews of cards you've started are never limited."
       keywords="flashcard new cards daily limit workload"
-    >
-      <form id="form-new-cards-per-day" onSubmit={form.handleSubmit(onSubmit)}>
-        <Controller
-          name="newCardsPerDay"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="form-new-cards-per-day-input">
-                Daily limit
-              </FieldLabel>
-              <div className="flex flex-col gap-2 sm:flex-row">
+      control={
+        <form onSubmit={save} className="flex flex-col items-end">
+          <Controller
+            name="newCardsPerDay"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <>
                 <Input
                   ref={field.ref}
                   name={field.name}
-                  onBlur={field.onBlur}
+                  {...fieldProps(field.onBlur)}
                   value={Number.isNaN(field.value) ? "" : field.value}
                   onChange={(event) =>
                     field.onChange(event.target.valueAsNumber)
@@ -70,42 +67,23 @@ export function NewCardsPerDayCard({
                   max={LIMITS.newCardsPerDayMax}
                   step={1}
                   aria-invalid={fieldState.invalid}
-                  className="sm:max-w-32"
+                  className="w-24 text-right tabular-nums"
                 />
-                {isDirty ? (
-                  <div className="flex gap-2">
-                    <Button type="submit" disabled={isSubmitting}>
-                      <AsyncButtonContent
-                        pending={isSubmitting}
-                        idleLabel="Save"
-                        pendingLabel="Saving…"
-                      />
-                    </Button>
-                    {isSubmitting ? null : (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => form.reset()}
-                      >
-                        Cancel
-                      </Button>
-                    )}
-                  </div>
-                ) : null}
-              </div>
-              {fieldState.invalid && (
-                <FieldError
-                  errors={[
-                    {
-                      message: `Enter a whole number from 0 to ${LIMITS.newCardsPerDayMax}.`,
-                    },
-                  ]}
-                />
-              )}
-            </Field>
-          )}
-        />
-      </form>
-    </SettingsCard>
+                {fieldState.invalid && (
+                  <FieldError
+                    className="mt-1.5"
+                    errors={[
+                      {
+                        message: `Enter a whole number from 0 to ${LIMITS.newCardsPerDayMax}.`,
+                      },
+                    ]}
+                  />
+                )}
+              </>
+            )}
+          />
+        </form>
+      }
+    />
   );
 }

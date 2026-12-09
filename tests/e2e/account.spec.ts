@@ -44,7 +44,7 @@ async function openAccountPage(page: Page) {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(
-    dialog.getByText("Scheduler optimization", { exact: true }),
+    dialog.getByText("Optimize scheduler", { exact: true }),
   ).toBeVisible();
 }
 
@@ -86,9 +86,7 @@ test("can reset flashcard optimization without deleting review history", async (
     );
 
     await openAccountPage(page);
-    await expect(
-      page.getByText("Last optimized", { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText(/64 used in last run/)).toBeVisible();
 
     await page.getByRole("button", { name: "Reset to defaults" }).click();
     const dialog = page.getByRole("dialog", { name: "Reset to defaults" });

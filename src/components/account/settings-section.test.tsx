@@ -2,8 +2,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  SettingsCard,
+  SettingsGroup,
   SettingsPage,
+  SettingsRow,
   SettingsSearchProvider,
 } from "@/components/account/settings-section";
 
@@ -15,17 +16,19 @@ function renderWithQuery(query: string, root: Root) {
   act(() => {
     root.render(
       <SettingsSearchProvider query={query}>
-        <SettingsPage title="Appearance" description="How it looks.">
-          <SettingsCard
-            title="Theme"
-            description="Pick one."
-            keywords="dark light"
-          />
-          <SettingsCard
-            title="Email"
-            description="Your login."
-            keywords="address"
-          />
+        <SettingsPage title="Appearance">
+          <SettingsGroup>
+            <SettingsRow
+              title="Theme"
+              description="Pick one."
+              keywords="dark light"
+            />
+            <SettingsRow
+              title="Email"
+              description="Your login."
+              keywords="address"
+            />
+          </SettingsGroup>
         </SettingsPage>
       </SettingsSearchProvider>,
     );
@@ -49,18 +52,16 @@ describe("settings search filtering", () => {
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
   });
 
-  it("shows every card and the page header when not searching", () => {
+  it("shows every row and the page title when not searching", () => {
     renderWithQuery("", root);
     expect(container.textContent).toContain("Appearance");
-    expect(container.textContent).toContain("How it looks.");
     expect(container.textContent).toContain("Theme");
     expect(container.textContent).toContain("Email");
   });
 
-  it("hides non-matching cards and the page header while searching", () => {
+  it("hides non-matching rows and the page title while searching", () => {
     renderWithQuery("theme", root);
     expect(container.textContent).not.toContain("Appearance");
-    expect(container.textContent).not.toContain("How it looks.");
     expect(container.textContent).toContain("Theme");
     expect(container.textContent).not.toContain("Email");
   });

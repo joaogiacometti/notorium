@@ -215,7 +215,7 @@ describe("FlashcardOptimizationCard", () => {
     expect(isAccountSettingsInvalidated()).toBe(true);
   });
 
-  it("saves automatic optimization as soon as the switch changes", async () => {
+  it("saves automatic optimization silently as soon as the switch changes", async () => {
     updateFsrsOptimizationPreferencesMock.mockResolvedValueOnce({
       success: true,
     });
@@ -232,9 +232,7 @@ describe("FlashcardOptimizationCard", () => {
     expect(updateFsrsOptimizationPreferencesMock).toHaveBeenCalledWith({
       automaticOptimizationEnabled: true,
     });
-    expect(toastSuccessMock).toHaveBeenCalledWith(
-      "Automatic optimization turned on.",
-    );
+    expect(toastSuccessMock).not.toHaveBeenCalled();
     expect(toggle?.getAttribute("aria-pressed")).toBe("true");
     expect(isAccountSettingsInvalidated()).toBe(true);
   });
