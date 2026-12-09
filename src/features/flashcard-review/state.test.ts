@@ -51,7 +51,6 @@ describe("applyReviewedFlashcardToState", () => {
       cards: [makeReviewCard("card-2", new Date("2026-03-07T11:05:00.000Z"))],
       summary: {
         dueCount: 1,
-        totalCount: 2,
       },
       scheduler: testReviewScheduler,
     });
@@ -165,7 +164,6 @@ describe("applyReviewedFlashcardToState", () => {
     ]);
     expect(nextState.summary).toEqual({
       dueCount: 2,
-      totalCount: 3,
     });
   });
 });
@@ -187,7 +185,6 @@ describe("mergeFlashcardReviewStates", () => {
       ],
       summary: {
         dueCount: 3,
-        totalCount: 8,
       },
       scheduler: testReviewScheduler,
     };
@@ -200,7 +197,6 @@ describe("mergeFlashcardReviewStates", () => {
       "card-3",
     ]);
     expect(nextState.summary.dueCount).toBe(3);
-    expect(nextState.summary.totalCount).toBe(8);
   });
 
   it("preserves a non-zero server due count when a page is temporarily empty", () => {
@@ -210,7 +206,6 @@ describe("mergeFlashcardReviewStates", () => {
       cards: [],
       summary: {
         dueCount: 5,
-        totalCount: 10,
       },
       scheduler: testReviewScheduler,
     };
@@ -219,7 +214,6 @@ describe("mergeFlashcardReviewStates", () => {
 
     expect(nextState.cards).toEqual([]);
     expect(nextState.summary.dueCount).toBe(5);
-    expect(nextState.summary.totalCount).toBe(10);
   });
 
   it("counts a learning card within the 20-min window as due when merging", () => {
@@ -234,7 +228,7 @@ describe("mergeFlashcardReviewStates", () => {
           state: "learning",
         }),
       ],
-      summary: { dueCount: 2, totalCount: 2 },
+      summary: { dueCount: 2 },
       scheduler: testReviewScheduler,
     };
 
@@ -260,7 +254,6 @@ describe("mergeFlashcardReviewStates", () => {
       ],
       summary: {
         dueCount: 3,
-        totalCount: 5,
       },
       scheduler: testReviewScheduler,
     };
@@ -273,7 +266,6 @@ describe("mergeFlashcardReviewStates", () => {
       "card-3",
     ]);
     expect(nextState.summary.dueCount).toBe(3);
-    expect(nextState.summary.totalCount).toBe(5);
   });
 
   it("keeps hidden due cards discoverable after merging a limited refill page", () => {
@@ -314,7 +306,7 @@ describe("replaceFlashcardInReviewState", () => {
     } as FlashcardReviewEntity;
     const state = {
       cards: [card],
-      summary: { dueCount: 1, totalCount: 1 },
+      summary: { dueCount: 1 },
       scheduler: { desiredRetention: 0.9, weights: [] },
     };
     const update = {
@@ -453,7 +445,7 @@ describe("shouldRefillFlashcardReviewState", () => {
 });
 
 describe("removeFlashcardsFromReviewState", () => {
-  it("drops the cards and lowers both counts without going negative", () => {
+  it("drops the cards and lowers the due count without going negative", () => {
     const now = new Date("2026-03-07T12:00:00.000Z");
     const state: FlashcardReviewState = {
       cards: [
@@ -461,48 +453,15 @@ describe("removeFlashcardsFromReviewState", () => {
         makeReviewCard("b", now),
         makeReviewCard("c", now),
       ],
-      summary: { dueCount: 1, totalCount: 5 },
+      summary: { dueCount: 1 },
       scheduler: testReviewScheduler,
     };
 
     const next = removeFlashcardsFromReviewState(state, ["a", "c"]);
 
     expect(next.cards.map((card) => card.id)).toEqual(["b"]);
-    expect(next.summary).toEqual({ dueCount: 0, totalCount: 3 });
+    expect(next.summary).toEqual({ dueCount: 0 });
     expect(next.scheduler).toBe(testReviewScheduler);
-  });
-});
-
-describe("restoreFlashcardToFront with restoreTotal", () => {
-  const now = new Date("2026-03-07T12:00:00.000Z");
-
-  it("puts an archived-then-restored card back in front with its counts", () => {
-    const archived = makeReviewCard("a", now);
-    const state = removeFlashcardsFromReviewState(
-      makeReviewState([archived, makeReviewCard("b", now)], 2),
-      ["a"],
-    );
-
-    const next = restoreFlashcardToFront(state, archived, {
-      restoreTotal: true,
-    });
-
-    expect(next.cards.map((card) => card.id)).toEqual(["a", "b"]);
-    expect(next.summary).toEqual({ dueCount: 2, totalCount: 2 });
-  });
-
-  it("only moves a card that is still queued", () => {
-    const state = makeReviewState(
-      [makeReviewCard("b", now), makeReviewCard("a", now)],
-      2,
-    );
-
-    const next = restoreFlashcardToFront(state, makeReviewCard("a", now), {
-      restoreTotal: true,
-    });
-
-    expect(next.cards.map((card) => card.id)).toEqual(["a", "b"]);
-    expect(next.summary).toEqual({ dueCount: 2, totalCount: 2 });
   });
 });
 
@@ -601,11 +560,11 @@ describe("restoreFlashcardToFront", () => {
 });
 
 describe("excludeFlashcardsFromFetchedState", () => {
-  it("drops excluded cards and lowers only the due count", () => {
+  it("drops excluded cards and lowers the due count", () => {
     const now = new Date("2026-03-07T12:00:00.000Z");
     const state: FlashcardReviewState = {
       cards: [makeReviewCard("a", now), makeReviewCard("b", now)],
-      summary: { dueCount: 2, totalCount: 9 },
+      summary: { dueCount: 2 },
       scheduler: testReviewScheduler,
     };
 
@@ -615,6 +574,6 @@ describe("excludeFlashcardsFromFetchedState", () => {
     );
 
     expect(next.cards.map((card) => card.id)).toEqual(["b"]);
-    expect(next.summary).toEqual({ dueCount: 1, totalCount: 9 });
+    expect(next.summary).toEqual({ dueCount: 1 });
   });
 });

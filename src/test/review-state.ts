@@ -45,7 +45,7 @@ export function makeReviewState(
 ): FlashcardReviewState {
   return {
     cards,
-    summary: { dueCount, totalCount: dueCount },
+    summary: { dueCount },
     scheduler: testReviewScheduler,
   };
 }

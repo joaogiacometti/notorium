@@ -226,7 +226,6 @@ export function removeFlashcardsFromReviewState(
     cards: state.cards.filter((card) => !removedIdSet.has(card.id)),
     summary: {
       dueCount: Math.max(0, state.summary.dueCount - removedIds.length),
-      totalCount: Math.max(0, state.summary.totalCount - removedIds.length),
     },
   };
 }
@@ -294,8 +293,7 @@ export function gradeFlashcardLocally(
 /**
  * Put a card back at the front of the queue: a grade that failed to save (in
  * its pre-grade form), or an archive that failed or was undone. Restores the
- * due count when the card had left the queue, and with `restoreTotal` the
- * total too, for cards that had left the session entirely.
+ * due count when the card had left the queue.
  *
  * @example
  * commitReviewState(restoreFlashcardToFront(state, cardBeforeGrade));
@@ -303,7 +301,6 @@ export function gradeFlashcardLocally(
 export function restoreFlashcardToFront(
   state: FlashcardReviewState,
   card: FlashcardReviewEntity,
-  { restoreTotal = false }: { restoreTotal?: boolean } = {},
 ): FlashcardReviewState {
   const returned = state.cards.some((queued) => queued.id === card.id) ? 0 : 1;
   return {
@@ -311,7 +308,6 @@ export function restoreFlashcardToFront(
     cards: [card, ...state.cards.filter((queued) => queued.id !== card.id)],
     summary: {
       dueCount: state.summary.dueCount + returned,
-      totalCount: state.summary.totalCount + (restoreTotal ? returned : 0),
     },
   };
 }

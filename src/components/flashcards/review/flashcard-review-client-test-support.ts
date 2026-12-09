@@ -42,7 +42,6 @@ export function makeReviewState(
     cards,
     summary: {
       dueCount,
-      totalCount: Math.max(dueCount, cards.length),
     },
     scheduler,
   };

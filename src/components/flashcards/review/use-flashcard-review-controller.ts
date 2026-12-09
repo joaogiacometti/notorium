@@ -239,9 +239,7 @@ export function useFlashcardReviewController({
   async function saveArchive(archivedCard: FlashcardReviewEntity) {
     if (!(await persistArchived(archivedCard, true))) {
       commitReturnedReviewState(
-        restoreFlashcardToFront(reviewStateRef.current, archivedCard, {
-          restoreTotal: true,
-        }),
+        restoreFlashcardToFront(reviewStateRef.current, archivedCard),
       );
       return;
     }
@@ -256,11 +254,10 @@ export function useFlashcardReviewController({
   async function unarchive(archivedCard: FlashcardReviewEntity) {
     if (await persistArchived(archivedCard, false)) {
       commitReturnedReviewState(
-        restoreFlashcardToFront(
-          reviewStateRef.current,
-          { ...archivedCard, studyLaterAt: null },
-          { restoreTotal: true },
-        ),
+        restoreFlashcardToFront(reviewStateRef.current, {
+          ...archivedCard,
+          studyLaterAt: null,
+        }),
       );
     }
   }

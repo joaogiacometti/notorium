@@ -30,9 +30,8 @@ interface FolderScopeFilterProps {
 const allFoldersValue = "__all_folders__";
 
 /**
- * Folder filter for the flashcards hub. Replaces the old in-page deck tree:
- * picking a folder scopes the card list to that folder (and descendants) by
- * setting `?folderId`; "All folders" clears the filter.
+ * Folder filter for the flashcard list: picking a folder scopes the list to
+ * that folder (and descendants) by setting `?folderId`; "All folders" clears it.
  *
  * @example
  * <FolderScopeFilter folders={folders} selectedFolderId="s-1" />

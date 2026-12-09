@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { FlashcardsDueCard } from "@/components/home/flashcards-due-card";
 import { HomeGreeting } from "@/components/home/home-greeting";
 import {
   RECENT_DOCUMENTS_LIMIT,
@@ -11,10 +10,7 @@ import {
 } from "@/components/home/review-activity-card";
 import { FeaturePageShell } from "@/components/shared/feature-page-shell";
 import { getRecentDocumentsForUser } from "@/features/documents/queries";
-import {
-  getFlashcardReviewActivityForUser,
-  getFlashcardReviewSummaryForUser,
-} from "@/features/flashcard-review/queries";
+import { getFlashcardReviewActivityForUser } from "@/features/flashcard-review/queries";
 import { requireSession } from "@/lib/auth/auth";
 
 export default async function HomePage() {
@@ -27,10 +23,10 @@ export default async function HomePage() {
     now,
     session.user.timeZone,
   );
-  const [summary, recentDocuments] = await Promise.all([
-    getFlashcardReviewSummaryForUser(userId, now, session.user.timeZone),
-    getRecentDocumentsForUser(userId, RECENT_DOCUMENTS_LIMIT),
-  ]);
+  const recentDocuments = await getRecentDocumentsForUser(
+    userId,
+    RECENT_DOCUMENTS_LIMIT,
+  );
 
   const name = session.user.name?.trim() || session.user.email || "there";
 
@@ -41,7 +37,6 @@ export default async function HomePage() {
         className="min-h-0 flex-1 space-y-4 overflow-y-auto lg:pr-1"
       >
         <HomeGreeting name={name} />
-        <FlashcardsDueCard summary={summary} />
         <Suspense fallback={<ReviewActivityCardSkeleton />}>
           <ReviewActivityPanel reviewActivityPromise={reviewActivityPromise} />
         </Suspense>

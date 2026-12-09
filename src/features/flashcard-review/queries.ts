@@ -19,7 +19,6 @@ import {
   studyLaterLastOrder,
 } from "@/features/flashcard-review/due-filter";
 import {
-  getNewCardAllowanceForToday,
   getRemainingNewCardsForToday,
   localReviewDay,
 } from "@/features/flashcard-review/new-card-limit";
@@ -178,7 +177,6 @@ async function countScopedFlashcards(
   const dueFilter = buildDueAtFilter(now);
   const rows = await getDb()
     .select({
-      total: count(),
       dueStarted:
         sql<number>`count(*) filter (where ${dueFilter} and not ${newFlashcardFilter()})`.mapWith(
           Number,
@@ -195,29 +193,7 @@ async function countScopedFlashcards(
   return {
     dueCount:
       (row?.dueStarted ?? 0) + Math.min(row?.dueNew ?? 0, newCardAllowance),
-    totalCount: row?.total ?? 0,
   };
-}
-
-/**
- * Due and total card counts for the user, optionally scoped to a folder
- * subtree. Due new cards are capped at what today's new-card limit allows.
- * Feeds the home dashboard and the review hub badges.
- *
- * @example
- * const { dueCount } = await getFlashcardReviewSummaryForUser(userId, new Date(), "UTC");
- */
-export async function getFlashcardReviewSummaryForUser(
-  userId: string,
-  now: Date,
-  timeZone: string,
-  options: Pick<GetDueFlashcardsOptions, "folderId" | "folderIds"> = {},
-): Promise<FlashcardReviewSummary> {
-  const [scopeFilters, newCardAllowance] = await Promise.all([
-    getScopedFilters(userId, options),
-    getNewCardAllowanceForToday(userId, now, timeZone),
-  ]);
-  return countScopedFlashcards(scopeFilters, now, newCardAllowance);
 }
 
 /**

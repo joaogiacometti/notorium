@@ -21,7 +21,6 @@ const getDescendantFolderIdsMock = vi.fn();
 const getFolderPathRowsForUserMock = vi.fn();
 const readFsrsSettingsMock = vi.fn();
 const remainingNewCardsMock = vi.fn();
-const newCardAllowanceMock = vi.fn();
 
 vi.mock("@/db/index", () => ({
   getDb: () => ({
@@ -90,7 +89,6 @@ vi.mock("@/features/flashcard-review/new-card-limit", async (importActual) => ({
     typeof import("@/features/flashcard-review/new-card-limit")
   >()),
   getRemainingNewCardsForToday: remainingNewCardsMock,
-  getNewCardAllowanceForToday: newCardAllowanceMock,
 }));
 
 function mockReviewTrendOnce(value: unknown) {
@@ -199,12 +197,11 @@ describe("getFlashcardReviewStateForUser", () => {
 
   it("returns deck-scoped due cards and summary for a due new flashcard", async () => {
     selectMock.mockImplementation((selection) => {
-      if ("total" in selection) {
+      if ("dueStarted" in selection) {
         return {
           from: () => ({
-            where: vi
-              .fn()
-              .mockResolvedValue([{ total: 3, dueStarted: 1, dueNew: 0 }]),
+            // No new cards left today, so the due new cards don't count.
+            where: vi.fn().mockResolvedValue([{ dueStarted: 1, dueNew: 30 }]),
           }),
         };
       }
@@ -251,10 +248,7 @@ describe("getFlashcardReviewStateForUser", () => {
       limit: 50,
     });
 
-    expect(result.summary).toEqual({
-      dueCount: 1,
-      totalCount: 3,
-    });
+    expect(result.summary).toEqual({ dueCount: 1 });
     expect(selectMock).toHaveBeenCalledTimes(2);
     expect(result.cards).toHaveLength(1);
     expect(result.cards[0]).toMatchObject({
@@ -376,39 +370,5 @@ describe("getFlashcardReviewStateForUser", () => {
     for (const condition of whereArgs) {
       expect(JSON.stringify(condition)).toContain(JSON.stringify(activeOnly));
     }
-  });
-});
-
-describe("getFlashcardReviewSummaryForUser", () => {
-  beforeEach(() => {
-    vi.resetModules();
-    vi.clearAllMocks();
-    selectMock.mockReset();
-  });
-
-  it("counts every due started card but only today's remaining new cards", async () => {
-    selectMock.mockImplementation(() => ({
-      from: () => ({
-        where: vi
-          .fn()
-          .mockResolvedValue([{ total: 40, dueStarted: 2, dueNew: 30 }]),
-      }),
-    }));
-    newCardAllowanceMock.mockResolvedValue(5);
-    const now = new Date("2026-04-12T15:00:00.000Z");
-
-    const { getFlashcardReviewSummaryForUser } = await import("./queries");
-    const summary = await getFlashcardReviewSummaryForUser(
-      "user-1",
-      now,
-      "America/Sao_Paulo",
-    );
-
-    expect(summary).toEqual({ dueCount: 7, totalCount: 40 });
-    expect(newCardAllowanceMock).toHaveBeenCalledWith(
-      "user-1",
-      now,
-      "America/Sao_Paulo",
-    );
   });
 });

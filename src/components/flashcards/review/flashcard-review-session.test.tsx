@@ -303,7 +303,7 @@ describe("FlashcardReviewSession", () => {
     });
   });
 
-  it("returns to the scoped review hub when exiting", async () => {
+  it("returns to the folder's card list when exiting", async () => {
     await renderSession(makeReviewState(1, [makeCard("card-1")]), "deck-1");
 
     await act(async () => clickButton("Exit session"));
@@ -375,7 +375,7 @@ describe("FlashcardReviewSession", () => {
     ]);
     await renderSession({
       ...state,
-      summary: { dueCount: 2, totalCount: 29 },
+      summary: { dueCount: 2 },
     });
     const session = () =>
       document.querySelector<HTMLElement>('[data-testid="review-session"]');

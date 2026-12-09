@@ -22,7 +22,7 @@ interface FlashcardReviewSessionProps {
 
 /**
  * Due-card review session page. Exiting waits for in-flight grade saves so the
- * hub it returns to reflects every grade.
+ * card list it returns to reflects every grade.
  *
  * @example
  * <FlashcardReviewSession initialState={state} folders={folders} />

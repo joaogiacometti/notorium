@@ -54,7 +54,6 @@ export type FlashcardReviewEntity = Pick<
 
 export interface FlashcardReviewSummary {
   dueCount: number;
-  totalCount: number;
 }
 
 export interface FlashcardReviewSchedulerSettings {

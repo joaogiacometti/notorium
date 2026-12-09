@@ -1,4 +1,3 @@
-import { FlashcardsDueCardSkeleton } from "@/components/home/flashcards-due-card";
 import { RecentDocumentsCardSkeleton } from "@/components/home/recent-documents-card";
 import { ReviewActivityCardSkeleton } from "@/components/home/review-activity-card";
 import { FeaturePageShell } from "@/components/shared/feature-page-shell";
@@ -11,7 +10,6 @@ export default function HomeLoading() {
         <div className="mb-4 flex h-7 items-center">
           <Skeleton className="h-6 w-56" />
         </div>
-        <FlashcardsDueCardSkeleton />
         <ReviewActivityCardSkeleton />
         <RecentDocumentsCardSkeleton />
       </div>
