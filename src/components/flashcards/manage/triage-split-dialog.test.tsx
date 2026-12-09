@@ -3,10 +3,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TriageSplitDialog } from "@/components/flashcards/manage/triage-split-dialog";
-import type {
-  ReplaceFlashcardResult,
-  TriageSuggestion,
-} from "@/features/flashcard-triage/contract";
+import type { TriageSuggestion } from "@/features/flashcard-triage/contract";
+import type { CreateFlashcardsResult } from "@/features/flashcards/types";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
 import { documentText, type RichTextDocument } from "@/lib/editor/document";
 import { testDocument } from "@/test/document";
@@ -20,6 +18,12 @@ vi.mock("@/components/shared/tiptap-renderer", () => ({
   TiptapRenderer: ({ content }: { content: RichTextDocument }) => (
     <p>{documentText(content)}</p>
   ),
+}));
+
+// No existing card looks like a drafted one.
+vi.mock("@/lib/read-api/flashcards", () => ({
+  fetchSimilarFlashcards: async () => [],
+  fetchFlashcardsManagePage: vi.fn(),
 }));
 
 const layers = ["Physical", "Data link", "Network"];
@@ -49,7 +53,7 @@ describe("TriageSplitDialog", () => {
   let container: HTMLDivElement;
   let root: Root;
   const onSave =
-    vi.fn<(cards: FlashcardFormValues[]) => Promise<ReplaceFlashcardResult>>();
+    vi.fn<(cards: FlashcardFormValues[]) => Promise<CreateFlashcardsResult>>();
   const onSaved = vi.fn();
   const onEdit = vi.fn();
 

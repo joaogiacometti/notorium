@@ -217,6 +217,7 @@ Proposals are reviewed where they change content, not in another overlay:
 
 - Flashcard edits show per-field Accept/Discard controls inside affected inputs;
   unchanged fields remain editable.
+- New cards the AI drafts are reviewed in the shared `DraftedCardList`.
 - Note edits replace the editor with a read-only document preview and one
   `DocumentEditReviewControls` bar for the whole proposal. Title changes show
   original and suggested text together. Chat shows only a compact outcome.

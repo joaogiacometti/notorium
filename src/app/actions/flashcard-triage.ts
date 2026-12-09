@@ -1,9 +1,6 @@
 "use server";
 
-import type {
-  MergeFlashcardsResult,
-  ReplaceFlashcardResult,
-} from "@/features/flashcard-triage/contract";
+import type { MergeFlashcardsResult } from "@/features/flashcard-triage/contract";
 import {
   mergeFlashcardsForUser,
   replaceFlashcardForUser,
@@ -14,6 +11,7 @@ import {
   type ReplaceFlashcardForm,
   replaceFlashcardSchema,
 } from "@/features/flashcard-triage/validation";
+import type { CreateFlashcardsResult } from "@/features/flashcards/types";
 import { runValidatedUserAction } from "@/lib/server/action-runner";
 import { revalidateAppShell } from "@/lib/server/revalidate-views";
 
@@ -39,7 +37,7 @@ export async function mergeFlashcards(
 /** Replace a card with the cards it was rewritten into, archiving it. */
 export async function replaceFlashcard(
   data: ReplaceFlashcardForm,
-): Promise<ReplaceFlashcardResult> {
+): Promise<CreateFlashcardsResult> {
   const result = await runValidatedUserAction(
     "flashcards.replaceFlashcard",
     replaceFlashcardSchema,

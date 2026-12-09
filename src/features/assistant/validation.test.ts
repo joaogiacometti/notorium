@@ -285,20 +285,32 @@ describe("assistantChatRequestSchema", () => {
       expect(result.success).toBe(false);
     });
 
-    it("rejects flashcard creation proposals, which the assistant no longer makes", () => {
-      const result = assistantChatRequestSchema.safeParse(
-        chatWithReplyParts([
-          {
-            type: "tool-proposeFlashcards",
-            toolCallId: "call-2",
-            state: "output-available",
-            input: { cards: [{ front: "What is ATP?", back: "Energy." }] },
-            output: { outcomes: ["created"] },
-          },
-        ]),
-      );
+    it("keeps answered card proposals with one outcome per card", () => {
+      const proposal = (outcomes: string[]) => ({
+        type: "tool-proposeFlashcards",
+        toolCallId: "call-2",
+        state: "output-available",
+        input: {
+          folder: "Biology",
+          cards: [
+            { front: "What is ATP?", back: "Energy." },
+            { front: "Where is ATP made?", back: "Mitochondria." },
+          ],
+        },
+        output: { outcomes },
+      });
 
-      expect(result.success).toBe(false);
+      const parsed = assistantChatRequestSchema.parse(
+        chatWithReplyParts([proposal(["created", "skipped"])]),
+      );
+      expect(parsed.messages[1]?.parts).toEqual([
+        proposal(["created", "skipped"]),
+      ]);
+      expect(
+        assistantChatRequestSchema.safeParse(
+          chatWithReplyParts([proposal(["created"])]),
+        ).success,
+      ).toBe(false);
     });
   });
   describe("library searches", () => {

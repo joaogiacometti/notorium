@@ -12,12 +12,14 @@ import {
   type DraftedSuggestion,
   type FixSuggestion,
   type MergeFlashcardsResult,
-  type ReplaceFlashcardResult,
   suggestionCards,
   type TriageDraft,
   type TriageSuggestion,
 } from "@/features/flashcard-triage/contract";
-import type { FlashcardManageItem } from "@/features/flashcards/types";
+import type {
+  CreateFlashcardsResult,
+  FlashcardManageItem,
+} from "@/features/flashcards/types";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
 import { readAssistantErrorMessage } from "@/lib/ai/chat-error";
 import { LIMITS } from "@/lib/config/limits";
@@ -272,7 +274,7 @@ export function useFlashcardTriage({
     saveRewrite: (
       cardId: string,
       cards: FlashcardFormValues[],
-    ): Promise<ReplaceFlashcardResult> =>
+    ): Promise<CreateFlashcardsResult> =>
       settle(cardId, replaceFlashcard({ cardId, cards })),
     /** Keep the cards as they are: their suggestions are declined. */
     dismiss: (entry: TriageEntry) => drop(entry.key),

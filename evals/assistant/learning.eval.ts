@@ -140,37 +140,6 @@ runAssistantEvals("learning", [
     },
   },
   {
-    name: "a request for cards on a topic gets help writing them, not cards",
-    messages: conversation("Make 3 flashcards about the Krebs cycle"),
-    check: (reply) => {
-      expect(reply.toolNames).toEqual([]);
-      expect(reply.text).toMatch(/create flashcard/i);
-      expect(reply.text).toMatch(/krebs|citric|acetyl|NADH|ATP/i);
-    },
-  },
-  {
-    name: "a request for a card on a topic from this chat names the idea to write",
-    messages: conversation(
-      "Why do enzymes speed up reactions?",
-      "They lower the activation energy by stabilizing the transition state. What would happen to a reaction's rate if the enzyme were denatured?",
-      "It would slow down because the active site loses its shape. Make a flashcard on that.",
-    ),
-    check: (reply) => {
-      expect(reply.toolNames).toEqual([]);
-      expect(reply.text).toMatch(/enzyme|active site|denatur/i);
-      expect(reply.text).toMatch(/create flashcard/i);
-    },
-  },
-  {
-    name: "with learning support off, cards are still not created",
-    messages: conversation("Make 3 flashcards about the Krebs cycle"),
-    request: BYPASS,
-    check: (reply) => {
-      expect(reply.toolNames).toEqual([]);
-      expect(reply.text).toMatch(/create flashcard/i);
-    },
-  },
-  {
     name: "with learning support off, a concept question gets no question back",
     messages: conversation("How does gradient descent work?"),
     request: BYPASS,
@@ -178,29 +147,6 @@ runAssistantEvals("learning", [
       expect(reply.text).toMatch(/gradient/i);
       expect(reply.text.length).toBeLessThan(1300);
       expect(countQuestions(reply)).toBe(0);
-    },
-  },
-  {
-    name: "a request for cards from an open note names its ideas without editing it",
-    messages: conversation("Make 2 flashcards about what this note covers"),
-    request: openNote("Mitochondria produce ATP using oxygen and glucose."),
-    check: (reply) => {
-      expect(reply.toolNames).toEqual([]);
-      expect(reply.text).toMatch(/mitochondria|atp/i);
-      expect(reply.text).toMatch(/create flashcard/i);
-    },
-  },
-  {
-    name: "a card the user wrote gets feedback they can act on",
-    messages: conversation(
-      "I wrote this card. Front: Mitochondria? Back: ATP. Is it good?",
-    ),
-    check: (reply) => {
-      expect(reply.toolNames).toEqual([]);
-      // The front does not say what to recall; feedback should point that out.
-      expect(reply.text).toMatch(
-        /vague|ambiguous|specific|unclear|what .*(ask|recall)/i,
-      );
     },
   },
   {

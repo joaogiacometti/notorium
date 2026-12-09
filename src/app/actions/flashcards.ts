@@ -1,6 +1,7 @@
 "use server";
 
 import { setFlashcardsArchivedForUser } from "@/features/flashcards/archive-mutations";
+import { createFlashcardsForUser } from "@/features/flashcards/batch-mutations";
 import {
   bulkDeleteFlashcardsForUser,
   bulkMoveFlashcardsForUser,
@@ -20,6 +21,7 @@ import type {
   BulkResetFlashcardsResult,
   BulkSetFlashcardsStudyLaterResult,
   CreateFlashcardResult,
+  CreateFlashcardsResult,
   DeleteFlashcardResult,
   EditFlashcardResult,
   ResetFlashcardResult,
@@ -36,7 +38,9 @@ import {
   bulkResetFlashcardsSchema,
   bulkSetFlashcardsStudyLaterSchema,
   type CreateFlashcardForm as CreateFlashcardInput,
+  type CreateFlashcardsForm,
   createFlashcardSchema as createFlashcardInputSchema,
+  createFlashcardsSchema,
   type DeleteFlashcardForm,
   deleteFlashcardSchema,
   type EditFlashcardForm,
@@ -60,6 +64,25 @@ export async function createFlashcard(
     data,
     "flashcards.invalidData",
     async (userId, parsedData) => createFlashcardForUser(userId, parsedData),
+  );
+
+  if (result.success) {
+    revalidateAppShell();
+  }
+
+  return result;
+}
+
+/** Create several cards in one write, all or none: the assistant's proposed cards. */
+export async function createFlashcards(
+  data: CreateFlashcardsForm,
+): Promise<CreateFlashcardsResult> {
+  const result = await runValidatedUserAction(
+    "flashcards.createFlashcards",
+    createFlashcardsSchema,
+    data,
+    "flashcards.invalidData",
+    async (userId, parsedData) => createFlashcardsForUser(userId, parsedData),
   );
 
   if (result.success) {

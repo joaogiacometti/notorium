@@ -1,117 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CreateFlashcardForm } from "@/features/flashcards/validation";
-
-interface StoredCard {
-  id: string;
-  folderId: string;
-  front: string;
-  archived: boolean;
-  stability: string | null;
-  reviewCount: number;
-  state: string;
-}
-
-/** Which rows a query names: the conditions the mutations combine. */
-interface Condition {
-  id?: string[];
-  folderId?: string[];
-  active?: boolean;
-}
-
-class UniqueViolation extends Error {}
-
-/**
- * A tiny in-memory flashcard table behind the query-builder calls these
- * mutations make. Transactions roll back on a throw, as Postgres does, and
- * fronts are unique per user, as the real constraint makes them.
- */
-class FakeFlashcardTable {
-  cards: StoredCard[] = [];
-  private nextId = 1;
-
-  async transaction<T>(run: (tx: this) => Promise<T>): Promise<T> {
-    const snapshot = structuredClone(this.cards);
-    try {
-      return await run(this);
-    } catch (error) {
-      this.cards = snapshot;
-      throw error;
-    }
-  }
-
-  private matching(condition: Condition) {
-    return this.cards.filter(
-      (card) =>
-        (!condition.id || condition.id.includes(card.id)) &&
-        (!condition.folderId || condition.folderId.includes(card.folderId)) &&
-        (!condition.active || !card.archived),
-    );
-  }
-
-  private assertUniqueFront(front: string | undefined, id?: string) {
-    if (front && this.cards.some((c) => c.front === front && c.id !== id)) {
-      throw new UniqueViolation();
-    }
-  }
-
-  select() {
-    return {
-      from: () => ({
-        where: (condition: Condition) => ({
-          for: async () => this.matching(condition),
-          groupBy: async () => {
-            const totals = new Map<string, number>();
-            for (const card of this.matching(condition)) {
-              totals.set(card.folderId, (totals.get(card.folderId) ?? 0) + 1);
-            }
-            return [...totals.values()].map((total) => ({ total }));
-          },
-        }),
-      }),
-    };
-  }
-
-  update() {
-    return {
-      set: (values: Partial<StoredCard> & { archivedAt?: Date }) => ({
-        where: (condition: Condition) => {
-          const rows = this.matching(condition);
-          for (const row of rows) this.assertUniqueFront(values.front, row.id);
-          for (const row of rows) {
-            const { archivedAt, ...rest } = values;
-            Object.assign(row, rest);
-            if (archivedAt) row.archived = true;
-          }
-          return Object.assign(Promise.resolve(), {
-            returning: async () => rows,
-          });
-        },
-      }),
-    };
-  }
-
-  insert() {
-    return {
-      values: (values: Partial<StoredCard>) => ({
-        returning: async () => {
-          this.assertUniqueFront(values.front);
-          const card = stored({ id: `new-${this.nextId++}`, ...values });
-          this.cards.push(card);
-          return [card];
-        },
-      }),
-    };
-  }
-
-  delete() {
-    return {
-      where: async (condition: Condition) => {
-        const gone = new Set(this.matching(condition).map((card) => card.id));
-        this.cards = this.cards.filter((card) => !gone.has(card.id));
-      },
-    };
-  }
-}
+import {
+  FakeFlashcardTable,
+  storedCard as stored,
+} from "@/test/fake-flashcard-table";
 
 const table = new FakeFlashcardTable();
 
@@ -126,30 +18,15 @@ vi.mock("@/lib/config/limits", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/config/limits")>();
   return { LIMITS: { ...actual.LIMITS, maxFlashcardsPerFolder: 3 } };
 });
-// Cards go into the folder they name; a unique violation is a duplicate front.
-vi.mock("@/features/flashcards/folder-target", () => ({
-  resolveFlashcardFolderTarget: async (
-    _userId: string,
-    card: CreateFlashcardForm,
-  ) => ({
-    folderId: card.folderId,
-  }),
-  writeFlashcardIntoFolder: async (
-    db: FakeFlashcardTable,
-    _userId: string,
-    target: { folderId: string },
-    write: (db: FakeFlashcardTable, folderId: string) => Promise<unknown>,
-  ) => {
-    try {
-      return { value: await write(db, target.folderId) };
-    } catch (error) {
-      if (error instanceof UniqueViolation) {
-        return { success: false, errorCode: "flashcards.duplicateFront" };
-      }
-      throw error;
-    }
-  },
-}));
+vi.mock(
+  "@/features/flashcards/folder-target",
+  async () => (await import("@/test/fake-flashcard-table")).fakeFolderTarget,
+);
+// Folders named "theirs" belong to another user.
+vi.mock(
+  "@/features/folders/queries",
+  async () => (await import("@/test/fake-flashcard-table")).fakeFolderQueries,
+);
 vi.mock("@/features/flashcards/mutations", () => ({
   flashcardContentColumns: (card: { front: string }) => ({ front: card.front }),
   newFlashcardColumns: (
@@ -158,27 +35,10 @@ vi.mock("@/features/flashcards/mutations", () => ({
     card: { front: string },
   ) => ({ folderId, front: card.front, stability: null, reviewCount: 0 }),
 }));
-vi.mock("drizzle-orm", () => ({
-  and: (...conditions: Array<Condition | undefined>) =>
-    Object.assign({}, ...conditions),
-  eq: (column: string, value: string) =>
-    column === "userId" ? {} : { [column]: [value] },
-  inArray: (column: string, values: string[]) => ({ [column]: values }),
-  count: () => "count",
-  sql: () => "unchanged",
-}));
-
-function stored(overrides: Partial<StoredCard> & { id: string }): StoredCard {
-  return {
-    folderId: "folder-1",
-    front: `Front ${overrides.id}`,
-    archived: false,
-    stability: null,
-    reviewCount: 0,
-    state: "new",
-    ...overrides,
-  };
-}
+vi.mock(
+  "drizzle-orm",
+  async () => (await import("@/test/fake-flashcard-table")).fakeDrizzle,
+);
 
 // Plain-text faces stand in for documents: the content columns are faked.
 function card(front: string, folderId = "folder-1"): CreateFlashcardForm {
@@ -332,6 +192,21 @@ describe("replaceFlashcardForUser", () => {
 
     expect(result).toMatchObject({ errorCode: "limits.flashcardLimit" });
     expect(table.cards.map((c) => c.id)).toEqual(["osi", "net"]);
+  });
+
+  it("saves nothing into another user's folder", async () => {
+    table.cards = [stored({ id: "osi" })];
+    const { replaceFlashcardForUser } = await mutations();
+
+    const result = await replaceFlashcardForUser("user-1", {
+      cardId: "osi",
+      cards: [card("Physical?"), card("Data link?", "theirs-1")],
+    });
+
+    expect(result).toMatchObject({ errorCode: "folders.notFound" });
+    expect(table.cards.map((c) => [c.id, c.archived])).toEqual([
+      ["osi", false],
+    ]);
   });
 
   it("changes nothing when the card is gone or already archived", async () => {

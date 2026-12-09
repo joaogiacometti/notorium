@@ -2,10 +2,7 @@ import { z } from "zod";
 import type { FlashcardEntity } from "@/features/flashcards/types";
 import { LIMITS } from "@/lib/config/limits";
 import type { RichTextDocument } from "@/lib/editor/document";
-import type {
-  ActionErrorResult,
-  ActionResult,
-} from "@/lib/server/server-action-errors";
+import type { ActionResult } from "@/lib/server/server-action-errors";
 import { bulkIdsSchema, idSchema } from "@/lib/validations/schemas";
 
 /** The cards to triage: the active ones among them, up to the batch cap. */
@@ -143,12 +140,3 @@ export function triageDraft(suggestion: DraftedSuggestion, index = 0) {
 export type MergeFlashcardsResult = ActionResult<{
   flashcard: FlashcardEntity;
 }>;
-
-/** A replacement that failed; `failedDrafts` names the cards that could not be saved. */
-export type ReplaceFlashcardFailure = ActionErrorResult & {
-  failedDrafts?: Array<{ index: number; error: ActionErrorResult }>;
-};
-
-export type ReplaceFlashcardResult =
-  | { success: true; flashcards: FlashcardEntity[] }
-  | ReplaceFlashcardFailure;

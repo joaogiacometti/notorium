@@ -21,14 +21,14 @@ const DEBOUNCE_MS = 600;
 /**
  * A non-blocking hint in the create form's footer, where it stays in view
  * while the front is written: how many existing cards have a front like this
- * one, opening the list. Links open in a new tab to keep the draft.
+ * one, opening the list.
  *
  * @example
  * <SimilarFlashcardsNotice form={form} exclude={[rewrittenCardId]} />
  */
 export function SimilarFlashcardsNotice<TValues extends FlashcardFormValues>({
   form,
-  exclude = [],
+  exclude,
 }: Readonly<{
   form: UseFormReturn<TValues>;
   /** Cards the new one replaces: similar by design, so not worth a hint. */
@@ -39,6 +39,27 @@ export function SimilarFlashcardsNotice<TValues extends FlashcardFormValues>({
     name: "front" as FieldPath<TValues>,
   }) as FlashcardFormValues["front"];
   const frontText = useDebouncedValue(documentText(front).trim(), DEBOUNCE_MS);
+  return <SimilarFlashcardsHint frontText={frontText} exclude={exclude} />;
+}
+
+/**
+ * How many existing cards have a front like `frontText`, opening the list;
+ * nothing when there are none. Links open in a new tab to keep the draft.
+ *
+ * @example
+ * <SimilarFlashcardsHint frontText={documentText(draft.front).trim()} />
+ */
+export function SimilarFlashcardsHint({
+  frontText,
+  exclude = [],
+  size,
+}: Readonly<{
+  frontText: string;
+  /** Cards the new one replaces: similar by design, so not worth a hint. */
+  exclude?: readonly string[];
+  /** `xs` inside a list row, beside other row actions. */
+  size?: "xs";
+}>) {
   const enabled = frontText.length >= LIMITS.similarFlashcardFrontMinChars;
   const query = useQuery({ ...similarFlashcardsQuery(frontText), enabled });
 
@@ -72,6 +93,7 @@ export function SimilarFlashcardsNotice<TValues extends FlashcardFormValues>({
         <Button
           type="button"
           variant="ghost"
+          size={size}
           className="text-muted-foreground hover:text-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
         >
           <Layers className="size-4" aria-hidden="true" />

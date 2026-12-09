@@ -42,6 +42,7 @@ describe("assistant tool availability", () => {
     },
   ])("exposes only the supported editor for $name", ({ context, editor }) => {
     expect(selectAssistantActiveTools(context)).toEqual([
+      "proposeFlashcards",
       "searchLibrary",
       "listFolders",
       "showAnswerChoices",
@@ -50,14 +51,14 @@ describe("assistant tool availability", () => {
   });
   it("hides answer choices while learning support is off", () => {
     expect(selectAssistantActiveTools({ bypassLearning: true })).toEqual([
+      "proposeFlashcards",
       "searchLibrary",
       "listFolders",
     ]);
   });
   it("retains every tool definition for history without executing write proposals", () => {
     const tools = buildAssistantTools(new EmptyToolReads());
-    expect(Object.keys(tools)).not.toContain("proposeFlashcards");
-    expect(Object.keys(tools)).toHaveLength(5);
+    expect(Object.keys(tools)).toHaveLength(6);
     expect(
       Object.entries(tools)
         .filter(([, value]) => value.execute)
@@ -114,6 +115,127 @@ describe("assistant tool availability", () => {
     );
     expect(schema.safeParse(move("CS:: ::OOP")).success).toBe(false);
     expect(schema.safeParse(move("A::B::C::D::E")).success).toBe(false);
+  });
+  it("checks proposed cards' folder path", () => {
+    const schema = buildAssistantTools(new EmptyToolReads()).proposeFlashcards
+      .inputSchema as z.ZodType;
+    const propose = (folder: string) => ({
+      folder,
+      cards: [{ front: "What does ATP store?", back: "Chemical energy" }],
+    });
+    expect(schema.safeParse(propose("Biology::Cells")).success).toBe(true);
+    expect(schema.safeParse(propose("Biology:: ::Cells")).success).toBe(false);
+    expect(schema.safeParse(propose("A::B::C::D::E")).success).toBe(false);
+    expect(
+      schema.safeParse({
+        ...propose("Biology"),
+        cards: [{ front: " ", back: "x" }],
+      }).success,
+    ).toBe(false);
+  });
+  it.each([
+    [
+      "the note it came from",
+      "Which inputs does the respiration described in the note use?",
+    ],
+    [
+      "the text it came from",
+      "According to this text, what does respiration use?",
+    ],
+    ["the note's account", "In the note's account, what does respiration use?"],
+    ["an image placeholder", "{{IMAGE_0}} Which organelle is shown?"],
+    [
+      "an image",
+      "![cell](https://example.com/cell.png) Which organelle is shown?",
+    ],
+  ])("rejects a proposed card that cites %s", (_name, front) => {
+    const schema = buildAssistantTools(new EmptyToolReads()).proposeFlashcards
+      .inputSchema as z.ZodType;
+    const result = schema.safeParse({
+      folder: "Biology",
+      cards: [
+        { front: "What does ATP store?", back: "Chemical energy" },
+        { front, back: "Oxygen and glucose" },
+      ],
+    });
+    expect(result.error?.issues[0]?.message).toMatch(/^Card 2 /);
+  });
+  it.each([
+    "Which inputs does cellular respiration use?",
+    "What interval separates the note C from G?",
+  ])("accepts a self-contained card: %s", (front) => {
+    const schema = buildAssistantTools(new EmptyToolReads()).proposeFlashcards
+      .inputSchema as z.ZodType;
+    expect(
+      schema.safeParse({
+        folder: "Biology",
+        cards: [{ front, back: "Answer" }],
+      }).success,
+    ).toBe(true);
+  });
+  it("rejects a proposed card that copies the card open in the editor", () => {
+    const tools = buildAssistantTools(new EmptyToolReads(), {
+      draft: {
+        sessionId: "card",
+        revision: 0,
+        front: "placeholder",
+        back: "Oxygen",
+      },
+    });
+    const schema = tools.proposeFlashcards.inputSchema as z.ZodType;
+    const propose = (front: string) => ({
+      folder: "ML",
+      cards: [
+        { front: "What does a linear SVM maximize?", back: "The margin" },
+        { front, back: "Oxygen" },
+      ],
+    });
+    expect(
+      schema.safeParse(propose("placeholder")).error?.issues[0]?.message,
+    ).toMatch(/^Card 2 /);
+    // The same short answer to another question is a different card.
+    expect(
+      schema.safeParse(propose("What is the final electron acceptor?")).success,
+    ).toBe(true);
+  });
+  it("accepts any new card while the open card is still empty", () => {
+    const tools = buildAssistantTools(new EmptyToolReads(), {
+      draft: { sessionId: "card", revision: 0, front: "", back: "" },
+    });
+    const schema = tools.proposeFlashcards.inputSchema as z.ZodType;
+    expect(
+      schema.safeParse({
+        folder: "ML",
+        cards: [
+          { front: "What does a linear SVM maximize?", back: "The margin" },
+        ],
+      }).success,
+    ).toBe(true);
+  });
+  it("rejects a proposed card that asks what the card under review asks", () => {
+    const tools = buildAssistantTools(new EmptyToolReads(), {
+      context: {
+        kind: "review",
+        mode: "review",
+        front: "What is the **function** of the mitochondria?",
+        hiddenBack: "Makes ATP",
+      },
+    });
+    const schema = tools.proposeFlashcards.inputSchema as z.ZodType;
+    const propose = (front: string) => ({
+      folder: "Biology",
+      cards: [{ front, back: "Answer" }],
+    });
+    expect(
+      schema.safeParse(propose("What is the function of the mitochondria?"))
+        .error?.issues[0]?.message,
+    ).toMatch(/^Card 1 /);
+    // A narrower card on the same topic shares most words but asks more.
+    expect(
+      schema.safeParse(
+        propose("What is the function of the mitochondrial inner membrane?"),
+      ).success,
+    ).toBe(true);
   });
   it("lists folder paths for the model one per line", () => {
     expect(formatFolderPathsForModel({ paths: ["CS", "CS::OOP"] })).toBe(

@@ -65,8 +65,8 @@ type StreamAssistantReplyForUserResult = ActionResult<{ response: Response }>;
 
 /**
  * Stream one study-assistant reply for a user's chat, spending one unit of the
- * user's daily assistant limit. The reply may propose edits to the open draft or
- * search the user's library; it reads but writes nothing. Provider failures
+ * user's daily assistant limit. The reply may propose new cards or edits to the
+ * open draft, or search the user's library; it reads but writes nothing. Provider failures
  * throw before the stream starts; the route maps them to `assistant.unavailable`.
  *
  * @example
@@ -113,7 +113,7 @@ export async function streamAssistantReplyForUser({
         searchLibrary: bindLibrarySearchToUser(searchLibrary, userId),
         listFolders: bindFolderListToUser(listFolders, userId),
       },
-      { draft, documentDraft },
+      { draft, documentDraft, context },
     ),
     activeTools: selectAssistantActiveTools({
       draft,

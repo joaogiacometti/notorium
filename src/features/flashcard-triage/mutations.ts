@@ -1,32 +1,25 @@
-import { and, count, eq, inArray, sql } from "drizzle-orm";
-import { getDb } from "@/db/index";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { flashcard } from "@/db/schema";
-import type {
-  MergeFlashcardsResult,
-  ReplaceFlashcardFailure,
-  ReplaceFlashcardResult,
-} from "@/features/flashcard-triage/contract";
+import type { MergeFlashcardsResult } from "@/features/flashcard-triage/contract";
 import type {
   MergeFlashcardsForm,
   ReplaceFlashcardForm,
 } from "@/features/flashcard-triage/validation";
 import { activeFlashcardFilter } from "@/features/flashcards/active-filter";
 import {
-  type FlashcardFolderTarget,
-  resolveFlashcardFolderTarget,
+  assertFolderRoom,
+  inFlashcardTransaction,
+  insertFlashcards,
+  resolveFlashcardBatchTargets,
+  written,
+} from "@/features/flashcards/batch-mutations";
+import {
+  FlashcardWriteFailure,
   writeFlashcardIntoFolder,
 } from "@/features/flashcards/folder-target";
-import {
-  flashcardContentColumns,
-  newFlashcardColumns,
-} from "@/features/flashcards/mutations";
-import type { FlashcardEntity } from "@/features/flashcards/types";
-import { LIMITS } from "@/lib/config/limits";
-import {
-  type ActionErrorResult,
-  actionError,
-} from "@/lib/server/server-action-errors";
-import { uniqueItems } from "@/lib/utils";
+import { flashcardContentColumns } from "@/features/flashcards/mutations";
+import type { CreateFlashcardsResult } from "@/features/flashcards/types";
+import { actionError } from "@/lib/server/server-action-errors";
 
 const schedulingColumns = {
   state: flashcard.state,
@@ -48,57 +41,6 @@ type MergeRow = {
   [Key in keyof typeof schedulingColumns]: (typeof flashcard.$inferSelect)[Key];
 };
 
-type Transaction = Parameters<
-  Parameters<ReturnType<typeof getDb>["transaction"]>[0]
->[0];
-
-// Carries a step's public error out of the transaction, rolling it back.
-class TriageWriteFailure extends Error {
-  constructor(readonly result: ReplaceFlashcardFailure) {
-    super(result.errorCode);
-  }
-}
-
-async function inTransaction<T>(
-  run: (tx: Transaction) => Promise<T>,
-): Promise<T | ReplaceFlashcardFailure> {
-  try {
-    return await getDb().transaction(run);
-  } catch (error) {
-    if (error instanceof TriageWriteFailure) return error.result;
-    throw error;
-  }
-}
-
-function written<T>(result: { value: T } | ActionErrorResult): T {
-  if ("errorCode" in result) throw new TriageWriteFailure(result);
-  return result.value;
-}
-
-// Folders that gained cards must stay within the per-folder limit; checked
-// after the writes, so several cards into one folder all count.
-async function assertFolderRoom(
-  tx: Transaction,
-  userId: string,
-  folderIds: string[],
-): Promise<void> {
-  if (folderIds.length === 0) return;
-  const totals = await tx
-    .select({ total: count() })
-    .from(flashcard)
-    .where(
-      and(eq(flashcard.userId, userId), inArray(flashcard.folderId, folderIds)),
-    )
-    .groupBy(flashcard.folderId);
-  if (totals.some(({ total }) => total > LIMITS.maxFlashcardsPerFolder)) {
-    throw new TriageWriteFailure(
-      actionError("limits.flashcardLimit", {
-        errorParams: { max: LIMITS.maxFlashcardsPerFolder },
-      }),
-    );
-  }
-}
-
 /**
  * Merge duplicate cards into one, in a single transaction: the kept card
  * takes the most advanced scheduling of the group, so remembering it does
@@ -113,11 +55,12 @@ export async function mergeFlashcardsForUser(
   userId: string,
   data: MergeFlashcardsForm,
 ): Promise<MergeFlashcardsResult> {
-  const target = await resolveFlashcardFolderTarget(userId, data.card);
-  if ("errorCode" in target) return target;
+  const targets = await resolveFlashcardBatchTargets(userId, [data.card]);
+  if ("errorCode" in targets) return targets;
+  const [target] = targets;
   const ids = [data.keepId, ...data.duplicateIds];
 
-  return inTransaction(async (tx) => {
+  return inFlashcardTransaction(async (tx) => {
     // Locked so a review graded meanwhile cannot be lost by copying stale state.
     const rows: MergeRow[] = await tx
       .select({
@@ -137,7 +80,7 @@ export async function mergeFlashcardsForUser(
 
     const kept = rows.find((row) => row.id === data.keepId);
     if (!kept || rows.length !== ids.length) {
-      throw new TriageWriteFailure(
+      throw new FlashcardWriteFailure(
         actionError("flashcards.triage.cardsChanged"),
       );
     }
@@ -195,15 +138,11 @@ export async function mergeFlashcardsForUser(
 export async function replaceFlashcardForUser(
   userId: string,
   data: ReplaceFlashcardForm,
-): Promise<ReplaceFlashcardResult> {
-  const targets: FlashcardFolderTarget[] = [];
-  for (const card of data.cards) {
-    const target = await resolveFlashcardFolderTarget(userId, card);
-    if ("errorCode" in target) return target;
-    targets.push(target);
-  }
+): Promise<CreateFlashcardsResult> {
+  const targets = await resolveFlashcardBatchTargets(userId, data.cards);
+  if ("errorCode" in targets) return targets;
 
-  return inTransaction(async (tx) => {
+  return inFlashcardTransaction(async (tx) => {
     const [old] = await tx
       .select({ id: flashcard.id })
       .from(flashcard)
@@ -215,48 +154,10 @@ export async function replaceFlashcardForUser(
         ),
       )
       .for("update");
-    if (!old) throw new TriageWriteFailure(actionError("flashcards.notFound"));
+    if (!old)
+      throw new FlashcardWriteFailure(actionError("flashcards.notFound"));
 
-    const created: FlashcardEntity[] = [];
-    const failedDrafts: Array<{ index: number; error: ActionErrorResult }> = [];
-    for (const [index, card] of data.cards.entries()) {
-      const target = targets[index];
-      if (!target) continue;
-      // Each card in its own savepoint, so one failure still lets the rest
-      // report theirs before everything rolls back.
-      const result = await tx
-        .transaction(async (step) =>
-          written(
-            await writeFlashcardIntoFolder(
-              step,
-              userId,
-              target,
-              async (writer, folderId) => {
-                const [inserted] = await writer
-                  .insert(flashcard)
-                  .values(newFlashcardColumns(userId, folderId, card))
-                  .returning();
-                return inserted;
-              },
-            ),
-          ),
-        )
-        .catch((error: unknown) => {
-          if (error instanceof TriageWriteFailure) return error.result;
-          throw error;
-        });
-      if ("errorCode" in result) failedDrafts.push({ index, error: result });
-      else created.push(result);
-    }
-    const [firstFailure] = failedDrafts;
-    if (firstFailure) {
-      throw new TriageWriteFailure({ ...firstFailure.error, failedDrafts });
-    }
-    await assertFolderRoom(
-      tx,
-      userId,
-      uniqueItems(created.map((card) => card.folderId)),
-    );
+    const created = await insertFlashcards(tx, userId, data.cards, targets);
 
     await tx
       .update(flashcard)

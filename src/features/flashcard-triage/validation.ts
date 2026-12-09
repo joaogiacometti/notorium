@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { createFlashcardSchema } from "@/features/flashcards/validation";
+import {
+  createFlashcardSchema,
+  flashcardBatchSchema,
+} from "@/features/flashcards/validation";
 import { LIMITS } from "@/lib/config/limits";
 import { bulkIdsSchema, idSchema } from "@/lib/validations/schemas";
 
@@ -20,10 +23,7 @@ export type MergeFlashcardsForm = z.infer<typeof mergeFlashcardsSchema>;
 export const replaceFlashcardSchema = z.object({
   cardId: idSchema,
   /** The new cards, one or several when the card is split. */
-  cards: z
-    .array(createFlashcardSchema)
-    .min(1)
-    .max(LIMITS.flashcardTriageSplitMax),
+  cards: flashcardBatchSchema,
 });
 
 export type ReplaceFlashcardForm = z.infer<typeof replaceFlashcardSchema>;

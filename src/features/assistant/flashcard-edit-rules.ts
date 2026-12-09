@@ -46,6 +46,18 @@ function findFolderProblems(
     return [
       "folder is the card's current folder; expected a different path, or omit folder",
     ];
+  return findFolderPathProblems(proposed);
+}
+
+/**
+ * Problems with a folder path the model proposed, by the limits folders
+ * have, phrased as "<problem>; expected <shape>".
+ *
+ * @example
+ * findFolderPathProblems("Biology::"); // ["folder has an empty name; expected names joined by ::"]
+ */
+export function findFolderPathProblems(path: string): string[] {
+  const segments = folderPathSegments(path);
   if (segments.some((segment) => segment.length === 0))
     return ["folder has an empty name; expected names joined by ::"];
   if (segments.length > LIMITS.maxFolderNestingDepth)

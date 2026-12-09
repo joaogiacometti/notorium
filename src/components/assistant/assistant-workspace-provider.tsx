@@ -7,6 +7,7 @@ import { createAssistantChatTransport } from "@/components/assistant/assistant-c
 import { AssistantWorkspaceContext } from "@/components/assistant/assistant-workspace-context";
 import { useDocumentEditWorkspace } from "@/components/assistant/use-document-edit-workspace";
 import { useFlashcardEditWorkspace } from "@/components/assistant/use-flashcard-edit-workspace";
+import { useFlashcardProposals } from "@/components/assistant/use-flashcard-proposals";
 import { flashcardDraftSchema } from "@/features/assistant/edit-contract";
 import {
   isSelectionContext,
@@ -95,6 +96,7 @@ export function AssistantWorkspaceProvider({
     fallback: HTMLElement;
   } | null>(null);
   const flashcards = useFlashcardEditWorkspace(chat);
+  const proposals = useFlashcardProposals(chat);
   const documents = useDocumentEditWorkspace(
     chat,
     !flashcards.editor && context?.kind !== "review",
@@ -186,6 +188,7 @@ export function AssistantWorkspaceProvider({
       flashcards.capture(draft ?? null);
       await flashcards.settle();
       await documents.settle();
+      await proposals.skipOpen();
       if (generation !== chatGeneration.current) return false;
       if (studyContext?.kind === "review" && studyContext.hiddenBack) {
         setAssistedRecallFront(studyContext.front);
@@ -233,6 +236,7 @@ export function AssistantWorkspaceProvider({
     chat.stop();
     documents.reset();
     flashcards.reset();
+    proposals.reset();
     lastSelection.current = null;
     chat.clearError();
     chat.setMessages([]);
@@ -264,6 +268,7 @@ export function AssistantWorkspaceProvider({
         register: flashcards.register,
         pending: flashcards.pending,
         decide: flashcards.decide,
+        proposals,
         send,
         bypassLearning,
         setBypassLearning,

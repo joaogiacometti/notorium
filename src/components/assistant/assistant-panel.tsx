@@ -136,6 +136,7 @@ function AssistantConversationPanel({
       <AssistantMessageList
         messages={chat.messages}
         status={chat.status}
+        proposals={workspace.proposals}
         onAnswer={(text) => workspace.send(text)}
         onOpenLibraryHit={() => minimizeOnCompactLayout(onMinimize)}
       />

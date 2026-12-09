@@ -19,7 +19,7 @@ export const triageDraftsInputSchema = z.object({
       }),
     )
     .describe(
-      `merge: exactly one, the card the group becomes. rewrite: the new card, or one card per item or question when splitting (at most ${LIMITS.flashcardTriageSplitMax}).`,
+      `merge: exactly one, the card the group becomes. rewrite: the new card, or one card per item or question when splitting (at most ${LIMITS.flashcardDraftsMax}).`,
     ),
 });
 
@@ -52,9 +52,6 @@ export function resolveTriageDrafts(
       : [];
   });
   return {
-    drafts: drafts.slice(
-      0,
-      kind === "merge" ? 1 : LIMITS.flashcardTriageSplitMax,
-    ),
+    drafts: drafts.slice(0, kind === "merge" ? 1 : LIMITS.flashcardDraftsMax),
   };
 }

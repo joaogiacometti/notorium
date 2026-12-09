@@ -1,4 +1,5 @@
 import type { getDb } from "@/db/index";
+import type { FlashcardBatchFailure } from "@/features/flashcards/types";
 import { pendingNewFolderPath } from "@/features/flashcards/validation";
 import { resolveFolderUniqueError } from "@/features/folders/folder-write";
 import {
@@ -36,11 +37,22 @@ export async function resolveFlashcardFolderTarget(
   return plan;
 }
 
-// Carries a step's public error out of the transaction, rolling it back.
-class CardWriteFailure extends Error {
-  constructor(readonly result: ActionErrorResult) {
+/** Carries a step's public error out of a transaction, rolling it back. */
+export class FlashcardWriteFailure extends Error {
+  constructor(readonly result: FlashcardBatchFailure) {
     super(result.errorCode);
   }
+}
+
+/**
+ * The public error a rolled-back write carried; anything else is rethrown.
+ *
+ * @example
+ * await getDb().transaction(run).catch(writeFailureResult);
+ */
+export function writeFailureResult(error: unknown): FlashcardBatchFailure {
+  if (error instanceof FlashcardWriteFailure) return error.result;
+  throw error;
 }
 
 async function insertTargetPath(
@@ -57,7 +69,7 @@ async function insertTargetPath(
     );
   } catch (error) {
     const folderError = resolveFolderUniqueError(error);
-    throw folderError ? new CardWriteFailure(folderError) : error;
+    throw folderError ? new FlashcardWriteFailure(folderError) : error;
   }
 }
 
@@ -85,12 +97,12 @@ export async function writeFlashcardIntoFolder<T>(
       const folderId = await insertTargetPath(transaction, userId, target);
       const written = await write(transaction, folderId);
       if (!written)
-        throw new CardWriteFailure(actionError("flashcards.notFound"));
+        throw new FlashcardWriteFailure(actionError("flashcards.notFound"));
       return written;
     });
     return { value };
   } catch (error) {
-    if (error instanceof CardWriteFailure) return error.result;
+    if (error instanceof FlashcardWriteFailure) return error.result;
     if (isUniqueViolationError(error))
       return actionError("flashcards.duplicateFront");
     throw error;

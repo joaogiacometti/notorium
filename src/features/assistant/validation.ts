@@ -12,6 +12,10 @@ import {
   flashcardEditsOutputSchema,
 } from "@/features/assistant/edit-contract";
 import {
+  flashcardProposalInputSchema,
+  flashcardProposalOutputSchema,
+} from "@/features/assistant/flashcard-proposal-contract";
+import {
   listFoldersInputSchema,
   listFoldersOutputSchema,
 } from "@/features/assistant/folder-list-contract";
@@ -38,8 +42,8 @@ const replyTextPartSchema = z.object({
 const stepStartPartSchema = z.object({ type: z.literal("step-start") });
 
 // An answered tool call goes back to the model with its result: a handled
-// edit proposal (accepted, discarded, or skipped) so later turns know what
-// happened to it, and a finished library search so follow-up questions
+// proposal (cards created, dismissed, or skipped; edits accepted, discarded,
+// or skipped) so later turns know what happened to it, and a finished library search so follow-up questions
 // ("open the second one") know what was found.
 function answeredToolPartSchema<
   TType extends string,
@@ -69,6 +73,14 @@ const answeredEditsPartSchema = answeredToolPartSchema(
   { message: "Expected one outcome per proposed field" },
 );
 
+const answeredProposalPartSchema = answeredToolPartSchema(
+  "tool-proposeFlashcards",
+  flashcardProposalInputSchema,
+  flashcardProposalOutputSchema,
+).refine((part) => part.output.outcomes.length === part.input.cards.length, {
+  message: "Expected one outcome per proposed card",
+});
+
 const answeredLibrarySearchPartSchema = answeredToolPartSchema(
   "tool-searchLibrary",
   librarySearchInputSchema,
@@ -81,6 +93,7 @@ const answeredLibrarySearchPartSchema = answeredToolPartSchema(
 // accepted and dropped instead of failing every later request.
 const unansweredToolPartSchema = z.object({
   type: z.enum([
+    "tool-proposeFlashcards",
     "tool-proposeFlashcardEdits",
     "tool-proposeNoteEdits",
     "tool-searchLibrary",
@@ -93,6 +106,7 @@ const unansweredToolPartSchema = z.object({
 const replyPartSchema = z.union([
   replyTextPartSchema,
   stepStartPartSchema,
+  answeredProposalPartSchema,
   answeredEditsPartSchema,
   answeredLibrarySearchPartSchema,
   answeredToolPartSchema(
@@ -134,7 +148,7 @@ const userMessageSchema = z.object({
 const replyMessageSchema = z.object({
   id: z.string().min(1).max(100),
   role: z.literal("assistant"),
-  // Room for text, step markers, a search, and a few edit proposals.
+  // Room for text, step markers, a search, and a few proposals.
   parts: z
     .array(replyPartSchema)
     .max(16)
@@ -160,8 +174,8 @@ function dropEmptyReplies(messages: ChatMessage[]): ChatMessage[] {
  * Request body of `POST /api/assistant/chat`: the `useChat` id and the whole
  * non-persistent chat, oldest first, ending with the user's new message. The
  * id is optional so a tab loaded before it was sent keeps working. Only user
- * text, assistant text, answered edit proposals, answer choices, library
- * searches, and folder lists are accepted, so a client cannot inject system messages or other parts.
+ * text, assistant text, answered card and edit proposals, answer choices,
+ * library searches, and folder lists are accepted, so a client cannot inject system messages or other parts.
  *
  * @example
  * assistantChatRequestSchema.safeParse({

@@ -14,6 +14,11 @@ import {
 } from "@/features/assistant/edit-guards";
 import { findFlashcardEditProblems } from "@/features/assistant/flashcard-edit-rules";
 import {
+  flashcardProposalInputSchema,
+  flashcardProposalOutputSchema,
+} from "@/features/assistant/flashcard-proposal-contract";
+import { findFlashcardProposalProblems } from "@/features/assistant/flashcard-proposal-rules";
+import {
   formatFolderPathsForModel,
   type ListFoldersOutput,
   listFoldersInputSchema,
@@ -45,13 +50,12 @@ export interface AssistantReads {
 
 /**
  * Study assistant tools. The proposal tools have no `execute`: the call ends
- * the reply and the open editor shows the edits for the user to accept, so
- * nothing is written without the user's click and the route stays write-free.
- * The assistant never creates flashcards: writing a card is part of learning
- * it, so the user writes their own. `searchLibrary` and `listFolders` run on
- * the server and only read, through injected user-bound functions. Proposal tools check
- * calls against the open draft (see edit-guards.ts), so the model corrects a
- * rejected call itself.
+ * the reply and the chat or the open editor shows the cards or edits for the
+ * user to accept, so nothing is written without the user's click and the
+ * route stays write-free. `searchLibrary` and `listFolders` run on the
+ * server and only read, through injected user-bound functions. Proposal tools
+ * check calls in code (see edit-guards.ts), so the model corrects a rejected
+ * call itself.
  *
  * @example
  * streamChatResponse({ ...options, tools: buildAssistantTools(reads, { documentDraft }) });
@@ -60,8 +64,9 @@ export function buildAssistantTools(
   reads: AssistantReads,
   drafts: EditableDrafts = {},
 ) {
-  const { draft, documentDraft } = drafts;
+  const { draft, documentDraft, context } = drafts;
   const note = documentDraft?.kind === "note" ? documentDraft : undefined;
+  const review = context?.kind === "review" ? context : undefined;
   return {
     proposeNoteEdits: tool({
       description:
@@ -80,6 +85,14 @@ export function buildAssistantTools(
         guardsFor(draft, findFlashcardEditProblems),
       ),
       outputSchema: flashcardEditsOutputSchema,
+    }),
+    proposeFlashcards: tool({
+      description:
+        "Propose new flashcards. They appear in chat, where the user keeps or leaves out each card, edits it, and creates the ones kept. Use it for every request for new cards, whether from the conversation, open material, or a topic, and to correct cards proposed earlier, whatever editor is open; proposeFlashcardEdits only changes the card open in the editor. Send every card in one call. With no count given, write one card per key idea of the request, adding a card on why or how it works, or one applying it, only for the most important ideas. Call listFolders first to choose the folder. Only created outcomes mean a card was saved; dismissed and skipped cards were not.",
+      inputSchema: guardEditSchema(flashcardProposalInputSchema, [
+        (input) => findFlashcardProposalProblems(input, { review, draft }),
+      ]),
+      outputSchema: flashcardProposalOutputSchema,
     }),
     searchLibrary: tool({
       description:
@@ -118,7 +131,10 @@ export function buildAssistantTools(
   };
 }
 
-type EditableDrafts = Pick<AssistantChatRequest, "draft" | "documentDraft">;
+type EditableDrafts = Pick<
+  AssistantChatRequest,
+  "draft" | "documentDraft" | "context"
+>;
 
 // Without the material a rule checks against, the tool needs no guard.
 function guardsFor<Input, Draft>(
@@ -133,10 +149,10 @@ export type AssistantTools = InferUITools<
 >;
 
 /**
- * Expose search, folders, answer choices unless learning support is off, and
- * only the editor supported by current context.
+ * Expose card proposals, search, folders, answer choices unless learning
+ * support is off, and only the editor supported by current context.
  * Completed one-shot tools are hidden by the streaming layer.
- * @example selectAssistantActiveTools({}); // search, folders, answer choices
+ * @example selectAssistantActiveTools({}); // proposals, search, folders, answer choices
  */
 export function selectAssistantActiveTools(
   context: Pick<AssistantChatRequest, "draft" | "documentDraft"> & {
@@ -144,6 +160,7 @@ export function selectAssistantActiveTools(
   },
 ): Array<keyof ReturnType<typeof buildAssistantTools>> {
   const base: Array<keyof ReturnType<typeof buildAssistantTools>> = [
+    "proposeFlashcards",
     "searchLibrary",
     "listFolders",
   ];

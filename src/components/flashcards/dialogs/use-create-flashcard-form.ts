@@ -15,11 +15,11 @@ import { emptyDocument } from "@/lib/editor/document";
 import type { ActionResult } from "@/lib/server/server-action-errors";
 
 export type FlashcardDraft = Pick<FlashcardFormValues, "front" | "back"> &
-  Partial<Pick<FlashcardFormValues, "speakFront">>;
+  Partial<Pick<FlashcardFormValues, "speakFront" | "newFolderPath">>;
 
 /**
- * Create-flashcard form values: empty, or a drafted card's faces, optionally
- * pre-selecting a folder.
+ * Create-flashcard form values: empty, or a drafted card's faces and any
+ * folder path it would create, optionally pre-selecting a folder.
  *
  * @example
  * getCreateFlashcardFormValues("folder-1");
@@ -33,6 +33,7 @@ export function getCreateFlashcardFormValues(
     front: draft?.front ?? emptyDocument(),
     back: draft?.back ?? emptyDocument(),
     speakFront: draft?.speakFront ?? false,
+    ...(draft?.newFolderPath ? { newFolderPath: draft.newFolderPath } : {}),
   };
 }
 

@@ -2,7 +2,10 @@ import type { InferSelectModel } from "drizzle-orm";
 import type { flashcard } from "@/db/schema";
 import type { FlashcardSourceLink } from "@/features/flashcards/source-contract";
 import type { RichTextDocument } from "@/lib/editor/document";
-import type { ActionResult } from "@/lib/server/server-action-errors";
+import type {
+  ActionErrorResult,
+  ActionResult,
+} from "@/lib/server/server-action-errors";
 
 export type FlashcardEntity = Omit<
   InferSelectModel<typeof flashcard>,
@@ -50,6 +53,17 @@ type BulkFlashcardsChange = { ids: string[]; folderIds: string[] };
 export type CreateFlashcardResult = ActionResult<{
   flashcard: FlashcardEntity;
 }>;
+/**
+ * A save of several cards that failed, so none were saved; `failedDrafts`
+ * names the cards that could not be, by their position in the batch.
+ */
+export type FlashcardBatchFailure = ActionErrorResult & {
+  failedDrafts?: Array<{ index: number; error: ActionErrorResult }>;
+};
+/** Several new cards saved in one write: all of them, or none. */
+export type CreateFlashcardsResult =
+  | { success: true; flashcards: FlashcardEntity[] }
+  | FlashcardBatchFailure;
 export type EditFlashcardResult = ActionResult<{
   flashcard: FlashcardEntity;
   previousFolderId: string | null;

@@ -9,7 +9,8 @@ import { documentFromMarkdown } from "@/lib/editor/document-markdown";
  * is checked separately, as saved cards count it. Markdown needs room for
  * tables and syntax. */
 export const ASSISTANT_CARD_SIDE_MAX_CHARS = 100_000;
-const draftMarkdown = (limit: number) =>
+/** A card face as Markdown, checked against the visible-text limit saved cards use. */
+export const cardFaceMarkdown = (limit: number) =>
   z
     .string()
     .max(ASSISTANT_CARD_SIDE_MAX_CHARS)
@@ -18,14 +19,21 @@ const draftMarkdown = (limit: number) =>
       `Expected rich text with at most ${limit} visible characters`,
     );
 
+/** A folder path the model names, such as "Biology::Cells". */
+export const folderPathInputSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(FOLDER_PATH_MAX_CHARS);
+
 /** Current unsaved editor content; empty fields and folder are allowed.
  * @example flashcardDraftSchema.parse({ sessionId: "draft-1", revision: 0, front: "", back: "" });
  */
 export const flashcardDraftSchema = z.object({
   sessionId: z.string().min(1).max(100),
   revision: z.number().int().nonnegative(),
-  front: draftMarkdown(LIMITS.flashcardFrontMax),
-  back: draftMarkdown(LIMITS.flashcardBackMax),
+  front: cardFaceMarkdown(LIMITS.flashcardFrontMax),
+  back: cardFaceMarkdown(LIMITS.flashcardBackMax),
   folderPath: z.string().max(FOLDER_PATH_MAX_CHARS).optional(),
 });
 
@@ -46,19 +54,15 @@ export const flashcardEditsInputSchema = editToolInputObject(
       .int()
       .nonnegative()
       .describe("Copy revision exactly from the current flashcard draft."),
-    front: draftMarkdown(LIMITS.flashcardFrontMax)
+    front: cardFaceMarkdown(LIMITS.flashcardFrontMax)
       .optional()
       .describe("Full replacement front in Markdown; omit to keep unchanged."),
-    back: draftMarkdown(LIMITS.flashcardBackMax)
+    back: cardFaceMarkdown(LIMITS.flashcardBackMax)
       .optional()
       .describe(
-        "Full replacement back in Markdown; omit to keep unchanged. Use - bullets or 1. ordered steps; indent a block equation under the bullet it belongs to.",
+        "Full replacement back in Markdown; omit to keep unchanged. In a list, indent a block equation under the item it belongs to.",
       ),
-    folder: z
-      .string()
-      .trim()
-      .min(1)
-      .max(FOLDER_PATH_MAX_CHARS)
+    folder: folderPathInputSchema
       .optional()
       .describe(
         "Full destination folder path, names joined by ::, to move the card. Use an exact path from listFolders, or a new path when no folder fits; a new path is created when the user saves. Omit to keep the folder.",

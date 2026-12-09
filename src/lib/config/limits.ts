@@ -98,9 +98,9 @@ export const LIMITS = {
   flashcardTriageConceptMaxChars: 200,
   // Each face of a drafted card, as model Markdown.
   flashcardTriageDraftMaxChars: 1500,
-  // Cards a rewrite may split one card into, as for a list of items; each is
-  // reviewed one by one.
-  flashcardTriageSplitMax: 8,
+  // Cards the AI drafts for one review list: a triage rewrite that splits a
+  // card, or the new cards the assistant proposes. Each is reviewed in the list.
+  flashcardDraftsMax: 8,
   // Real duplicates come in twos and threes; a bigger group is a model
   // grouping unrelated cards, and accepting it would delete them.
   flashcardTriageMergeMax: 5,

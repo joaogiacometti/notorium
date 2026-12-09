@@ -7,15 +7,18 @@ import {
   AssistantDocumentProposal,
   readDocumentProposalParts,
 } from "@/components/assistant/assistant-document-proposal";
+import { AssistantFlashcardProposal } from "@/components/assistant/assistant-flashcard-proposal";
 import { AssistantLibraryResults } from "@/components/assistant/assistant-library-results";
 import {
   AssistantPlainReply,
   AssistantRichReply,
   preloadAssistantRichReply,
 } from "@/components/assistant/assistant-rich-reply";
+import type { FlashcardProposalControls } from "@/components/assistant/use-flashcard-proposals";
 import type { AssistantUIMessage } from "@/features/assistant/types";
 import {
   isAssistantReplyInFlight,
+  readFlashcardProposalParts,
   readLibrarySearchParts,
 } from "@/features/assistant/utils";
 import { splitDollarMath } from "@/lib/math/dollar-math";
@@ -24,6 +27,7 @@ import { cn } from "@/lib/utils";
 interface AssistantMessageListProps {
   messages: AssistantUIMessage[];
   status: ChatStatus;
+  proposals: FlashcardProposalControls;
   onOpenLibraryHit?: () => void;
   onAnswer?: (text: string) => Promise<boolean>;
 }
@@ -31,6 +35,7 @@ interface AssistantMessageListProps {
 export function AssistantMessageList({
   messages,
   status,
+  proposals,
   onOpenLibraryHit,
   onAnswer,
 }: Readonly<AssistantMessageListProps>) {
@@ -110,6 +115,17 @@ export function AssistantMessageList({
                 proposal={proposal}
               />
             ))}
+            {readFlashcardProposalParts(
+              message,
+              busy && message === lastMessage,
+            ).map((proposal) => (
+              <AssistantFlashcardProposal
+                key={proposal.toolCallId}
+                proposal={proposal}
+                busy={busy}
+                proposals={proposals}
+              />
+            ))}
           </div>
         ))}
       {awaitingFirstToken ? (
@@ -170,6 +186,7 @@ function hasVisibleContent(
     readMessageText(message) !== "" ||
     readLibrarySearchParts(message).length > 0 ||
     readDocumentProposalParts(message, replyInFlight).length > 0 ||
+    readFlashcardProposalParts(message, replyInFlight).length > 0 ||
     message.parts.some(
       (part) =>
         part.type === "tool-showAnswerChoices" &&

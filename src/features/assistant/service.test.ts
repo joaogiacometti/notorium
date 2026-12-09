@@ -5,8 +5,8 @@ import type {
 } from "@/features/assistant/library-search-contract";
 import { assistantChatRequestSchema } from "@/features/assistant/validation";
 import {
-  FLASHCARD_ANSWER_RULES,
-  FLASHCARD_EXAMPLE_RULES,
+  FLASHCARD_CARD_SHAPE_RULES,
+  FLASHCARD_VALUE_RULES,
 } from "@/features/flashcards/ai-prompts";
 import { OUTPUT_LANGUAGE_RULE } from "@/lib/ai/prompt-rules";
 import { FakeDailyRateLimiter } from "@/test/fake-daily-rate-limiter";
@@ -118,7 +118,7 @@ describe("streamAssistantReplyForUser", () => {
     expect(getAiModelMock).not.toHaveBeenCalled();
   });
 
-  it("offers search and answer choices but no flashcard creation", async () => {
+  it("offers card proposals, search, and answer choices", async () => {
     const model = createFakeStreamingModel("Here is an answer.");
     getAiModelMock.mockReturnValue(model);
     const { streamAssistantReplyForUser } = await import(
@@ -132,6 +132,7 @@ describe("streamAssistantReplyForUser", () => {
     if (result.success) await result.response.text();
 
     expect(model.doStreamCalls[0]?.tools?.map((tool) => tool.name)).toEqual([
+      "proposeFlashcards",
       "searchLibrary",
       "listFolders",
       "showAnswerChoices",
@@ -316,8 +317,8 @@ describe("streamAssistantReplyForUser", () => {
     const call = model.doStreamCalls[0];
     for (const rule of [
       OUTPUT_LANGUAGE_RULE,
-      FLASHCARD_ANSWER_RULES,
-      FLASHCARD_EXAMPLE_RULES,
+      FLASHCARD_CARD_SHAPE_RULES,
+      FLASHCARD_VALUE_RULES,
     ]) {
       expect(call.prompt[0]).toMatchObject({
         role: "system",
@@ -623,6 +624,7 @@ describe("streamAssistantReplyForUser", () => {
     if (result.success) await result.response.text();
     const call = model.doStreamCalls[0];
     expect(call.tools?.map((tool) => tool.name)).toEqual([
+      "proposeFlashcards",
       "searchLibrary",
       "listFolders",
       "showAnswerChoices",

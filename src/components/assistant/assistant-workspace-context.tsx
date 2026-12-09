@@ -3,6 +3,7 @@
 import type { UseChatHelpers } from "@ai-sdk/react";
 import { createContext, useContext } from "react";
 import type { DocumentEditControls } from "@/components/assistant/document-editor-types";
+import type { FlashcardProposalControls } from "@/components/assistant/use-flashcard-proposals";
 import type {
   FlashcardEditField,
   FlashcardEditsOutput,
@@ -82,6 +83,8 @@ export interface AssistantWorkspace {
   register: (editor: ActiveFlashcardEditor) => () => void;
   pending: PendingFlashcardEdits | null;
   decide: (field: FlashcardEditField, accept: boolean) => void;
+  /** New cards the assistant proposed in chat, under review there. */
+  proposals: FlashcardProposalControls;
   send: (text?: string) => Promise<boolean>;
   /** Learning support is off until new chat, reload, or `setBypassLearning(false)`. */
   bypassLearning: boolean;

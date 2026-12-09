@@ -83,6 +83,19 @@ export const createFlashcardSchema = withFlashcardRules(createFlashcardObject);
 
 export type CreateFlashcardForm = z.infer<typeof createFlashcardSchema>;
 
+/**
+ * New cards saved together, as the AI drafts them for one review list: a
+ * triage rewrite's split, or the assistant's proposed cards.
+ */
+export const flashcardBatchSchema = z
+  .array(createFlashcardSchema)
+  .min(1)
+  .max(LIMITS.flashcardDraftsMax);
+
+export const createFlashcardsSchema = z.object({ cards: flashcardBatchSchema });
+
+export type CreateFlashcardsForm = z.infer<typeof createFlashcardsSchema>;
+
 export const editFlashcardSchema = withFlashcardRules(
   createFlashcardObject.extend({ id: idSchema }),
 );

@@ -167,6 +167,22 @@ export function repeatsMostWords(
 }
 
 /**
+ * Whether two texts use the same words, ignoring order, case, and Markdown.
+ *
+ * @example
+ * hasSameWords("What is ATP?", "ATP is what?"); // true
+ */
+export function hasSameWords(first: string, second: string): boolean {
+  const words = wordSet(first);
+  const others = wordSet(second);
+  return (
+    words.size > 0 &&
+    words.size === others.size &&
+    [...words].every((word) => others.has(word))
+  );
+}
+
+/**
  * Image placeholders the model was shown are the only images it may use;
  * real image tags or attachment URLs would be invented images.
  *

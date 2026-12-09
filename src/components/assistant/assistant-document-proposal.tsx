@@ -1,6 +1,7 @@
 "use client";
 
 import type { AssistantUIMessage } from "@/features/assistant/types";
+import { isShownProposal } from "@/features/assistant/utils";
 
 export type DocumentProposalPart = Extract<
   AssistantUIMessage["parts"][number],
@@ -44,21 +45,6 @@ export function readDocumentProposalParts(
     (part, index): part is DocumentProposalPart =>
       part.type === "tool-proposeNoteEdits" &&
       part.state !== "input-streaming" &&
-      !(
-        part.state === "output-error" &&
-        (replyInFlight || answeredLater(message, index))
-      ),
+      isShownProposal(message, part, index, replyInFlight),
   );
-}
-
-// A proposal the server rejected goes back to the model, which corrects it or
-// explains in the same reply; only an unanswered failure needs the notice.
-function answeredLater(message: AssistantUIMessage, index: number): boolean {
-  return message.parts
-    .slice(index + 1)
-    .some(
-      (part) =>
-        (part.type === "text" && part.text.trim() !== "") ||
-        part.type.startsWith("tool-"),
-    );
 }

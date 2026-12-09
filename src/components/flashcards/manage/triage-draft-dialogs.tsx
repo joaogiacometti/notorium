@@ -4,6 +4,7 @@ import { LazyCreateFlashcardDialog as CreateFlashcardDialog } from "@/components
 import { getCreateFlashcardFormValues } from "@/components/flashcards/dialogs/use-create-flashcard-form";
 import { TriageSplitDialog } from "@/components/flashcards/manage/triage-split-dialog";
 import type { FlashcardTriage } from "@/components/flashcards/manage/use-flashcard-triage";
+import { draftEditorProps } from "@/components/flashcards/shared/drafted-card-list";
 import {
   type DraftedSuggestion,
   suggestionCards,
@@ -56,8 +57,6 @@ const mergeLabels = (count: number) => ({
   saved: "Merged",
 });
 
-const saveLabels = { idle: "Save", pending: "Saving…", saved: "Saved" };
-
 /**
  * Review of a triage suggestion's drafted cards: the card editor for a merge
  * or a one-card rewrite, and the split list for a rewrite into several
@@ -97,7 +96,13 @@ export function TriageDraftDialogs({
           onDraftingChange(null);
         }}
         {...(split && editing !== undefined
-          ? editorForSplitDraft(split, editing, onDraftingChange)
+          ? draftEditorProps(
+              split.drafts,
+              editing,
+              (drafts) =>
+                onDraftingChange({ ...split, editing: undefined, drafts }),
+              [split.rewrite.card.id],
+            )
           : single
             ? editorForSuggestion(single, triage)
             : {})}
@@ -152,31 +157,5 @@ function editorForSuggestion(
               : result;
           },
         }),
-  };
-}
-
-// A split's draft is only edited here: the list creates every card at once.
-function editorForSplitDraft(
-  split: Extract<TriageDrafting, { kind: "split" }>,
-  index: number,
-  onDraftingChange: (drafting: TriageDrafting) => void,
-) {
-  const draft = split.drafts[index];
-  return {
-    folderId: draft?.folderId,
-    draft,
-    replaces: [split.rewrite.card.id],
-    title: `Edit card ${index + 1} of ${split.drafts.length}`,
-    submitLabels: saveLabels,
-    save: async (values: FlashcardFormValues) => {
-      onDraftingChange({
-        ...split,
-        editing: undefined,
-        drafts: split.drafts.map((current, i) =>
-          i === index ? values : current,
-        ),
-      });
-      return { success: true as const };
-    },
   };
 }
