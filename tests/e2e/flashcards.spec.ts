@@ -99,13 +99,17 @@ async function createFlashcardFromManageDialog(
   ).toBeVisible();
 }
 
-async function openFlashcardDetailFromManage(page: Page, front: string) {
+async function openFlashcardDetailFromManage(
+  page: Page,
+  front: string,
+  folderId: string,
+) {
   const frontPreview = page
     .getByRole("link", { name: front, exact: true })
     .first();
   await expect(frontPreview).toBeVisible();
   await Promise.all([
-    page.waitForURL(/\/flashcards\/.+\?from=flashcards-manage/),
+    page.waitForURL(new RegExp(`/flashcards/[^?]+\\?folderId=${folderId}$`)),
     frontPreview.click(),
   ]);
   await expect(page.locator("#form-edit-flashcard-front")).toContainText(front);
@@ -124,7 +128,7 @@ test("can create and open a flashcard", async ({ page, e2eUser }) => {
     await openFlashcardsPage(page, folder.id);
     await createFlashcardFromManageDialog(page, flashcardFront, flashcardBack);
 
-    await openFlashcardDetailFromManage(page, flashcardFront);
+    await openFlashcardDetailFromManage(page, flashcardFront, folder.id);
     await expect(page.getByText("Front", { exact: true })).toBeVisible();
     await expect(page.getByText("Back", { exact: true })).toBeVisible();
     await expect(breadcrumbCurrent(page, folderName)).toBeVisible();

@@ -47,6 +47,7 @@ test("can create a folder", async ({ page, e2eUser }) => {
     await waitForAppShell(page);
 
     await page
+      .getByRole("complementary")
       .getByRole("button", { name: "Create folder", exact: true })
       .click();
     const createDialog = page.getByRole("dialog", { name: "Create folder" });
@@ -71,6 +72,7 @@ test("nested folders expose their documents through folder routes", async ({
 
     await waitForAppShell(page);
     await page
+      .getByRole("complementary")
       .getByRole("button", { name: "Create folder", exact: true })
       .click();
     const dialog = page.getByRole("dialog", { name: "Create folder" });

@@ -4,6 +4,7 @@ import { expect, test } from "./support/authenticated-test";
 import { getPrefixedValue } from "./support/data";
 import { clearUserFoldersByNames, createFolder } from "./support/db";
 import { createFlashcardForFolder } from "./support/flashcards";
+import { getFolderSidebarRow } from "./support/folders";
 
 async function askAssistant(page: Page, text: string): Promise<void> {
   const message = page.getByRole("textbox", {
@@ -65,7 +66,14 @@ test("improves an unsaved card and keeps one conversation across review and edit
     await expect(
       page.getByRole("link", { name: front, exact: true }).first(),
     ).toBeVisible();
-    await page.goto(`/flashcards/review?folderId=${folder.id}`);
+    // Navigate via the sidebar link so the client shell stays mounted and keeps
+    // the in-memory assistant conversation across routes.
+    await getFolderSidebarRow(page, folderName)
+      .getByRole("link", { name: "Review 1 due card in this folder" })
+      .click();
+    await expect(page).toHaveURL(
+      new RegExp(`/flashcards/review\\?folderId=${folder.id}$`),
+    );
     await expect(
       page.getByText("I can help you study.", { exact: true }),
     ).toBeVisible();

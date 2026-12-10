@@ -384,12 +384,14 @@ test("a forged note-edit Server Action cannot substitute another user's note or 
       status: number;
       body: string;
     }>();
+    const attemptedTitle = "Attempted cross-user overwrite";
     await current.page.route("**/*", async (route) => {
       const request = route.request();
       const body = request.postData();
       if (
         !request.headers()["next-action"] ||
-        !body?.includes(current.data.noteId)
+        !body?.includes(current.data.noteId) ||
+        !body.includes(attemptedTitle)
       ) {
         await route.continue();
         return;
@@ -407,7 +409,7 @@ test("a forged note-edit Server Action cannot substitute another user's note or 
       await route.fulfill({ response: upstream });
       actionResponse.resolve({ status: upstream.status(), body: responseBody });
     });
-    await editor.fill("Attempted cross-user overwrite");
+    await editor.fill(attemptedTitle);
     const response = await actionResponse.promise;
     expect(response.status).toBe(200);
     expect(response.body).toContain('"errorCode":"notes.notFound"');

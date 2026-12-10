@@ -65,7 +65,7 @@ test("uploads a PDF, reads it, and reopens on the last page", async ({
     await openFolderInSidebar(page, folderName);
     await uploadFileFromSidebar(page, folderName, pdfTitle);
 
-    await expect(page.getByText("/ 3")).toBeVisible();
+    await expect(page.getByText("of 3", { exact: true })).toBeVisible();
     const pageNumber = page.getByRole("textbox", { name: "Page number" });
     await pageNumber.fill("3");
     await pageNumber.press("Enter");
@@ -132,14 +132,40 @@ test("keeps mobile reading controls on screen while only the book scrolls", asyn
       await page.setViewportSize(viewport);
       await expectReaderWithinViewport(page);
     }
+    // On phones, contents open in a modal sheet over the reader.
     await page.setViewportSize({ width: 390, height: 640 });
     await page
       .getByRole("button", { name: "Table of contents", exact: true })
       .click();
+    const contentsSheet = page.getByRole("dialog", { name: "Contents" });
+    await expect(contentsSheet).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollHeight - window.innerHeight,
+        ),
+      )
+      .toBeLessThanOrEqual(1);
+    await page.keyboard.press("Escape");
+    await expect(contentsSheet).toHaveCount(0);
+    await expectReaderWithinViewport(page);
+
+    // On wider screens, contents open as a side column alongside the controls.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page
+      .getByRole("button", { name: "Table of contents", exact: true })
+      .click();
+    const contentsColumn = page.getByRole("complementary", {
+      name: "Table of contents",
+    });
+    await expect(contentsColumn).toBeVisible();
     await expectReaderWithinViewport(page);
     await page
       .getByRole("button", { name: "Table of contents", exact: true })
       .click();
+    await expect(contentsColumn).toHaveCount(0);
+
+    await page.setViewportSize({ width: 390, height: 640 });
     await page.getByRole("button", { name: "Enter zen mode" }).click();
     await expectReaderWithinViewport(page);
     await page.getByRole("button", { name: "Exit zen mode" }).click();

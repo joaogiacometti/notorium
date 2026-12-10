@@ -62,26 +62,8 @@ test("server-rendered detail pages do not disclose another user's documents or c
   for (const [index, current] of isolation.accounts.entries()) {
     const foreign = isolation.accounts[1 - index].data;
     const own = current.data;
-    await current.page.goto(
-      `/folders/${own.folderId}/documents/notes/${own.noteId}`,
-    );
-    await expect(current.page.locator("#form-edit-note-title")).toHaveValue(
-      `${isolation.term}-${index} note`,
-    );
-    await current.page.goto(
-      `/folders/${own.folderId}/documents/files/${own.fileId}`,
-    );
-    await expect(
-      current.page.getByRole("heading", {
-        name: `${isolation.term}-${index} PDF`,
-        exact: true,
-      }),
-    ).toBeVisible();
-    await current.page.goto(`/flashcards/${own.cardId}`);
-    await expect(
-      current.page.locator("#form-edit-flashcard-front"),
-    ).toContainText(`${isolation.term}-${index} question`);
-
+    // Check foreign redirects before opening own documents, which record a
+    // last-document cookie that `/` would reopen after the redirect.
     for (const [url, destination] of [
       [`/folders/${foreign.folderId}/documents/notes/${foreign.noteId}`, "/"],
       [`/folders/${foreign.folderId}/documents/files/${foreign.fileId}`, "/"],
@@ -103,6 +85,26 @@ test("server-rendered detail pages do not disclose another user's documents or c
         ),
       ).toHaveCount(0);
     }
+
+    await current.page.goto(
+      `/folders/${own.folderId}/documents/notes/${own.noteId}`,
+    );
+    await expect(current.page.locator("#form-edit-note-title")).toHaveValue(
+      `${isolation.term}-${index} note`,
+    );
+    await current.page.goto(
+      `/folders/${own.folderId}/documents/files/${own.fileId}`,
+    );
+    await expect(
+      current.page.getByRole("heading", {
+        name: `${isolation.term}-${index} PDF`,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await current.page.goto(`/flashcards/${own.cardId}`);
+    await expect(
+      current.page.locator("#form-edit-flashcard-front"),
+    ).toContainText(`${isolation.term}-${index} question`);
   }
 });
 
