@@ -7,7 +7,7 @@ behavior. Update it when those boundaries or decisions change.
 ## System Context
 
 Notorium is a knowledge editor built as a Next.js application with server-rendered
-pages and interactive client editors. Folders organize notes, files, and flashcards
+pages and interactive client editors. Folders organize notes, files, quizzes, and flashcards
 in a user-owned hierarchy. PostgreSQL stores user records and material
 through Drizzle; Redis
 or Upstash supplies rate limiting. Required integrations are OpenRouter for AI,
@@ -40,6 +40,8 @@ Client write: component -> Server Action -> feature mutation -> database
 AI message: assistant workspace -> POST /api/assistant/chat -> assistant service
             -> shared AI streaming layer -> OpenRouter
 AI proposal acceptance: editor/create controls -> normal client write flow
+Quiz generation: create quiz dialog -> POST /api/quizzes/generate -> quiz generation
+            -> shared AI layer -> OpenRouter, then the feature mutation saves it
 Scheduled job: authenticated HTTP route -> feature operation
 ```
 
@@ -82,10 +84,13 @@ verification gaps live in [Behavior Contracts](./behavior-contracts.md).
   page shell, contents, selection actions, hiding controls while reading,
   paper colors) lives in [`src/components/reader/`](../src/components/reader/);
   a format's reader keeps only what its rendering engine needs.
-- **AI streaming has one entry point.** The assistant service owns prompts and tools;
-  [the AI layer](../src/lib/ai/) owns provider access and streaming. A streaming route
-  avoids holding the Server Action queue for an entire reply. Creation/edit tools
-  propose changes rather than writing; user approval returns through normal writes.
+- **AI calls share one layer; their routes belong to features.** [The AI layer](../src/lib/ai/)
+  owns provider access, settings, limits, and streaming; each feature owns its prompts
+  and tools. Chat and its one-shot intents stream through `/api/assistant/chat`, which
+  writes nothing. An AI task that writes its result, like quiz generation, gets its own
+  route handler that saves through feature mutations. Route handlers keep long model
+  calls off the serial Server Action queue. Assistant creation/edit tools propose
+  changes rather than writing; user approval returns through normal writes.
 - **Assistant state belongs to the app shell.** Editors and study surfaces register
   context with one workspace; moving its presentation into a dialog does not create
   another conversation. Draft session/revision checks prevent late proposals from

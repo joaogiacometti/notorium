@@ -20,7 +20,7 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
 };
 
 class FakeSearchApi {
-  matches: SearchData = { notes: [], files: [], flashcards: [] };
+  matches: SearchData = { notes: [], files: [], quizzes: [], flashcards: [] };
   searchedQueries: string[] = [];
   /** When true, searches never settle, simulating a slow server. */
   holdSearches = false;
@@ -193,6 +193,7 @@ describe("GlobalSearch", () => {
     api.matches = {
       notes: [note("n1", "Cell cycle")],
       files: [],
+      quizzes: [],
       flashcards: [flashcard("f1", "Cell membrane")],
     };
     await renderSearch();
@@ -209,6 +210,7 @@ describe("GlobalSearch", () => {
     api.matches = {
       notes: [],
       files: [],
+      quizzes: [],
       flashcards: [
         flashcard(
           "f1",
@@ -241,6 +243,7 @@ describe("GlobalSearch", () => {
     api.matches = {
       notes: [note("n1", "Folder notes")],
       files: [],
+      quizzes: [],
       flashcards: [],
     };
     await renderSearch();
@@ -266,6 +269,7 @@ describe("GlobalSearch", () => {
     api.matches = {
       notes: [note("n1", "Cell cycle")],
       files: [],
+      quizzes: [],
       flashcards: [],
     };
     await renderSearch();
@@ -303,6 +307,7 @@ describe("GlobalSearch", () => {
     api.matches = {
       notes: [note("n1", "Cell cycle")],
       files: [],
+      quizzes: [],
       flashcards: [],
     };
     const retry = Array.from(document.querySelectorAll("button")).find(
@@ -324,6 +329,7 @@ describe("GlobalSearch", () => {
     api.matches = {
       notes: [note("n1", "Cell cycle")],
       files: [],
+      quizzes: [],
       flashcards: [],
     };
     await renderSearch();
@@ -338,6 +344,7 @@ describe("GlobalSearch", () => {
     api.matches = {
       notes: [],
       files: [searchFile("p1", "Cell biology textbook")],
+      quizzes: [],
       flashcards: [],
     };
     await renderSearch();
@@ -356,6 +363,7 @@ describe("GlobalSearch", () => {
         searchFile("p1", "Cell paper", "pdf"),
         searchFile("e1", "Cell book", "epub"),
       ],
+      quizzes: [],
       flashcards: [],
     };
     await renderSearch();

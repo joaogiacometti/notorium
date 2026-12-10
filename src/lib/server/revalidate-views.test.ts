@@ -33,7 +33,7 @@ describe("revalidate-views", () => {
   it("refreshes a document page", async () => {
     const { revalidateDocumentPage } = await import("./revalidate-views");
 
-    revalidateDocumentPage("notes", "math", "note-1");
+    revalidateDocumentPage("note", "math", "note-1");
 
     expect(revalidationLog.calls).toEqual([
       ["/folders/math/documents/notes/note-1", undefined],

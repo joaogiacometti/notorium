@@ -21,6 +21,7 @@ import {
   userAccessStatusEnum,
 } from "@/db/schema-enums";
 import type { FlashcardReviewSchedulingSnapshot } from "@/features/flashcard-review/types";
+import type { QuizQuestion } from "@/features/quizzes/contract";
 import type { RichTextDocument } from "@/lib/editor/document";
 
 export * from "@/db/schema-enums";
@@ -232,6 +233,37 @@ export const file = pgTable(
   ],
 );
 
+// A generated quiz: a snapshot of questions, with no link to the notes it
+// was generated from. `questions` holds `quizQuestionsSchema` items; each has
+// a `type`, so new question kinds need no migration. Attempts are not stored.
+export const quiz = pgTable(
+  "quiz",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    title: text("title").notNull(),
+    questions: jsonb("questions").$type<QuizQuestion[]>().notNull(),
+    folderId: text("folder_id")
+      .notNull()
+      .references((): AnyPgColumn => folder.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("quiz_folderId_idx").on(table.folderId),
+    index("quiz_userId_idx").on(table.userId),
+    index("quiz_userId_updatedAt_idx").on(table.userId, table.updatedAt),
+    unaccentTrigramIndex("quiz_title_unaccent_trgm_idx", table.title),
+  ],
+);
+
 export const flashcard = pgTable(
   "flashcard",
   {
@@ -394,6 +426,7 @@ export const userRelations = relations(user, ({ many }) => ({
   folders: many(folder),
   notes: many(note),
   files: many(file),
+  quizzes: many(quiz),
   flashcards: many(flashcard),
   flashcardReviewLogs: many(flashcardReviewLog),
 }));
@@ -425,6 +458,7 @@ export const folderRelations = relations(folder, ({ one, many }) => ({
   }),
   notes: many(note),
   files: many(file),
+  quizzes: many(quiz),
   flashcards: many(flashcard),
 }));
 
@@ -446,6 +480,17 @@ export const fileRelations = relations(file, ({ one }) => ({
   }),
   user: one(user, {
     fields: [file.userId],
+    references: [user.id],
+  }),
+}));
+
+export const quizRelations = relations(quiz, ({ one }) => ({
+  folder: one(folder, {
+    fields: [quiz.folderId],
+    references: [folder.id],
+  }),
+  user: one(user, {
+    fields: [quiz.userId],
     references: [user.id],
   }),
 }));

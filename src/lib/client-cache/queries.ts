@@ -13,6 +13,7 @@ import {
   fetchFolderDeletionSummary,
   fetchFolderOptions,
 } from "@/lib/read-api/folders";
+import { fetchQuizSourceNotes } from "@/lib/read-api/quizzes";
 
 // The authenticated layout owns a QueryClient per user. Keys describe resources,
 // not the component displaying them, so every consumer sees the same updates.
@@ -23,6 +24,7 @@ export const libraryKeys = {
   // refetch the deleted folder's summary while its dialog is closing.
   folderDeletionSummary: (folderId: string) =>
     ["folder-deletion-summary", folderId] as const,
+  quizSources: (folderId: string) => ["quiz-sources", folderId] as const,
   documents: ["folder-documents"] as const,
   folderDocuments: (folderId: string) =>
     ["folder-documents", folderId] as const,
@@ -59,6 +61,17 @@ export function folderDeletionSummaryQuery(folderId: string) {
   return queryOptions({
     queryKey: libraryKeys.folderDeletionSummary(folderId),
     queryFn: () => fetchFolderDeletionSummary(folderId),
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+}
+
+/** Always refetched: notes may have changed since the dialog last opened. */
+export function quizSourceNotesQuery(folderId: string) {
+  return queryOptions({
+    queryKey: libraryKeys.quizSources(folderId),
+    queryFn: () => fetchQuizSourceNotes(folderId),
     staleTime: 0,
     refetchOnWindowFocus: false,
     retry: false,

@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  ClipboardCheck,
   File,
   FileText,
   type LucideIcon,
@@ -15,6 +16,7 @@ import type { FileType } from "@/features/files/types";
 export const DOCUMENT_KIND_ICONS = {
   note: NotebookPen,
   file: File,
+  quiz: ClipboardCheck,
 } as const satisfies Record<DocumentKind, LucideIcon>;
 
 interface FileTypeDisplay {
@@ -34,6 +36,7 @@ const FILE_TYPE_DISPLAY: Record<string, FileTypeDisplay> = {
 /** Just enough of a document to pick its icon and format label. */
 export type DocumentIconTarget =
   | { kind: "note" }
+  | { kind: "quiz" }
   | { kind: "file"; type: FileType };
 
 interface DocumentDisplayProps {
@@ -48,8 +51,8 @@ function getFileTypeDisplay(
     : undefined;
 }
 
-/** A document's decorative icon: notes by kind, files by format, and the
- * generic file icon for a format this client does not know.
+/** A document's decorative icon: notes and quizzes by kind, files by format,
+ * and the generic file icon for a format this client does not know.
  * @example <DocumentIcon document={document} className="size-4 shrink-0" />
  */
 export function DocumentIcon({
@@ -57,19 +60,20 @@ export function DocumentIcon({
   className,
 }: Readonly<DocumentDisplayProps & { className?: string }>) {
   const Icon =
-    document.kind === "note"
-      ? DOCUMENT_KIND_ICONS.note
-      : (getFileTypeDisplay(document)?.icon ?? DOCUMENT_KIND_ICONS.file);
+    document.kind === "file"
+      ? (getFileTypeDisplay(document)?.icon ?? DOCUMENT_KIND_ICONS.file)
+      : DOCUMENT_KIND_ICONS[document.kind];
   return <Icon className={className} aria-hidden />;
 }
 
-/** Screen-reader ", PDF" after a file's title, since its icon is decorative.
- * Renders nothing for notes and unknown formats.
+/** Screen-reader ", PDF" or ", quiz" after a title, since its icon is
+ * decorative. Renders nothing for notes and unknown formats.
  * @example <span>{document.title}</span><DocumentFormatLabel document={document} />
  */
 export function DocumentFormatLabel({
   document,
 }: Readonly<DocumentDisplayProps>) {
-  const label = getFileTypeDisplay(document)?.label;
+  const label =
+    document.kind === "quiz" ? "quiz" : getFileTypeDisplay(document)?.label;
   return label ? <span className="sr-only">, {label}</span> : null;
 }

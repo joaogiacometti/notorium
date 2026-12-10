@@ -62,6 +62,7 @@ function renderNode(node: FolderTreeNode, onToggle: (id: string) => void) {
         onCreateChild={noop}
         onCreateNote={noop}
         onAddFile={noop}
+        onCreateQuiz={noop}
         onCreateFlashcard={noop}
         onEdit={noop}
         onDelete={noop}

@@ -7,11 +7,17 @@ import { LIMITS } from "@/lib/config/limits";
 import { useDebouncedValue } from "@/lib/react/use-debounced-value";
 import { fetchSearchData } from "@/lib/read-api/search";
 
-const NO_SEARCH_DATA: SearchData = { notes: [], files: [], flashcards: [] };
+const NO_SEARCH_DATA: SearchData = {
+  notes: [],
+  files: [],
+  quizzes: [],
+  flashcards: [],
+};
 
 interface SearchResults {
   notes: SearchData["notes"];
   files: SearchData["files"];
+  quizzes: SearchData["quizzes"];
   flashcards: SearchData["flashcards"];
   /** True while a typed query has no matches to show yet. */
   isSearching: boolean;
@@ -23,7 +29,7 @@ interface SearchResults {
 }
 
 /**
- * Loads notes, files, and flashcards matching `query` (debounced). Nothing loads until
+ * Loads notes, files, quizzes, and flashcards matching `query` (debounced). Nothing loads until
  * the query reaches the search minimum, and a refined query keeps the previous
  * matches on screen until its own arrive, so typing never blanks the list.
  */
@@ -54,10 +60,12 @@ export function useSearchResults(
     // Typed past the minimum but still debouncing.
     return idleResults(true, retry);
   }
-  const { notes, files, flashcards } = searchQuery.data ?? NO_SEARCH_DATA;
+  const { notes, files, quizzes, flashcards } =
+    searchQuery.data ?? NO_SEARCH_DATA;
   return {
     notes,
     files,
+    quizzes,
     flashcards,
     isSearching: searchQuery.isPending,
     hasError: searchQuery.isError,

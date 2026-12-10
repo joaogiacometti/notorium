@@ -1,0 +1,27 @@
+import type { InferSelectModel } from "drizzle-orm";
+import type { quiz } from "@/db/schema";
+import type { ActionResult } from "@/lib/server/server-action-errors";
+
+export type QuizEntity = InferSelectModel<typeof quiz>;
+
+export type QuizListItem = Pick<
+  QuizEntity,
+  "id" | "title" | "updatedAt" | "folderId"
+>;
+
+/** A note the quiz form offers as material, from the folder's subtree. */
+export interface QuizSourceNote {
+  id: string;
+  title: string;
+  /** `::`-joined path of the note's folder below the quiz's; "" for the folder itself. */
+  subPath: string;
+  /** Length of the note's text, the unit of the material limit. */
+  chars: number;
+}
+
+export type GenerateQuizResult = ActionResult<{
+  quizId: string;
+  folderId: string;
+}>;
+
+export type QuizMutationResult = ActionResult<{ folderId: string }>;

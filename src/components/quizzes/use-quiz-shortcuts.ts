@@ -1,0 +1,85 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { isOverlayActive, isOverlayOpen } from "@/lib/shortcuts/overlays";
+import { isEditableTarget } from "@/lib/shortcuts/registry";
+
+interface QuizShortcutHandlers {
+  /** Choose the option shown at this position (0 for the first). */
+  onChoose: (displayIndex: number) => void;
+  onNext: () => void;
+  onPrevious: () => void;
+}
+
+/**
+ * Quiz keys from the shortcut registry: 1–5 choose an answer, Enter or →
+ * moves on (Enter finishes on the last question), ← goes back. Those are
+ * ignored while typing, with a modifier held, or from the assistant; Ctrl/⌘
+ * + . moves on from anywhere, the assistant's composer included. Nothing runs
+ * while a dialog or menu is open, or with `enabled` off.
+ *
+ * @example useQuizShortcuts(phase === "question", 4, { onChoose, onNext, onPrevious });
+ */
+export function useQuizShortcuts(
+  enabled: boolean,
+  optionCount: number,
+  handlers: QuizShortcutHandlers,
+): void {
+  const latest = useRef(handlers);
+  latest.current = handlers;
+
+  useEffect(() => {
+    if (!enabled) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (isOverlayOpen()) return;
+      if (isNextAnywhere(event)) {
+        event.preventDefault();
+        latest.current.onNext();
+        return;
+      }
+      if (
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        isEditableTarget(event.target) ||
+        isOverlayActive(event.target)
+      ) {
+        return;
+      }
+      const digit = Number(event.key);
+      if (Number.isInteger(digit) && digit >= 1 && digit <= optionCount) {
+        event.preventDefault();
+        latest.current.onChoose(digit - 1);
+      } else if (event.key === "ArrowRight" || isQuizEnter(event)) {
+        event.preventDefault();
+        latest.current.onNext();
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        latest.current.onPrevious();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [enabled, optionCount]);
+}
+
+function isNextAnywhere(event: KeyboardEvent): boolean {
+  return (
+    !event.defaultPrevented &&
+    event.key === "." &&
+    (event.ctrlKey || event.metaKey) &&
+    !event.altKey &&
+    !event.shiftKey
+  );
+}
+
+// Enter on a focused control other than an answer option keeps its own
+// action (Previous, Finish); on an option it moves on instead of re-choosing.
+function isQuizEnter(event: KeyboardEvent): boolean {
+  if (event.key !== "Enter") return false;
+  const target = event.target;
+  if (!(target instanceof Element)) return true;
+  const control = target.closest("button, a, [role='button']");
+  return !control || control.hasAttribute("data-quiz-option");
+}

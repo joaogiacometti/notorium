@@ -107,6 +107,31 @@ const DOLLAR = "\uE000";
 const AMPERSAND = "\uE001";
 
 /**
+ * A document as Markdown for a model to read, with each image replaced by
+ * an "(image)" paragraph: models get the text, not attachment URLs.
+ *
+ * @example
+ * documentToModelMarkdown(note.content); // "# Title\n\n(image)\n\nText"
+ */
+export function documentToModelMarkdown(content: RichTextDocument): string {
+  function hideImages(node: JSONContent): JSONContent {
+    if (node.type === "image") {
+      return {
+        type: "paragraph",
+        content: [{ type: "text", text: "(image)" }],
+      };
+    }
+    return node.content
+      ? { ...node, content: node.content.map(hideImages) }
+      : node;
+  }
+  return documentToMarkdown({
+    ...content,
+    content: content.content.map(hideImages),
+  });
+}
+
+/**
  * Serialize with the schema's own Markdown renderers; math is `$...$` and
  * `$$...$$`, which `documentFromMarkdown` reads back. Callers redact images
  * whose sources must not leave the app.

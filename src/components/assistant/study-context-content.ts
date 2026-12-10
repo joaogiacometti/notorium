@@ -1,8 +1,7 @@
-import type { JSONContent } from "@tiptap/core";
 import type { StudyContext } from "@/features/assistant/study-context";
 import { STUDY_CONTEXT_MAX_CHARS } from "@/features/assistant/study-context";
 import type { RichTextDocument } from "@/lib/editor/document";
-import { documentToMarkdown } from "@/lib/editor/document-markdown";
+import { documentToModelMarkdown } from "@/lib/editor/document-markdown";
 
 /** Build a bounded, image-safe snapshot of an unsaved note.
  * @example buildDocumentContext("note", title, folderPath, content);
@@ -13,7 +12,7 @@ export function buildDocumentContext(
   folderPath: string,
   content: RichTextDocument,
 ): Extract<StudyContext, { kind: "note" }> {
-  const text = studyRichText(content);
+  const text = documentToModelMarkdown(content);
   return {
     kind,
     title,
@@ -34,10 +33,10 @@ export function buildReviewContext(
   return {
     kind: "review",
     folderPath,
-    front: studyRichText(card.front),
+    front: documentToModelMarkdown(card.front),
     ...(revealed
-      ? { back: studyRichText(card.back) }
-      : { hiddenBack: studyRichText(card.back) }),
+      ? { back: documentToModelMarkdown(card.back) }
+      : { hiddenBack: documentToModelMarkdown(card.back) }),
   };
 }
 
@@ -93,21 +92,4 @@ export function buildEpubContext(
     ...(source.chapter ? { chapter: source.chapter.slice(0, 200) } : {}),
     scope: source.scope,
   };
-}
-
-function studyRichText(content: RichTextDocument): string {
-  function hideImages(node: JSONContent): JSONContent {
-    if (node.type === "image")
-      return {
-        type: "paragraph",
-        content: [{ type: "text", text: "(image)" }],
-      };
-    return node.content
-      ? { ...node, content: node.content.map(hideImages) }
-      : node;
-  }
-  return documentToMarkdown({
-    ...content,
-    content: content.content.map(hideImages),
-  });
 }

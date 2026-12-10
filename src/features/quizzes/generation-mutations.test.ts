@@ -1,0 +1,239 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { QuizQuestion } from "@/features/quizzes/contract";
+import { LIMITS } from "@/lib/config/limits";
+import { FakeDailyRateLimiter } from "@/test/fake-daily-rate-limiter";
+import { createFakeGeneratedToolCallsModel } from "@/test/fake-streaming-model";
+
+const getAiModelMock = vi.fn();
+const limiter = vi.hoisted(() => ({
+  current: null as FakeDailyRateLimiter | null,
+}));
+const material = vi.hoisted(() => ({
+  notes: [] as Array<{
+    id: string;
+    title: string;
+    content: { type: "doc"; content: unknown[] };
+    chars: number;
+    blank: boolean;
+  }>,
+  calls: [] as Array<{ userId: string; folderId: string; noteIds: string[] }>,
+}));
+const saved = vi.hoisted(() => ({
+  quizzes: [] as Array<{
+    userId: string;
+    folderId: string;
+    title: string;
+    questions: QuizQuestion[];
+  }>,
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/ai/provider", () => ({ getAiModel: getAiModelMock }));
+vi.mock("@/lib/ai/config", () => ({
+  resolveAiSettings: () => ({
+    model: "test/model",
+    apiKey: "test-key",
+    reasoningEffort: "none",
+  }),
+}));
+vi.mock("@/lib/rate-limit/user-rate-limit", () => ({
+  consumeUserDailyRateLimit: (
+    options: Parameters<FakeDailyRateLimiter["consume"]>[0],
+  ) => limiter.current?.consume(options),
+}));
+vi.mock("@/features/quizzes/queries", () => ({
+  getQuizMaterialForUser: async (
+    userId: string,
+    folderId: string,
+    noteIds: string[],
+  ) => {
+    material.calls.push({ userId, folderId, noteIds });
+    return material.notes.filter((note) => noteIds.includes(note.id));
+  },
+}));
+vi.mock("@/features/quizzes/mutations", () => ({
+  createQuizForUser: async (
+    userId: string,
+    data: { folderId: string; title: string; questions: QuizQuestion[] },
+  ) => {
+    saved.quizzes.push({ userId, ...data });
+    return { success: true, quizId: "quiz-1", folderId: data.folderId };
+  },
+}));
+
+function paragraphNote(id: string, title: string, text: string) {
+  return {
+    id,
+    title,
+    content: {
+      type: "doc" as const,
+      content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+    },
+    chars: [...text].length,
+    blank: text.trim() === "",
+  };
+}
+
+function modelQuestion(index: number) {
+  return {
+    prompt: `What is the derivative of $x^${index + 2}$?`,
+    options: [`$${index + 2}x^${index + 1}$`, `$x^${index + 1}$`, "$0$", "$1$"],
+    correctOption: 0,
+    explanation: "Apply the power rule.",
+  };
+}
+
+function modelQuiz(count: number) {
+  return {
+    title: "Derivatives",
+    questions: Array.from({ length: count }, (_, index) =>
+      modelQuestion(index),
+    ),
+  };
+}
+
+async function generate(noteIds = ["note-1"]) {
+  const { generateQuizForUser } = await import(
+    "@/features/quizzes/generation-mutations"
+  );
+  return generateQuizForUser("user-1", {
+    folderId: "folder-1",
+    noteIds,
+    length: "short",
+  });
+}
+
+describe("generateQuizForUser", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    limiter.current = new FakeDailyRateLimiter();
+    material.notes = [
+      paragraphNote("note-1", "Power rule", "d/dx x^n = n x^(n-1)"),
+    ];
+    material.calls = [];
+    saved.quizzes = [];
+  });
+
+  it("saves the model's quiz in the folder with the user's own notes as material", async () => {
+    const model = createFakeGeneratedToolCallsModel("submitQuiz", [
+      modelQuiz(5),
+    ]);
+    getAiModelMock.mockReturnValue(model);
+
+    const result = await generate();
+
+    expect(result).toEqual({
+      success: true,
+      quizId: "quiz-1",
+      folderId: "folder-1",
+    });
+    expect(material.calls).toEqual([
+      { userId: "user-1", folderId: "folder-1", noteIds: ["note-1"] },
+    ]);
+    expect(saved.quizzes).toHaveLength(1);
+    expect(saved.quizzes[0]).toMatchObject({
+      userId: "user-1",
+      folderId: "folder-1",
+      title: "Derivatives",
+    });
+    expect(saved.quizzes[0]?.questions).toHaveLength(5);
+    expect(saved.quizzes[0]?.questions[0]).toMatchObject({
+      type: "multiple_choice",
+      correctIndex: 0,
+    });
+    expect(JSON.stringify(model.doGenerateCalls[0]?.prompt)).toContain(
+      "d/dx x^n",
+    );
+  });
+
+  it("refuses notes outside the folder's subtree or someone else's without calling the model", async () => {
+    const result = await generate(["note-1", "note-elsewhere"]);
+
+    expect(result).toMatchObject({ errorCode: "quizzes.materialChanged" });
+    expect(getAiModelMock).not.toHaveBeenCalled();
+    expect(limiter.current?.calls).toEqual([]);
+    expect(saved.quizzes).toEqual([]);
+  });
+
+  it("refuses material over the limit before spending any allowance", async () => {
+    material.notes = [
+      paragraphNote(
+        "note-1",
+        "Long",
+        "x".repeat(LIMITS.quizMaterialMaxChars + 1),
+      ),
+    ];
+
+    const result = await generate();
+
+    expect(result).toMatchObject({ errorCode: "quizzes.materialTooLarge" });
+    expect(getAiModelMock).not.toHaveBeenCalled();
+    expect(limiter.current?.calls).toEqual([]);
+  });
+
+  it("refuses a prompt that grows past its cap from markup the count misses", async () => {
+    const note = paragraphNote("note-1", "Links", "short");
+    note.content.content = [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "x".repeat(LIMITS.quizPromptMaxChars) },
+        ],
+      },
+    ];
+    material.notes = [note];
+
+    const result = await generate();
+
+    expect(result).toMatchObject({ errorCode: "quizzes.materialTooLarge" });
+    expect(getAiModelMock).not.toHaveBeenCalled();
+    expect(limiter.current?.calls).toEqual([]);
+  });
+
+  it("sends the rejection reasons back once and saves the corrected quiz", async () => {
+    const tooShort = modelQuiz(2);
+    const model = createFakeGeneratedToolCallsModel("submitQuiz", [
+      tooShort,
+      modelQuiz(6),
+    ]);
+    getAiModelMock.mockReturnValue(model);
+
+    const result = await generate();
+
+    expect(result).toMatchObject({ success: true });
+    expect(model.doGenerateCalls).toHaveLength(2);
+    expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain(
+      "Write 5 to 8 questions; this quiz has 2.",
+    );
+    expect(saved.quizzes[0]?.questions).toHaveLength(6);
+  });
+
+  it("saves nothing when the retry is still invalid", async () => {
+    const wrongKey = modelQuiz(5);
+    wrongKey.questions[0] = { ...modelQuestion(0), correctOption: 7 };
+    const model = createFakeGeneratedToolCallsModel("submitQuiz", [wrongKey]);
+    getAiModelMock.mockReturnValue(model);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await generate();
+
+    expect(result).toMatchObject({ errorCode: "quizzes.generationFailed" });
+    expect(model.doGenerateCalls).toHaveLength(2);
+    expect(saved.quizzes).toEqual([]);
+  });
+
+  it("stops at the daily safety limit", async () => {
+    for (let call = 0; call < LIMITS.quizGenerationsPerDay; call++) {
+      await limiter.current?.consume({
+        prefix: LIMITS.quizGenerationRateLimitPrefix,
+        userId: "user-1",
+        limit: LIMITS.quizGenerationsPerDay,
+      });
+    }
+
+    const result = await generate();
+
+    expect(result).toMatchObject({ errorCode: "limits.quizGenerationsPerDay" });
+    expect(getAiModelMock).not.toHaveBeenCalled();
+  });
+});

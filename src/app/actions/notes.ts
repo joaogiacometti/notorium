@@ -49,7 +49,7 @@ export async function editNote(data: EditNoteForm): Promise<MutationResult> {
   );
 
   if (result.success) {
-    revalidateDocumentPage("notes", result.folderId, data.id);
+    revalidateDocumentPage("note", result.folderId, data.id);
   }
 
   return result;

@@ -16,8 +16,9 @@ export interface DocumentCapacityRule {
 }
 
 /**
- * Checks that a folder exists for the user and still has room for one more
- * document of a kind. Shared by document create and move mutations.
+ * Checks that a folder exists for the user and, for a kind with a per-folder
+ * limit, still has room for one more document of it. Shared by document
+ * create and move mutations.
  *
  * @example
  * const error = await checkDocumentFolderCapacity(userId, folderId, notesRule);
@@ -25,16 +26,16 @@ export interface DocumentCapacityRule {
 export async function checkDocumentFolderCapacity(
   userId: string,
   folderId: string,
-  rule: DocumentCapacityRule,
+  rule?: DocumentCapacityRule,
 ): Promise<ActionErrorResult | null> {
   const [targetFolder, current] = await Promise.all([
     getFolderRecordForUser(userId, folderId),
-    rule.countInFolder(userId, folderId),
+    rule?.countInFolder(userId, folderId) ?? 0,
   ]);
   if (!targetFolder) {
     return actionError("folders.notFound");
   }
-  if (current >= rule.max) {
+  if (rule && current >= rule.max) {
     return actionError(rule.limitErrorCode, {
       errorParams: { max: rule.max },
     });
@@ -47,7 +48,8 @@ export interface DocumentMoveSpec {
   /** Folder currently holding the user's document, or null when not owned. */
   findFolderId: (userId: string, id: string) => Promise<string | null>;
   notFoundCode: ErrorCode;
-  rule: DocumentCapacityRule;
+  /** Omitted for kinds without a per-folder limit. */
+  rule?: DocumentCapacityRule;
   reparent: (userId: string, id: string, folderId: string) => Promise<void>;
 }
 

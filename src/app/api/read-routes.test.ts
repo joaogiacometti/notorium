@@ -192,6 +192,7 @@ describe("read route handlers", () => {
     expect(short.body).toEqual({
       notes: [],
       files: [],
+      quizzes: [],
       flashcards: [],
     });
     expect(queries.getSearchDataForUser).toHaveBeenCalledTimes(1);

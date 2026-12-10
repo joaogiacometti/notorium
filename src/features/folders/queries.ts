@@ -1,6 +1,6 @@
 import { and, count, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
-import { file, flashcard, folder, note } from "@/db/schema";
+import { file, flashcard, folder, note, quiz } from "@/db/schema";
 import type {
   FolderDeletionSummary,
   FolderEntity,
@@ -198,7 +198,7 @@ export async function getFolderDeletionSummaryForUser(
   folderId: string,
 ): Promise<FolderDeletionSummary | null> {
   const countInSubtree = (
-    table: typeof note | typeof file | typeof flashcard,
+    table: typeof note | typeof file | typeof quiz | typeof flashcard,
   ) => sql`(
     SELECT COUNT(*)::int FROM ${table}
     WHERE ${table.userId} = ${userId}
@@ -211,6 +211,7 @@ export async function getFolderDeletionSummaryForUser(
         (SELECT COUNT(*)::int - 1 FROM subtree) AS "nestedFolderCount",
         ${countInSubtree(note)} AS "noteCount",
         ${countInSubtree(file)} AS "fileCount",
+        ${countInSubtree(quiz)} AS "quizCount",
         ${countInSubtree(flashcard)} AS "flashcardCount"
     `,
   );

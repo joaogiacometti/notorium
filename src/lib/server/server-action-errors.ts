@@ -129,12 +129,24 @@ const ERROR_MESSAGES = {
   "limits.fileSizeLimit": (params) =>
     `File size limit exceeded: files can be at most ${params?.maxMb} MB.`,
   "limits.fileUploadsPerDay": "Daily file upload limit reached.",
+  "limits.quizGenerationsPerDay": "Daily quiz generation limit reached.",
   "files.invalidData": "Invalid file data.",
   "files.notFound": "File not found.",
   "files.unsupportedType": "Only PDF and EPUB files are supported.",
   "files.uploadMissing": "The uploaded file could not be found. Try again.",
   "notes.invalidData": "Invalid note data.",
   "notes.notFound": "Note not found.",
+  "quizzes.invalidData": "Invalid quiz data.",
+  "quizzes.notFound": "Quiz not found.",
+  "quizzes.questionNotFound": "This question was already removed.",
+  "quizzes.lastQuestion":
+    "A quiz needs at least one question. Delete the quiz instead.",
+  "quizzes.materialChanged":
+    "Some selected notes changed or moved. Reload the page and try again.",
+  "quizzes.materialEmpty": "The selected notes have no text to quiz on.",
+  "quizzes.materialTooLarge": (params) =>
+    `The selected notes are too long. Select at most ${params?.max} characters.`,
+  "quizzes.generationFailed": "Couldn't generate a quiz. Please try again.",
   "documents.invalidData": "Invalid document data.",
   "folders.invalidData": "Invalid folder data.",
   "folders.notFound": "Folder not found.",

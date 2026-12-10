@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { SearchCommandGroups } from "@/components/navbar/search-command-groups";
 import {
@@ -14,7 +14,7 @@ import {
   SearchCreateDialogs,
 } from "@/components/navbar/search-create-dialogs";
 import {
-  FileResultGroup,
+  DocumentResultGroup,
   FlashcardResultGroup,
   NoteResultGroup,
 } from "@/components/navbar/search-result-groups";
@@ -32,6 +32,7 @@ import {
 import { folderOptionsQuery } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
 import { getFolderIdFromPathname } from "@/lib/navigation/folder-path";
+import { useGuardedRouter } from "@/lib/navigation/use-leave-guard";
 
 interface GlobalSearchProps {
   userId: string;
@@ -52,7 +53,7 @@ export function GlobalSearch({
   children,
 }: Readonly<GlobalSearchProps>) {
   const shortcutsSuspended = useShortcutsDialogOpen();
-  const router = useRouter();
+  const router = useGuardedRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [, startNavTransition] = useTransition();
@@ -115,7 +116,11 @@ export function GlobalSearch({
     ? (searchParams.get("folderId") ?? undefined)
     : undefined;
   const hasResults =
-    results.notes.length + results.files.length + results.flashcards.length > 0;
+    results.notes.length +
+      results.files.length +
+      results.quizzes.length +
+      results.flashcards.length >
+    0;
 
   return (
     <GlobalSearchProvider
@@ -152,8 +157,21 @@ export function GlobalSearch({
             highlightQuery={results.highlightQuery}
             onSelect={navigate}
           />
-          <FileResultGroup
-            files={results.files}
+          <DocumentResultGroup
+            heading="Files"
+            documents={results.files.map((file) => ({
+              ...file,
+              icon: { kind: "file", type: file.type },
+            }))}
+            highlightQuery={results.highlightQuery}
+            onSelect={navigate}
+          />
+          <DocumentResultGroup
+            heading="Quizzes"
+            documents={results.quizzes.map((quiz) => ({
+              ...quiz,
+              icon: { kind: "quiz" },
+            }))}
             highlightQuery={results.highlightQuery}
             onSelect={navigate}
           />

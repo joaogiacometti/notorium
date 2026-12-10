@@ -32,6 +32,22 @@ export const LIMITS = {
   fileUploadRateLimitPrefix: "ratelimit:files:upload",
   fileUploadRateLimitPerDay: 50,
 
+  quizTitleMax: 200,
+  // Note text (content_text characters) one quiz generation reads: about 50k
+  // tokens, so a quiz costs a bounded amount whatever the user selects.
+  quizMaterialMaxChars: 200_000,
+  // The prompt built from that text (Markdown, links, LaTeX, escaping) may
+  // grow; past this the request is refused rather than sent.
+  quizPromptMaxChars: 300_000,
+  quizSourceNotesMax: 500,
+  quizQuestionMaxChars: 2000,
+  quizOptionMaxChars: 500,
+  quizExplanationMaxChars: 2000,
+  quizGenerationRateLimitPrefix: "ratelimit:ai:quiz",
+  // A stop for a looping client or retry bug, not a quota anyone should reach;
+  // each generation also takes one unit of the shared assistant budget.
+  quizGenerationsPerDay: 50,
+
   flashcardFrontMax: 1000,
   flashcardBackMax: 4000,
   // Ids per GET /api/flashcards/contents request. 100 UUIDs keep the query
@@ -129,4 +145,10 @@ export const AI_LIMITS = {
   flashcardTriageMaxOutputTokens: 8000,
   // The cards for one suggestion: a merged card, or a split's few cards.
   flashcardTriageDraftMaxOutputTokens: 4000,
+  // The longest quiz (25 questions with explanations and LaTeX) plus the
+  // thinking quiz generation always uses, per model step.
+  quizMaxOutputTokens: 32000,
+  // Both model attempts together, under the generate route's 300 s
+  // maxDuration, so a slow run fails cleanly instead of being cut off.
+  quizGenerationTimeoutMs: 270_000,
 } as const;

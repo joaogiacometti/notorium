@@ -142,6 +142,10 @@ Dashed borders distinguish three roles:
 - Destructive actions are never the primary, default, or autofocused button.
   Confirm only irreversible ones, naming the object in the title.
 - Open at most one dialog on top of another, and only to confirm.
+- Leaving state that lives only in the page (a quiz attempt with answers)
+  asks first: `useLeaveGuard` covers links, reload, and closing the tab, and
+  shell code navigates with `useGuardedRouter`. Pending writes only need
+  `useBeforeUnload`.
 
 ## Accessibility
 
@@ -157,9 +161,9 @@ These hold in every theme, Halloween included; WCAG 2.2 AA is the floor.
   search, menu, more, arrows). Row-selection action bars stay icon-only at
   every width.
 - Every keyboard shortcut uses a modifier (Ctrl/⌘ or Alt/⌥) or a non-character
-  key (Enter, Esc, arrows, Tab); never a lone letter, digit, or symbol. The one
-  exception is review grading, which runs on every card: Space reveals, 1–4
-  grade. Other review actions are Alt plus the letter they name. Match the typed `event.key` so
+  key (Enter, Esc, arrows, Tab); never a lone letter, digit, or symbol. The
+  exceptions run on every item: in review, Space reveals and 1–4 grade; in a
+  quiz, 1–5 choose an answer. Other review actions are Alt plus the letter they name. Match the typed `event.key` so
   every layout matches its labels, and fall back to `event.code` only when Alt
   changes the character (macOS Option). Register every shortcut in
   [the registry](./src/lib/shortcuts/registry.ts).

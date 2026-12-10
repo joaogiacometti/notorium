@@ -1,6 +1,6 @@
 import { and, desc, eq, or } from "drizzle-orm";
 import { getDb } from "@/db/index";
-import { file, flashcard, folder, note } from "@/db/schema";
+import { file, flashcard, folder, note, quiz } from "@/db/schema";
 import { getAllFoldersWithPathsForUser } from "@/features/folders/queries";
 import { foldedContains } from "@/features/search/match-sql";
 import type { SearchData } from "@/features/search/types";
@@ -19,7 +19,7 @@ export async function getSearchDataForUser(
       ),
   );
 
-  const [allNotes, allFiles, allFlashcards] = await Promise.all([
+  const [allNotes, allFiles, allQuizzes, allFlashcards] = await Promise.all([
     getDb()
       .select({
         id: note.id,
@@ -65,6 +65,29 @@ export async function getSearchDataForUser(
       )
       .orderBy(desc(file.updatedAt))
       .limit(LIMITS.searchResultsLimit),
+    // Titles only: questions derive from notes, which are searchable, and
+    // indexing them would surface answer keys.
+    getDb()
+      .select({
+        id: quiz.id,
+        title: quiz.title,
+        folderId: quiz.folderId,
+        folderName: folder.name,
+      })
+      .from(quiz)
+      .innerJoin(folder, eq(quiz.folderId, folder.id))
+      .where(
+        and(
+          eq(quiz.userId, userId),
+          eq(folder.userId, userId),
+          or(
+            foldedContains(quiz.title, searchPattern),
+            foldedContains(folder.name, searchPattern),
+          ),
+        ),
+      )
+      .orderBy(desc(quiz.updatedAt))
+      .limit(LIMITS.searchResultsLimit),
     getDb()
       .select({
         id: flashcard.id,
@@ -91,6 +114,7 @@ export async function getSearchDataForUser(
   return {
     notes: allNotes,
     files: allFiles,
+    quizzes: allQuizzes,
     flashcards: allFlashcards.map((flashcard) => ({
       ...flashcard,
       folderPath:

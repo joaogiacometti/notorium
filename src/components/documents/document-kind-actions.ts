@@ -2,9 +2,11 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { z } from "zod";
 import { deleteFile, renameFile } from "@/app/actions/files";
 import { deleteNote, editNote } from "@/app/actions/notes";
+import { deleteQuiz, renameQuiz } from "@/app/actions/quizzes";
 import type { DocumentKind } from "@/features/documents/types";
 import { fileTitleFormSchema } from "@/features/files/validation";
 import { editNoteSchema } from "@/features/notes/validation";
+import { quizTitleFormSchema } from "@/features/quizzes/validation";
 import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
 import type { MutationResult } from "@/lib/server/server-action-errors";
 
@@ -30,6 +32,12 @@ export const DOCUMENT_KIND_ACTIONS = {
     titleSchema: fileTitleFormSchema,
     rename: (id, title) => renameFile({ id, title }),
     remove: (id) => deleteFile({ id }),
+  },
+  quiz: {
+    label: "quiz",
+    titleSchema: quizTitleFormSchema,
+    rename: (id, title) => renameQuiz({ id, title }),
+    remove: (id) => deleteQuiz({ id }),
   },
 } satisfies Record<DocumentKind, DocumentKindActions>;
 

@@ -5,15 +5,12 @@ import {
   type ReviewGrade,
   reviewGradeValues,
 } from "@/features/flashcards/fsrs";
+import { isOverlayActive } from "@/lib/shortcuts/overlays";
 import { closestFromTarget, isEditableTarget } from "@/lib/shortcuts/registry";
 
 // Open dialogs, menus, popovers, and listboxes (including shell modals such as
 // Ctrl+K search and its create dialogs) own the keyboard over the review
 // session behind them. Tooltips (`role="tooltip"`) are intentionally excluded.
-const OPEN_OVERLAY_SELECTOR = ["dialog", "alertdialog", "menu", "listbox"]
-  .map((role) => `[role="${role}"]:not([data-state="closed"])`)
-  .join(", ");
-
 // Controls that activate on Enter or Space keep those keys; grading digits and
 // Alt chords still work when a review-page control happens to hold focus.
 const ACTIVATABLE_TARGET_SELECTOR =
@@ -183,20 +180,6 @@ export function getFlashcardReviewShortcutAction({
 
   const cardAction = cardActionKeyMap[chordKey];
   return cardAction ? { type: cardAction } : null;
-}
-
-function isOverlayActive(target: EventTarget | null): boolean {
-  if (closestFromTarget(target, "[data-study-assistant]") !== null) {
-    return true;
-  }
-  for (const overlay of document.querySelectorAll(OPEN_OVERLAY_SELECTOR)) {
-    // The assistant keeps its panel mounted while minimized, so a slash menu
-    // inside it must not suspend review shortcuts once focus leaves the panel.
-    if (!overlay.closest("[data-study-assistant], [hidden]")) {
-      return true;
-    }
-  }
-  return false;
 }
 
 function handleFlashcardReviewKeyDown(

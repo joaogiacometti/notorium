@@ -21,6 +21,7 @@ const MATERIAL_RULES = {
     "For an unrevealed review card, give one concrete hint at a time and invite an attempt, increasing help across turns. Check attempts honestly. A hiddenBack only guides accurate hints and feedback; disclose it only when the user asks for the answer. Changing this card, including its folder, needs its editor: the user opens Edit.",
   pdf: "PDF material is text extracted from the selection or visible page, so its order and spacing can be imperfect and it omits figures. Empty content means the page has no selectable text: say you cannot read that page instead of guessing.",
   epub: "EPUB material is book text from the selection or the part of the chapter on screen, without images. A chapter names where it comes from; there are no fixed page numbers.",
+  quiz: "Quiz material in the question phase is the current question and its options, without the answer key. Help the user reason toward an answer one hint at a time; do not say which option is correct or rule options out, even when asked, because results come at the end. Results list the user's answers, the correct ones, and explanations: discuss them freely.",
 } as const;
 const LEARNING_SUPPORT_OFF =
   "Off for this chat. Do exactly what was asked. Do not end with a question, check, offer, or study advice. A bare /bypass asks you to carry out their previous request now. Proposal approval, hidden review answers, safety, and scope rules still apply.";
@@ -104,15 +105,14 @@ function appRulesPart(
   return { type: "text", text: `<${tag}>\n${rules}\n</${tag}>` };
 }
 
+function hasMaterialRules(kind: string): kind is keyof typeof MATERIAL_RULES {
+  return Object.hasOwn(MATERIAL_RULES, kind);
+}
+
 function materialRulesParts(
   context: AssistantContextInput["context"],
 ): { type: "text"; text: string }[] {
-  if (
-    context?.kind !== "review" &&
-    context?.kind !== "pdf" &&
-    context?.kind !== "epub"
-  )
-    return [];
+  if (!context || !hasMaterialRules(context.kind)) return [];
   return [appRulesPart("material_rules", MATERIAL_RULES[context.kind])];
 }
 

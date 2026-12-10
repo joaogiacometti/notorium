@@ -12,7 +12,7 @@ import type {
   FolderEditTarget,
 } from "@/components/folders/tree/folder-tree-types";
 import { CreateNoteTitleDialog } from "@/components/notes/create-note-title-dialog";
-import type { DocumentKind } from "@/features/documents/types";
+import { CreateQuizDialog } from "@/components/quizzes/create-quiz-dialog";
 
 interface FolderTreeDialogsProps {
   /** Shared document kebab dialog host rendered alongside the tree dialogs. */
@@ -37,7 +37,7 @@ interface FolderTreeDialogsProps {
 
 /**
  * Renders every dialog the folder tree can open (create/edit/delete folder,
- * create note/file/flashcard) plus the shared
+ * create note/file/quiz/flashcard) plus the shared
  * document kebab dialog host. Split out of `folder-tree-sidebar.tsx` to keep
  * that file focused on tree state and within the file-size guard.
  */
@@ -132,7 +132,7 @@ export function FolderTreeDialogs({
 const CREATE_DOCUMENT_DIALOGS = {
   note: CreateNoteTitleDialog,
   file: AddFileDialog,
-} satisfies Record<DocumentKind, unknown>;
+} satisfies Record<Exclude<DocumentCreateTarget["kind"], "quiz">, unknown>;
 
 interface CreateDocumentDialogProps {
   target: DocumentCreateTarget;
@@ -145,10 +145,20 @@ function CreateDocumentDialog({
   onOpenChange,
   onSuccess,
 }: Readonly<CreateDocumentDialogProps>) {
-  const Dialog = CREATE_DOCUMENT_DIALOGS[target.kind];
+  const { kind, folderId } = target;
+  // A quiz generates in the background, so nothing opens when it is done.
+  if (kind === "quiz") {
+    return (
+      <CreateQuizDialog
+        folderId={folderId}
+        onClose={() => onOpenChange(false)}
+      />
+    );
+  }
+  const Dialog = CREATE_DOCUMENT_DIALOGS[kind];
   return (
     <Dialog
-      folderId={target.folderId}
+      folderId={folderId}
       open
       onOpenChange={onOpenChange}
       onSuccess={onSuccess}

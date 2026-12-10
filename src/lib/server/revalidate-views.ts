@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
-
-type DocumentRouteKind = "notes";
+import type { DocumentKind } from "@/features/documents/types";
+import { getDocumentDetailHref } from "@/lib/navigation/detail-page-back-link";
 
 /**
  * Refreshes the app shell rendered by the `(app)` layout: the sidebar folder
@@ -18,15 +18,16 @@ export function revalidateAppShell(): void {
 }
 
 /**
- * Refreshes one note page after a content or title edit.
+ * Refreshes one document page after an edit only that page shows, such as a
+ * note's content or a quiz's questions.
  *
  * @example
- * revalidateDocumentPage("notes", result.folderId, data.id);
+ * revalidateDocumentPage("note", result.folderId, data.id);
  */
 export function revalidateDocumentPage(
-  kind: DocumentRouteKind,
+  kind: DocumentKind,
   folderId: string,
   documentId: string,
 ): void {
-  revalidatePath(`/folders/${folderId}/documents/${kind}/${documentId}`);
+  revalidatePath(getDocumentDetailHref({ kind, folderId, id: documentId }));
 }

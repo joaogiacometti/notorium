@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { DeleteDocumentDialog } from "@/components/documents/delete-document-dialog";
@@ -17,6 +17,7 @@ import {
   type NoteCopyFormat,
 } from "@/lib/clipboard/note-content";
 import { getDocumentDeleteRedirectHref } from "@/lib/navigation/delete-redirects";
+import { useGuardedRouter } from "@/lib/navigation/use-leave-guard";
 import { fetchNoteById } from "@/lib/read-api/documents";
 
 // Copies a note that is not open in the editor: its content is not in client
@@ -50,7 +51,7 @@ interface DocumentRowDialogs {
  * return (<><DocumentRowMenu item={doc} {...handlers} />{dialogs}</>);
  */
 export function useDocumentRowDialogs(): DocumentRowDialogs {
-  const router = useRouter();
+  const router = useGuardedRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
   const [editTarget, setEditTarget] = useState<DocumentListItem | null>(null);

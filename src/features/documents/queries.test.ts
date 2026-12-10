@@ -4,6 +4,8 @@ const getNotesByFolderForUserMock = vi.fn();
 
 const getFilesByFolderForUserMock = vi.fn();
 
+const getQuizzesByFolderForUserMock = vi.fn();
+
 vi.mock("@/features/notes/queries", () => ({
   getNotesByFolderForUser: getNotesByFolderForUserMock,
 }));
@@ -12,10 +14,15 @@ vi.mock("@/features/files/queries", () => ({
   getFilesByFolderForUser: getFilesByFolderForUserMock,
 }));
 
+vi.mock("@/features/quizzes/queries", () => ({
+  getQuizzesByFolderForUser: getQuizzesByFolderForUserMock,
+}));
+
 describe("document queries", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getFilesByFolderForUserMock.mockResolvedValue([]);
+    getQuizzesByFolderForUserMock.mockResolvedValue([]);
   });
 
   it("lists a folder's notes in recency order", async () => {

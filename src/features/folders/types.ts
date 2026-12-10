@@ -8,6 +8,7 @@ export type FolderDeletionSummary = {
   nestedFolderCount: number;
   noteCount: number;
   fileCount: number;
+  quizCount: number;
   flashcardCount: number;
 };
 export interface FolderOption extends FolderEntity {

@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 import type { DragEvent } from "react";
 import type { DocumentRowActionHandlers } from "@/components/documents/document-row-menu";
+import { useFolderBusyLabel } from "@/components/folders/tree/folder-busy-store";
 import { FolderDocumentRows } from "@/components/folders/tree/folder-document-rows";
 import { FolderActionsMenu } from "@/components/folders/tree/folder-tree-actions-menu";
 import { INDENT_REM } from "@/components/folders/tree/folder-tree-constants";
@@ -37,6 +38,7 @@ interface FolderTreeNodeItemProps {
   onCreateChild: (parentFolderId: string) => void;
   onCreateNote: (folderId: string) => void;
   onAddFile: (folderId: string) => void;
+  onCreateQuiz: (folderId: string) => void;
   onCreateFlashcard: (folderId: string) => void;
   onEdit: (folder: FolderEditTarget) => void;
   onDelete: (folder: FolderDeleteTarget) => void;
@@ -62,6 +64,7 @@ export function FolderTreeNodeItem(props: Readonly<FolderTreeNodeItemProps>) {
     onCreateChild,
     onCreateNote,
     onAddFile,
+    onCreateQuiz,
     onCreateFlashcard,
     onEdit,
     onDelete,
@@ -78,6 +81,7 @@ export function FolderTreeNodeItem(props: Readonly<FolderTreeNodeItemProps>) {
   const isDragging = draggedFolderId === node.id;
   const isDropTarget = dropTargetId === node.id;
   const isMoving = pendingMoveId === node.id;
+  const busyLabel = useFolderBusyLabel(node.id);
 
   return (
     <div>
@@ -99,6 +103,7 @@ export function FolderTreeNodeItem(props: Readonly<FolderTreeNodeItemProps>) {
           node={node}
           isExpanded={isExpanded && isExpandable}
           isMoving={isMoving}
+          busyLabel={busyLabel}
           onToggle={isExpandable ? () => onToggle(node.id) : undefined}
           onDragStart={onDragStart}
           onDragTarget={onDragTarget}
@@ -111,6 +116,7 @@ export function FolderTreeNodeItem(props: Readonly<FolderTreeNodeItemProps>) {
           onCreateChild={onCreateChild}
           onCreateNote={onCreateNote}
           onAddFile={onAddFile}
+          onCreateQuiz={onCreateQuiz}
           onCreateFlashcard={onCreateFlashcard}
           onEdit={onEdit}
           onDelete={onDelete}
@@ -149,6 +155,8 @@ interface FolderNodeLabelProps {
   node: FolderTreeNode;
   isExpanded: boolean;
   isMoving: boolean;
+  /** A background job running here, such as a quiz generating; shows a spinner. */
+  busyLabel: string | null;
   onToggle?: () => void;
   onDragStart: (folderId: string) => void;
   onDragTarget: (targetId: string) => void;
@@ -167,6 +175,7 @@ function FolderNodeLabel({
   node,
   isExpanded,
   isMoving,
+  busyLabel,
   onToggle,
   onDragStart,
   onDragTarget,
@@ -202,7 +211,7 @@ function FolderNodeLabel({
         onToggle ? "cursor-pointer" : "cursor-default",
       )}
     >
-      {isMoving ? (
+      {isMoving || busyLabel ? (
         <Loader2
           className="size-3.5 shrink-0 animate-spin text-muted-foreground"
           aria-hidden
@@ -216,6 +225,7 @@ function FolderNodeLabel({
       <span className="min-w-0 truncate font-medium" title={node.path}>
         {node.name}
       </span>
+      {busyLabel ? <span className="sr-only">({busyLabel})</span> : null}
     </span>
   );
 }

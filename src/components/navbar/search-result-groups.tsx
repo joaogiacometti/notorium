@@ -21,7 +21,6 @@ import { documentSearchSnippet } from "@/lib/search/document-snippet";
 import { renderSearchHighlightedText } from "@/lib/search/highlight";
 
 type SearchNote = SearchData["notes"][number];
-type SearchFile = SearchData["files"][number];
 type SearchFlashcard = SearchData["flashcards"][number];
 
 const RESULT_ITEM_CLASS = "flex flex-col items-start gap-1 transition-colors";
@@ -70,41 +69,56 @@ export function NoteResultGroup({
   );
 }
 
-interface FileResultGroupProps {
-  files: SearchFile[];
+interface DocumentResultGroupProps {
+  heading: string;
+  documents: Array<{
+    id: string;
+    title: string;
+    folderId: string;
+    folderName: string;
+    /** Kind (and file type) for the icon and the detail link. */
+    icon: Exclude<DocumentIconTarget, { kind: "note" }>;
+  }>;
   highlightQuery: string;
   onSelect: (href: string) => void;
 }
 
-export function FileResultGroup({
-  files,
+/**
+ * Title-only results of one document kind (files, quizzes): icon, title, and
+ * folder, opening the document's page.
+ *
+ * @example <DocumentResultGroup heading="Quizzes" documents={quizzes.map(...)} highlightQuery={q} onSelect={go} />
+ */
+export function DocumentResultGroup({
+  heading,
+  documents,
   highlightQuery,
   onSelect,
-}: Readonly<FileResultGroupProps>) {
-  if (files.length === 0) {
+}: Readonly<DocumentResultGroupProps>) {
+  if (documents.length === 0) {
     return null;
   }
   return (
-    <CommandGroup heading="Files">
-      {files.map((p) => (
+    <CommandGroup heading={heading}>
+      {documents.map((document) => (
         <CommandItem
-          key={p.id}
-          value={p.id}
+          key={document.id}
+          value={document.id}
           onSelect={() =>
             onSelect(
               getDocumentDetailHref({
-                kind: "file",
-                folderId: p.folderId,
-                id: p.id,
+                kind: document.icon.kind,
+                folderId: document.folderId,
+                id: document.id,
               }),
             )
           }
           className={RESULT_ITEM_CLASS}
         >
           <DocumentResultHeading
-            document={{ kind: "file", type: p.type }}
-            title={p.title}
-            folderName={p.folderName}
+            document={document.icon}
+            title={document.title}
+            folderName={document.folderName}
             highlightQuery={highlightQuery}
           />
         </CommandItem>

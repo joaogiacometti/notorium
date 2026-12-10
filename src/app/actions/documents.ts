@@ -11,12 +11,14 @@ import {
 } from "@/features/documents/validation";
 import { moveFileForUser } from "@/features/files/mutations";
 import { moveNoteForUser } from "@/features/notes/mutations";
+import { moveQuizForUser } from "@/features/quizzes/mutations";
 import { runValidatedUserAction } from "@/lib/server/action-runner";
 import { revalidateAppShell } from "@/lib/server/revalidate-views";
 
 const MOVE_DOCUMENT_BY_KIND = {
   note: moveNoteForUser,
   file: moveFileForUser,
+  quiz: moveQuizForUser,
 } satisfies Record<
   DocumentKind,
   (
@@ -26,7 +28,7 @@ const MOVE_DOCUMENT_BY_KIND = {
 >;
 
 /**
- * Moves a note or file to another folder (tree drag-and-drop). Revalidates the origin and
+ * Moves a note, file, or quiz to another folder (tree drag-and-drop). Revalidates the origin and
  * destination folder so each sidebar branch reflects the change.
  *
  * @example moveDocument({ kind: "note", id, folderId: targetId })

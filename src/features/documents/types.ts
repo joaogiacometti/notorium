@@ -1,8 +1,9 @@
 import type { FileListItem } from "@/features/files/types";
 import type { NoteListItem } from "@/features/notes/types";
+import type { QuizListItem } from "@/features/quizzes/types";
 import type { ActionResult } from "@/lib/server/server-action-errors";
 
-export const DOCUMENT_KINDS = ["note", "file"] as const;
+export const DOCUMENT_KINDS = ["note", "file", "quiz"] as const;
 
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
@@ -10,6 +11,7 @@ export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 export const DOCUMENT_ROUTE_SEGMENTS = {
   note: "notes",
   file: "files",
+  quiz: "quizzes",
 } as const satisfies Record<DocumentKind, string>;
 
 /** Payload a feature move mutation receives: the document id and destination. */
@@ -28,10 +30,11 @@ export type MoveDocumentResult = ActionResult<{
 }>;
 
 /**
- * A folder document is a note or file surfaced in the folder "Documents"
- * area. `kind` drives the detail route; `kind` and a file's `type` pick
- * its icon.
+ * A folder document is a note, file, or quiz surfaced in the folder
+ * "Documents" area. `kind` drives the detail route; `kind` and a file's
+ * `type` pick its icon.
  */
 export type DocumentListItem =
   | (NoteListItem & { kind: "note" })
-  | (FileListItem & { kind: "file" });
+  | (FileListItem & { kind: "file" })
+  | (QuizListItem & { kind: "quiz" });

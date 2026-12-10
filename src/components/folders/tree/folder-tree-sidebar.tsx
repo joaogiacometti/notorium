@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { useDocumentRowDialogs } from "@/components/documents/use-document-row-dialogs";
 import { FolderTreeDialogs } from "@/components/folders/tree/folder-tree-dialogs";
@@ -22,6 +22,7 @@ import type { FolderTreeNode } from "@/features/folders/types";
 import { getFolderDeleteRedirectHref } from "@/lib/navigation/delete-redirects";
 import { getDocumentDetailHref } from "@/lib/navigation/detail-page-back-link";
 import { getDocumentFolderIdFromPathname } from "@/lib/navigation/folder-path";
+import { useGuardedRouter } from "@/lib/navigation/use-leave-guard";
 import {
   getFolderAncestorIds,
   moveFolderTreeNode,
@@ -32,7 +33,7 @@ interface FolderTreeSidebarProps {
 }
 
 export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
-  const router = useRouter();
+  const router = useGuardedRouter();
   const pathname = usePathname();
   const [, startTransition] = useTransition();
   const [localTree, setLocalTree] = useState<FolderTreeNode[]>(tree);
@@ -93,13 +94,12 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
         id: document.id,
       });
       if (pathname === oldHref) {
-        router.push(
-          getDocumentDetailHref({
-            kind: document.kind,
-            folderId: newFolderId,
-            id: document.id,
-          }),
-        );
+        const newHref = getDocumentDetailHref({
+          kind: document.kind,
+          folderId: newFolderId,
+          id: document.id,
+        });
+        router.push(newHref);
         return;
       }
       refreshTree();
@@ -160,7 +160,8 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
     const target = createDocumentTarget;
     setCreateDocumentTarget(null);
     if (target) {
-      router.push(getDocumentDetailHref({ ...target, id: documentId }));
+      const href = getDocumentDetailHref({ ...target, id: documentId });
+      router.push(href);
     }
     refreshTree();
   }
@@ -240,6 +241,9 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
                 }
                 onAddFile={(folderId) =>
                   setCreateDocumentTarget({ kind: "file", folderId })
+                }
+                onCreateQuiz={(folderId) =>
+                  setCreateDocumentTarget({ kind: "quiz", folderId })
                 }
                 onCreateFlashcard={openCreateFlashcard}
                 onEdit={setEditTarget}

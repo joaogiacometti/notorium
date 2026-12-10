@@ -113,6 +113,7 @@ describe("resolvePlatformShortcutKeys", () => {
 
 describe("shortcutRegistry", () => {
   // Only review grading keeps single keys (Space, 1–4): it runs on every card.
+  // Quiz answers (1–5) follow it, since choosing runs on every question.
   // Page turns in the paged EPUB layout take Space like every e-reader; they
   // act only while the book has focus.
   it("gives every other key shortcut a modifier or a non-character key", () => {
@@ -123,6 +124,7 @@ describe("shortcutRegistry", () => {
       "flashcard-grade-hard",
       "flashcard-grade-good",
       "flashcard-grade-easy",
+      "quiz-choose-option",
     ]);
     for (const shortcut of shortcutRegistry) {
       if (shortcut.kind !== "keys" || singleKeyIds.has(shortcut.id)) continue;
@@ -277,6 +279,12 @@ describe("getActiveShortcutCategories", () => {
     expect(getActiveShortcutCategories("/flashcards/abc")).toEqual([
       ShortcutCategory.Global,
     ]);
+  });
+
+  it("marks the quiz shortcuts active on quiz pages", () => {
+    expect(
+      getActiveShortcutCategories("/folders/s1/documents/quizzes/q1"),
+    ).toEqual([ShortcutCategory.Global, ShortcutCategory.Quiz]);
   });
 
   it("does not mark document categories active on the folder dashboard", () => {

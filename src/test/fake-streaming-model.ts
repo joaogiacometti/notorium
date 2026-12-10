@@ -98,16 +98,52 @@ function finishPart(reason: "stop" | "tool-calls"): FakeStreamPart {
   return {
     type: "finish",
     finishReason: { unified: reason, raw: reason },
-    usage: {
-      inputTokens: {
-        total: 10,
-        noCache: 10,
-        cacheRead: undefined,
-        cacheWrite: undefined,
-      },
-      outputTokens: { total: 5, text: 5, reasoning: undefined },
-    },
+    usage: FAKE_USAGE,
   };
+}
+
+const FAKE_USAGE = {
+  inputTokens: {
+    total: 10,
+    noCache: 10,
+    cacheRead: undefined,
+    cacheWrite: undefined,
+  },
+  outputTokens: { total: 5, text: 5, reasoning: undefined },
+};
+
+/**
+ * A provider-free model for non-streaming calls (`generateText`) whose every
+ * step calls `toolName`, with the next of `inputs` each time; later steps
+ * repeat the last input. Records each call in `doGenerateCalls`.
+ *
+ * @example
+ * const model = createFakeGeneratedToolCallsModel("submitQuiz", [badQuiz, goodQuiz]);
+ */
+export function createFakeGeneratedToolCallsModel(
+  toolName: string,
+  inputs: Record<string, unknown>[],
+): MockLanguageModelV4 {
+  let call = 0;
+  return new MockLanguageModelV4({
+    doGenerate: async () => {
+      const input = inputs[Math.min(call, inputs.length - 1)] ?? {};
+      call++;
+      return {
+        content: [
+          {
+            type: "tool-call",
+            toolCallId: `call-${call}`,
+            toolName,
+            input: JSON.stringify(input),
+          },
+        ],
+        finishReason: { unified: "tool-calls", raw: "tool-calls" },
+        usage: FAKE_USAGE,
+        warnings: [],
+      };
+    },
+  });
 }
 
 /**

@@ -6,6 +6,7 @@ export enum ShortcutCategory {
   NotesEditor = "notes_editor",
   FlashcardReview = "flashcard_review",
   BookReader = "book_reader",
+  Quiz = "quiz",
 }
 
 /**
@@ -40,6 +41,7 @@ export const shortcutCategorySections: ShortcutCategorySection[] = [
   { category: ShortcutCategory.NotesEditor, label: "Notes editor" },
   { category: ShortcutCategory.FlashcardReview, label: "Flashcard review" },
   { category: ShortcutCategory.BookReader, label: "EPUB reader" },
+  { category: ShortcutCategory.Quiz, label: "Quiz" },
 ];
 
 export const shortcutRegistry: Shortcut[] = [
@@ -295,6 +297,34 @@ export const shortcutRegistry: Shortcut[] = [
     description: "Previous chapter (scrolled layout)",
     category: ShortcutCategory.BookReader,
   },
+  {
+    id: "quiz-choose-option",
+    kind: "keys",
+    keys: ["1", "2", "3", "4", "5"],
+    description: "Choose answer A–E",
+    category: ShortcutCategory.Quiz,
+  },
+  {
+    id: "quiz-next",
+    kind: "keys",
+    keys: ["enter", "arrowright"],
+    description: "Next question (Enter finishes on the last)",
+    category: ShortcutCategory.Quiz,
+  },
+  {
+    id: "quiz-next-anywhere",
+    kind: "keys",
+    keys: ["cmd+.", "ctrl+."],
+    description: "Next question, even while typing",
+    category: ShortcutCategory.Quiz,
+  },
+  {
+    id: "quiz-previous",
+    kind: "keys",
+    keys: ["arrowleft"],
+    description: "Previous question",
+    category: ShortcutCategory.Quiz,
+  },
 ];
 
 export function getShortcutById(id: string): Shortcut | undefined {
@@ -325,6 +355,9 @@ export function getActiveShortcutCategories(
   // Files share one route; the EPUB keys simply do nothing in a PDF.
   if (pathname.includes("/documents/files/")) {
     active.push(ShortcutCategory.BookReader);
+  }
+  if (pathname.includes("/documents/quizzes/")) {
+    active.push(ShortcutCategory.Quiz);
   }
   return active;
 }
