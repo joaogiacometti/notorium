@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Settings, Shield, User } from "lucide-react";
 import Link from "next/link";
 import { type ComponentProps, useEffect, useState } from "react";
@@ -14,6 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { accountSettingsQuery } from "@/lib/client-cache/queries";
 import { cn } from "@/lib/utils";
 
 type AccountMenuVariant = "navbar" | "sidebar";
@@ -79,11 +81,18 @@ export function AccountMenu({
   variant = "navbar",
 }: Readonly<AccountMenuProps>) {
   const [mounted, setMounted] = useState(false);
+  const queryClient = useQueryClient();
   const openAccountSettings = useOpenAccountSettings();
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  function handleMenuOpenChange(open: boolean) {
+    if (open) {
+      void queryClient.prefetchQuery(accountSettingsQuery());
+    }
+  }
 
   if (!mounted) {
     return (
@@ -96,7 +105,7 @@ export function AccountMenu({
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={handleMenuOpenChange}>
       <DropdownMenuTrigger asChild>
         <AccountMenuTrigger accountName={accountName} variant={variant} />
       </DropdownMenuTrigger>

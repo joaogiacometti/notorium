@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getFsrsOptimizationSettingsMock } = vi.hoisted(() => ({
-  getFsrsOptimizationSettingsMock: vi.fn(),
-}));
+const { readFsrsSettingsMock, getFlashcardReviewLogCountMock } = vi.hoisted(
+  () => ({
+    readFsrsSettingsMock: vi.fn(),
+    getFlashcardReviewLogCountMock: vi.fn(),
+  }),
+);
 
 vi.mock("@/features/flashcards/fsrs/settings-queries", () => ({
-  getFsrsOptimizationSettings: getFsrsOptimizationSettingsMock,
-  readFsrsSettings: async () => ({ newCardsPerDay: 15 }),
+  readFsrsSettings: readFsrsSettingsMock,
+  getFlashcardReviewLogCount: getFlashcardReviewLogCountMock,
 }));
 
 const sessionUser = {
@@ -23,9 +26,14 @@ describe("getAccountSettingsForUser", () => {
   });
 
   it("returns the optimization date in the same zone as the membership date", async () => {
-    getFsrsOptimizationSettingsMock.mockResolvedValue({
-      lastOptimizedAt: "2026-01-01T01:30:00Z",
+    readFsrsSettingsMock.mockResolvedValue({
+      automaticOptimizationEnabled: false,
+      lastOptimizedAt: new Date("2026-01-01T01:30:00Z"),
+      optimizedReviewCount: 5,
+      newCardsPerDay: 15,
     });
+    getFlashcardReviewLogCountMock.mockResolvedValue(10);
+
     const { getAccountSettingsForUser } = await import(
       "@/features/account/queries"
     );
@@ -33,13 +41,14 @@ describe("getAccountSettingsForUser", () => {
     expect(settings.fsrsOptimization.lastOptimizedOn).toBe("December 31, 2025");
   });
 
-  it("bundles session and FSRS settings for the settings dialog", async () => {
-    getFsrsOptimizationSettingsMock.mockResolvedValue({
+  it("bundles session and FSRS settings for the settings dialog with one settings read", async () => {
+    readFsrsSettingsMock.mockResolvedValue({
       automaticOptimizationEnabled: false,
       lastOptimizedAt: null,
       optimizedReviewCount: 0,
-      reviewCount: 12,
+      newCardsPerDay: 15,
     });
+    getFlashcardReviewLogCountMock.mockResolvedValue(12);
 
     const { getAccountSettingsForUser } = await import(
       "@/features/account/queries"
@@ -62,6 +71,8 @@ describe("getAccountSettingsForUser", () => {
         reviewCount: 12,
       },
     });
-    expect(getFsrsOptimizationSettingsMock).toHaveBeenCalledWith("user-1");
+    expect(readFsrsSettingsMock).toHaveBeenCalledTimes(1);
+    expect(readFsrsSettingsMock).toHaveBeenCalledWith("user-1");
+    expect(getFlashcardReviewLogCountMock).toHaveBeenCalledWith("user-1");
   });
 });

@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AccountProfileCard } from "@/components/account/account-profile-card";
 import { AppearanceCard } from "@/components/account/appearance-card";
@@ -17,6 +16,10 @@ import {
   type SettingsSectionId,
   settingsSections,
 } from "@/components/account/settings-sections";
+import {
+  SettingsSectionSkeleton,
+  type SettingsSkeletonSection,
+} from "@/components/account/settings-skeleton";
 import { TimeZoneCard } from "@/components/account/time-zone-card";
 import { SearchInput } from "@/components/shared/search-input";
 import { Button } from "@/components/ui/button";
@@ -196,7 +199,11 @@ function SettingsSectionContent({
 
   if (!settings) {
     const loading = (
-      <SettingsLoadingState isLoading={isLoading} onRetry={onRetry} />
+      <SettingsLoadingState
+        section={activeSection}
+        isLoading={isLoading}
+        onRetry={onRetry}
+      />
     );
     return searching ? (
       loading
@@ -250,27 +257,27 @@ function SectionPage({
 }
 
 function SettingsLoadingState({
+  section,
   isLoading,
   onRetry,
-}: Readonly<{ isLoading: boolean; onRetry: () => void }>) {
+}: Readonly<{
+  section: SettingsSkeletonSection;
+  isLoading: boolean;
+  onRetry: () => void;
+}>) {
+  if (isLoading) {
+    return <SettingsSectionSkeleton section={section} />;
+  }
+
   return (
     <div
       role="status"
       className="flex h-40 flex-col items-center justify-center gap-2 text-sm text-muted-foreground"
     >
-      {isLoading ? (
-        <>
-          <Loader2 className="size-5 animate-spin" aria-hidden />
-          <span className="sr-only">Loading settings…</span>
-        </>
-      ) : (
-        <>
-          <p>Couldn't load your settings.</p>
-          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-            Retry
-          </Button>
-        </>
-      )}
+      <p>Couldn't load your settings.</p>
+      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+        Retry
+      </Button>
     </div>
   );
 }

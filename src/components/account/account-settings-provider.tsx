@@ -52,7 +52,7 @@ export function AccountSettingsProvider({
 
   const {
     data: settings,
-    isLoading,
+    isFetching,
     refetch,
   } = useQuery({
     ...accountSettingsQuery(),
@@ -69,7 +69,7 @@ export function AccountSettingsProvider({
           activeSection={activeSection}
           onSelectSection={setActiveSection}
           settings={settings}
-          isLoading={isLoading}
+          isLoading={isFetching}
           onRetry={() => void refetch()}
         />
       )}

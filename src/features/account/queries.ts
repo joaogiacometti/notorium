@@ -1,7 +1,7 @@
 import { timeZoneOptions } from "@/features/account/time-zones";
 import type { AccountSettings } from "@/features/account/types";
 import {
-  getFsrsOptimizationSettings,
+  getFlashcardReviewLogCount,
   readFsrsSettings,
 } from "@/features/flashcards/fsrs/settings-queries";
 import { formatDateLong } from "@/lib/dates/format";
@@ -24,9 +24,9 @@ interface AccountSettingsUser {
 export async function getAccountSettingsForUser(
   user: AccountSettingsUser,
 ): Promise<AccountSettings> {
-  const [fsrsOptimization, { newCardsPerDay }] = await Promise.all([
-    getFsrsOptimizationSettings(user.id),
+  const [fsrsSettings, reviewCount] = await Promise.all([
     readFsrsSettings(user.id),
+    getFlashcardReviewLogCount(user.id),
   ]);
 
   return {
@@ -36,12 +36,15 @@ export async function getAccountSettingsForUser(
     timeZone: user.timeZone,
     timeZoneOptions,
     memberSince: formatDateLong(user.createdAt, user.timeZone),
-    newCardsPerDay,
+    newCardsPerDay: fsrsSettings.newCardsPerDay,
     fsrsOptimization: {
-      ...fsrsOptimization,
-      lastOptimizedOn: fsrsOptimization.lastOptimizedAt
-        ? formatDateLong(fsrsOptimization.lastOptimizedAt, user.timeZone)
+      automaticOptimizationEnabled: fsrsSettings.automaticOptimizationEnabled,
+      lastOptimizedAt: fsrsSettings.lastOptimizedAt?.toISOString() ?? null,
+      lastOptimizedOn: fsrsSettings.lastOptimizedAt
+        ? formatDateLong(fsrsSettings.lastOptimizedAt, user.timeZone)
         : null,
+      optimizedReviewCount: fsrsSettings.optimizedReviewCount,
+      reviewCount,
     },
   };
 }

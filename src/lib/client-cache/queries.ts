@@ -40,6 +40,7 @@ export function accountSettingsQuery() {
     queryKey: libraryKeys.accountSettings,
     queryFn: () => fetchAccountSettings(),
     staleTime: 30 * 1000,
+    retry: false,
   });
 }
 

@@ -4,8 +4,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountSettingsProvider } from "@/components/account/account-settings-provider";
 
-const { routerReplaceMock } = vi.hoisted(() => ({
+const { routerReplaceMock, fetchAccountSettingsMock } = vi.hoisted(() => ({
   routerReplaceMock: vi.fn(),
+  fetchAccountSettingsMock: vi.fn(),
 }));
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
@@ -17,18 +18,32 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/read-api/account", () => ({
-  fetchAccountSettings: vi.fn(),
+  fetchAccountSettings: fetchAccountSettingsMock,
 }));
 
 vi.mock("@/components/account/settings-dialog", () => ({
   SettingsDialog: ({
     open,
     activeSection,
+    isLoading,
+    onRetry,
   }: {
     open: boolean;
     activeSection: string;
+    isLoading: boolean;
+    onRetry: () => void;
   }) =>
-    open ? <div data-testid="settings-dialog">{activeSection}</div> : null,
+    open ? (
+      <div
+        data-testid="settings-dialog"
+        data-loading={isLoading ? "true" : "false"}
+      >
+        {activeSection}
+        <button type="button" onClick={onRetry}>
+          Retry
+        </button>
+      </div>
+    ) : null,
 }));
 
 describe("AccountSettingsProvider deep link", () => {
@@ -37,6 +52,7 @@ describe("AccountSettingsProvider deep link", () => {
 
   beforeEach(() => {
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    fetchAccountSettingsMock.mockImplementation(() => new Promise(() => {}));
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -48,7 +64,7 @@ describe("AccountSettingsProvider deep link", () => {
     });
     container.remove();
     window.history.replaceState(null, "", "/");
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
   });
 
@@ -78,7 +94,7 @@ describe("AccountSettingsProvider deep link", () => {
 
     expect(
       container.querySelector('[data-testid="settings-dialog"]')?.textContent,
-    ).toBe("flashcards");
+    ).toContain("flashcards");
     expect(routerReplaceMock).toHaveBeenCalledWith(
       "/flashcards?folderId=folder-1",
       {
@@ -96,5 +112,30 @@ describe("AccountSettingsProvider deep link", () => {
       container.querySelector('[data-testid="settings-dialog"]'),
     ).toBeNull();
     expect(routerReplaceMock).not.toHaveBeenCalled();
+  });
+
+  // Regression: after an error, TanStack Query's isLoading stays false on
+  // refetch; the dialog must still enter its loading state while retrying.
+  it("reports loading again while retrying after a failed fetch", async () => {
+    fetchAccountSettingsMock
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockImplementationOnce(() => new Promise(() => {}));
+    window.history.replaceState(null, "", "/flashcards?settings=account");
+
+    await renderProvider();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    const dialog = container.querySelector('[data-testid="settings-dialog"]');
+    expect(dialog?.getAttribute("data-loading")).toBe("false");
+
+    const retryButton = dialog?.querySelector("button");
+    await act(async () => {
+      retryButton?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(dialog?.getAttribute("data-loading")).toBe("true");
   });
 });

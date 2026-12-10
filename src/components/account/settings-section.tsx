@@ -24,6 +24,9 @@ function useSettingsSearch() {
   return useContext(SettingsSearchContext);
 }
 
+const HIDE_EMPTY_WHEN_FILTERING =
+  "[&[data-filtering]:not(:has([data-slot=settings-row]))]:hidden";
+
 /**
  * One settings section: a page title above its groups. While a search is
  * active the title hides so matching rows read as one list, and a section
@@ -40,7 +43,10 @@ export function SettingsPage({
 }: Readonly<{ title: string; children: ReactNode }>) {
   const query = useSettingsSearch();
   return (
-    <section className="space-y-6 [&:not(:has([data-slot=settings-row]))]:hidden">
+    <section
+      data-filtering={query ? "" : undefined}
+      className={`space-y-6 ${HIDE_EMPTY_WHEN_FILTERING}`}
+    >
       {query ? null : (
         <h2 className="hidden text-xl font-semibold tracking-tight sm:block">
           {title}
@@ -59,8 +65,12 @@ export function SettingsGroup({
   title,
   children,
 }: Readonly<{ title?: string; children: ReactNode }>) {
+  const query = useSettingsSearch();
   return (
-    <div className="[&:not(:has([data-slot=settings-row]))]:hidden">
+    <div
+      data-filtering={query ? "" : undefined}
+      className={HIDE_EMPTY_WHEN_FILTERING}
+    >
       {title ? (
         <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
       ) : null}

@@ -13,10 +13,7 @@ import {
   normalizeFsrsDesiredRetention,
   parseFsrsWeightsWithValidity,
 } from "@/features/flashcards/fsrs";
-import type {
-  FlashcardOptimizationSettings,
-  FlashcardSchedulerSettingsEntity,
-} from "@/features/flashcards/fsrs/types";
+import type { FlashcardSchedulerSettingsEntity } from "@/features/flashcards/fsrs/types";
 import { LIMITS } from "@/lib/config/limits";
 
 export interface FsrsSettings {
@@ -161,28 +158,6 @@ export async function getFlashcardReviewLogCount(
     .where(eq(flashcardReviewLog.userId, userId));
 
   return result[0]?.total ?? 0;
-}
-
-/**
- * Optimization status for the account settings dialog, without writing.
- *
- * @example
- * const status = await getFsrsOptimizationSettings(userId);
- */
-export async function getFsrsOptimizationSettings(
-  userId: string,
-): Promise<FlashcardOptimizationSettings> {
-  const [settings, reviewCount] = await Promise.all([
-    readFsrsSettings(userId),
-    getFlashcardReviewLogCount(userId),
-  ]);
-
-  return {
-    automaticOptimizationEnabled: settings.automaticOptimizationEnabled,
-    lastOptimizedAt: settings.lastOptimizedAt?.toISOString() ?? null,
-    optimizedReviewCount: settings.optimizedReviewCount,
-    reviewCount,
-  };
 }
 
 /**

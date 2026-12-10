@@ -39,14 +39,6 @@ function mockSelectLimitOnce(value: unknown) {
   }));
 }
 
-function mockSelectWhereOnce(value: unknown) {
-  selectMock.mockImplementationOnce(() => ({
-    from: () => ({
-      where: vi.fn().mockResolvedValue(value),
-    }),
-  }));
-}
-
 describe("readFsrsSettings", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -100,32 +92,6 @@ describe("readFsrsSettings", () => {
     expect(result.optimizedReviewCount).toBe(0);
     expect(result.automaticOptimizationEnabled).toBe(true);
     expect(updateMock).not.toHaveBeenCalled();
-    expect(insertMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("getFsrsOptimizationSettings", () => {
-  beforeEach(() => {
-    vi.resetModules();
-    vi.clearAllMocks();
-  });
-
-  it("reads optimization settings without creating a row", async () => {
-    mockSelectLimitOnce([]);
-    mockSelectWhereOnce([{ total: 4 }]);
-
-    const { getFsrsOptimizationSettings } = await import(
-      "@/features/flashcards/fsrs/settings-queries"
-    );
-
-    const result = await getFsrsOptimizationSettings("user-1");
-
-    expect(result).toEqual({
-      automaticOptimizationEnabled: false,
-      lastOptimizedAt: null,
-      optimizedReviewCount: 0,
-      reviewCount: 4,
-    });
     expect(insertMock).not.toHaveBeenCalled();
   });
 });
