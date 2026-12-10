@@ -1,62 +1,30 @@
-import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
 import { headers } from "next/headers";
-import { createClient as createRedisClient, type RedisClientType } from "redis";
-import { getServerEnv } from "@/env";
 import { LIMITS } from "@/lib/config/limits";
+import {
+  getRateLimitStore,
+  normalizeRateLimitKeyPart,
+} from "@/lib/rate-limit/redis-store";
 
-const authRateLimitMaxAttempts = LIMITS.authRateLimitMaxAttempts;
-const authRateLimitWindowSeconds = LIMITS.authRateLimitWindowSeconds;
-const authRateLimitPrefix = LIMITS.authRateLimitPrefix;
+const SLIDING_WINDOW_SCRIPT = `
+local key = KEYS[1]
+local windowStart = tonumber(ARGV[1])
+local now = tonumber(ARGV[2])
+local limit = tonumber(ARGV[3])
+local windowMs = tonumber(ARGV[4])
+local member = ARGV[5]
 
-type AuthRateLimitCache = {
-  backend: "upstash" | "redis";
-  rateLimit: Ratelimit | null;
-};
+redis.call("ZREMRANGEBYSCORE", key, "-inf", windowStart)
+local count = redis.call("ZCARD", key)
 
-let authRateLimitCache: AuthRateLimitCache | null = null;
+if count >= limit then
+  redis.call("PEXPIRE", key, windowMs)
+  return 0
+end
 
-function getAuthRateLimit() {
-  const appEnv = getServerEnv();
-  if (
-    authRateLimitCache &&
-    authRateLimitCache.backend === appEnv.RATE_LIMIT_BACKEND
-  ) {
-    return authRateLimitCache.rateLimit;
-  }
-
-  if (appEnv.RATE_LIMIT_BACKEND !== "upstash") {
-    authRateLimitCache = {
-      backend: appEnv.RATE_LIMIT_BACKEND,
-      rateLimit: null,
-    };
-    return null;
-  }
-
-  const rateLimit = new Ratelimit({
-    redis: new Redis({
-      url: appEnv.UPSTASH_REDIS_REST_URL,
-      token: appEnv.UPSTASH_REDIS_REST_TOKEN,
-    }),
-    limiter: Ratelimit.slidingWindow(
-      authRateLimitMaxAttempts,
-      `${authRateLimitWindowSeconds} s`,
-    ),
-    prefix: authRateLimitPrefix,
-  });
-  authRateLimitCache = {
-    backend: appEnv.RATE_LIMIT_BACKEND,
-    rateLimit,
-  };
-  return rateLimit;
-}
-
-let redisClient: RedisClientType | null = null;
-let redisClientConnection: Promise<RedisClientType> | null = null;
-
-function normalizeRateLimitKeyPart(value: string) {
-  return value.toLowerCase().replaceAll(/[^a-z0-9:._-]/g, "");
-}
+redis.call("ZADD", key, now, member)
+redis.call("PEXPIRE", key, windowMs)
+return 1
+`;
 
 function extractCandidateIp(headersList: Headers) {
   const forwardedForChain = headersList
@@ -99,86 +67,31 @@ async function getAuthRateLimitKey(identifier?: string) {
   return `${normalizedIp}:${normalizedIdentifier || "anonymous"}`;
 }
 
-function getRedisClient() {
-  const appEnv = getServerEnv();
-  redisClient ??= createRedisClient({
-    url: appEnv.REDIS_URL,
-  });
-
-  redisClientConnection ??= redisClient.connect();
-
-  return { client: redisClient, connection: redisClientConnection };
-}
-
 /** Whether this attempt goes past the auth attempt window's limit. */
 interface AuthRateLimitResult {
   limited: boolean;
 }
 
-async function checkAuthRateLimitWithRedis(
-  ip: string,
-): Promise<AuthRateLimitResult> {
-  const now = Date.now();
-  const windowMs = authRateLimitWindowSeconds * 1000;
-  const windowStart = now - windowMs;
-  const key = `${authRateLimitPrefix}:${ip}`;
-  const member = `${now}-${crypto.randomUUID()}`;
-
-  const script = `
-local key = KEYS[1]
-local windowStart = tonumber(ARGV[1])
-local now = tonumber(ARGV[2])
-local limit = tonumber(ARGV[3])
-local windowMs = tonumber(ARGV[4])
-local member = ARGV[5]
-
-redis.call("ZREMRANGEBYSCORE", key, "-inf", windowStart)
-local count = redis.call("ZCARD", key)
-
-if count >= limit then
-  redis.call("PEXPIRE", key, windowMs)
-  return 0
-end
-
-redis.call("ZADD", key, now, member)
-redis.call("PEXPIRE", key, windowMs)
-return 1
-`;
-
-  const { client, connection } = getRedisClient();
-  await connection;
-
-  const allowed = await client.eval(script, {
-    keys: [key],
-    arguments: [
-      String(windowStart),
-      String(now),
-      String(authRateLimitMaxAttempts),
-      String(windowMs),
-      member,
-    ],
-  });
-
-  return { limited: Number(allowed) === 0 };
-}
-
 export async function checkAuthRateLimit(
   identifier?: string,
 ): Promise<AuthRateLimitResult> {
-  const key = await getAuthRateLimitKey(identifier);
-  const appEnv = getServerEnv();
+  const key = `${LIMITS.authRateLimitPrefix}:${await getAuthRateLimitKey(identifier)}`;
+  const now = Date.now();
+  const windowMs = LIMITS.authRateLimitWindowSeconds * 1000;
+  const windowStart = now - windowMs;
+  const member = `${now}-${crypto.randomUUID()}`;
 
-  if (appEnv.RATE_LIMIT_BACKEND === "redis") {
-    return checkAuthRateLimitWithRedis(key);
-  }
+  const allowed = await getRateLimitStore().eval(
+    SLIDING_WINDOW_SCRIPT,
+    [key],
+    [
+      String(windowStart),
+      String(now),
+      String(LIMITS.authRateLimitMaxAttempts),
+      String(windowMs),
+      member,
+    ],
+  );
 
-  const rateLimit = getAuthRateLimit();
-  if (!rateLimit) {
-    return {
-      limited: false,
-    };
-  }
-
-  const { success } = await rateLimit.limit(key);
-  return { limited: !success };
+  return { limited: Number(allowed) === 0 };
 }

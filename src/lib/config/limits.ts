@@ -63,6 +63,7 @@ export const LIMITS = {
   pageSizeMin: 1,
   pageSizeMax: 500,
 
+  rateLimitStoreTimeoutMs: 5000,
   authRateLimitMaxAttempts: 10,
   authRateLimitWindowSeconds: 60,
   authRateLimitPrefix: "ratelimit:auth",

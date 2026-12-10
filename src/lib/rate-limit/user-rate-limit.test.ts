@@ -1,31 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-function stubRequiredEnv() {
-  vi.stubEnv(
-    "DATABASE_URL",
-    "postgresql://postgres:postgres@localhost:5432/notorium",
-  );
-  vi.stubEnv("BETTER_AUTH_SECRET", "12345678901234567890123456789012");
-  vi.stubEnv("OPENROUTER_API_KEY", "openrouter-key");
-  vi.stubEnv("OPENROUTER_MODEL", "openrouter/model");
-  vi.stubEnv("BLOB_READ_WRITE_TOKEN", "blob-token");
-  vi.stubEnv("RESEND_API_KEY", "resend-key");
-  vi.stubEnv("RESEND_FROM_EMAIL", "Notorium <notifications@example.com>");
-  vi.stubEnv("CRON_SECRET", "12345678901234567890123456789012");
-}
-
-function stubUpstashEnv() {
-  vi.stubEnv("RATE_LIMIT_BACKEND", "upstash");
-  vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://example.com");
-  vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "token");
-  stubRequiredEnv();
-}
-
-function stubRedisEnv() {
-  vi.stubEnv("RATE_LIMIT_BACKEND", "redis");
-  vi.stubEnv("REDIS_URL", "redis://localhost:6379");
-  stubRequiredEnv();
-}
+import { fakeNodeRedisClient } from "@/test/fake-node-redis-client";
+import { stubRedisEnv, stubUpstashEnv } from "@/test/rate-limit-env";
 
 describe("getUtcDayKey", () => {
   it("uses the utc calendar date", async () => {
@@ -94,10 +69,12 @@ describe("tryAcquireUserExpiringLock", () => {
 
     const redisSetMock = vi.fn().mockResolvedValue("OK");
     const redisConnectMock = vi.fn().mockResolvedValue({});
-    const createClientMock = vi.fn(() => ({
-      connect: redisConnectMock,
-      set: redisSetMock,
-    }));
+    const createClientMock = vi.fn(() =>
+      fakeNodeRedisClient({
+        connect: redisConnectMock,
+        set: redisSetMock,
+      }),
+    );
 
     vi.doMock("redis", () => ({
       createClient: createClientMock,
@@ -228,11 +205,12 @@ describe("consumeUserDailyRateLimit", () => {
 
     const incrMock = vi.fn().mockResolvedValue(1);
     const expireAtMock = vi.fn().mockResolvedValue(1);
-    const createClientMock = vi.fn(() => ({
-      connect: vi.fn().mockResolvedValue({}),
-      incr: incrMock,
-      expireAt: expireAtMock,
-    }));
+    const createClientMock = vi.fn(() =>
+      fakeNodeRedisClient({
+        incr: incrMock,
+        expireAt: expireAtMock,
+      }),
+    );
 
     vi.doMock("redis", () => ({ createClient: createClientMock }));
 
@@ -265,11 +243,12 @@ describe("consumeUserDailyRateLimit", () => {
 
     const incrMock = vi.fn().mockResolvedValue(3);
     const expireAtMock = vi.fn();
-    const createClientMock = vi.fn(() => ({
-      connect: vi.fn().mockResolvedValue({}),
-      incr: incrMock,
-      expireAt: expireAtMock,
-    }));
+    const createClientMock = vi.fn(() =>
+      fakeNodeRedisClient({
+        incr: incrMock,
+        expireAt: expireAtMock,
+      }),
+    );
 
     vi.doMock("redis", () => ({ createClient: createClientMock }));
 
@@ -292,11 +271,12 @@ describe("consumeUserDailyRateLimit", () => {
     stubRedisEnv();
 
     const incrMock = vi.fn().mockResolvedValue(6);
-    const createClientMock = vi.fn(() => ({
-      connect: vi.fn().mockResolvedValue({}),
-      incr: incrMock,
-      expireAt: vi.fn(),
-    }));
+    const createClientMock = vi.fn(() =>
+      fakeNodeRedisClient({
+        incr: incrMock,
+        expireAt: vi.fn(),
+      }),
+    );
 
     vi.doMock("redis", () => ({ createClient: createClientMock }));
 
@@ -367,10 +347,12 @@ describe("releaseUserExpiringLock", () => {
 
     const delMock = vi.fn().mockResolvedValue(1);
     const redisConnectMock = vi.fn().mockResolvedValue({});
-    const createClientMock = vi.fn(() => ({
-      connect: redisConnectMock,
-      del: delMock,
-    }));
+    const createClientMock = vi.fn(() =>
+      fakeNodeRedisClient({
+        connect: redisConnectMock,
+        del: delMock,
+      }),
+    );
 
     vi.doMock("redis", () => ({ createClient: createClientMock }));
 
