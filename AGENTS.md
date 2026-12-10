@@ -89,6 +89,8 @@ For isolated E2E services and migrations, follow [Development](docs/setup/develo
 
 ## Commits
 
+- `main` is protected: work on a branch and land it through a pull request that
+  passes Checks and E2E. Pushing to `main` is rejected.
 - Commit only when asked, using Conventional Commits.
 - Stage only the requested work; never discard unrelated edits.
 - Report the commit hash and remaining worktree changes.

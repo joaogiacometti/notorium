@@ -20,7 +20,7 @@ See [package.json](../../package.json) for the complete command list.
 
 Never hand-edit generated migrations. Before committing a schema change, agree on migration generation and any production cleanup or backfill; pushing schema or migration changes to `main` triggers production migration.
 
-Lefthook installs on `npm install`. It checks staged files before commits and runs lint, type checks, tests, size, and dead-code checks before pushes. CI checks and E2E jobs run in `joaogiacometti/notorium`; scheduled operations run in deployment repositories.
+Lefthook installs on `npm install`. It checks staged files before commits and runs lint, type checks, tests, size, and dead-code checks before pushes. `main` accepts changes only through pull requests that pass the Checks and E2E workflows; scheduled operations run in deployment repositories.
 
 ## Isolated E2E Tests
 
