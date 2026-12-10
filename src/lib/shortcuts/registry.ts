@@ -295,6 +295,10 @@ export const shortcutRegistry: Shortcut[] = [
   },
 ];
 
+export function getShortcutById(id: string): Shortcut | undefined {
+  return shortcutRegistry.find((shortcut) => shortcut.id === id);
+}
+
 export function getShortcutsByCategory(category: ShortcutCategory): Shortcut[] {
   return shortcutRegistry.filter((shortcut) => shortcut.category === category);
 }

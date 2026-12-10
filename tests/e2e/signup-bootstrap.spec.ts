@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectNoDocumentOpen } from "./support/app-shell";
 import { getPrefixedEmail } from "./support/data";
 import {
   getUserAccessSnapshotByEmail,
@@ -39,7 +40,7 @@ test("first signup becomes approved admin immediately", async ({ page }) => {
   await page.getByRole("button", { name: "Create Account" }).click();
 
   await page.waitForURL((url) => url.pathname === "/");
-  await expect(page.getByTestId("home-greeting")).toBeVisible();
+  await expectNoDocumentOpen(page);
   await expect(page.getByTestId("account-menu-trigger")).toBeVisible();
 
   const snapshot = await getUserAccessSnapshotByEmail(firstUser.email);

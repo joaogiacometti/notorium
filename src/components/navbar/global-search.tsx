@@ -20,6 +20,7 @@ import {
 } from "@/components/navbar/search-result-groups";
 import { useSearchCommandActions } from "@/components/navbar/use-search-command-actions";
 import { useSearchResults } from "@/components/navbar/use-search-results";
+import { GlobalSearchProvider } from "@/components/shared/global-search-context";
 import { useShortcutsDialogOpen } from "@/components/shortcuts/shortcuts-suspension-context";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +37,8 @@ interface GlobalSearchProps {
   userId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The shell content that can open search and create dialogs from here. */
+  children?: React.ReactNode;
 }
 
 /**
@@ -46,6 +49,7 @@ export function GlobalSearch({
   userId,
   open,
   onOpenChange,
+  children,
 }: Readonly<GlobalSearchProps>) {
   const shortcutsSuspended = useShortcutsDialogOpen();
   const router = useRouter();
@@ -94,13 +98,15 @@ export function GlobalSearch({
     startNavTransition(() => router.push(href));
   }
 
+  function openCreate(dialog: ContextFreeDialog) {
+    setCreateFolderId(getFolderIdFromPathname(pathname) ?? null);
+    setActiveDialog(dialog);
+  }
+
   const runAction = useSearchCommandActions({
     onClose: () => handleOpenChange(false),
     onNavigate: navigate,
-    onCreate: (dialog: ContextFreeDialog) => {
-      setCreateFolderId(getFolderIdFromPathname(pathname) ?? null);
-      setActiveDialog(dialog);
-    },
+    onCreate: openCreate,
   });
 
   const commands = filterSearchCommands(query);
@@ -112,7 +118,10 @@ export function GlobalSearch({
     results.notes.length + results.files.length + results.flashcards.length > 0;
 
   return (
-    <>
+    <GlobalSearchProvider
+      value={{ openSearch: () => onOpenChange(true), openCreate }}
+    >
+      {children}
       <CommandDialog
         open={open}
         onOpenChange={handleOpenChange}
@@ -166,7 +175,7 @@ export function GlobalSearch({
         }}
         onNavigate={navigate}
       />
-    </>
+    </GlobalSearchProvider>
   );
 }
 

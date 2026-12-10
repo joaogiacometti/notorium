@@ -10,15 +10,22 @@ interface DetailPageBackLink {
   label: DetailPageBackLabel;
 }
 
-function withSearchParams(
+/**
+ * Appends the non-empty params to a path; repeated keys keep every value.
+ *
+ * @example withSearchParams("/flashcards", { folderId: "f1" }) // "/flashcards?folderId=f1"
+ */
+export function withSearchParams(
   pathname: string,
-  searchParams: Record<string, string | undefined>,
+  searchParams: Record<string, string | string[] | undefined>,
 ) {
   const params = new URLSearchParams();
 
   for (const [key, value] of Object.entries(searchParams)) {
-    if (value) {
-      params.set(key, value);
+    for (const item of [value ?? []].flat()) {
+      if (item) {
+        params.append(key, item);
+      }
     }
   }
 

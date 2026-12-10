@@ -1,7 +1,6 @@
 import {
   ChevronRight,
   Folder,
-  Home,
   Layers,
   Layers3,
   type LucideIcon,
@@ -17,16 +16,10 @@ import { cn } from "@/lib/utils";
  * String identifiers for breadcrumb icons so Server Components can pass them
  * across the Client Component boundary without serializing Lucide functions.
  */
-export type BreadcrumbIcon =
-  | "folder"
-  | "home"
-  | "layers"
-  | "layers-3"
-  | "shield";
+export type BreadcrumbIcon = "folder" | "layers" | "layers-3" | "shield";
 
 const breadcrumbIconMap: Record<BreadcrumbIcon, LucideIcon> = {
   folder: Folder,
-  home: Home,
   layers: Layers,
   "layers-3": Layers3,
   shield: Shield,
@@ -51,7 +44,8 @@ export interface Breadcrumb {
 }
 
 interface PageTopBarProps {
-  breadcrumb: Breadcrumb;
+  /** Omitted when nothing is open, so the bar shows no location. */
+  breadcrumb?: Breadcrumb;
 }
 
 /**
@@ -73,18 +67,20 @@ export function PageTopBar({ breadcrumb }: Readonly<PageTopBarProps>) {
   return (
     <div className="sticky top-0 z-chrome flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur sm:px-6">
       <MobileMenuButton />
-      <nav
-        aria-label="Breadcrumb"
-        className="flex min-w-0 items-center gap-1 pl-1 text-sm"
-      >
-        {breadcrumb.parent ? (
-          <>
-            <BreadcrumbCrumb item={breadcrumb.parent} isCurrent={false} />
-            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/50" />
-          </>
-        ) : null}
-        <BreadcrumbCrumb item={breadcrumb.current} isCurrent />
-      </nav>
+      {breadcrumb ? (
+        <nav
+          aria-label="Breadcrumb"
+          className="flex min-w-0 items-center gap-1 pl-1 text-sm"
+        >
+          {breadcrumb.parent ? (
+            <>
+              <BreadcrumbCrumb item={breadcrumb.parent} isCurrent={false} />
+              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/50" />
+            </>
+          ) : null}
+          <BreadcrumbCrumb item={breadcrumb.current} isCurrent />
+        </nav>
+      ) : null}
       <div className="ml-auto shrink-0">
         <AssistantLauncherButton />
       </div>

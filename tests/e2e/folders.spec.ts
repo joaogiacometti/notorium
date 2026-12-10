@@ -26,13 +26,13 @@ function getUniqueFolderName(testTitle: string) {
  */
 async function reloadAppShell(page: Page) {
   await page.reload();
-  await expect(page.getByTestId("home-greeting")).toBeVisible();
+  await expect(page.getByTestId("account-menu-trigger")).toBeVisible();
 }
 
-/** Waits for the app shell to be ready by checking the home greeting. */
+/** Waits for the app shell to be ready by checking the account menu. */
 async function waitForAppShell(page: Page) {
   await page.goto("/");
-  await expect(page.getByTestId("home-greeting")).toBeVisible();
+  await expect(page.getByTestId("account-menu-trigger")).toBeVisible();
 }
 
 test("can create a folder", async ({ page, e2eUser }) => {

@@ -156,21 +156,26 @@ export function AppLayoutClient({
     </div>
   );
 
+  const shell = showSidebar ? (
+    <MobileSidebarSheet sidebar={sidebar}>{mainRow}</MobileSidebarSheet>
+  ) : (
+    mainRow
+  );
+
   const content = (
     <div className="min-h-dvh bg-background">
-      {userId && (
+      {userId ? (
         <GlobalSearch
           userId={userId}
           open={searchOpen}
           onOpenChange={setSearchOpen}
-        />
-      )}
-      {showSidebar ? (
-        <MobileSidebarSheet sidebar={sidebar}>{mainRow}</MobileSidebarSheet>
+        >
+          {shell}
+          <StudyAssistant />
+        </GlobalSearch>
       ) : (
-        mainRow
+        shell
       )}
-      {userId ? <StudyAssistant /> : null}
     </div>
   );
   return userId ? (

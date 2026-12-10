@@ -3,7 +3,6 @@ import { cn } from "@/lib/utils";
 
 interface PageHeaderProps {
   title: string;
-  titleTestId?: string;
   /** Muted line under the title. */
   description?: string;
   /** Right-aligned header actions, usually `size-10` ghost icon buttons. */
@@ -13,7 +12,6 @@ interface PageHeaderProps {
 
 export function PageHeader({
   title,
-  titleTestId,
   description,
   actions,
   className,
@@ -21,12 +19,7 @@ export function PageHeader({
   return (
     <header className={cn("mb-4 flex items-start gap-4", className)}>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h1
-          data-testid={titleTestId}
-          className="text-xl font-semibold tracking-tight"
-        >
-          {title}
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
         {description ? (
           <p className="text-sm text-muted-foreground">{description}</p>
         ) : null}

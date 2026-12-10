@@ -2,9 +2,9 @@
 
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { PERSISTENT_COOKIE_OPTIONS } from "@/lib/server/cookies";
 
 const SIDEBAR_COLLAPSED_COOKIE = "notorium:sidebar-collapsed";
-const COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60; // 1 year
 
 /**
  * Persist the desktop left-menu collapsed state in a cookie via Next.js so the
@@ -17,10 +17,9 @@ const COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60; // 1 year
 export async function setSidebarCollapsed(collapsed: boolean): Promise<void> {
   const isCollapsed = z.boolean().parse(collapsed);
   const cookieStore = await cookies();
-  cookieStore.set(SIDEBAR_COLLAPSED_COOKIE, String(isCollapsed), {
-    path: "/",
-    maxAge: COOKIE_MAX_AGE_SECONDS,
-    sameSite: "lax",
-    secure: true,
-  });
+  cookieStore.set(
+    SIDEBAR_COLLAPSED_COOKIE,
+    String(isCollapsed),
+    PERSISTENT_COOKIE_OPTIONS,
+  );
 }

@@ -131,7 +131,7 @@ export async function updateNewCardsPerDay(
       } catch {
         return actionError("flashcards.newCardsPerDay.updateFailed");
       }
-      // Due counts in the sidebar badges and dashboards depend on the limit.
+      // Due counts in the sidebar badges depend on the limit.
       revalidateAppShell();
       return { success: true };
     },

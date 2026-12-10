@@ -80,7 +80,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-2: var(--chart-2);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -112,7 +111,6 @@
   --border: oklch(0.93 0 0);
   --input: oklch(0.9 0 0);
   --ring: oklch(0.556 0 0);
-  --chart-2: oklch(0.6 0.13 162);
   --syntax-comment: var(--muted-foreground);
   --syntax-keyword: oklch(0.5 0.13 264);
   --syntax-string: oklch(0.48 0.11 160);
@@ -212,7 +210,6 @@
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.708 0 0);
-  --chart-2: oklch(0.696 0.17 162.48);
   --syntax-comment: color-mix(in oklab, var(--muted-foreground) 86%, black);
   --syntax-keyword: oklch(0.8 0.11 278);
   --syntax-string: oklch(0.78 0.1 154);
@@ -267,7 +264,6 @@
   --border: oklch(0.32 0.04 315);
   --input: oklch(0.34 0.04 306 / 80%);
   --ring: oklch(0.72 0.19 48);
-  --chart-2: oklch(0.72 0.19 48);
   --syntax-comment: color-mix(in oklab, var(--muted-foreground) 84%, black);
   --syntax-keyword: oklch(0.78 0.14 48);
   --syntax-string: oklch(0.77 0.1 88);

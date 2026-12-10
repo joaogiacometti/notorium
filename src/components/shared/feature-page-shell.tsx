@@ -12,7 +12,7 @@ interface FeaturePageShellProps {
 }
 
 /**
- * Frame for a section index (Home, Flashcards). The page fits the viewport at
+ * Frame for a section index such as Flashcards. The page fits the viewport at
  * every width and its content owns the one scroll region, so children fill
  * the height with `min-h-0 flex-1` and scroll inside.
  */

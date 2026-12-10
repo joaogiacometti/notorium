@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Shared row styling for the left menu so links and the search button stay
- * visually consistent (Home, Flashcards, Search).
+ * visually consistent (Review, Flashcards, Search).
  */
 export function sidebarRowClassName(active: boolean): string {
   return cn(

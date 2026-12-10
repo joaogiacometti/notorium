@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { expectNoDocumentOpen } from "./support/app-shell";
 import { getPrefixedEmail, getPrefixedValue } from "./support/data";
 import { clearUserSessions, ensureE2EUserAccount } from "./support/db";
 import {
@@ -69,7 +70,7 @@ test("approved user can reset password through app email flow", async ({
 
   await loginWithPassword(page, credentials.email, newPassword);
   await page.waitForURL((url) => url.pathname === "/");
-  await expect(page.getByTestId("home-greeting")).toBeVisible();
+  await expectNoDocumentOpen(page);
 });
 
 test("inactive and missing accounts get generic reset response without email", async ({

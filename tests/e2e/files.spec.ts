@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { expectNoDocumentOpen } from "./support/app-shell";
 import { expect, test } from "./support/authenticated-test";
 import { getPrefixedValue } from "./support/data";
 import { clearUserFoldersByNames, createFolder } from "./support/db";
@@ -90,7 +91,8 @@ test("finds an uploaded PDF from global search", async ({ page, e2eUser }) => {
     await createFolder(e2eUser.userId, folderName);
     await openFolderInSidebar(page, folderName);
     await uploadFileFromSidebar(page, folderName, pdfTitle);
-    await page.goto("/");
+    // Not `/`: it would reopen the uploaded PDF before search runs.
+    await page.goto("/flashcards");
 
     await page.keyboard.press("ControlOrMeta+k");
     const searchDialog = page.getByRole("dialog", {
@@ -205,7 +207,7 @@ test("renames and deletes a PDF from its header menu", async ({
     const deleteDialog = page.getByRole("dialog", { name: "Delete file" });
     await deleteDialog.getByRole("button", { name: "Delete" }).click();
 
-    await expect(page.getByTestId("home-greeting")).toBeVisible();
+    await expectNoDocumentOpen(page);
     await expect
       .poll(() => getFileByTitle(e2eUser.userId, renamedTitle))
       .toBeNull();

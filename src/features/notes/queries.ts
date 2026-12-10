@@ -5,7 +5,6 @@ import type {
   NoteConnections,
   NoteEntity,
   NoteLinkTarget,
-  NoteListItem,
 } from "@/features/notes/types";
 import { extractNoteLinkIds } from "@/lib/editor/note-links";
 
@@ -26,32 +25,6 @@ export async function getNotesByFolderForUser(
     )
     .orderBy(desc(note.updatedAt))
     .then((rows) => rows.map((row) => row.note));
-}
-
-/**
- * Most recently updated notes across all of a user's folders, used by
- * the home dashboard's "recent documents" card. Selects only list-preview
- * columns (never the `content` blob).
- *
- * @example
- * const notes = await getRecentNotesForUser(userId, 5);
- */
-export async function getRecentNotesForUser(
-  userId: string,
-  limit: number,
-): Promise<NoteListItem[]> {
-  return getDb()
-    .select({
-      id: note.id,
-      title: note.title,
-      updatedAt: note.updatedAt,
-      folderId: note.folderId,
-    })
-    .from(note)
-    .innerJoin(folder, eq(note.folderId, folder.id))
-    .where(and(eq(note.userId, userId), eq(folder.userId, userId)))
-    .orderBy(desc(note.updatedAt))
-    .limit(limit);
 }
 
 export async function getNoteByIdForUser(

@@ -1,62 +1,51 @@
-import { Suspense } from "react";
-import { HomeGreeting } from "@/components/home/home-greeting";
-import {
-  RECENT_DOCUMENTS_LIMIT,
-  RecentDocumentsCard,
-} from "@/components/home/recent-documents-card";
-import {
-  ReviewActivityCard,
-  ReviewActivityCardSkeleton,
-} from "@/components/home/review-activity-card";
-import { FeaturePageShell } from "@/components/shared/feature-page-shell";
-import { getRecentDocumentsForUser } from "@/features/documents/queries";
-import { getFlashcardReviewActivityForUser } from "@/features/flashcard-review/queries";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { NoDocumentOpen } from "@/components/documents/no-document-open";
+import { PageTopBar } from "@/components/shared/page-top-bar";
+import { getDocumentFolderIdForUser } from "@/features/documents/queries";
 import { requireSession } from "@/lib/auth/auth";
+import {
+  getDocumentDetailHref,
+  withSearchParams,
+} from "@/lib/navigation/detail-page-back-link";
+import {
+  LAST_DOCUMENT_COOKIE,
+  parseLastDocument,
+} from "@/lib/navigation/last-document";
 
-export default async function HomePage() {
-  const session = await requireSession();
-  const userId = session.user.id;
-  const now = new Date();
-
-  const reviewActivityPromise = getFlashcardReviewActivityForUser(
-    userId,
-    now,
-    session.user.timeZone,
-  );
-  const recentDocuments = await getRecentDocumentsForUser(
-    userId,
-    RECENT_DOCUMENTS_LIMIT,
-  );
-
-  const name = session.user.name?.trim() || session.user.email || "there";
-
-  return (
-    <FeaturePageShell title="Home" icon="home">
-      <div
-        data-testid="home-dashboard"
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto lg:pr-1"
-      >
-        <HomeGreeting name={name} />
-        <Suspense fallback={<ReviewActivityCardSkeleton />}>
-          <ReviewActivityPanel reviewActivityPromise={reviewActivityPromise} />
-        </Suspense>
-        <RecentDocumentsCard documents={recentDocuments} />
-      </div>
-    </FeaturePageShell>
-  );
+interface RootPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-async function ReviewActivityPanel({
-  reviewActivityPromise,
-}: Readonly<{
-  reviewActivityPromise: ReturnType<typeof getFlashcardReviewActivityForUser>;
-}>) {
-  const reviewActivity = await reviewActivityPromise;
+/**
+ * Reopens the last document this browser opened, else shows an empty state.
+ * The query string is kept so deep links like `/?settings=account` still work.
+ */
+export default async function RootPage({
+  searchParams,
+}: Readonly<RootPageProps>) {
+  const [session, cookieStore] = await Promise.all([
+    requireSession(),
+    cookies(),
+  ]);
+  const last = parseLastDocument(cookieStore.get(LAST_DOCUMENT_COOKIE)?.value);
+  const folderId = last
+    ? await getDocumentFolderIdForUser(session.user.id, last)
+    : null;
+
+  if (last && folderId) {
+    redirect(
+      withSearchParams(
+        getDocumentDetailHref({ ...last, folderId }),
+        await searchParams,
+      ),
+    );
+  }
 
   return (
-    <ReviewActivityCard
-      heatmap={reviewActivity.heatmap}
-      streak={reviewActivity.streak}
-    />
+    <>
+      <PageTopBar />
+      <NoDocumentOpen />
+    </>
   );
 }

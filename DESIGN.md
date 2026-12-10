@@ -28,7 +28,7 @@ every caller (focus ring, close button), never to fit one surface.
 | List of records                 | `ManagerDataTable` in a `Card`; `TableHeaderLabel` headers    |
 | List search                     | `SearchInput`                                                 |
 | Pick-one dropdown               | `OptionSelect`, never a bare `SelectValue`                    |
-| Home card header                | `DashboardCardHeader`                                         |
+| Keyboard shortcut               | `Kbd`, one per key or chord                                   |
 | Setting                         | `SettingsRow` in a `SettingsGroup` inside a `SettingsPage`    |
 
 Page components live in [shared components](./src/components/shared/). Raw buttons
@@ -89,7 +89,7 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
 ## Copy
 
 - Titles, buttons, menu items, and labels use sentence case. Capitalize only proper
-  nouns, acronyms (PDF), and app section names (Home, Flashcards). Flashcard
+  nouns, acronyms (PDF), and app section names (Review, Flashcards). Flashcard
   Front/Back labels stay uppercase across read and edit surfaces; other uppercase
   labels identify read-only sections.
 - One label per action everywhere it appears, verb first: **Create** makes a new

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectNoDocumentOpen } from "./support/app-shell";
 import { clearUserSessions, ensureE2EUser } from "./support/db";
 
 test("approved user can log in", async ({ page }) => {
@@ -10,7 +11,7 @@ test("approved user can log in", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await page.waitForURL((url) => url.pathname === "/");
-  await expect(page.getByTestId("home-greeting")).toBeVisible();
+  await expectNoDocumentOpen(page);
   await expect(page.getByTestId("account-menu-trigger")).toBeVisible();
 });
 

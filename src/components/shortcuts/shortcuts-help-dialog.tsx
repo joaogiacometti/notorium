@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Kbd } from "@/components/ui/kbd";
 import {
   getActiveShortcutCategories,
   getShortcutsByCategory,
@@ -250,12 +251,7 @@ function ShortcutRow({ shortcut, isMac }: Readonly<ShortcutRowProps>) {
       </span>
       <div className="flex shrink-0 items-center gap-1">
         {resolvePlatformShortcutKeys(shortcut, isMac).map((key) => (
-          <kbd
-            key={key}
-            className="pointer-events-none inline-flex h-6 min-w-6 select-none items-center justify-center gap-1 rounded-md border border-b-2 bg-muted px-1.5 font-mono text-xs font-semibold text-muted-foreground"
-          >
-            {key}
-          </kbd>
+          <Kbd key={key}>{key}</Kbd>
         ))}
       </div>
     </div>

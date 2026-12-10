@@ -86,7 +86,7 @@ describe("AppSidebar", () => {
     expect(findByText(container, "Search")).toBeTruthy();
     // The brand link to "/" was removed; the account button sits at the top.
     expect(findByText(container, "Notorium")).toBeFalsy();
-    // The "Home" entry was removed: the app always opens a folder instead.
+    // There is no Home section: `/` reopens the last document.
     expect(findByText(container, "Home")).toBeFalsy();
   });
 

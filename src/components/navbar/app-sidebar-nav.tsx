@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, Layers, Repeat, Search } from "lucide-react";
+import { Layers, Repeat, Search } from "lucide-react";
 import {
   SidebarNavLink,
   sidebarRowClassName,
@@ -12,8 +12,6 @@ import { getFlashcardReviewSessionHref } from "@/lib/navigation/detail-page-back
  * Review starts a session over every folder; folder badges scope one.
  */
 export const sidebarSections = [
-  // Home matches `/` exactly so it doesn't stay active on every nested route.
-  { href: "/", label: "Home", icon: Home, exact: true, review: false },
   {
     href: getFlashcardReviewSessionHref(),
     label: "Review",

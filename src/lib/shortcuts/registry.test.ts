@@ -5,6 +5,7 @@ import {
   displayShortcutKeys,
   formatShortcutKeys,
   getActiveShortcutCategories,
+  getShortcutById,
   getShortcutsByCategory,
   isEditableTarget,
   resolvePlatformShortcutKeys,
@@ -239,6 +240,16 @@ describe("shortcutRegistry", () => {
       keys: ["cmd+j", "ctrl+j"],
       description: "Toggle assistant",
     });
+  });
+});
+
+describe("getShortcutById", () => {
+  it("returns the registered shortcut for an id", () => {
+    expect(getShortcutById("global-search")?.keys).toEqual(["cmd+k", "ctrl+k"]);
+  });
+
+  it("returns undefined for an unknown id", () => {
+    expect(getShortcutById("not-a-shortcut")).toBeUndefined();
   });
 });
 

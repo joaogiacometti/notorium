@@ -9,12 +9,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { formatShortcutKeys, shortcutRegistry } from "@/lib/shortcuts/registry";
+import { formatShortcutKeys, getShortcutById } from "@/lib/shortcuts/registry";
 import { useIsMac } from "@/lib/shortcuts/use-is-mac";
 
-const speakShortcutKeys =
-  shortcutRegistry.find((shortcut) => shortcut.id === "flashcard-speak-front")
-    ?.keys ?? [];
+const speakShortcutKeys = getShortcutById("flashcard-speak-front")?.keys ?? [];
 
 /**
  * Reads the front aloud. Disabled, with the reason in its tooltip, when the

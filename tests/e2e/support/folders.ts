@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect } from "./authenticated-test";
 
 /**
- * Opens Home and waits for a folder's row in the left-menu tree. Folders are
+ * Opens the app and waits for a folder's row in the left-menu tree. Folders are
  * folders with no page of their own, so tests reach their documents through
  * the tree.
  */

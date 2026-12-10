@@ -1,6 +1,5 @@
 import {
   FolderPlus,
-  Home,
   Keyboard,
   LaptopMinimal,
   Layers,
@@ -77,14 +76,6 @@ export const searchCommands: SearchCommand[] = [
     ],
     icon: DOCUMENT_KIND_ICONS.file,
     action: { kind: "create", dialog: "file" },
-  },
-  {
-    id: "goto-home",
-    label: "Go to Home",
-    group: "Go to",
-    keywords: ["home", "dashboard", "overview", "start"],
-    icon: Home,
-    action: { kind: "navigate", href: "/" },
   },
   {
     id: "goto-flashcards",

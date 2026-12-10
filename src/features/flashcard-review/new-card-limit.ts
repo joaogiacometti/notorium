@@ -12,11 +12,8 @@ const localDayScanMs = 2 * 24 * 60 * 60 * 1000;
 /**
  * A review log's local calendar day (YYYY-MM-DD) in the account time zone.
  * `reviewed_at` stores UTC wall time, so it is read as UTC first.
- *
- * @example
- * .groupBy(localReviewDay(timeZone))
  */
-export function localReviewDay(timeZone: string): SQL<string> {
+function localReviewDay(timeZone: string): SQL<string> {
   return sql<string>`to_char(${flashcardReviewLog.reviewedAt} at time zone 'UTC' at time zone ${timeZone}, 'YYYY-MM-DD')`;
 }
 

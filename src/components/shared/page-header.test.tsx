@@ -16,12 +16,4 @@ describe("PageHeader", () => {
     expect(html).toContain("Manage access");
     expect(html).toContain("<button");
   });
-
-  it("tags the heading with the given test id", () => {
-    const html = renderToStaticMarkup(
-      <PageHeader title="Home" titleTestId="greeting" />,
-    );
-
-    expect(html).toContain('data-testid="greeting"');
-  });
 });

@@ -83,7 +83,7 @@ export function TimeZoneCard({
       description={
         <div className="flex flex-col items-start gap-1">
           <p>
-            Sets when your day starts for reviews and streaks. Your time now:{" "}
+            Sets when your day starts for reviews. Your time now:{" "}
             {localTime(timeZone, now)}.
           </p>
           {suggestDevice ? (

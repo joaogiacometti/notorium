@@ -1,13 +1,13 @@
-import type { DocumentListItem } from "@/features/documents/types";
-import {
-  getFilesByFolderForUser,
-  getRecentFilesForUser,
-} from "@/features/files/queries";
+import { and, eq } from "drizzle-orm";
+import { getDb } from "@/db/index";
+import { file, folder, note } from "@/db/schema";
+import type {
+  DocumentKind,
+  DocumentListItem,
+} from "@/features/documents/types";
+import { getFilesByFolderForUser } from "@/features/files/queries";
 import type { FileListItem } from "@/features/files/types";
-import {
-  getNotesByFolderForUser,
-  getRecentNotesForUser,
-} from "@/features/notes/queries";
+import { getNotesByFolderForUser } from "@/features/notes/queries";
 import type { NoteListItem } from "@/features/notes/types";
 
 function toNoteListItems(rows: NoteListItem[]): DocumentListItem[] {
@@ -60,23 +60,42 @@ export async function getFolderDocumentsForUser(
 }
 
 /**
- * Lists a user's most recently updated notes and files across active folders
- * for the home dashboard's "recent documents" card.
+ * The folder holding one of the user's notes or files, or null when it is
+ * gone or not theirs. Selects only `folderId`, never the note's content.
  *
  * @example
- * const documents = await getRecentDocumentsForUser(userId, 5);
+ * const folderId = await getDocumentFolderIdForUser(userId, { kind: "note", id });
  */
-export async function getRecentDocumentsForUser(
+export async function getDocumentFolderIdForUser(
   userId: string,
-  limit: number,
-): Promise<DocumentListItem[]> {
-  const [notes, files] = await Promise.all([
-    getRecentNotesForUser(userId, limit),
-    getRecentFilesForUser(userId, limit),
-  ]);
+  { kind, id }: { kind: DocumentKind; id: string },
+): Promise<string | null> {
+  const rows =
+    kind === "note"
+      ? await getDb()
+          .select({ folderId: note.folderId })
+          .from(note)
+          .innerJoin(folder, eq(note.folderId, folder.id))
+          .where(
+            and(
+              eq(note.id, id),
+              eq(note.userId, userId),
+              eq(folder.userId, userId),
+            ),
+          )
+          .limit(1)
+      : await getDb()
+          .select({ folderId: file.folderId })
+          .from(file)
+          .innerJoin(folder, eq(file.folderId, folder.id))
+          .where(
+            and(
+              eq(file.id, id),
+              eq(file.userId, userId),
+              eq(folder.userId, userId),
+            ),
+          )
+          .limit(1);
 
-  return sortByMostRecent([
-    ...toNoteListItems(notes),
-    ...toFileListItems(files),
-  ]).slice(0, limit);
+  return rows[0]?.folderId ?? null;
 }

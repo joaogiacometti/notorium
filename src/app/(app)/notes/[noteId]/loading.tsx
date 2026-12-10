@@ -1,7 +1,7 @@
 import { NoteDetailLoading } from "@/components/notes/note-detail-loading";
 
 // Note links resolve here before redirecting to the note's folder, so show
-// the note skeleton instead of falling back to the Home dashboard's.
+// the note skeleton while they do.
 export default function NoteLinkLoading() {
   return <NoteDetailLoading />;
 }

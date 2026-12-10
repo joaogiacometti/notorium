@@ -29,20 +29,6 @@ export async function getFilesByFolderForUser(
     .orderBy(desc(file.updatedAt));
 }
 
-/** Most recently updated files for the home dashboard's recent documents card. */
-export async function getRecentFilesForUser(
-  userId: string,
-  limit: number,
-): Promise<FileListItem[]> {
-  return getDb()
-    .select(fileListColumns)
-    .from(file)
-    .innerJoin(folder, eq(file.folderId, folder.id))
-    .where(and(eq(file.userId, userId), eq(folder.userId, userId)))
-    .orderBy(desc(file.updatedAt))
-    .limit(limit);
-}
-
 export async function getFileByIdForUser(
   userId: string,
   fileId: string,

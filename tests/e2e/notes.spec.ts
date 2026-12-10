@@ -2,6 +2,11 @@ import type { Page } from "@playwright/test";
 import { getNoteConnectionsForUser } from "@/features/notes/queries";
 import { documentToHtml } from "@/lib/editor/document-html";
 import { getNoteDetailHref } from "@/lib/navigation/detail-page-back-link";
+import {
+  LAST_DOCUMENT_COOKIE,
+  serializeLastDocument,
+} from "@/lib/navigation/last-document";
+import { expectNoDocumentOpen } from "./support/app-shell";
 import { expect, test } from "./support/authenticated-test";
 import { getPrefixedValue } from "./support/data";
 import {
@@ -102,6 +107,53 @@ test("can create and open a note", async ({ page, e2eUser }) => {
     await page.locator("#form-edit-note-content").click();
     await page.keyboard.type(noteContent);
     await expect(page.getByText(noteContent)).toBeVisible();
+  } finally {
+    await clearUserFoldersByNames(user.userId, [folderName]);
+  }
+});
+
+test("reopens the last opened note from the root route", async ({
+  page,
+  e2eUser,
+}) => {
+  const user = e2eUser;
+  const folderName = getUniqueFolderName("reopen");
+  const noteTitle = getUniqueNoteTitle("reopen");
+
+  await clearUserFoldersByNames(user.userId, [folderName]);
+
+  try {
+    const createdFolder = await createFolder(user.userId, folderName);
+    const note = await createNote(
+      user.userId,
+      createdFolder.id,
+      noteTitle,
+      "Reopen me",
+    );
+
+    await page.goto("/");
+    await expectNoDocumentOpen(page);
+
+    await page.goto(getNoteDetailHref(createdFolder.id, note.id));
+    await expect(page.locator("#form-edit-note-title")).toHaveValue(noteTitle);
+    // The cookie is saved by a Server Action the page doesn't wait for.
+    await expect
+      .poll(async () =>
+        (await page.context().cookies()).some(
+          ({ name, value }) =>
+            name === LAST_DOCUMENT_COOKIE &&
+            decodeURIComponent(value) ===
+              serializeLastDocument({ kind: "note", id: note.id }),
+        ),
+      )
+      .toBe(true);
+
+    await page.goto("/");
+    await expect(page).toHaveURL(
+      new RegExp(
+        `${escapeRegex(getNoteDetailHref(createdFolder.id, note.id))}$`,
+      ),
+    );
   } finally {
     await clearUserFoldersByNames(user.userId, [folderName]);
   }
@@ -213,7 +265,7 @@ test("can delete a note", async ({ page, e2eUser }) => {
     await deleteDialog.getByRole("button", { name: "Delete" }).click();
 
     await expect(deleteDialog).toHaveCount(0);
-    await expect(page.getByTestId("home-greeting")).toBeVisible();
+    await expectNoDocumentOpen(page);
     await expect(
       page.getByRole("link", { name: noteTitle, exact: true }),
     ).toHaveCount(0);

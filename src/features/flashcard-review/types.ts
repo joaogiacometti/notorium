@@ -75,22 +75,3 @@ export type ReviewFlashcardResult = ActionResult<{
 export type UndoFlashcardReviewResult = ActionResult<{
   flashcard: FlashcardReviewEntity;
 }>;
-
-export interface ReviewActivityPoint {
-  date: string;
-  count: number;
-}
-
-export interface ReviewActivityStreak {
-  current: number;
-  longest: number;
-}
-
-/**
- * Daily review counts for the trailing year plus the derived study streaks.
- * Powers the "Review activity" heatmap on the home dashboard.
- */
-export interface FlashcardReviewActivity {
-  heatmap: ReviewActivityPoint[];
-  streak: ReviewActivityStreak;
-}

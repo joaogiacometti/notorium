@@ -3,9 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const selectMock = vi.fn();
 const andMock = vi.fn((...conditions) => conditions);
 const ascMock = vi.fn((value) => value);
-const countMock = vi.fn(() => "count_column");
 const eqMock = vi.fn((column, value) => ({ column, value }));
-const gteMock = vi.fn((column, value) => ({ column, operator: "gte", value }));
 const gtMock = vi.fn((column, value) => ({ column, operator: "gt", value }));
 const inArrayMock = vi.fn((column, values) => ({ column, values }));
 const isNullMock = vi.fn((column) => ({ column, operator: "isNull" }));
@@ -31,10 +29,8 @@ vi.mock("@/db/index", () => ({
 vi.mock("drizzle-orm", () => ({
   and: andMock,
   asc: ascMock,
-  count: countMock,
   eq: eqMock,
   gt: gtMock,
-  gte: gteMock,
   inArray: inArrayMock,
   isNull: isNullMock,
   lte: lteMock,
@@ -90,91 +86,6 @@ vi.mock("@/features/flashcard-review/new-card-limit", async (importActual) => ({
   >()),
   getRemainingNewCardsForToday: remainingNewCardsMock,
 }));
-
-function mockReviewTrendOnce(value: unknown) {
-  selectMock.mockImplementationOnce(() => ({
-    from: () => ({
-      where: () => ({
-        groupBy: vi.fn().mockResolvedValue(value),
-      }),
-    }),
-  }));
-}
-
-describe("getFlashcardReviewActivityForUser", () => {
-  beforeEach(() => {
-    vi.resetModules();
-    vi.clearAllMocks();
-    selectMock.mockReset();
-    getDescendantFolderIdsMock.mockResolvedValue(["deck-1", "deck-1-child"]);
-    getFolderPathRowsForUserMock.mockResolvedValue([]);
-    readFsrsSettingsMock.mockResolvedValue({
-      desiredRetention: "0.9",
-      weights: [],
-    });
-  });
-
-  it("returns the trailing-year heatmap and streaks for the user", async () => {
-    mockReviewTrendOnce([
-      { date: "2026-04-08", count: 3 },
-      { date: "2026-04-10", count: 5 },
-      { date: "2026-04-12", count: 2 },
-    ]);
-
-    const { getFlashcardReviewActivityForUser } = await import("./queries");
-    const result = await getFlashcardReviewActivityForUser(
-      "user-1",
-      new Date("2026-04-12T15:00:00.000Z"),
-      "UTC",
-    );
-
-    expect(eqMock).toHaveBeenCalledWith(
-      "flashcard_review_log_user_id_column",
-      "user-1",
-    );
-    expect(gteMock).toHaveBeenCalledWith(
-      "flashcard_review_log_reviewed_at_column",
-      expect.any(Date),
-    );
-    expect(result.heatmap).toHaveLength(365);
-    expect(result.heatmap[0].date).toBe("2025-04-13");
-    expect(result.heatmap.at(-1)).toEqual({ date: "2026-04-12", count: 2 });
-    expect(result.heatmap.filter((point) => point.count > 0)).toEqual([
-      { date: "2026-04-08", count: 3 },
-      { date: "2026-04-10", count: 5 },
-      { date: "2026-04-12", count: 2 },
-    ]);
-    expect(result.streak).toEqual({ current: 1, longest: 1 });
-  });
-
-  it("ends the heatmap on the user’s local day across the spring DST transition", async () => {
-    mockReviewTrendOnce([{ date: "2026-03-08", count: 2 }]);
-    const { getFlashcardReviewActivityForUser } = await import("./queries");
-    const result = await getFlashcardReviewActivityForUser(
-      "user-1",
-      new Date("2026-03-09T03:30:00Z"),
-      "America/New_York",
-    );
-
-    expect(result.heatmap.at(-1)).toEqual({ date: "2026-03-08", count: 2 });
-    expect(result.streak.current).toBe(1);
-  });
-
-  it("returns a zero-filled heatmap when there are no reviews", async () => {
-    mockReviewTrendOnce([]);
-
-    const { getFlashcardReviewActivityForUser } = await import("./queries");
-    const result = await getFlashcardReviewActivityForUser(
-      "user-1",
-      new Date("2026-04-12T15:00:00.000Z"),
-      "UTC",
-    );
-
-    expect(result.heatmap).toHaveLength(365);
-    expect(result.heatmap.every((point) => point.count === 0)).toBe(true);
-    expect(result.streak).toEqual({ current: 0, longest: 0 });
-  });
-});
 
 describe("getFlashcardReviewStateForUser", () => {
   beforeEach(() => {

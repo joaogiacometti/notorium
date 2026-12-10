@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { RememberLastDocument } from "@/components/documents/remember-last-document";
 import { NoteDetail } from "@/components/notes/note-detail";
 import { getFolderByIdForUser } from "@/features/folders/queries";
 import { getNoteByIdForUser } from "@/features/notes/queries";
@@ -28,6 +29,7 @@ export default async function NotePage({ params }: Readonly<NotePageProps>) {
 
   return (
     <main>
+      <RememberLastDocument kind="note" id={note.id} />
       <NoteDetail note={note} folderName={folder?.name ?? ""} />
     </main>
   );

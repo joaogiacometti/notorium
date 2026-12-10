@@ -1,34 +1,17 @@
-import {
-  and,
-  asc,
-  count,
-  eq,
-  gte,
-  inArray,
-  not,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, asc, eq, inArray, not, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
-import { flashcard, flashcardReviewLog, folder } from "@/db/schema";
+import { flashcard, folder } from "@/db/schema";
 import {
   buildDueAtFilter,
   newFlashcardFilter,
   reviewQueueGroupOrder,
   studyLaterLastOrder,
 } from "@/features/flashcard-review/due-filter";
-import {
-  getRemainingNewCardsForToday,
-  localReviewDay,
-} from "@/features/flashcard-review/new-card-limit";
-import { computeReviewStreaks } from "@/features/flashcard-review/streaks";
+import { getRemainingNewCardsForToday } from "@/features/flashcard-review/new-card-limit";
 import type {
-  FlashcardReviewActivity,
   FlashcardReviewEntity,
   FlashcardReviewState,
   FlashcardReviewSummary,
-  ReviewActivityPoint,
 } from "@/features/flashcard-review/types";
 import { activeFlashcardFilter } from "@/features/flashcards/active-filter";
 import { readFsrsSettings } from "@/features/flashcards/fsrs/settings-queries";
@@ -39,7 +22,6 @@ import {
   getFolderPathMapForUser,
 } from "@/features/folders/queries";
 import { LIMITS } from "@/lib/config/limits";
-import { calendarDay } from "@/lib/dates/format";
 
 type ReviewableFlashcard = Pick<
   FlashcardReviewEntity,
@@ -63,8 +45,6 @@ export interface GetDueFlashcardsOptions {
   folderIds?: string[];
   limit?: number;
 }
-
-const heatmapDays = 365;
 
 type ReviewEntityRow = {
   flashcard: typeof flashcard.$inferSelect;
@@ -193,60 +173,6 @@ async function countScopedFlashcards(
   return {
     dueCount:
       (row?.dueStarted ?? 0) + Math.min(row?.dueNew ?? 0, newCardAllowance),
-  };
-}
-
-/**
- * Daily review counts for the trailing year plus current/longest streaks
- * across all of the user's reviews. Feeds the home "Review activity" heatmap.
- * Kept lean — only the heatmap aggregation, no card/rating breakdowns.
- *
- * @example
- * const activity = await getFlashcardReviewActivityForUser(userId, new Date(), "UTC");
- */
-export async function getFlashcardReviewActivityForUser(
-  userId: string,
-  now: Date,
-  timeZone: string,
-): Promise<FlashcardReviewActivity> {
-  const today = new Date(calendarDay(now, timeZone));
-  const heatmapStart = new Date(today);
-  heatmapStart.setUTCDate(today.getUTCDate() - (heatmapDays - 1));
-  // Scan one extra UTC day so the index covers every local midnight, including
-  // offset changes. Only the requested local dates enter the heatmap below.
-  const scanStart = new Date(heatmapStart);
-  scanStart.setUTCDate(scanStart.getUTCDate() - 1);
-
-  const heatmapRows = await getDb()
-    .select({
-      date: localReviewDay(timeZone),
-      count: count(),
-    })
-    .from(flashcardReviewLog)
-    .where(
-      and(
-        eq(flashcardReviewLog.userId, userId),
-        gte(flashcardReviewLog.reviewedAt, scanStart),
-      ),
-    )
-    .groupBy(sql`1`);
-
-  const countByDate = new Map(heatmapRows.map((row) => [row.date, row.count]));
-
-  const heatmap: ReviewActivityPoint[] = Array.from(
-    { length: heatmapDays },
-    (_, index) => {
-      const date = new Date(heatmapStart);
-      date.setUTCDate(heatmapStart.getUTCDate() + index);
-      const key = date.toISOString().slice(0, 10);
-
-      return { date: key, count: countByDate.get(key) ?? 0 };
-    },
-  );
-
-  return {
-    heatmap,
-    streak: computeReviewStreaks(heatmap),
   };
 }
 

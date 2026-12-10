@@ -26,11 +26,6 @@ describe("searchCommands", () => {
     expect(kinds).toContain("open-settings");
     expect(kinds).toContain("shortcuts-help");
   });
-
-  it("navigates Home to the root route", () => {
-    const home = searchCommands.find((command) => command.id === "goto-home");
-    expect(home?.action).toEqual({ kind: "navigate", href: "/" });
-  });
 });
 
 describe("filterSearchCommands", () => {
