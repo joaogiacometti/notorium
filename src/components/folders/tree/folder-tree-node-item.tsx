@@ -20,7 +20,7 @@ import type {
 import type { DraggedDocument } from "@/components/folders/tree/use-folder-drag-and-drop";
 import { Button } from "@/components/ui/button";
 import type { FolderTreeNode } from "@/features/folders/types";
-import { getFlashcardReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
+import { getReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
 import { cn } from "@/lib/utils";
 
 interface FolderTreeNodeItemProps {
@@ -272,7 +272,7 @@ function DueReviewBadge({ folderId, dueCount }: Readonly<DueReviewBadgeProps>) {
 
   return (
     <Link
-      href={getFlashcardReviewSessionHref(folderId)}
+      href={getReviewSessionHref(folderId)}
       onClick={(event) => event.stopPropagation()}
       aria-label={`Review ${dueCount} due ${dueCount === 1 ? "card" : "cards"} in this folder`}
       className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium tabular-nums text-foreground transition-colors hover:bg-primary/20"

@@ -199,7 +199,7 @@ describe("ReviewSessionScreen", () => {
 
     await act(async () => {
       Array.from(document.body.querySelectorAll("button"))
-        .find((button) => button.textContent === "Back to flashcards")
+        .find((button) => button.textContent === "Exit review")
         ?.click();
     });
 

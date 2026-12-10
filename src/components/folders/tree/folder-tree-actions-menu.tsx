@@ -31,8 +31,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { FolderTreeNode } from "@/features/folders/types";
 import {
-  getFlashcardReviewSessionHref,
   getFlashcardsHref,
+  getReviewSessionHref,
 } from "@/lib/navigation/detail-page-back-link";
 
 interface FolderActionsMenuProps {
@@ -135,7 +135,7 @@ export function FolderActionsMenu({
             </DropdownMenuItem>
             {node.dueFlashcardCount > 0 && (
               <DropdownMenuItem asChild>
-                <Link href={getFlashcardReviewSessionHref(node.id)}>
+                <Link href={getReviewSessionHref(node.id)}>
                   <GraduationCap className="size-4" />
                   Review flashcards
                 </Link>

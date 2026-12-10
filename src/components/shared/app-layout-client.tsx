@@ -11,11 +11,12 @@ import { AppSidebar } from "@/components/navbar/app-sidebar";
 import { sidebarSections } from "@/components/navbar/app-sidebar-nav";
 import { GlobalSearch } from "@/components/navbar/global-search";
 import { MobileSidebarSheet } from "@/components/shared/mobile-sidebar-sheet";
+import { ReviewReturnProvider } from "@/components/shared/review-return-context";
 import { SidebarCollapseProvider } from "@/components/shared/sidebar-collapse-context";
 import { SidebarCollapseToggle } from "@/components/shared/sidebar-collapse-toggle";
 import { useSidebarCollapsed } from "@/components/shared/use-sidebar-collapsed";
 import type { FolderTree } from "@/features/folders/types";
-import { isFlashcardSessionPath } from "@/lib/navigation/detail-page-back-link";
+import { isReviewSessionPath } from "@/lib/navigation/detail-page-back-link";
 import { isEditableTarget } from "@/lib/shortcuts/registry";
 import { cn } from "@/lib/utils";
 
@@ -116,7 +117,7 @@ export function AppLayoutClient({
   }, [collapsed, setCollapsed]);
 
   // Review sessions are distraction-free pages without the sidebar.
-  const showSidebar = tree != null && !isFlashcardSessionPath(pathname);
+  const showSidebar = tree != null && !isReviewSessionPath(pathname);
 
   // The sidebar mounts twice (mobile sheet + desktop aside), so the keyboard
   // dialogs live here in the shell to keep a single listener and dialog.
@@ -178,11 +179,15 @@ export function AppLayoutClient({
       )}
     </div>
   );
-  return userId ? (
-    <AssistantWorkspaceProvider>
-      <AssistantAppFrame>{content}</AssistantAppFrame>
-    </AssistantWorkspaceProvider>
-  ) : (
-    content
+  return (
+    <ReviewReturnProvider>
+      {userId ? (
+        <AssistantWorkspaceProvider>
+          <AssistantAppFrame>{content}</AssistantAppFrame>
+        </AssistantWorkspaceProvider>
+      ) : (
+        content
+      )}
+    </ReviewReturnProvider>
   );
 }

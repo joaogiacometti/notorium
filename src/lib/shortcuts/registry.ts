@@ -1,3 +1,5 @@
+import { isReviewSessionPath } from "@/lib/navigation/detail-page-back-link";
+
 export enum ShortcutCategory {
   Global = "global",
   StudyAssistant = "study_assistant",
@@ -308,7 +310,7 @@ export function getShortcutsByCategory(category: ShortcutCategory): Shortcut[] {
  * can emphasize what is usable on the current page. Global always applies.
  *
  * @example
- * getActiveShortcutCategories("/flashcards"); // [Global, FlashcardReview]
+ * getActiveShortcutCategories("/review"); // [Global, FlashcardReview]
  */
 export function getActiveShortcutCategories(
   pathname: string,
@@ -317,7 +319,7 @@ export function getActiveShortcutCategories(
   if (pathname.includes("/documents/notes/")) {
     active.push(ShortcutCategory.NotesEditor);
   }
-  if (pathname.startsWith("/flashcards")) {
+  if (isReviewSessionPath(pathname)) {
     active.push(ShortcutCategory.FlashcardReview);
   }
   // Files share one route; the EPUB keys simply do nothing in a PDF.

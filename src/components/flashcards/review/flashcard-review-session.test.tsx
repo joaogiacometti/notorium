@@ -37,9 +37,13 @@ vi.mock("@/app/actions/flashcards", () => ({
 
 // Records navigation in place of the Next.js App Router.
 class FakeAppRouter {
-  pushedHrefs: string[] = [];
-  push = (href: string): void => {
-    this.pushedHrefs.push(href);
+  replacedHrefs: string[] = [];
+  backCalls = 0;
+  replace = (href: string): void => {
+    this.replacedHrefs.push(href);
+  };
+  back = (): void => {
+    this.backCalls += 1;
   };
   refresh = (): void => {};
 }
@@ -157,6 +161,7 @@ describe("FlashcardReviewSession", () => {
   beforeEach(() => {
     router = new FakeAppRouter();
     appRouterStandIn.current = router;
+    window.sessionStorage.clear();
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -168,6 +173,7 @@ describe("FlashcardReviewSession", () => {
       root.unmount();
     });
     container.remove();
+    window.sessionStorage.clear();
     vi.clearAllMocks();
     vi.unstubAllGlobals();
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
@@ -303,12 +309,13 @@ describe("FlashcardReviewSession", () => {
     });
   });
 
-  it("returns to the folder's card list when exiting", async () => {
+  it("falls back to the folder's card list when exiting a direct review session", async () => {
     await renderSession(makeReviewState(1, [makeCard("card-1")]), "deck-1");
 
     await act(async () => clickButton("Exit session"));
 
-    expect(router.pushedHrefs).toEqual(["/flashcards?folderId=deck-1"]);
+    expect(router.replacedHrefs).toEqual(["/flashcards?folderId=deck-1"]);
+    expect(router.backCalls).toBe(0);
   });
 
   it("waits for a grade to finish saving before leaving", async () => {
@@ -321,7 +328,7 @@ describe("FlashcardReviewSession", () => {
     await act(async () => clickButton("Grade good"));
     await act(async () => clickButton("Exit session"));
 
-    expect(router.pushedHrefs).toEqual([]);
+    expect(router.replacedHrefs).toEqual([]);
 
     await act(async () => {
       save.resolve({
@@ -333,7 +340,7 @@ describe("FlashcardReviewSession", () => {
       await save.promise;
     });
 
-    expect(router.pushedHrefs).toEqual(["/flashcards"]);
+    expect(router.replacedHrefs).toEqual(["/flashcards"]);
   });
 
   it("exits on Escape", async () => {
@@ -343,7 +350,7 @@ describe("FlashcardReviewSession", () => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
 
-    expect(router.pushedHrefs).toEqual(["/flashcards"]);
+    expect(router.replacedHrefs).toEqual(["/flashcards"]);
   });
 
   function makeReviewCard(id: string): FlashcardReviewEntity {

@@ -72,7 +72,7 @@ test("improves an unsaved card and keeps one conversation across review and edit
       .getByRole("link", { name: "Review 1 due card in this folder" })
       .click();
     await expect(page).toHaveURL(
-      new RegExp(`/flashcards/review\\?folderId=${folder.id}$`),
+      new RegExp(`/review\\?folderId=${folder.id}$`),
     );
     await expect(
       page.getByText("I can help you study.", { exact: true }),

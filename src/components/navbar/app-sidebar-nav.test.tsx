@@ -27,14 +27,14 @@ describe("AppSidebarNav", () => {
   it("starts a full review from the Review section with its due count", () => {
     const link = reviewLink(render(10));
 
-    expect(link?.getAttribute("href")).toBe("/flashcards/review");
+    expect(link?.getAttribute("href")).toBe("/review");
     expect(link?.textContent).toBe("Review10 due");
   });
 
   it("keeps Review without a count when nothing is due", () => {
     const link = reviewLink(render(0));
 
-    expect(link?.getAttribute("href")).toBe("/flashcards/review");
+    expect(link?.getAttribute("href")).toBe("/review");
     expect(link?.textContent).toBe("Review");
   });
 });

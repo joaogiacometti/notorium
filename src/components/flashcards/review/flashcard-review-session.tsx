@@ -1,18 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ReviewSessionDialogs } from "@/components/flashcards/review/review-session-dialogs";
 import { ReviewSessionScreen } from "@/components/flashcards/review/review-session-screen";
 import { useFlashcardReviewController } from "@/components/flashcards/review/use-flashcard-review-controller";
 import { useFrontSpeech } from "@/components/flashcards/review/use-front-speech";
 import { usePreloadCardImages } from "@/components/flashcards/review/use-preload-card-images";
 import { useSessionCardView } from "@/components/flashcards/review/use-session-card-view";
+import { useReviewExitTarget } from "@/components/shared/review-return-context";
 import { useShortcutsDialogOpen } from "@/components/shortcuts/shortcuts-suspension-context";
 import { useFlashcardReviewShortcuts } from "@/features/flashcard-review/shortcuts";
 import type { FlashcardReviewState } from "@/features/flashcard-review/types";
 import type { FolderEntity, FolderOption } from "@/features/folders/types";
-import { getFlashcardsHref } from "@/lib/navigation/detail-page-back-link";
 
 interface FlashcardReviewSessionProps {
   initialState: FlashcardReviewState;
@@ -22,7 +22,8 @@ interface FlashcardReviewSessionProps {
 
 /**
  * Due-card review session page. Exiting waits for in-flight grade saves so the
- * card list it returns to reflects every grade.
+ * page it returns to reflects every grade, falling back to the flashcards list
+ * when opened directly.
  *
  * @example
  * <FlashcardReviewSession initialState={state} folders={folders} />
@@ -33,8 +34,11 @@ export function FlashcardReviewSession({
   folderId,
 }: Readonly<FlashcardReviewSessionProps>) {
   const router = useRouter();
+  const getReviewExitTarget = useReviewExitTarget();
   const shortcutsSuspended = useShortcutsDialogOpen();
   const [exitRequested, setExitRequested] = useState(false);
+  const hasExitedRef = useRef(false);
+  const deletedCardIdsRef = useRef(new Set<string>());
   const {
     revealed,
     setRevealed,
@@ -63,10 +67,21 @@ export function FlashcardReviewSession({
   usePreloadCardImages(currentCard, nextCard);
 
   useEffect(() => {
-    if (exitRequested && !hasPendingWrites) {
-      router.push(getFlashcardsHref(folderId));
+    if (!exitRequested || hasPendingWrites || hasExitedRef.current) {
+      return;
     }
-  }, [exitRequested, hasPendingWrites, router, folderId]);
+
+    hasExitedRef.current = true;
+    const target = getReviewExitTarget({
+      folderId,
+      deletedCardIds: deletedCardIdsRef.current,
+    });
+    if (target.kind === "back") {
+      router.back();
+    } else {
+      router.replace(target.href);
+    }
+  }, [exitRequested, hasPendingWrites, router, folderId, getReviewExitTarget]);
 
   const isPending = controller.isPending || exitRequested;
   const frontSpeech = useFrontSpeech(currentCard);
@@ -120,7 +135,10 @@ export function FlashcardReviewSession({
         resetOpen={resetOpen}
         onDeleteOpenChange={setDeleteOpen}
         onResetOpenChange={setResetOpen}
-        onDeleted={controller.handleFlashcardDeleted}
+        onDeleted={(deletedId) => {
+          deletedCardIdsRef.current.add(deletedId);
+          void controller.handleFlashcardDeleted(deletedId);
+        }}
         onReset={(updated) => {
           if (!currentCard) return;
           controller.handleFlashcardReset({

@@ -5,13 +5,13 @@ import { getAllFoldersWithPathsForUser } from "@/features/folders/queries";
 import { requireSession } from "@/lib/auth/auth";
 import { LIMITS } from "@/lib/config/limits";
 
-interface FlashcardReviewPageProps {
+interface ReviewPageProps {
   searchParams: Promise<{ folderId?: string }>;
 }
 
-export default async function FlashcardReviewPage({
+export default async function ReviewPage({
   searchParams,
-}: Readonly<FlashcardReviewPageProps>) {
+}: Readonly<ReviewPageProps>) {
   const session = await requireSession();
   const { folderId } = await searchParams;
   const folders = await getAllFoldersWithPathsForUser(session.user.id);

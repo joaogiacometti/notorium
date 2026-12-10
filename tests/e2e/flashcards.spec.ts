@@ -1,8 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 import { LIMITS } from "@/lib/config/limits";
 import {
-  getFlashcardReviewSessionHref,
   getFlashcardsHref,
+  getReviewSessionHref,
 } from "@/lib/navigation/detail-page-back-link";
 import { expect, test } from "./support/authenticated-test";
 import { getPrefixedValue } from "./support/data";
@@ -44,7 +44,7 @@ async function openFlashcardsPage(page: Page, folderId?: string) {
 }
 
 async function openReviewSession(page: Page, folderId: string) {
-  await page.goto(getFlashcardReviewSessionHref(folderId));
+  await page.goto(getReviewSessionHref(folderId));
 }
 
 function getSessionFolderLabel(page: Page, folderName: string) {
@@ -247,16 +247,14 @@ test("review with nothing due opens on the caught-up state", async ({
       page
         .getByRole("navigation", { name: "Sections" })
         .getByRole("link", { name: /^Review/ }),
-    ).toHaveAttribute("href", "/flashcards/review");
+    ).toHaveAttribute("href", "/review");
 
     await openReviewSession(page, folder.id);
     await expect(
       page.getByRole("heading", { name: "All caught up" }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Back to flashcards" }).click();
-    await expect(page).toHaveURL(
-      new RegExp(`/flashcards\\?folderId=${folder.id}$`),
-    );
+    await page.getByRole("button", { name: "Exit review" }).click();
+    await expect(page).toHaveURL(/\/flashcards$/);
   } finally {
     await clearUserFoldersByNames(e2eUser.userId, [folderName]);
   }
@@ -336,9 +334,7 @@ test("can enter, reload, and exit a review session", async ({
     await expect(page.getByText(/^\d+ left$/).first()).toBeVisible();
     await expect(getSessionFolderLabel(page, folderName)).toBeVisible();
     await expect(page.getByText(flashcardFront)).toBeVisible();
-    await expect(page).toHaveURL(
-      new RegExp(`/flashcards/review\\?folderId=${folder.id}`),
-    );
+    await expect(page).toHaveURL(new RegExp(`/review\\?folderId=${folder.id}`));
 
     await page.reload();
     await expect(page.getByText(flashcardFront)).toBeVisible();

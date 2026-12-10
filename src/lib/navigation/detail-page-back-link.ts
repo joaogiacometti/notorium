@@ -38,13 +38,13 @@ export function getFlashcardsHref(folderId?: string) {
   return withSearchParams("/flashcards", { folderId });
 }
 
-export function getFlashcardReviewSessionHref(folderId?: string) {
-  return withSearchParams("/flashcards/review", { folderId });
+export function getReviewSessionHref(folderId?: string) {
+  return withSearchParams("/review", { folderId });
 }
 
 /** True for the distraction-free review session route. */
-export function isFlashcardSessionPath(pathname: string | null) {
-  return pathname === "/flashcards/review";
+export function isReviewSessionPath(pathname: string | null) {
+  return pathname === "/review";
 }
 
 /** A card's detail page; `folderId` is the list scope its back link returns to. */

@@ -5,7 +5,7 @@ import {
   SidebarNavLink,
   sidebarRowClassName,
 } from "@/components/navbar/sidebar-nav-row";
-import { getFlashcardReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
+import { getReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
 
 /**
  * The global section links, shared by the full sidebar and the collapsed rail.
@@ -13,7 +13,7 @@ import { getFlashcardReviewSessionHref } from "@/lib/navigation/detail-page-back
  */
 export const sidebarSections = [
   {
-    href: getFlashcardReviewSessionHref(),
+    href: getReviewSessionHref(),
     label: "Review",
     icon: Repeat,
     exact: true,

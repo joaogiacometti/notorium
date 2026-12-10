@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   getDocumentDetailHref,
   getFlashcardDetailHref,
-  getFlashcardReviewSessionHref,
   getFlashcardsHref,
   getNoteDetailHref,
-  isFlashcardSessionPath,
+  getReviewSessionHref,
+  isReviewSessionPath,
   resolveFlashcardDetailBackLink,
 } from "@/lib/navigation/detail-page-back-link";
 
@@ -58,16 +58,14 @@ describe("flashcard session hrefs", () => {
   });
 
   it("links the review session with an optional folder scope", () => {
-    expect(getFlashcardReviewSessionHref()).toBe("/flashcards/review");
-    expect(getFlashcardReviewSessionHref("deck-1")).toBe(
-      "/flashcards/review?folderId=deck-1",
-    );
+    expect(getReviewSessionHref()).toBe("/review");
+    expect(getReviewSessionHref("deck-1")).toBe("/review?folderId=deck-1");
   });
 
   it("recognizes only the session route", () => {
-    expect(isFlashcardSessionPath("/flashcards/review")).toBe(true);
-    expect(isFlashcardSessionPath("/flashcards")).toBe(false);
-    expect(isFlashcardSessionPath("/flashcards/card-1")).toBe(false);
-    expect(isFlashcardSessionPath(null)).toBe(false);
+    expect(isReviewSessionPath("/review")).toBe(true);
+    expect(isReviewSessionPath("/flashcards")).toBe(false);
+    expect(isReviewSessionPath("/flashcards/card-1")).toBe(false);
+    expect(isReviewSessionPath(null)).toBe(false);
   });
 });

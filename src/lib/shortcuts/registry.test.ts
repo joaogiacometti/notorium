@@ -266,14 +266,16 @@ describe("getActiveShortcutCategories", () => {
     ).toEqual([ShortcutCategory.Global, ShortcutCategory.NotesEditor]);
   });
 
-  it("marks flashcard review active on flashcards routes", () => {
-    expect(getActiveShortcutCategories("/flashcards")).toEqual([
+  it("marks flashcard review active only on the review route", () => {
+    expect(getActiveShortcutCategories("/review")).toEqual([
       ShortcutCategory.Global,
       ShortcutCategory.FlashcardReview,
     ]);
+    expect(getActiveShortcutCategories("/flashcards")).toEqual([
+      ShortcutCategory.Global,
+    ]);
     expect(getActiveShortcutCategories("/flashcards/abc")).toEqual([
       ShortcutCategory.Global,
-      ShortcutCategory.FlashcardReview,
     ]);
   });
 

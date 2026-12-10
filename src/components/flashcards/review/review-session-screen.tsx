@@ -276,7 +276,7 @@ function ReviewSessionEmptyState({
             Loading more cards…
           </p>
           <Button variant="outline" onClick={onExit}>
-            Back to flashcards
+            Exit review
           </Button>
         </div>
       ) : (
@@ -287,7 +287,7 @@ function ReviewSessionEmptyState({
           <p className="mb-8 max-w-sm text-muted-foreground">
             No due flashcards in this scope right now.
           </p>
-          <Button onClick={onExit}>Back to flashcards</Button>
+          <Button onClick={onExit}>Exit review</Button>
         </div>
       )}
     </div>
