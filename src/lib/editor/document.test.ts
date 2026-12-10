@@ -10,18 +10,19 @@ import {
   richTextDocumentSchema,
 } from "@/lib/editor/document";
 import { getInternalAttachmentPathnames } from "@/lib/editor/document-content";
-import { documentFromHtml, documentToHtml } from "@/lib/editor/document-html";
+import { documentToHtml } from "@/lib/editor/document-html";
 import { extractNoteLinkIds } from "@/lib/editor/note-links";
+import { testDocument } from "@/test/document";
 
 const richHtml =
   '<h2>Study</h2><p><strong>Bold</strong> <em>italic</em> <u>underline</u> <mark>highlight</mark> <a href="https://example.com">source</a> <a data-note-link="" data-note-id="n1" href="/notes/n1">Linked note</a> <span data-type="inline-math" data-latex="a &lt; b"></span></p><div data-type="block-math" data-latex="x^2"></div><ul data-type="taskList"><li data-type="taskItem" data-checked="true"><p>Done</p></li></ul><table><tbody><tr><th><p>Term</p></th><td><p>Value</p></td></tr></tbody></table><pre><code class="language-js">const x = 1;</code></pre><img src="/api/attachments/blob?pathname=private.png" alt="diagram">';
 
 describe("canonical rich-text documents", () => {
   it("imports and preserves supported structure, formatting and references", () => {
-    const value = documentFromHtml(richHtml);
+    const value = testDocument(richHtml);
     expect(richTextDocumentSchema.safeParse(value).success).toBe(true);
     expect(value.version).toBe(1);
-    expect(documentFromHtml(documentToHtml(value))).toEqual(value);
+    expect(testDocument(documentToHtml(value))).toEqual(value);
     expect(documentText(value)).toContain("Linked note a < b");
     expect(extractNoteLinkIds(value)).toEqual(["n1"]);
     expect(getInternalAttachmentPathnames(value)).toEqual(["private.png"]);
@@ -41,7 +42,7 @@ describe("canonical rich-text documents", () => {
     ]) {
       expect(
         richTextDocumentSchema.safeParse(
-          documentFromHtml(`<p><a href="${href}">Link</a></p>`),
+          testDocument(`<p><a href="${href}">Link</a></p>`),
         ).success,
       ).toBe(true);
     }
@@ -124,7 +125,7 @@ describe("canonical rich-text documents", () => {
   });
 
   it("compares document structure regardless of PostgreSQL JSONB key order", () => {
-    const value = documentFromHtml(
+    const value = testDocument(
       '<p><a data-note-link="" data-note-id="n1">Target</a></p>',
     );
     const reordered = {
