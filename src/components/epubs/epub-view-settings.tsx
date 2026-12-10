@@ -6,6 +6,7 @@ import {
   EPUB_FLOWS,
   EPUB_FONT_SCALE_MAX,
   EPUB_FONT_SCALE_MIN,
+  EPUB_FONTS,
   type EpubViewSettings as Settings,
   stepFontScale,
 } from "@/components/epubs/use-epub-view-memory";
@@ -19,9 +20,10 @@ import { cn } from "@/lib/utils";
 
 interface ChoiceRowProps<Id extends string> {
   legend: string;
-  choices: ReadonlyArray<{ id: Id; label: string }>;
+  choices: ReadonlyArray<{ id: Id; label: string; title?: string }>;
   value: Id;
   disabled: boolean;
+  gridClassName?: string;
   onChange: (id: Id) => void;
 }
 
@@ -30,6 +32,7 @@ function ChoiceRow<Id extends string>({
   choices,
   value,
   disabled,
+  gridClassName,
   onChange,
 }: Readonly<ChoiceRowProps<Id>>) {
   return (
@@ -40,8 +43,12 @@ function ChoiceRow<Id extends string>({
         {legend}
       </legend>
       <div
-        className="grid gap-2"
-        style={{ gridTemplateColumns: `repeat(${choices.length}, 1fr)` }}
+        className={cn("grid gap-2", gridClassName)}
+        style={
+          gridClassName
+            ? undefined
+            : { gridTemplateColumns: `repeat(${choices.length}, 1fr)` }
+        }
       >
         {choices.map((choice) => (
           <Button
@@ -49,9 +56,10 @@ function ChoiceRow<Id extends string>({
             type="button"
             variant="outline"
             size="sm"
+            title={choice.title}
             className={cn(
               "h-10 px-1 font-normal sm:h-8",
-              choice.id === value && "bg-muted",
+              choice.id === value && "bg-muted font-medium",
             )}
             aria-pressed={choice.id === value}
             onClick={() => onChange(choice.id)}
@@ -130,8 +138,8 @@ interface EpubViewSettingsProps {
 }
 
 /**
- * How the book looks: layout, paper, column width, and text size on phones.
- * A panel rather than a menu, so it stays open while trying settings.
+ * How the book looks: layout, paper, font, column width, and text size on
+ * phones. A panel rather than a menu, so it stays open while trying settings.
  *
  * @example <EpubViewSettings settings={settings} onChange={change} fixedLayout={false} />
  */
@@ -170,6 +178,14 @@ export function EpubViewSettings({
         legend="Page color"
         value={settings.paper}
         onChange={(paper) => onChange({ paper })}
+      />
+      <ChoiceRow
+        legend="Font"
+        choices={EPUB_FONTS}
+        value={settings.font}
+        disabled={fixedLayout}
+        gridClassName="grid-cols-2 [&>:first-child]:col-span-2"
+        onChange={(font) => onChange({ font })}
       />
       <ChoiceRow
         legend="Column width"

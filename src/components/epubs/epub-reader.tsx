@@ -52,9 +52,9 @@ interface EpubReaderProps extends ReaderSurfaceProps {
 
 /**
  * Reads an EPUB with foliate-js: scrolled or paged, at the reader's text
- * size, paper, and column width. It remembers where the reader is, offers
- * the selected or visible text to the study assistant, and keeps the text
- * clear of the page's floating controls.
+ * size, font, paper, and column width. It remembers where the reader is,
+ * offers the selected or visible text to the study assistant, and keeps the
+ * text clear of the page's floating controls.
  *
  * @example
  * <EpubReader fileId={id} title={title} folderPath={folder} fileUrl={url} initialLocation={cfi} initialProgress={0.3} chrome={chrome} />

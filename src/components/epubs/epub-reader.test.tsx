@@ -81,7 +81,10 @@ class FakeFoliateView extends HTMLElement {
       this.calls.push(`renderer goTo ${index}`);
       this.relocate({ section: index });
     },
-    setStyles: () => {},
+    styles: "",
+    setStyles: (styles: string) => {
+      this.renderer.styles = styles;
+    },
     contents: [] as { doc: Document }[],
     atStart: undefined as boolean | undefined,
     atEnd: undefined as boolean | undefined,
@@ -435,6 +438,35 @@ describe("EpubReader", () => {
 
     expect(button("Previous page").disabled).toBe(false);
     expect(button("Next page").disabled).toBe(true);
+  });
+
+  it("applies and remembers the reader's chosen font", async () => {
+    await openReader();
+    expect(view().renderer.styles).not.toContain("OpenDyslexic");
+
+    await act(async () => button("View settings").click());
+    await act(async () => button("OpenDyslexic").click());
+
+    expect(button("OpenDyslexic").getAttribute("aria-pressed")).toBe("true");
+    expect(view().renderer.styles).toContain("OpenDyslexic");
+    expect(localStorage.getItem("notorium:epub-font")).toBe("opendyslexic");
+
+    act(() => root.unmount());
+    root = createRoot(container.lastElementChild as HTMLElement);
+    await openReader();
+
+    expect(view().renderer.styles).toContain("OpenDyslexic");
+  });
+
+  it("disables font selection on fixed-layout books", async () => {
+    books.outcomes = [fakeBook({ rendition: { layout: "pre-paginated" } })];
+    await openReader();
+    await act(async () => button("View settings").click());
+
+    expect(button("OpenDyslexic").matches(":disabled")).toBe(true);
+    expect(button("Hyperlegible").matches(":disabled")).toBe(true);
+    await act(async () => button("OpenDyslexic").click());
+    expect(localStorage.getItem("notorium:epub-font")).toBeNull();
   });
 
   describe("table of contents", () => {

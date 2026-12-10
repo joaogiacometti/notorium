@@ -10,10 +10,19 @@ import {
   type PaperColor,
 } from "@/components/reader/paper-colors";
 
-/** The layouts and column widths a reader can pick, with their labels. */
+/** The layouts, fonts, and column widths a reader can pick, with their labels. */
 export const EPUB_FLOWS = [
   { id: "scrolled", label: "Scrolled" },
   { id: "paginated", label: "Paged" },
+] as const;
+export const EPUB_FONTS = [
+  { id: "original", label: "Original" },
+  {
+    id: "atkinson",
+    label: "Hyperlegible",
+    title: "Atkinson Hyperlegible Next",
+  },
+  { id: "opendyslexic", label: "OpenDyslexic" },
 ] as const;
 export const EPUB_COLUMN_WIDTHS = [
   { id: "narrow", label: "Narrow" },
@@ -22,12 +31,14 @@ export const EPUB_COLUMN_WIDTHS = [
 ] as const;
 
 export type EpubFlow = (typeof EPUB_FLOWS)[number]["id"];
+export type EpubFont = (typeof EPUB_FONTS)[number]["id"];
 export type EpubColumnWidth = (typeof EPUB_COLUMN_WIDTHS)[number]["id"];
 
 export interface EpubViewSettings {
   flow: EpubFlow;
   /** Text size as a percentage of the book's own. */
   fontScale: number;
+  font: EpubFont;
   paper: PaperColor;
   columnWidth: EpubColumnWidth;
 }
@@ -39,6 +50,7 @@ const EPUB_FONT_SCALE_STEP = 10;
 const KEYS = {
   flow: "notorium:epub-flow",
   fontScale: "notorium:epub-font-scale",
+  font: "notorium:epub-font",
   paper: "notorium:epub-paper",
   columnWidth: "notorium:epub-column-width",
 } as const;
@@ -46,6 +58,7 @@ const KEYS = {
 const DEFAULTS: EpubViewSettings = {
   flow: "scrolled",
   fontScale: 100,
+  font: "original",
   paper: "original",
   columnWidth: "medium",
 };
@@ -77,6 +90,7 @@ function readSettings(): EpubViewSettings {
       scale <= EPUB_FONT_SCALE_MAX
         ? scale
         : DEFAULTS.fontScale,
+    font: oneOf(EPUB_FONTS, readDeviceSetting(KEYS.font), DEFAULTS.font),
     paper: isPaperColor(paper) ? paper : DEFAULTS.paper,
     columnWidth: oneOf(
       EPUB_COLUMN_WIDTHS,

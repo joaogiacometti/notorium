@@ -76,10 +76,14 @@ export function applyEpubSettings(
     "max-inline-size",
     `${EPUB_COLUMN_WIDTH_PX[settings.columnWidth]}px`,
   );
+  const origin =
+    window.location.origin === "null" ? "" : window.location.origin;
   const styles = buildBookStyles({
     fontScale: settings.fontScale,
+    font: settings.font,
     paper: settings.paper,
     colors,
+    origin,
   });
   if (appliedStyles.get(view) !== styles) {
     appliedStyles.set(view, styles);
