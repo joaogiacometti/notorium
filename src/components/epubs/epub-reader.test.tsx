@@ -63,6 +63,7 @@ class FakeFoliateView extends HTMLElement {
   lastLocation: FoliateLocation | null = null;
   readonly calls: string[] = [];
   startedAt: unknown = undefined;
+  closedWhileConnected: boolean | null = null;
   readonly history = Object.assign(new EventTarget(), {
     canGoBack: false,
     back: () => this.calls.push("back"),
@@ -132,7 +133,9 @@ class FakeFoliateView extends HTMLElement {
     this.calls.push("prev");
   }
 
-  close() {}
+  close() {
+    this.closedWhileConnected = this.isConnected;
+  }
 
   /** Shows a chapter in a frame of its own, as foliate-js does. */
   loadChapter(): Document {
@@ -467,6 +470,28 @@ describe("EpubReader", () => {
     expect(button("Hyperlegible").matches(":disabled")).toBe(true);
     await act(async () => button("OpenDyslexic").click());
     expect(localStorage.getItem("notorium:epub-font")).toBeNull();
+  });
+
+  it("closes foliate-js before React detaches the iframe on unmount", async () => {
+    await openReader();
+    const opened = view();
+    act(() => {
+      opened.loadChapter();
+    });
+
+    act(() => root.unmount());
+
+    expect(opened.closedWhileConnected).toBe(true);
+  });
+
+  it("skips closing a reflowable view when unmounted before a chapter loads", async () => {
+    await openReader();
+    const opened = view();
+
+    act(() => root.unmount());
+
+    expect(opened.closedWhileConnected).toBeNull();
+    expect(opened.isConnected).toBe(false);
   });
 
   describe("table of contents", () => {

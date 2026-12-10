@@ -2,8 +2,8 @@
 
 import {
   type RefObject,
-  useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -44,8 +44,30 @@ interface UseFoliateViewOptions {
 }
 
 const NO_DOCS: readonly Document[] = [];
+const INITIAL_STATE: FoliateViewState = {
+  open: { status: "loading" },
+  location: null,
+  docs: NO_DOCS,
+  canGoBack: false,
+  pageEdges: null,
+};
 // The styles each view shows, so an unchanged setting doesn't restyle it.
 const appliedStyles = new WeakMap<FoliateView, string>();
+
+// A detached or still-loading iframe has a null contentDocument; calling
+// foliate's `render()` then throws `this.document is null`.
+function hasLiveDocument(view: FoliateView): boolean {
+  return view.renderer.getContents().some(({ doc }) => Boolean(doc));
+}
+
+function closeFoliateView(view: FoliateView): void {
+  // Reflowable paginators throw inside `destroy()` if closed before a chapter
+  // loads; fixed-layout renderers don't have a section view to guard.
+  if (view.isFixedLayout || view.renderer?.getContents().length) {
+    view.close();
+  }
+  view.remove();
+}
 
 // Foliate lays the book out again on every `flow` write, even an unchanged one.
 function setRendererAttribute(view: FoliateView, name: string, value: string) {
@@ -104,7 +126,7 @@ export function applyEpubMargin(view: FoliateView, margin: number): void {
   }
   view.renderer.setAttribute("margin", value);
   // The attribute only sets a CSS variable; scrolled text reads it on layout.
-  view.renderer.render?.();
+  if (hasLiveDocument(view)) view.renderer.render?.();
 }
 
 // A saved CFI can stop resolving when the book file changes; the saved
@@ -167,18 +189,16 @@ export function useFoliateView({
   initialProgress,
   settings,
 }: UseFoliateViewOptions): FoliateViewState {
-  const [state, setState] = useState<FoliateViewState>({
-    open: { status: "loading" },
-    location: null,
-    docs: NO_DOCS,
-    canGoBack: false,
-    pageEdges: null,
-  });
+  const [state, setState] = useState<FoliateViewState>(INITIAL_STATE);
   // Read once when the book opens, so its first chapter lays out only once.
   const openingSettings = useEffectEvent(() => settings);
   const start = useRef({ initialLocation, initialProgress });
 
-  useEffect(() => {
+  // Layout effect so cleanup runs before React detaches the iframe on unmount:
+  // once detached, `iframe.contentDocument` becomes null and foliate's
+  // `View.destroy()` skips unobserving its ResizeObserver, which then throws
+  // `this.document is null` inside `expand()`.
+  useLayoutEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     let cancelled = false;
@@ -186,13 +206,7 @@ export function useFoliateView({
     const update = (change: Partial<FoliateViewState>) => {
       if (!cancelled) setState((current) => ({ ...current, ...change }));
     };
-    setState({
-      open: { status: "loading" },
-      location: null,
-      docs: NO_DOCS,
-      canGoBack: false,
-      pageEdges: null,
-    });
+    setState(INITIAL_STATE);
 
     async function open() {
       // The viewer's code loads while the book downloads. A retry skips the
@@ -204,18 +218,22 @@ export function useFoliateView({
       if (!response.ok) throw new Error(`EPUB request: ${response.status}`);
       const book = await openEpubBook(await response.blob());
       if (cancelled || !host) return;
-      view = document.createElement("foliate-view") as FoliateView;
-      view.className = "block size-full";
-      host.replaceChildren(view);
-      listen(view, update);
-      await view.open(book);
-      if (cancelled) return;
-      applyEpubSettings(view, host, openingSettings());
-      update({ open: { status: "ready", view, book } });
+      const nextView = document.createElement("foliate-view") as FoliateView;
+      nextView.className = "block size-full";
+      view = nextView;
+      host.replaceChildren(nextView);
+      listen(nextView, update);
+      await nextView.open(book);
+      if (cancelled) {
+        closeFoliateView(nextView);
+        return;
+      }
+      applyEpubSettings(nextView, host, openingSettings());
+      update({ open: { status: "ready", view: nextView, book } });
       const { initialLocation: location, initialProgress: progress } =
         start.current;
-      await view.init({
-        lastLocation: startTarget(view, location, progress),
+      await nextView.init({
+        lastLocation: startTarget(nextView, location, progress),
         showTextStart: true,
       });
     }
@@ -230,8 +248,10 @@ export function useFoliateView({
     });
     return () => {
       cancelled = true;
-      view?.close();
-      view?.remove();
+      if (view) {
+        closeFoliateView(view);
+        view = null;
+      }
     };
   }, [hostRef, fileUrl, attempt]);
 
