@@ -159,6 +159,38 @@ describe("getFlashcardReviewShortcutAction", () => {
     ).toBeNull();
   });
 
+  it("ignores Enter and Space when an activatable control has focus, while keeping grade digits and Alt chords", () => {
+    for (const key of ["Enter", " "]) {
+      for (const revealed of [false, true]) {
+        expect(
+          getFlashcardReviewShortcutAction({
+            ...defaultInput,
+            key,
+            revealed,
+            isActivatableTarget: true,
+          }),
+        ).toBeNull();
+      }
+    }
+
+    expect(
+      getFlashcardReviewShortcutAction({
+        ...defaultInput,
+        key: "2",
+        code: "Digit2",
+        revealed: true,
+        isActivatableTarget: true,
+      }),
+    ).toEqual({ type: "grade", grade: "hard" });
+    expect(
+      getFlashcardReviewShortcutAction({
+        ...defaultInput,
+        ...alt("KeyS"),
+        isActivatableTarget: true,
+      }),
+    ).toEqual({ type: "speak" });
+  });
+
   it("ignores unrelated chords", () => {
     expect(
       getFlashcardReviewShortcutAction({

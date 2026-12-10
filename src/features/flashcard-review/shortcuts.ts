@@ -5,7 +5,19 @@ import {
   type ReviewGrade,
   reviewGradeValues,
 } from "@/features/flashcards/fsrs";
-import { isEditableTarget } from "@/lib/shortcuts/registry";
+import { closestFromTarget, isEditableTarget } from "@/lib/shortcuts/registry";
+
+// Open dialogs, menus, popovers, and listboxes (including shell modals such as
+// Ctrl+K search and its create dialogs) own the keyboard over the review
+// session behind them. Tooltips (`role="tooltip"`) are intentionally excluded.
+const OPEN_OVERLAY_SELECTOR = ["dialog", "alertdialog", "menu", "listbox"]
+  .map((role) => `[role="${role}"]:not([data-state="closed"])`)
+  .join(", ");
+
+// Controls that activate on Enter or Space keep those keys; grading digits and
+// Alt chords still work when a review-page control happens to hold focus.
+const ACTIVATABLE_TARGET_SELECTOR =
+  'a[href], button, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="combobox"], [role="tab"]';
 
 export type FlashcardReviewShortcutAction =
   | {
@@ -49,6 +61,7 @@ interface GetFlashcardReviewShortcutActionInput {
   isPending: boolean;
   isDialogOpen: boolean;
   isEditableTarget: boolean;
+  isActivatableTarget?: boolean;
   isRepeat: boolean;
 }
 
@@ -132,6 +145,7 @@ export function getFlashcardReviewShortcutAction({
   isPending,
   isDialogOpen,
   isEditableTarget,
+  isActivatableTarget = false,
   isRepeat,
 }: GetFlashcardReviewShortcutActionInput): FlashcardReviewShortcutAction | null {
   if (
@@ -149,6 +163,7 @@ export function getFlashcardReviewShortcutAction({
   if (!altKey) {
     if (!hasCurrentCard) return null;
     if (key === "Enter" || key === " ") {
+      if (isActivatableTarget) return null;
       return revealed ? { type: "grade", grade: "good" } : { type: "reveal" };
     }
     const grade = revealed ? gradeKeyMap[key] : undefined;
@@ -170,12 +185,37 @@ export function getFlashcardReviewShortcutAction({
   return cardAction ? { type: cardAction } : null;
 }
 
+function isOverlayActive(target: EventTarget | null): boolean {
+  if (closestFromTarget(target, "[data-study-assistant]") !== null) {
+    return true;
+  }
+  for (const overlay of document.querySelectorAll(OPEN_OVERLAY_SELECTOR)) {
+    // The assistant keeps its panel mounted while minimized, so a slash menu
+    // inside it must not suspend review shortcuts once focus leaves the panel.
+    if (!overlay.closest("[data-study-assistant], [hidden]")) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function handleFlashcardReviewKeyDown(
   event: KeyboardEvent,
   options: UseFlashcardReviewShortcutsOptions,
 ) {
-  if (options.shortcutsSuspended) return;
-  if (handleReviewEscape(event, options)) return;
+  if (
+    options.shortcutsSuspended ||
+    options.isDialogOpen ||
+    event.defaultPrevented ||
+    isOverlayActive(event.target)
+  ) {
+    return;
+  }
+  if (event.key === "Escape") {
+    event.preventDefault();
+    options.onExit();
+    return;
+  }
   const action = getFlashcardReviewShortcutAction({
     key: event.key,
     code: event.code,
@@ -185,24 +225,15 @@ function handleFlashcardReviewKeyDown(
     hasCurrentCard: options.hasCurrentCard,
     canUndoReview: options.canUndoReview,
     isPending: options.isPending,
-    isDialogOpen: options.isDialogOpen,
+    isDialogOpen: false,
     isEditableTarget: isEditableTarget(event.target),
+    isActivatableTarget:
+      closestFromTarget(event.target, ACTIVATABLE_TARGET_SELECTOR) !== null,
     isRepeat: event.repeat,
   });
   if (!action) return;
   event.preventDefault();
   runFlashcardReviewShortcutAction(action, options);
-}
-
-function handleReviewEscape(
-  event: KeyboardEvent,
-  options: UseFlashcardReviewShortcutsOptions,
-): boolean {
-  if (event.key !== "Escape") return false;
-  if (options.isDialogOpen) return true;
-  event.preventDefault();
-  options.onExit();
-  return true;
 }
 
 function runFlashcardReviewShortcutAction(
