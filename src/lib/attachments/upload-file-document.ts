@@ -49,7 +49,7 @@ const defaultSteps: FileUploadSteps = {
 /**
  * Uploads a file straight from the browser to media storage, then registers it
  * as a document. Never throws: failures resolve to an error result the caller
- * shows with `t(result.errorCode, result.errorParams)`.
+ * shows with `resolveActionErrorMessage(result)`.
  *
  * @example
  * const result = await uploadFileDocument({ folderId, title, file, onProgress });

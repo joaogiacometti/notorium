@@ -4,7 +4,6 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { resolveValidationMessages } from "@/lib/validations/validation-messages";
 
 function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   return (
@@ -210,7 +209,7 @@ function FieldError({
     ...new Map(errors.map((error) => [error?.message, error])).values(),
   ];
   const resolvedMessages = uniqueErrors
-    .map((error) => resolveValidationMessages(error?.message))
+    .map((error) => error?.message)
     .filter((message): message is string => Boolean(message));
 
   if (resolvedMessages.length === 0) {

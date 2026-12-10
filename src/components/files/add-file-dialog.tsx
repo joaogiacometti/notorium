@@ -37,8 +37,7 @@ import type { FolderOption } from "@/features/folders/types";
 import { uploadFileDocument } from "@/lib/attachments/upload-file-document";
 import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
 import { LIMITS } from "@/lib/config/limits";
-import { t } from "@/lib/server/server-action-errors";
-import { validationMessage } from "@/lib/validations/validation-messages";
+import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 interface AddFileDialogProps {
   folderId?: string;
@@ -94,7 +93,7 @@ export function AddFileDialog({
   const fileProblem = file
     ? getFileProblem(file)
     : form.formState.isSubmitted
-      ? validationMessage("Validation.files.fileRequired")
+      ? "Choose a PDF or EPUB file."
       : null;
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -132,7 +131,7 @@ export function AddFileDialog({
         onProgress: setProgress,
       });
       if (!result.success) {
-        toast.error(t(result.errorCode, result.errorParams));
+        toast.error(resolveActionErrorMessage(result));
         return;
       }
       await invalidateDocumentViews(queryClient, [result.folderId]);

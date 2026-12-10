@@ -47,7 +47,7 @@ import {
 import { documentsEqual, emptyDocument } from "@/lib/editor/document";
 import { useDocumentAutosave } from "@/lib/editor/use-document-autosave";
 import { useZenMode } from "@/lib/editor/use-zen-mode";
-import { t } from "@/lib/server/server-action-errors";
+import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 import { cn } from "@/lib/utils";
 
 interface NoteDetailProps {
@@ -132,7 +132,7 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
       if (!editNoteSchema.safeParse(values).success) return "invalid";
       const result = await editNote(values);
       if (!result.success) {
-        toast.error(t(result.errorCode, result.errorParams));
+        toast.error(resolveActionErrorMessage(result));
         return "failed";
       }
       if (form.getValues("id") === values.id)

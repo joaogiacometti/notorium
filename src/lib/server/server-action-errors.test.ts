@@ -2,18 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   actionError,
   type ErrorCode,
+  getActionErrorMessage,
   resolveActionErrorMessage,
-  t,
   toActionErrorResult,
 } from "@/lib/server/server-action-errors";
 
-describe("t", () => {
+describe("getActionErrorMessage", () => {
   it("returns the error message for a known key", () => {
-    expect(t("auth.loginFailed")).toBe("Login failed.");
+    expect(getActionErrorMessage("auth.loginFailed")).toBe("Login failed.");
   });
 
   it("returns the flashcard folder limit message", () => {
-    expect(t("limits.flashcardLimit", { max: 3 })).toBe(
+    expect(getActionErrorMessage("limits.flashcardLimit", { max: 3 })).toBe(
       "System limit reached: you can have up to 3 flashcards per folder.",
     );
   });
@@ -21,14 +21,14 @@ describe("t", () => {
   // Codes typed as ErrorCode can still be unknown at runtime, such as one a
   // newer deploy added that this bundle has no message for.
   it("returns the generic message for a code it has no message for", () => {
-    expect(t("unknown.key" as ErrorCode)).toBe(
+    expect(getActionErrorMessage("unknown.key" as ErrorCode)).toBe(
       "Something went wrong. Please try again.",
     );
   });
 });
 
 describe("resolveActionErrorMessage", () => {
-  it("returns the translated error message", () => {
+  it("returns the error message for an action error result", () => {
     const result = resolveActionErrorMessage(actionError("auth.loginFailed"));
 
     expect(result).toBe("Login failed.");

@@ -3,7 +3,10 @@
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
-import { type MutationResult, t } from "@/lib/server/server-action-errors";
+import {
+  type MutationResult,
+  resolveActionErrorMessage,
+} from "@/lib/server/server-action-errors";
 
 interface DeleteDocumentDialogProps {
   /** Singular kind name shown in the dialog, such as "note" or "file". */
@@ -36,7 +39,7 @@ export function DeleteDocumentDialog({
     startTransition(async () => {
       const result = await onDelete();
       if (!result.success) {
-        toast.error(t(result.errorCode, result.errorParams));
+        toast.error(resolveActionErrorMessage(result));
         return;
       }
       if (onSuccess) {

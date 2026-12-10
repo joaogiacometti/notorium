@@ -20,7 +20,10 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { type MutationResult, t } from "@/lib/server/server-action-errors";
+import {
+  type MutationResult,
+  resolveActionErrorMessage,
+} from "@/lib/server/server-action-errors";
 
 interface DocumentTitleForm {
   title: string;
@@ -69,7 +72,7 @@ export function RenameDocumentDialog({
     try {
       const result = await onRename(values.title);
       if (!result.success) {
-        toast.error(t(result.errorCode, result.errorParams));
+        toast.error(resolveActionErrorMessage(result));
         return;
       }
       onOpenChange(false);

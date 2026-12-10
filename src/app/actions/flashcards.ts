@@ -117,7 +117,7 @@ export async function deleteFlashcard(
     "flashcards.deleteFlashcard",
     deleteFlashcardSchema,
     data,
-    "ServerErrors.common.invalidRequest",
+    "common.invalidRequest",
     async (userId, parsedData) => deleteFlashcardForUser(userId, parsedData),
   );
 
@@ -135,7 +135,7 @@ export async function bulkDeleteFlashcards(
     "flashcards.bulkDeleteFlashcards",
     bulkDeleteFlashcardsSchema,
     data,
-    "ServerErrors.common.invalidRequest",
+    "common.invalidRequest",
     async (userId, parsedData) =>
       bulkDeleteFlashcardsForUser(userId, parsedData),
   );
@@ -172,7 +172,7 @@ export async function bulkResetFlashcards(
     "flashcards.bulkResetFlashcards",
     bulkResetFlashcardsSchema,
     data,
-    "ServerErrors.common.invalidRequest",
+    "common.invalidRequest",
     async (userId, parsedData) =>
       bulkResetFlashcardsForUser(userId, parsedData),
   );
@@ -191,7 +191,7 @@ export async function resetFlashcard(
     "flashcards.resetFlashcard",
     resetFlashcardSchema,
     data,
-    "ServerErrors.common.invalidRequest",
+    "common.invalidRequest",
     async (userId, parsedData) => resetFlashcardForUser(userId, parsedData),
   );
 
@@ -212,7 +212,7 @@ export async function setFlashcardStudyLater(
     "flashcards.setFlashcardStudyLater",
     setFlashcardStudyLaterSchema,
     data,
-    "ServerErrors.common.invalidRequest",
+    "common.invalidRequest",
     async (userId, parsedData) =>
       setFlashcardStudyLaterForUser(userId, parsedData),
   );
@@ -226,7 +226,7 @@ export async function bulkSetFlashcardsStudyLater(
     "flashcards.bulkSetFlashcardsStudyLater",
     bulkSetFlashcardsStudyLaterSchema,
     data,
-    "ServerErrors.common.invalidRequest",
+    "common.invalidRequest",
     async (userId, parsedData) =>
       bulkSetFlashcardsStudyLaterForUser(userId, parsedData),
   );
@@ -253,7 +253,7 @@ export async function setFlashcardsArchivedInReview(
     "flashcards.setFlashcardsArchived",
     setFlashcardsArchivedSchema,
     data,
-    "ServerErrors.common.invalidRequest",
+    "common.invalidRequest",
     async (userId, parsedData) =>
       setFlashcardsArchivedForUser(userId, parsedData),
   );

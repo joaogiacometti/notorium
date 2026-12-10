@@ -8,7 +8,7 @@ import { ActionConfirmationDialog } from "@/components/shared/action-confirmatio
 import { DocumentInlinePreview } from "@/components/shared/document-inline-preview";
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
 import type { RichTextDocument } from "@/lib/editor/document";
-import { t } from "@/lib/server/server-action-errors";
+import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 interface DeleteFlashcardDialogProps {
   flashcardId: string;
@@ -36,7 +36,7 @@ export function DeleteFlashcardDialog({
         await onDeleted?.(result.id);
         onOpenChange(false);
       } else {
-        toast.error(t(result.errorCode, result.errorParams));
+        toast.error(resolveActionErrorMessage(result));
       }
     });
   }

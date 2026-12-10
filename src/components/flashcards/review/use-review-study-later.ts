@@ -10,7 +10,7 @@ import type {
   FlashcardReviewState,
 } from "@/features/flashcard-review/types";
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
-import { t } from "@/lib/server/server-action-errors";
+import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 interface UseReviewStudyLaterParams {
   readReviewState: () => FlashcardReviewState;
@@ -66,7 +66,7 @@ export function useReviewStudyLater({
         applyStudyLater(card.id, result.studyLaterAt);
         return;
       }
-      toast.error(t(result.errorCode, result.errorParams));
+      toast.error(resolveActionErrorMessage(result));
     } catch {
       toast.error("Could not save Study later. Please try again.");
     } finally {

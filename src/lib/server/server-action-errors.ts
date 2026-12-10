@@ -54,7 +54,7 @@ type ErrorMessageEntry = string | ((params?: ActionErrorParams) => string);
 
 const ERROR_MESSAGES = {
   "common.generic": "Something went wrong. Please try again.",
-  "ServerErrors.common.invalidRequest": "Invalid request.",
+  "common.invalidRequest": "Invalid request.",
   "auth.rateLimited": "Too many attempts. Please try again later.",
   "auth.invalidInput": "Invalid input.",
   "auth.loginFailed": "Login failed.",
@@ -119,8 +119,6 @@ const ERROR_MESSAGES = {
     `System limit reached: folders can only be nested up to ${params?.max} levels deep.`,
   "limits.noteLimit": (params) =>
     `System limit reached: you can have up to ${params?.max} notes per folder.`,
-  "limits.attachmentLimit": (params) =>
-    `System limit reached: you can have up to ${params?.max} attachments per item.`,
   "limits.attachmentSizeLimit": (params) =>
     `File size limit exceeded: maximum ${params?.max} bytes.`,
   "limits.flashcardLimit": (params) =>
@@ -153,7 +151,10 @@ function isErrorCode(value: unknown): value is ErrorCode {
   return typeof value === "string" && Object.hasOwn(ERROR_MESSAGES, value);
 }
 
-export function t(key: ErrorCode, values?: ActionErrorParams): string {
+export function getActionErrorMessage(
+  key: ErrorCode,
+  values?: ActionErrorParams,
+): string {
   // Untyped bodies are checked by `toActionErrorResult`; this keeps a code
   // that still slips through from rendering as an empty message.
   if (!isErrorCode(key)) {
@@ -164,5 +165,5 @@ export function t(key: ErrorCode, values?: ActionErrorParams): string {
 }
 
 export function resolveActionErrorMessage(error: ActionErrorResult): string {
-  return t(error.errorCode, error.errorParams);
+  return getActionErrorMessage(error.errorCode, error.errorParams);
 }

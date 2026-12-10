@@ -1,9 +1,7 @@
 import type { AnyExtension } from "@tiptap/core";
 import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
-import { OrderedList } from "@tiptap/extension-list";
-import TaskItem from "@tiptap/extension-task-item";
-import TaskList from "@tiptap/extension-task-list";
+import { OrderedList, TaskItem, TaskList } from "@tiptap/extension-list";
 import StarterKit from "@tiptap/starter-kit";
 import { tiptapLowlight } from "@/lib/editor/tiptap-lowlight";
 import type { MathExtensionOptions } from "@/lib/editor/tiptap-math-extensions";

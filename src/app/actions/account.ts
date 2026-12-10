@@ -176,7 +176,7 @@ export async function updateUserAccessStatus(
     "account.updateUserAccessStatus",
     updateUserAccessSchema,
     data,
-    "ServerErrors.common.invalidRequest",
+    "common.invalidRequest",
     async (parsedData) => {
       if (parsedData.userId === adminUserId) {
         return actionError("auth.forbidden");

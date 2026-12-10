@@ -1,13 +1,12 @@
 import { z } from "zod";
 import { LIMITS } from "@/lib/config/limits";
-import { validationMessage } from "@/lib/validations/validation-messages";
 
 export const searchQuerySchema = z
   .string()
   .trim()
   .max(
     LIMITS.searchQueryMax,
-    validationMessage("Validation.search.queryMaxLength"),
+    `Search query must be at most ${LIMITS.searchQueryMax} characters.`,
   )
   .optional()
   .transform((value) => value ?? "");

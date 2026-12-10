@@ -7,7 +7,7 @@ import { createFolder } from "@/app/actions/folders";
 import type { FolderOption } from "@/features/folders/types";
 import { invalidateFolderViews } from "@/lib/client-cache/invalidation";
 import { folderOptionsQuery } from "@/lib/client-cache/queries";
-import { t } from "@/lib/server/server-action-errors";
+import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 interface UseCreateInlineFolderPickerOptions {
   initialFolders?: FolderOption[];
@@ -42,7 +42,7 @@ export function useCreateInlineFolderPicker({
   async function handleCreateFolder(name: string): Promise<boolean> {
     const result = await createFolder({ name });
     if (!result.success) {
-      toast.error(t(result.errorCode, result.errorParams));
+      toast.error(resolveActionErrorMessage(result));
       return false;
     }
 

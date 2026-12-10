@@ -83,7 +83,7 @@ export async function deleteFolder(
     "folders.deleteFolder",
     deleteFolderSchema,
     data,
-    "ServerErrors.common.invalidRequest",
+    "common.invalidRequest",
     async (userId, parsedData) => deleteFolderForUser(userId, parsedData),
   );
 

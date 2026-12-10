@@ -1,18 +1,17 @@
 import { z } from "zod";
 import { LIMITS } from "@/lib/config/limits";
-import { validationMessage } from "@/lib/validations/validation-messages";
 
 const folderNameSchema = z
   .string()
   .trim()
-  .min(1, validationMessage("Validation.folders.nameRequired"))
+  .min(1, "Name is required.")
   .max(
     LIMITS.folderNameMax,
-    validationMessage("Validation.folders.nameMaxLength"),
+    `Name must be at most ${LIMITS.folderNameMax} characters.`,
   )
   .refine(
     (value) => !value.includes("::"),
-    validationMessage("Validation.folders.nameReservedDelimiter"),
+    "Name cannot contain the reserved path delimiter (::).",
   );
 
 /** A folder name or a "::"-joined path of names, as typed in folder pickers.
@@ -21,17 +20,17 @@ const folderNameSchema = z
 export const folderPathSchema = z
   .string()
   .trim()
-  .min(1, validationMessage("Validation.folders.nameRequired"))
+  .min(1, "Name is required.")
   .refine(
     (value) => value.split("::").every((segment) => segment.trim().length > 0),
-    validationMessage("Validation.folders.nameRequired"),
+    "Name is required.",
   )
   .refine(
     (value) =>
       value
         .split("::")
         .every((segment) => segment.trim().length <= LIMITS.folderNameMax),
-    validationMessage("Validation.folders.nameMaxLength"),
+    `Name must be at most ${LIMITS.folderNameMax} characters.`,
   );
 
 export const createFolderSchema = z.object({

@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fileTitleFromFileName, getFileProblem } from "@/features/files/utils";
 import { LIMITS } from "@/lib/config/limits";
-import { resolveValidationMessages } from "@/lib/validations/validation-messages";
-
-function fileProblemText(file: { name: string; type: string; size: number }) {
-  return resolveValidationMessages(getFileProblem(file) ?? undefined);
-}
 
 describe("fileTitleFromFileName", () => {
   it("drops the extension", () => {
@@ -50,20 +45,20 @@ describe("getFileProblem", () => {
   });
 
   it("rejects other file types", () => {
-    expect(
-      fileProblemText({ name: "a.png", type: "image/png", size: 10 }),
-    ).toBe("Choose a PDF or EPUB file.");
+    expect(getFileProblem({ name: "a.png", type: "image/png", size: 10 })).toBe(
+      "Choose a PDF or EPUB file.",
+    );
   });
 
   it("rejects an empty file", () => {
     expect(
-      fileProblemText({ name: "a.pdf", type: "application/pdf", size: 0 }),
+      getFileProblem({ name: "a.pdf", type: "application/pdf", size: 0 }),
     ).toBe("This file is empty.");
   });
 
   it("rejects files over the size limit", () => {
     expect(
-      fileProblemText({
+      getFileProblem({
         name: "a.pdf",
         type: "application/pdf",
         size: LIMITS.fileMaxBytes + 1,

@@ -1,6 +1,5 @@
 import type { FileType } from "@/features/files/types";
 import { LIMITS } from "@/lib/config/limits";
-import { validationMessage } from "@/lib/validations/validation-messages";
 
 interface FileFormat {
   type: FileType;
@@ -74,11 +73,10 @@ export function fileTitleFromFileName(fileName: string): string {
 }
 
 /**
- * Checks a picked file before any upload starts. Returns a validation message
- * key (resolved by `FieldError`), or null when the file is a supported type
- * within the size limit.
+ * Checks a picked file before any upload starts. Returns a user-facing problem
+ * message, or null when the file is a supported type within the size limit.
  *
- * @example getFileProblem(file); // null | "Validation.files.fileEmpty"
+ * @example getFileProblem(file); // null | "This file is empty."
  */
 export function getFileProblem(file: {
   name: string;
@@ -86,15 +84,13 @@ export function getFileProblem(file: {
   size: number;
 }): string | null {
   if (!detectFileFormat(file)) {
-    return validationMessage("Validation.files.fileRequired");
+    return "Choose a PDF or EPUB file.";
   }
   if (file.size === 0) {
-    return validationMessage("Validation.files.fileEmpty");
+    return "This file is empty.";
   }
   if (file.size > LIMITS.fileMaxBytes) {
-    return validationMessage("Validation.files.fileMaxSize", {
-      maxMb: LIMITS.fileMaxMegabytes,
-    });
+    return `Files can be at most ${LIMITS.fileMaxMegabytes} MB.`;
   }
   return null;
 }

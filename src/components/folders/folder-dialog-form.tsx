@@ -27,7 +27,10 @@ import {
   editFolderSchema,
 } from "@/features/folders/validation";
 import { invalidateFolderViews } from "@/lib/client-cache/invalidation";
-import { type MutationResult, t } from "@/lib/server/server-action-errors";
+import {
+  type MutationResult,
+  resolveActionErrorMessage,
+} from "@/lib/server/server-action-errors";
 
 type FolderFormValues = CreateFolderForm | EditFolderForm;
 
@@ -90,7 +93,7 @@ export function FolderDialogForm({
         return;
       }
 
-      toast.error(t(result.errorCode, result.errorParams));
+      toast.error(resolveActionErrorMessage(result));
     } finally {
       setIsSubmitting(false);
     }

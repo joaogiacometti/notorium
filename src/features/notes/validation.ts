@@ -5,28 +5,25 @@ import {
   richTextDocumentSchema,
 } from "@/lib/editor/document";
 import { countInternalAttachmentImages } from "@/lib/editor/document-content";
-import { validationMessage } from "@/lib/validations/validation-messages";
 
 const noteContentSchema = richTextDocumentSchema
   .refine(
     (value) => documentCharacterCount(value) <= LIMITS.noteContentMax,
-    validationMessage("Validation.notes.contentMaxLength"),
+    "Content must be at most 100,000 characters.",
   )
   .refine(
     (value) =>
       countInternalAttachmentImages(value) <= LIMITS.maxAttachmentsPerNote,
-    validationMessage("Validation.notes.attachmentLimit", {
-      max: LIMITS.maxAttachmentsPerNote,
-    }),
+    `Content can include at most ${LIMITS.maxAttachmentsPerNote} attachments.`,
   );
 
 export const createNoteSchema = z.object({
   title: z
     .string()
-    .min(1, validationMessage("Validation.notes.titleRequired"))
+    .min(1, "Title is required.")
     .max(
       LIMITS.noteTitleMax,
-      validationMessage("Validation.notes.titleMaxLength"),
+      `Title must be at most ${LIMITS.noteTitleMax} characters.`,
     ),
   content: noteContentSchema.optional(),
   folderId: z.string().min(1),
@@ -38,10 +35,10 @@ export const editNoteSchema = z.object({
   id: z.string().min(1),
   title: z
     .string()
-    .min(1, validationMessage("Validation.notes.titleRequired"))
+    .min(1, "Title is required.")
     .max(
       LIMITS.noteTitleMax,
-      validationMessage("Validation.notes.titleMaxLength"),
+      `Title must be at most ${LIMITS.noteTitleMax} characters.`,
     ),
   content: noteContentSchema.optional(),
 });

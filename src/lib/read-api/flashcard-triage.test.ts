@@ -9,7 +9,7 @@ import {
   fetchFlashcardTriage,
   fetchTriageDrafts,
 } from "@/lib/read-api/flashcard-triage";
-import { t } from "@/lib/server/server-action-errors";
+import { getActionErrorMessage } from "@/lib/server/server-action-errors";
 import { testDocument } from "@/test/document";
 
 const result: FlashcardTriageResult = {
@@ -107,7 +107,7 @@ describe("fetchFlashcardTriage", () => {
     );
 
     expect(readAssistantErrorMessage(error as Error)).toBe(
-      t("flashcards.triage.nothingToTriage"),
+      getActionErrorMessage("flashcards.triage.nothingToTriage"),
     );
   });
 
@@ -124,7 +124,7 @@ describe("fetchFlashcardTriage", () => {
     );
 
     expect(readAssistantErrorMessage(error as Error)).toBe(
-      t("flashcards.triage.unavailable"),
+      getActionErrorMessage("flashcards.triage.unavailable"),
     );
   });
 });
@@ -185,7 +185,7 @@ describe("fetchTriageDrafts", () => {
     }).catch((caught: unknown) => caught);
 
     expect(readAssistantErrorMessage(error as Error)).toBe(
-      t("flashcards.triage.draftUnavailable"),
+      getActionErrorMessage("flashcards.triage.draftUnavailable"),
     );
   });
 });

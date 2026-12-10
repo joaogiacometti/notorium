@@ -25,7 +25,11 @@ import {
   type RichTextDocument,
 } from "@/lib/editor/document";
 import { useBeforeUnload } from "@/lib/editor/use-before-unload";
-import { type ActionResult, t } from "@/lib/server/server-action-errors";
+import {
+  type ActionResult,
+  getActionErrorMessage,
+  resolveActionErrorMessage,
+} from "@/lib/server/server-action-errors";
 
 interface UseFlashcardDialogStateOptions<TValues extends FlashcardFormValues> {
   mode: "create" | "edit";
@@ -191,7 +195,7 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
           return;
         }
 
-        toast.error(t(result.errorCode, result.errorParams));
+        toast.error(resolveActionErrorMessage(result));
         return;
       }
 
@@ -242,7 +246,7 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
       Boolean(
         rejectedFront && documentsEqual(rejectedFront, currentValues.front),
       ),
-    duplicateFrontMessage: t("flashcards.duplicateFront"),
+    duplicateFrontMessage: getActionErrorMessage("flashcards.duplicateFront"),
     handleDiscardChanges,
     handleOpenChange,
     handleSubmit,

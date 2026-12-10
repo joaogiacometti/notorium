@@ -31,7 +31,7 @@ import {
 } from "@/features/notes/validation";
 import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
 import { emptyDocument } from "@/lib/editor/document";
-import { t } from "@/lib/server/server-action-errors";
+import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 interface CreateNoteTitleDialogProps {
   folderId?: string;
@@ -95,7 +95,7 @@ export function CreateNoteTitleDialog({
       });
 
       if (!result.success) {
-        toast.error(t(result.errorCode, result.errorParams));
+        toast.error(resolveActionErrorMessage(result));
         return;
       }
 

@@ -9,7 +9,7 @@ import { DocumentInlinePreview } from "@/components/shared/document-inline-previ
 import type { FlashcardEntity } from "@/features/flashcards/types";
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
 import type { RichTextDocument } from "@/lib/editor/document";
-import { t } from "@/lib/server/server-action-errors";
+import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 interface ResetFlashcardDialogProps {
   flashcardId: string;
@@ -37,7 +37,7 @@ export function ResetFlashcardDialog({
         onReset?.(result.flashcard);
         onOpenChange(false);
       } else {
-        toast.error(t(result.errorCode, result.errorParams));
+        toast.error(resolveActionErrorMessage(result));
       }
     });
   }

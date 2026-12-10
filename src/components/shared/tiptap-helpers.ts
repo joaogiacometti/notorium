@@ -9,7 +9,10 @@ import {
   getPastedImageFileName,
 } from "@/lib/editor/clipboard-image";
 import { resolveEmbeddableImageUrl } from "@/lib/editor/tiptap-image-url";
-import { t } from "@/lib/server/server-action-errors";
+import {
+  getActionErrorMessage,
+  resolveActionErrorMessage,
+} from "@/lib/server/server-action-errors";
 
 export type EditorImageUploadContext = "notes" | "flashcards";
 
@@ -72,7 +75,9 @@ export async function uploadPastedImage(
   try {
     if (file.size > LIMITS.attachmentMaxBytes) {
       toast.error(
-        t("limits.attachmentSizeLimit", { max: LIMITS.attachmentMaxBytes }),
+        getActionErrorMessage("limits.attachmentSizeLimit", {
+          max: LIMITS.attachmentMaxBytes,
+        }),
       );
       return;
     }
@@ -83,7 +88,7 @@ export async function uploadPastedImage(
     const result = await uploadAttachmentImage(namedFile, context);
 
     if (!result.success) {
-      toast.error(t(result.errorCode, result.errorParams));
+      toast.error(resolveActionErrorMessage(result));
       return;
     }
 

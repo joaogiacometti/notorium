@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { LIMITS } from "@/lib/config/limits";
-import { validationMessage } from "@/lib/validations/validation-messages";
 
 export const updateAccountSchema = z.object({
   name: z
@@ -8,11 +7,11 @@ export const updateAccountSchema = z.object({
     .trim()
     .min(
       LIMITS.authNameMin,
-      validationMessage("Validation.account.nameMinLength"),
+      `Name must be at least ${LIMITS.authNameMin} characters.`,
     )
     .max(
       LIMITS.accountNameMax,
-      validationMessage("Validation.account.nameMaxLength"),
+      `Name must be at most ${LIMITS.accountNameMax} characters.`,
     ),
 });
 

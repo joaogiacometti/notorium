@@ -13,31 +13,22 @@ import {
   idSchema,
   optionalBulkIdsSchema,
 } from "@/lib/validations/schemas";
-import { validationMessage } from "@/lib/validations/validation-messages";
 
 export const flashcardFrontSchema = richTextDocumentSchema
-  .refine(
-    (value) => documentHasContent(value),
-    validationMessage("Validation.flashcards.frontRequired"),
-  )
+  .refine((value) => documentHasContent(value), "Front is required.")
   .refine(
     (value) => documentText(value).length <= LIMITS.flashcardFrontMax,
-    validationMessage("Validation.flashcards.frontMaxLength"),
+    "Front must be at most 1,000 characters.",
   );
 
 export const flashcardBackSchema = richTextDocumentSchema
-  .refine(
-    (value) => documentHasContent(value),
-    validationMessage("Validation.flashcards.backRequired"),
-  )
+  .refine((value) => documentHasContent(value), "Back is required.")
   .refine(
     (value) => documentText(value).length <= LIMITS.flashcardBackMax,
-    validationMessage("Validation.flashcards.backMaxLength"),
+    "Back must be at most 4,000 characters.",
   );
 
-const folderIdField = z
-  .string()
-  .min(1, validationMessage("Validation.flashcards.folderRequired"));
+const folderIdField = z.string().min(1, "Folder is required.");
 
 function withFlashcardRules<
   TSchema extends z.ZodType<{
@@ -55,14 +46,12 @@ function withFlashcardRules<
         LIMITS.maxAttachmentsPerFlashcard,
       {
         path: ["back"],
-        message: validationMessage("Validation.flashcards.attachmentLimit", {
-          max: LIMITS.maxAttachmentsPerFlashcard,
-        }),
+        message: `Flashcard content can include at most ${LIMITS.maxAttachmentsPerFlashcard} attachments.`,
       },
     )
     .refine((value) => value.folderId.length > 0 || value.newFolderPath, {
       path: ["folderId"],
-      message: validationMessage("Validation.flashcards.folderRequired"),
+      message: "Folder is required.",
     });
 }
 

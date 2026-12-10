@@ -25,7 +25,7 @@ import type {
   ReviewFlashcardResult,
 } from "@/features/flashcard-review/types";
 import type { ReviewGrade } from "@/features/flashcards/fsrs";
-import { t } from "@/lib/server/server-action-errors";
+import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 interface UseFlashcardReviewControllerParams {
   initialState: FlashcardReviewState;
@@ -275,7 +275,7 @@ export function useFlashcardReviewController({
           archived,
         });
         if (result.success) return true;
-        toast.error(t(result.errorCode, result.errorParams));
+        toast.error(resolveActionErrorMessage(result));
         return false;
       } catch {
         toast.error("Could not save the archive. Please try again.");
@@ -358,7 +358,7 @@ export function useFlashcardReviewController({
     if (!result?.success) {
       toast.error(
         result
-          ? t(result.errorCode, result.errorParams)
+          ? resolveActionErrorMessage(result)
           : "Could not save the review. Please try again.",
       );
       commitReturnedReviewState(
@@ -401,7 +401,7 @@ export function useFlashcardReviewController({
 
       if (!result.success) {
         setUndoableReview(null);
-        toast.error(t(result.errorCode, result.errorParams));
+        toast.error(resolveActionErrorMessage(result));
         return;
       }
 

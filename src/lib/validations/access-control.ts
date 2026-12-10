@@ -1,15 +1,11 @@
 import { z } from "zod";
-import { validationMessage } from "@/lib/validations/validation-messages";
 
 export const accessStatusSchema = z.enum(["pending", "approved", "blocked"], {
-  error: validationMessage("Validation.common.invalidRequest"),
+  error: "Invalid request.",
 });
 
 export const updateUserAccessSchema = z.object({
-  userId: z
-    .string()
-    .trim()
-    .min(1, validationMessage("Validation.common.invalidRequest")),
+  userId: z.string().trim().min(1, "Invalid request."),
   accessStatus: accessStatusSchema,
 });
 

@@ -4,10 +4,10 @@ import { Check } from "lucide-react";
 import { SettingsRow } from "@/components/account/settings-section";
 import {
   ThemeScenePreview,
-  themeLabelByKey,
+  themeLabelById,
 } from "@/components/navbar/theme-options";
 import { useThemeControl } from "@/components/navbar/use-theme-control";
-import { type AppTheme, themeOptions } from "@/lib/theme";
+import { type AppTheme, validThemes } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 /**
@@ -29,19 +29,19 @@ export function AppearanceCard() {
       keywords="appearance dark light mode color"
     >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {themeOptions.map((option) => {
-          const isSelected = mounted && option.id === currentTheme;
+        {validThemes.map((themeId) => {
+          const isSelected = mounted && themeId === currentTheme;
 
           return (
             <button
-              key={option.id}
+              key={themeId}
               type="button"
-              onClick={() => handleThemeChange(option.id)}
+              onClick={() => handleThemeChange(themeId)}
               aria-pressed={isSelected}
               className="group flex flex-col rounded-lg text-left outline-none"
             >
               <ThemeScenePreview
-                themeId={option.id}
+                themeId={themeId}
                 className={cn(
                   "h-20 outline-2 outline-offset-2 outline-transparent transition-colors group-hover:outline-border group-focus-visible:outline-ring",
                   isSelected && "outline-primary group-hover:outline-primary",
@@ -55,7 +55,7 @@ export function AppearanceCard() {
                     isSelected ? "opacity-100" : "opacity-0",
                   )}
                 />
-                {themeLabelByKey[option.labelKey]}
+                {themeLabelById[themeId]}
               </span>
             </button>
           );

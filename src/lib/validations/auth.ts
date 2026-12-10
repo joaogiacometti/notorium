@@ -1,30 +1,30 @@
 import { z } from "zod";
 import { LIMITS } from "@/lib/config/limits";
-import { validationMessage } from "@/lib/validations/validation-messages";
 
 // Match Better Auth's email casing before app approval and quota checks.
 const authEmailSchema = z
   .string()
   .trim()
-  .max(LIMITS.authEmailMax, validationMessage("Validation.auth.emailMaxLength"))
-  .pipe(
-    z
-      .email({ error: validationMessage("Validation.auth.emailInvalid") })
-      .toLowerCase(),
+  .max(
+    LIMITS.authEmailMax,
+    `Email must be at most ${LIMITS.authEmailMax} characters.`,
+  )
+  .pipe(z.email({ error: "Invalid email address." }).toLowerCase());
+
+const authPasswordSchema = z
+  .string()
+  .min(
+    LIMITS.authPasswordMin,
+    `Password must be at least ${LIMITS.authPasswordMin} characters.`,
+  )
+  .max(
+    LIMITS.authPasswordMax,
+    `Password must be at most ${LIMITS.authPasswordMax} characters.`,
   );
 
 export const loginSchema = z.object({
   email: authEmailSchema,
-  password: z
-    .string()
-    .min(
-      LIMITS.authPasswordMin,
-      validationMessage("Validation.auth.passwordMinLength"),
-    )
-    .max(
-      LIMITS.authPasswordMax,
-      validationMessage("Validation.auth.passwordMaxLength"),
-    ),
+  password: authPasswordSchema,
 });
 
 export type LoginForm = z.infer<typeof loginSchema>;
@@ -36,29 +36,18 @@ export const signupSchema = z
       .trim()
       .min(
         LIMITS.authNameMin,
-        validationMessage("Validation.auth.nameMinLength"),
+        `Name must be at least ${LIMITS.authNameMin} characters.`,
       )
       .max(
         LIMITS.authNameMax,
-        validationMessage("Validation.auth.nameMaxLength"),
+        `Name must be at most ${LIMITS.authNameMax} characters.`,
       ),
     email: authEmailSchema,
-    password: z
-      .string()
-      .min(
-        LIMITS.authPasswordMin,
-        validationMessage("Validation.auth.passwordMinLength"),
-      )
-      .max(
-        LIMITS.authPasswordMax,
-        validationMessage("Validation.auth.passwordMaxLength"),
-      ),
-    confirmPassword: z
-      .string()
-      .min(1, validationMessage("Validation.auth.confirmPasswordRequired")),
+    password: authPasswordSchema,
+    confirmPassword: z.string().min(1, "Please confirm your password."),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    error: validationMessage("Validation.auth.passwordsDoNotMatch"),
+    error: "Passwords do not match.",
     path: ["confirmPassword"],
   });
 
@@ -74,26 +63,12 @@ export type RequestPasswordResetForm = z.infer<
 
 export const resetPasswordSchema = z
   .object({
-    token: z
-      .string()
-      .trim()
-      .min(1, validationMessage("Validation.auth.resetTokenRequired")),
-    password: z
-      .string()
-      .min(
-        LIMITS.authPasswordMin,
-        validationMessage("Validation.auth.passwordMinLength"),
-      )
-      .max(
-        LIMITS.authPasswordMax,
-        validationMessage("Validation.auth.passwordMaxLength"),
-      ),
-    confirmPassword: z
-      .string()
-      .min(1, validationMessage("Validation.auth.confirmPasswordRequired")),
+    token: z.string().trim().min(1, "Reset token is required."),
+    password: authPasswordSchema,
+    confirmPassword: z.string().min(1, "Please confirm your password."),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    error: validationMessage("Validation.auth.passwordsDoNotMatch"),
+    error: "Passwords do not match.",
     path: ["confirmPassword"],
   });
 

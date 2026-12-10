@@ -22,7 +22,7 @@ import {
   bulkMoveFlashcardsSchema,
 } from "@/features/flashcards/validation";
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
-import { t } from "@/lib/server/server-action-errors";
+import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 interface BulkMoveFlashcardsDialogProps {
   ids: string[];
@@ -81,7 +81,7 @@ export function BulkMoveFlashcardsDialog({
         return;
       }
 
-      toast.error(t(result.errorCode, result.errorParams));
+      toast.error(resolveActionErrorMessage(result));
     });
   }
 

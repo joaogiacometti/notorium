@@ -9,7 +9,7 @@ import { ActionConfirmationDialog } from "@/components/shared/action-confirmatio
 import { FolderText } from "@/components/shared/folder-text";
 import { invalidateFolderViews } from "@/lib/client-cache/invalidation";
 import { folderDeletionSummaryQuery } from "@/lib/client-cache/queries";
-import { t } from "@/lib/server/server-action-errors";
+import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 interface DeleteFolderDialogProps {
   folderId: string;
@@ -44,7 +44,7 @@ export function DeleteFolderDialog({
           onOpenChange(false);
         }
       } else {
-        toast.error(t(result.errorCode, result.errorParams));
+        toast.error(resolveActionErrorMessage(result));
       }
     });
   }

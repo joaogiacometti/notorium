@@ -5,18 +5,6 @@ export const themeStorageKey = "theme";
 export type AppTheme = (typeof validThemes)[number];
 export type ResolvedAppTheme = Exclude<AppTheme, "system">;
 
-export type ThemeOption = {
-  id: AppTheme;
-  labelKey: "system" | "light" | "dark" | "halloween";
-};
-
-export const themeOptions: ThemeOption[] = [
-  { id: "system", labelKey: "system" },
-  { id: "light", labelKey: "light" },
-  { id: "dark", labelKey: "dark" },
-  { id: "halloween", labelKey: "halloween" },
-];
-
 export const themeChromeColorById: Record<ResolvedAppTheme, string> = {
   light: "#fafafa",
   dark: "#0a0a0a",

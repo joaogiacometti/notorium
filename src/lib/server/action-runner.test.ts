@@ -67,13 +67,13 @@ describe("action runner", () => {
         id: z.string().min(1),
       }),
       { id: "" },
-      "ServerErrors.common.invalidRequest",
+      "common.invalidRequest",
       action,
     );
 
     expect(result).toEqual({
       success: false,
-      errorCode: "ServerErrors.common.invalidRequest",
+      errorCode: "common.invalidRequest",
       errorParams: undefined,
     });
     expect(action).not.toHaveBeenCalled();
@@ -97,7 +97,7 @@ describe("action runner", () => {
         id: z.string().min(1),
       }),
       { id: "note-1" },
-      "ServerErrors.common.invalidRequest",
+      "common.invalidRequest",
       action,
     );
 

@@ -1,4 +1,4 @@
-import type { AppTheme, themeOptions } from "@/lib/theme";
+import type { AppTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 /**
@@ -7,10 +7,7 @@ import { cn } from "@/lib/utils";
  * labels, icons, and previews stay in one place.
  */
 
-export const themeLabelByKey: Record<
-  (typeof themeOptions)[number]["labelKey"],
-  string
-> = {
+export const themeLabelById: Record<AppTheme, string> = {
   system: "System",
   light: "Light",
   dark: "Dark",

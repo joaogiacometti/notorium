@@ -14,7 +14,7 @@ import {
  * Server Actions cap request bodies at 1 MB, which even a single phone photo
  * exceeds once transferred; FormData also carries raw binary with no base64
  * inflation. Never throws — network and parse failures resolve to an error
- * result the caller surfaces with `t(result.errorCode, result.errorParams)`.
+ * result the caller surfaces with `resolveActionErrorMessage(result)`.
  *
  * @example
  * const result = await uploadAttachmentImage(file, "flashcards");

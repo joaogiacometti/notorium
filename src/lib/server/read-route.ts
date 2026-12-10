@@ -59,10 +59,7 @@ export async function runUserReadRoute<TSchema extends z.ZodType, TResult>(
 
   const parsed = options.schema.safeParse(options.input);
   if (!parsed.success) {
-    return readRouteResponse(
-      actionError("ServerErrors.common.invalidRequest"),
-      400,
-    );
+    return readRouteResponse(actionError("common.invalidRequest"), 400);
   }
 
   return readWithFailureHandling(options, session.user, parsed.data);

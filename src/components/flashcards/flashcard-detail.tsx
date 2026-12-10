@@ -43,7 +43,7 @@ import {
   invalidateFolderViews,
 } from "@/lib/client-cache/invalidation";
 import { useDocumentAutosave } from "@/lib/editor/use-document-autosave";
-import { t } from "@/lib/server/server-action-errors";
+import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 interface FlashcardDetailProps {
   breadcrumb: Breadcrumb;
@@ -101,7 +101,7 @@ export function FlashcardDetail({
       if (!flashcardFormSchema.safeParse(values).success) return "invalid";
       const result = await editFlashcard({ ...values, id: flashcard.id });
       if (!result.success) {
-        toast.error(t(result.errorCode, result.errorParams));
+        toast.error(resolveActionErrorMessage(result));
         return "failed";
       }
       await invalidateFlashcardViews(queryClient);

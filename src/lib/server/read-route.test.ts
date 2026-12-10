@@ -69,7 +69,7 @@ describe("runUserReadRoute", () => {
 
     expect(response.status).toBe(400);
     expect(await readBody(response)).toMatchObject({
-      errorCode: "ServerErrors.common.invalidRequest",
+      errorCode: "common.invalidRequest",
     });
     expect(read).not.toHaveBeenCalled();
   });

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { bulkResetFlashcards } from "@/app/actions/flashcards";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
-import { t } from "@/lib/server/server-action-errors";
+import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 interface BulkResetFlashcardsDialogProps {
   ids: string[];
@@ -35,7 +35,7 @@ export function BulkResetFlashcardsDialog({
         return;
       }
 
-      toast.error(t(result.errorCode, result.errorParams));
+      toast.error(resolveActionErrorMessage(result));
     });
   }
 

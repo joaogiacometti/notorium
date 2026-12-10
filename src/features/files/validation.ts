@@ -1,14 +1,13 @@
 import { z } from "zod";
 import { LIMITS } from "@/lib/config/limits";
-import { validationMessage } from "@/lib/validations/validation-messages";
 
 const fileTitleSchema = z
   .string()
   .trim()
-  .min(1, validationMessage("Validation.files.titleRequired"))
+  .min(1, "Title is required.")
   .max(
     LIMITS.fileTitleMax,
-    validationMessage("Validation.files.titleMaxLength"),
+    `Title must be at most ${LIMITS.fileTitleMax} characters.`,
   );
 
 const fileNameSchema = z.string().min(1).max(LIMITS.fileNameMax);
