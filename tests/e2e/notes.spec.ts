@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
 import { getNoteConnectionsForUser } from "@/features/notes/queries";
-import { documentToHtml } from "@/lib/editor/document-html";
 import { getNoteDetailHref } from "@/lib/navigation/detail-page-back-link";
 import {
   LAST_DOCUMENT_COOKIE,
   serializeLastDocument,
 } from "@/lib/navigation/last-document";
+import { testDocumentHtml } from "@/test/document";
 import { expectNoDocumentOpen } from "./support/app-shell";
 import { expect, test } from "./support/authenticated-test";
 import { getPrefixedValue } from "./support/data";
@@ -196,7 +196,7 @@ test("can edit a note", async ({ page, e2eUser }) => {
     await expect
       .poll(async () => {
         const editedNote = await getNoteById(user.userId, createdNote.id);
-        return editedNote?.content ? documentToHtml(editedNote.content) : "";
+        return editedNote?.content ? testDocumentHtml(editedNote.content) : "";
       })
       .toContain(updatedContent);
 
@@ -355,7 +355,7 @@ test("links notes with [[, follows the link, and tracks backlinks and renames", 
     await expect
       .poll(async () => {
         const content = (await getNoteById(e2eUser.userId, source.id))?.content;
-        return content ? documentToHtml(content) : "";
+        return content ? testDocumentHtml(content) : "";
       })
       .toContain(`data-note-id="${target.id}"`);
 

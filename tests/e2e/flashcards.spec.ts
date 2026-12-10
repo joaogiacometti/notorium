@@ -242,19 +242,20 @@ test("review with nothing due opens on the caught-up state", async ({
   try {
     const folder = await createFolder(e2eUser.userId, folderName);
 
-    await openFlashcardsPage(page);
-    await expect(
-      page
-        .getByRole("navigation", { name: "Sections" })
-        .getByRole("link", { name: /^Review/ }),
-    ).toHaveAttribute("href", "/review");
-
+    // Open review first: with no earlier page, exit lands on the scoped list.
     await openReviewSession(page, folder.id);
     await expect(
       page.getByRole("heading", { name: "All caught up" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Exit review" }).click();
-    await expect(page).toHaveURL(/\/flashcards$/);
+    await expect(page).toHaveURL(
+      new RegExp(`/flashcards\\?folderId=${folder.id}$`),
+    );
+    await expect(
+      page
+        .getByRole("navigation", { name: "Sections" })
+        .getByRole("link", { name: /^Review/ }),
+    ).toHaveAttribute("href", "/review");
   } finally {
     await clearUserFoldersByNames(e2eUser.userId, [folderName]);
   }
@@ -502,7 +503,7 @@ test("study later defers a card in review and lists it in manage", async ({
     const markSaved = page.waitForResponse(
       (response) =>
         response.request().method() === "POST" &&
-        /\/flashcards\/review/.test(response.url()) &&
+        new URL(response.url()).pathname === "/review" &&
         response.status() === 200,
     );
     await page.getByRole("button", { name: "Open review actions" }).click();
