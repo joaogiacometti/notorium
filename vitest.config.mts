@@ -67,7 +67,6 @@ export default defineConfig({
       exclude: [
         "src/components/ui/**",
         "src/db/**",
-        "src/api/**",
         "src/app/**",
         "src/env.ts",
       ],

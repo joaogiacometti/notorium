@@ -137,7 +137,6 @@
   "homepage": "https://github.com/joaogiacometti/notorium#readme",
   "allowScripts": {
     "lefthook": true,
-    "esbuild": false,
-    "msw": false
+    "esbuild": false
   }
 }

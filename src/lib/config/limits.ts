@@ -10,7 +10,6 @@ export const LIMITS = {
 
   noteTitleMax: 200,
   noteContentMax: 100000,
-  noteContentPreviewLength: 100,
   // 4 MB. Editor images upload as multipart bytes to the
   // /api/attachments/image route handler; Vercel caps function request bodies at
   // 4.5 MB, so the accepted size stays safely below that (with multipart
@@ -18,7 +17,6 @@ export const LIMITS = {
   attachmentMaxBytes: 4194304,
   // Bound multipart fields and headers as well as the image itself.
   attachmentRequestMaxBytes: 4194304 + 65536,
-  attachmentSignedReadTtlSeconds: 300,
   attachmentUploadRateLimitPrefix: "ratelimit:attachments:upload",
   attachmentUploadRateLimitPerDay: 200,
 

@@ -82,7 +82,7 @@ function extractCandidateIp(headersList: Headers) {
     (value) =>
       typeof value === "string" &&
       value.length > 0 &&
-      value.length <= 64 &&
+      value.length <= LIMITS.ipAddressMaxLength &&
       /^[a-z0-9:._-]+$/i.test(value),
   );
 

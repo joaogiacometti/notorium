@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/knip/schema.json",
   "entry": ["scripts/*.ts"],
-  "ignoreFiles": ["src/test/server-only.ts", "public/sw.js"],
+  "ignoreFiles": ["src/test/server-only.ts"],
   "ignoreIssues": {
     "src/components/ui/**": ["exports", "types"]
   },
