@@ -1,12 +1,8 @@
-"use client";
-
 import { cn } from "@/lib/utils";
 
 interface FolderTextProps {
   value: string;
-  mode: "wrap" | "truncate";
   className?: string;
-  title?: string;
 }
 
 const LONG_TOKEN_CHUNK_SIZE = 12;
@@ -17,26 +13,15 @@ const LONG_TOKEN_CHUNK_PATTERN = new RegExp(
   "g",
 );
 
-export function FolderText({
-  value,
-  mode,
-  className,
-  title,
-}: Readonly<FolderTextProps>) {
-  const displayValue =
-    mode === "wrap" ? addSoftHyphensToLongTokens(value) : value;
-
+export function FolderText({ value, className }: Readonly<FolderTextProps>) {
   return (
     <span
       className={cn(
-        mode === "wrap"
-          ? "min-w-0 max-w-full whitespace-normal wrap-break-word hyphens-manual"
-          : "min-w-0 truncate",
+        "min-w-0 max-w-full whitespace-normal wrap-break-word hyphens-manual",
         className,
       )}
-      title={title ?? (mode === "truncate" ? value : undefined)}
     >
-      {displayValue}
+      {addSoftHyphensToLongTokens(value)}
     </span>
   );
 }

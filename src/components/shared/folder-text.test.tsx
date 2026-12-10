@@ -30,7 +30,7 @@ describe("FolderText", () => {
 
   it("uses wrap-safe classes for long folder names", async () => {
     await act(async () => {
-      root.render(<FolderText value={"a".repeat(80)} mode="wrap" />);
+      root.render(<FolderText value={"a".repeat(80)} />);
     });
 
     const folderName = container.querySelector("span");
@@ -46,19 +46,5 @@ describe("FolderText", () => {
       "a".repeat(80),
     );
     expect(folderName?.title).toBe("");
-  });
-
-  it("keeps truncate behavior and tooltip defaults", async () => {
-    const folderName = "Organic Chemistry";
-
-    await act(async () => {
-      root.render(<FolderText value={folderName} mode="truncate" />);
-    });
-
-    const renderedFolderName = container.querySelector("span");
-
-    expect(renderedFolderName?.className).toContain("min-w-0");
-    expect(renderedFolderName?.className).toContain("truncate");
-    expect(renderedFolderName?.title).toBe(folderName);
   });
 });

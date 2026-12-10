@@ -59,7 +59,6 @@ export function DeleteFolderDialog({
           Are you sure you want to delete{" "}
           <FolderText
             value={folderName}
-            mode="wrap"
             className="inline font-semibold text-foreground"
           />{" "}
           and everything in it? This action cannot be undone.
