@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { updateUserAccessStatus } from "@/app/actions/account";
-import { ManagerDataTable } from "@/components/shared/manager-data-table";
-import type { ManagerColumnDef } from "@/components/shared/manager-table-features";
+import {
+  type ManagerColumn,
+  ManagerDataTable,
+} from "@/components/shared/manager-data-table";
 import {
   OptionSelect,
   type SelectOption,
@@ -49,54 +51,40 @@ const statusFilterOptions: SelectOption<AccessStatus | "all">[] = [
   })),
 ];
 
-function getColumnClassName(columnId: string) {
-  switch (columnId) {
-    // max-w-0 lets the widths win over content width, so text truncates.
-    case "name":
-      return "w-full max-w-0 sm:w-[45%]";
-    // Phones show the email beneath the name instead.
-    case "email":
-      return "max-sm:hidden w-[40%] max-w-0";
-    case "status":
-      return "w-28 min-w-28";
-    case "actions":
-      return "w-14 min-w-14";
-    default:
-      return "";
-  }
-}
-
 function getColumns(
   onStatusChange: (userId: string, accessStatus: AccessStatus) => void,
   isBusy: (userId: string) => boolean,
-): ManagerColumnDef<ManagedUser>[] {
+): ManagerColumn<ManagedUser>[] {
   return [
     {
       id: "name",
-      header: () => <TableHeaderLabel>Name</TableHeaderLabel>,
-      cell: ({ row }) => (
+      // max-w-0 lets the widths win over content width, so text truncates.
+      className: "w-full max-w-0 sm:w-[45%]",
+      header: <TableHeaderLabel>Name</TableHeaderLabel>,
+      cell: (user) => (
         <div className="min-w-0 py-1">
-          <p className="truncate text-sm font-medium">{row.original.name}</p>
+          <p className="truncate text-sm font-medium">{user.name}</p>
           <p className="truncate text-xs text-muted-foreground sm:hidden">
-            {row.original.email}
+            {user.email}
           </p>
         </div>
       ),
     },
     {
       id: "email",
-      header: () => <TableHeaderLabel>Email</TableHeaderLabel>,
-      cell: ({ row }) => (
-        <p className="truncate text-sm text-muted-foreground">
-          {row.original.email}
-        </p>
+      // Phones show the email beneath the name instead.
+      className: "max-sm:hidden w-[40%] max-w-0",
+      header: <TableHeaderLabel>Email</TableHeaderLabel>,
+      cell: (user) => (
+        <p className="truncate text-sm text-muted-foreground">{user.email}</p>
       ),
     },
     {
       id: "status",
-      header: () => <TableHeaderLabel>Status</TableHeaderLabel>,
-      cell: ({ row }) => {
-        const status = accessStatusBadges[row.original.accessStatus];
+      className: "w-28 min-w-28",
+      header: <TableHeaderLabel>Status</TableHeaderLabel>,
+      cell: (user) => {
+        const status = accessStatusBadges[user.accessStatus];
         return (
           <StatusToneBadge tone={status.tone}>{status.label}</StatusToneBadge>
         );
@@ -104,9 +92,10 @@ function getColumns(
     },
     {
       id: "actions",
-      header: () => <span className="sr-only">Actions</span>,
-      cell: ({ row }) => {
-        const userId = row.original.id;
+      className: "w-14 min-w-14",
+      header: <span className="sr-only">Actions</span>,
+      cell: (user) => {
+        const userId = user.id;
         const disabled = isBusy(userId);
         return (
           <DropdownMenu>
@@ -233,16 +222,11 @@ export function UserAccessManagementCard({
           pageSize={PAGE_SIZE}
           onPageIndexChange={setPage}
           summary={`${filteredUsers.length} of ${users.length} users`}
-          pageLabel={(current, total) => `Page ${current} of ${total}`}
-          prevLabel="Previous"
-          nextLabel="Next"
           emptyLabel="No users match your search or filter."
           getRowId={(user) => user.id}
           getRowClassName={(user) =>
             user.id === updatingUserId ? "opacity-60" : ""
           }
-          tableClassName="w-full"
-          getColumnClassName={getColumnClassName}
         />
       </Card>
     </div>

@@ -1,8 +1,10 @@
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ManagerDataTable } from "@/components/shared/manager-data-table";
-import type { ManagerColumnDef } from "@/components/shared/manager-table-features";
+import {
+  type ManagerColumn,
+  ManagerDataTable,
+} from "@/components/shared/manager-data-table";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 
@@ -17,11 +19,11 @@ interface TestRow {
   label: string;
 }
 
-const columns: ManagerColumnDef<TestRow>[] = [
+const columns: ManagerColumn<TestRow>[] = [
   {
-    accessorKey: "label",
+    id: "label",
     header: "Label",
-    cell: ({ row }) => row.original.label,
+    cell: (row) => row.label,
   },
 ];
 
@@ -41,15 +43,35 @@ function SelectionHarness({ rows }: Readonly<{ rows: TestRow[] }>) {
       columns={columns}
       emptyLabel="No rows"
       getRowId={(row) => row.id}
-      nextLabel="Next"
       onPageIndexChange={() => {}}
       onSelectedRowIdsChange={setSelectedRowIds}
       pageIndex={0}
-      pageLabel={(current, total) => `Page ${current} of ${total}`}
-      prevLabel="Previous"
       selectedRowIds={selectedRowIds}
       selectionAriaLabel="Select row"
     />
+  );
+}
+
+function PaginatedHarness({ rows }: Readonly<{ rows: TestRow[] }>) {
+  const [pageIndex, setPageIndex] = useState(0);
+  const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
+
+  return (
+    <>
+      <output data-testid="selected">{selectedRowIds.join(",")}</output>
+      <ManagerDataTable
+        data={rows}
+        columns={columns}
+        emptyLabel="No rows"
+        getRowId={(row) => row.id}
+        onPageIndexChange={setPageIndex}
+        onSelectedRowIdsChange={setSelectedRowIds}
+        pageIndex={pageIndex}
+        pageSize={2}
+        selectedRowIds={selectedRowIds}
+        selectionAriaLabel="Select row"
+      />
+    </>
   );
 }
 
@@ -101,11 +123,8 @@ describe("ManagerDataTable", () => {
             columns={columns}
             emptyLabel="No rows"
             getRowId={(row) => row.id}
-            nextLabel="Next"
             onPageIndexChange={() => {}}
             pageIndex={0}
-            pageLabel={(current, total) => `Page ${current} of ${total}`}
-            prevLabel="Previous"
           />
         </div>,
       );
@@ -143,13 +162,10 @@ describe("ManagerDataTable", () => {
           columns={columns}
           emptyLabel="No rows"
           getRowId={(row) => row.id}
-          nextLabel="Next"
           onPageIndexChange={() => {}}
           getRowHref={(row) => `/rows/${row.id}`}
           onSelectedRowIdsChange={onSelectedRowIdsChange}
           pageIndex={0}
-          pageLabel={(current, total) => `Page ${current} of ${total}`}
-          prevLabel="Previous"
           selectedRowIds={[]}
           selectionAriaLabel="Select row"
         />,
@@ -180,13 +196,10 @@ describe("ManagerDataTable", () => {
           columns={columns}
           emptyLabel="No rows"
           getRowId={(row) => row.id}
-          nextLabel="Next"
           onPageIndexChange={() => {}}
           getRowHref={(row) => `/rows/${row.id}`}
           onSelectedRowIdsChange={() => {}}
           pageIndex={0}
-          pageLabel={(current, total) => `Page ${current} of ${total}`}
-          prevLabel="Previous"
           selectedRowIds={[]}
           selectionAriaLabel="Select row"
         />,
@@ -235,19 +248,14 @@ describe("ManagerDataTable", () => {
           columns={[
             {
               id: "label",
-              cell: ({ row }) => (
-                <a href={`/rows/${row.original.id}`}>{row.original.label}</a>
-              ),
+              cell: (row) => <a href={`/rows/${row.id}`}>{row.label}</a>,
             },
           ]}
           emptyLabel="No rows"
           getRowId={(row) => row.id}
           getRowHref={(row) => `/rows/${row.id}`}
-          nextLabel="Next"
           onPageIndexChange={() => {}}
           pageIndex={0}
-          pageLabel={(current, total) => `Page ${current} of ${total}`}
-          prevLabel="Previous"
         />,
       );
     });
@@ -287,11 +295,8 @@ describe("ManagerDataTable", () => {
           emptyLabel="No rows"
           getRowId={(row) => row.id}
           getRowHref={(row) => `/rows/${row.id}`}
-          nextLabel="Next"
           onPageIndexChange={() => {}}
           pageIndex={0}
-          pageLabel={(current, total) => `Page ${current} of ${total}`}
-          prevLabel="Previous"
         />,
       );
     });
@@ -311,12 +316,9 @@ describe("ManagerDataTable", () => {
           columns={columns}
           emptyLabel="No rows"
           getRowId={(row) => row.id}
-          nextLabel="Next"
           onPageIndexChange={() => {}}
           onSelectedRowIdsChange={() => {}}
           pageIndex={0}
-          pageLabel={(current, total) => `Page ${current} of ${total}`}
-          prevLabel="Previous"
           selectedRowIds={["row-1"]}
           selectionAriaLabel="Select row"
         />,
@@ -338,15 +340,12 @@ describe("ManagerDataTable", () => {
           columns={columns}
           emptyLabel="No rows"
           getRowId={(row) => row.id}
-          nextLabel="Next"
           onPageIndexChange={() => {}}
           onPageSizeChange={() => {}}
           pageIndex={0}
-          pageLabel={(current, total) => `Page ${current} of ${total}`}
           pageSize={25}
           pageSizeLabel="Rows"
           pageSizeOptions={[10, 25, 50, 100, 250, 500]}
-          prevLabel="Previous"
         />,
       );
     });
@@ -359,9 +358,7 @@ describe("ManagerDataTable", () => {
     expect(pageSizeTrigger?.textContent).toContain("25");
   });
 
-  // Regression: after the TanStack Table 9 upgrade the checkboxes read
-  // selection through stable row/table objects, so React Compiler kept the
-  // first render and only the selection count moved.
+  // Regression: selection checkboxes must update on every toggle under React Compiler.
   it("checks every selected row, not only the first one clicked", async () => {
     await act(async () => {
       root.render(<SelectionHarness rows={selectionRows} />);
@@ -429,5 +426,85 @@ describe("ManagerDataTable", () => {
       "false",
       "false",
     ]);
+  });
+
+  it("slices client-paginated rows and preserves off-page selections when toggling all", async () => {
+    await act(async () => {
+      root.render(<PaginatedHarness rows={selectionRows} />);
+    });
+
+    expect(
+      Array.from(
+        container.querySelectorAll(
+          '[data-slot="table-body"] [data-slot="table-row"]',
+        ),
+      ).map((row) => row.textContent),
+    ).toEqual(["Alpha", "Beta"]);
+
+    // Select all on page 1, then move to page 2 and select all there.
+    await clickSelectCell(container, "table-header", 0);
+    expect(
+      container.querySelector('[data-testid="selected"]')?.textContent,
+    ).toBe("row-1,row-2");
+
+    const nextButton = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Next"]',
+    );
+    await act(async () => {
+      nextButton?.click();
+    });
+
+    expect(
+      Array.from(
+        container.querySelectorAll(
+          '[data-slot="table-body"] [data-slot="table-row"]',
+        ),
+      ).map((row) => row.textContent),
+    ).toEqual(["Gamma"]);
+    expect(readCheckboxStates(container, "table-header")).toEqual(["false"]);
+
+    await clickSelectCell(container, "table-header", 0);
+    expect(
+      container.querySelector('[data-testid="selected"]')?.textContent,
+    ).toBe("row-1,row-2,row-3");
+
+    // Clearing page 2 leaves page 1 selected.
+    await clickSelectCell(container, "table-header", 0);
+    expect(
+      container.querySelector('[data-testid="selected"]')?.textContent,
+    ).toBe("row-1,row-2");
+  });
+
+  it("toggles selection once when activating a checkbox directly", async () => {
+    const onSelectedRowIdsChange = vi.fn();
+
+    await act(async () => {
+      root.render(
+        <ManagerDataTable
+          data={[{ id: "row-1", label: "Alpha" }]}
+          columns={columns}
+          emptyLabel="No rows"
+          getRowId={(row) => row.id}
+          getRowHref={(row) => `/rows/${row.id}`}
+          onPageIndexChange={() => {}}
+          onSelectedRowIdsChange={onSelectedRowIdsChange}
+          pageIndex={0}
+          selectedRowIds={[]}
+          selectionAriaLabel="Select row"
+        />,
+      );
+    });
+
+    const checkbox = container.querySelector<HTMLButtonElement>(
+      '[data-slot="table-body"] [role="checkbox"]',
+    );
+
+    await act(async () => {
+      checkbox?.click();
+    });
+
+    expect(onSelectedRowIdsChange).toHaveBeenCalledTimes(1);
+    expect(onSelectedRowIdsChange).toHaveBeenCalledWith(["row-1"]);
+    expect(router.push).not.toHaveBeenCalled();
   });
 });

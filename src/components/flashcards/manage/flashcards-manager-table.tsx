@@ -2,13 +2,14 @@
 
 import { Archive, Clock, Flame } from "lucide-react";
 import Link from "next/link";
-import { useMemo } from "react";
 import { FlashcardsTableRowActions } from "@/components/flashcards/manage/flashcards-table-row-actions";
 import { RowTriageSuggestion } from "@/components/flashcards/manage/triage-suggestion-cell";
 import type { FlashcardTarget } from "@/components/flashcards/manage/use-flashcards-manager-controller";
 import { DocumentInlinePreview } from "@/components/shared/document-inline-preview";
-import { ManagerDataTable } from "@/components/shared/manager-data-table";
-import type { ManagerColumnDef } from "@/components/shared/manager-table-features";
+import {
+  type ManagerColumn,
+  ManagerDataTable,
+} from "@/components/shared/manager-data-table";
 import { TableHeaderLabel } from "@/components/shared/table-header-label";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
 import type { FlashcardManageItem } from "@/features/flashcards/types";
@@ -49,26 +50,6 @@ interface FlashcardRowActionHandlers {
   onResetRequested: (flashcard: FlashcardTarget) => void;
   onStudyLaterToggleRequested: (flashcard: FlashcardManageItem) => void;
   onArchiveToggleRequested: (flashcard: FlashcardManageItem) => void;
-}
-
-function getColumnClassName(columnId: string) {
-  switch (columnId) {
-    case "select":
-      return "w-9 min-w-9";
-    // max-w-0 lets the percentage widths win over content width, so long
-    // text truncates instead of widening the table.
-    case "front":
-      return "w-full max-w-0 sm:w-[65%] lg:w-full";
-    // Phones show the folder beneath the front instead.
-    case "folderPath":
-      return "max-sm:hidden w-[35%] max-w-0 lg:w-36 lg:max-w-36";
-    case "lapseCount":
-      return "w-12 min-w-12";
-    case "actions":
-      return "w-14 min-w-14";
-    default:
-      return "";
-  }
 }
 
 function LapseCountMarker({ lapseCount }: Readonly<{ lapseCount: number }>) {
@@ -159,35 +140,15 @@ const triageRowClassName = cn(
   "[&:has([data-triage-block=inner])]:border-b-0",
 );
 
-const lapseCountColumn: ManagerColumnDef<FlashcardManageItem> = {
+const lapseCountColumn: ManagerColumn<FlashcardManageItem> = {
   id: "lapseCount",
-  size: 48,
-  header: () => <div className="w-12 min-w-12" />,
-  cell: ({ row }) => <LapseCountMarker lapseCount={row.original.lapseCount} />,
+  className: "w-12 min-w-12",
+  header: <div className="w-12 min-w-12" />,
+  cell: (flashcard) => <LapseCountMarker lapseCount={flashcard.lapseCount} />,
 };
 
-function getFrontColumn(
-  getRowHref: (flashcard: FlashcardManageItem) => string,
-): ManagerColumnDef<FlashcardManageItem> {
-  return {
-    accessorKey: "front",
-    size: 220,
-    header: () => <TableHeaderLabel>Front</TableHeaderLabel>,
-    cell: ({ row }) => (
-      <FrontCell
-        id={row.original.id}
-        href={getRowHref(row.original)}
-        front={row.original.front}
-        folderPath={row.original.folderPath}
-        archived={row.original.archivedAt !== null}
-        studyLater={row.original.studyLaterAt !== null}
-      />
-    ),
-  };
-}
-
 function getColumns(
-  frontColumn: ManagerColumnDef<FlashcardManageItem>,
+  getRowHref: (flashcard: FlashcardManageItem) => string,
   {
     onCopyRequested,
     onMoveRequested,
@@ -198,61 +159,66 @@ function getColumns(
   }: FlashcardRowActionHandlers,
   hasSelection: boolean,
   showLapseCount: boolean,
-): ManagerColumnDef<FlashcardManageItem>[] {
+): ManagerColumn<FlashcardManageItem>[] {
   return [
-    frontColumn,
     {
-      accessorKey: "folderPath",
-      size: 140,
-      header: () => <TableHeaderLabel>Folder</TableHeaderLabel>,
-      cell: ({ row }) => (
+      id: "front",
+      // max-w-0 lets the percentage widths win over content width, so long
+      // text truncates instead of widening the table.
+      className: "w-full max-w-0 sm:w-[65%] lg:w-full",
+      header: <TableHeaderLabel>Front</TableHeaderLabel>,
+      cell: (flashcard) => (
+        <FrontCell
+          id={flashcard.id}
+          href={getRowHref(flashcard)}
+          front={flashcard.front}
+          folderPath={flashcard.folderPath}
+          archived={flashcard.archivedAt !== null}
+          studyLater={flashcard.studyLaterAt !== null}
+        />
+      ),
+    },
+    {
+      id: "folderPath",
+      // Phones show the folder beneath the front instead.
+      className: "max-sm:hidden w-[35%] max-w-0 lg:w-36 lg:max-w-36",
+      header: <TableHeaderLabel>Folder</TableHeaderLabel>,
+      cell: (flashcard) => (
         <div
           className="truncate py-1 text-sm leading-6 text-muted-foreground"
-          title={row.original.folderPath ?? undefined}
+          title={flashcard.folderPath ?? undefined}
         >
-          {row.original.folderPath}
+          {flashcard.folderPath}
         </div>
       ),
     },
     ...(showLapseCount ? [lapseCountColumn] : []),
     {
       id: "actions",
-      size: 56,
-      header: () => <div className="flex w-14 min-w-14 justify-start" />,
-      cell: ({ row }) => (
-        <div className="flex w-14 min-w-14 items-center justify-start pl-1">
-          <FlashcardsTableRowActions
-            onCopyRequested={() => onCopyRequested(row.original.id)}
-            onMoveRequested={() =>
-              onMoveRequested({
-                id: row.original.id,
-                front: row.original.front,
-              })
-            }
-            onResetRequested={() =>
-              onResetRequested({
-                id: row.original.id,
-                front: row.original.front,
-              })
-            }
-            onDeleteRequested={() =>
-              onDeleteRequested({
-                id: row.original.id,
-                front: row.original.front,
-              })
-            }
-            onStudyLaterToggleRequested={() =>
-              onStudyLaterToggleRequested(row.original)
-            }
-            studyLaterMarked={row.original.studyLaterAt !== null}
-            onArchiveToggleRequested={() =>
-              onArchiveToggleRequested(row.original)
-            }
-            archived={row.original.archivedAt !== null}
-            hasSelection={hasSelection}
-          />
-        </div>
-      ),
+      className: "w-14 min-w-14",
+      header: <div className="flex w-14 min-w-14 justify-start" />,
+      cell: (flashcard) => {
+        const target = { id: flashcard.id, front: flashcard.front };
+        return (
+          <div className="flex w-14 min-w-14 items-center justify-start pl-1">
+            <FlashcardsTableRowActions
+              onCopyRequested={() => onCopyRequested(flashcard.id)}
+              onMoveRequested={() => onMoveRequested(target)}
+              onResetRequested={() => onResetRequested(target)}
+              onDeleteRequested={() => onDeleteRequested(target)}
+              onStudyLaterToggleRequested={() =>
+                onStudyLaterToggleRequested(flashcard)
+              }
+              studyLaterMarked={flashcard.studyLaterAt !== null}
+              onArchiveToggleRequested={() =>
+                onArchiveToggleRequested(flashcard)
+              }
+              archived={flashcard.archivedAt !== null}
+              hasSelection={hasSelection}
+            />
+          </div>
+        );
+      },
     },
   ];
 }
@@ -279,36 +245,18 @@ export function FlashcardsManagerTable({
 }: Readonly<FlashcardsManagerTableProps>) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const hasSelection = selectedFlashcardIds.length > 0;
-  // Kept apart from the selection-dependent columns: a new cell function makes
-  // TanStack remount every front cell, which would rerun KaTeX on each row
-  // whenever the selection goes from none to some.
-  const frontColumn = useMemo(() => getFrontColumn(getRowHref), [getRowHref]);
-  const columns = useMemo(
-    () =>
-      getColumns(
-        frontColumn,
-        {
-          onCopyRequested,
-          onMoveRequested,
-          onDeleteRequested,
-          onResetRequested,
-          onStudyLaterToggleRequested,
-          onArchiveToggleRequested,
-        },
-        hasSelection,
-        showLapseCount,
-      ),
-    [
-      frontColumn,
-      hasSelection,
-      showLapseCount,
+  const columns = getColumns(
+    getRowHref,
+    {
       onCopyRequested,
-      onDeleteRequested,
       onMoveRequested,
+      onDeleteRequested,
       onResetRequested,
       onStudyLaterToggleRequested,
       onArchiveToggleRequested,
-    ],
+    },
+    hasSelection,
+    showLapseCount,
   );
 
   return (
@@ -322,7 +270,6 @@ export function FlashcardsManagerTable({
       pageSizeLabel="Rows"
       isLoading={isLoading}
       loadingDelayMs={0}
-      loadingMinimumVisibleMs={250}
       loadingSkeleton={
         <div className="h-full" data-testid="flashcards-manage-table-loading">
           <FlashcardsManagerTableSkeleton />
@@ -333,22 +280,16 @@ export function FlashcardsManagerTable({
       selectedRowIds={selectedFlashcardIds}
       onSelectedRowIdsChange={onSelectedFlashcardIdsChange}
       selectionAriaLabel="Select flashcard"
+      selectionColumnClassName="w-9 min-w-9"
       summary={
         triaging
           ? `Suggestions for page ${pageIndex + 1} of ${pageCount}`
           : `${total} ${total === 1 ? "flashcard" : "flashcards"}`
       }
-      pageLabel={(current, total) => `Page ${current} of ${total}`}
-      prevLabel="Previous"
-      nextLabel="Next"
       emptyLabel="No flashcards match your filters."
       getRowId={(row) => row.id}
       getRowClassName={() => triageRowClassName}
       getRowHref={getRowHref}
-      tableClassName="w-full"
-      getColumnClassName={getColumnClassName}
-      scrollAreaClassName="min-w-0 overflow-x-auto overflow-y-auto"
-      wrapperClassName="min-w-0"
     />
   );
 }

@@ -59,8 +59,7 @@ For isolated E2E services and migrations, follow [Development](docs/setup/develo
   Use named fakes for external I/O. Do not add another DOM library.
 - Reserve Playwright coverage for critical workflows, not presentation-only changes.
 - React Compiler is enabled. Avoid manual memoization unless correctness requires it;
-  explain the exception. TanStack Table child cells must use `Subscribe` or receive
-  state as props, rather than reading state through stable `row`/`table` objects.
+  explain the exception.
 - Shortcut changes must update `src/lib/shortcuts/registry.ts` and its tests.
 
 ## Database and Release Safety
