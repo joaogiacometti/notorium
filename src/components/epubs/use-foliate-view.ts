@@ -70,10 +70,14 @@ function closeFoliateView(view: FoliateView): void {
 }
 
 // Foliate lays the book out again on every `flow` write, even an unchanged one.
-function setRendererAttribute(view: FoliateView, name: string, value: string) {
-  if (view.renderer.getAttribute(name) !== value) {
-    view.renderer.setAttribute(name, value);
-  }
+function setRendererAttribute(
+  view: FoliateView,
+  name: string,
+  value: string,
+): boolean {
+  if (view.renderer.getAttribute(name) === value) return false;
+  view.renderer.setAttribute(name, value);
+  return true;
 }
 
 /**
@@ -92,12 +96,27 @@ export function applyEpubSettings(
   // Inherited by the book's scroller: a quiet thumb on the paper itself.
   host.style.scrollbarColor = `color-mix(in oklab, ${colors.ink} 25%, transparent) transparent`;
   if (view.isFixedLayout) return;
-  setRendererAttribute(view, "flow", settings.flow);
-  setRendererAttribute(
+  const columnsChanged = setRendererAttribute(
+    view,
+    "max-column-count",
+    settings.pagesPerView,
+  );
+  const flowChanged = setRendererAttribute(view, "flow", settings.flow);
+  const widthChanged = setRendererAttribute(
     view,
     "max-inline-size",
     `${EPUB_COLUMN_WIDTH_PX[settings.columnWidth]}px`,
   );
+  // Foliate only updates a CSS variable for `max-column-count`; flow and
+  // max-inline-size already re-render.
+  if (
+    columnsChanged &&
+    !flowChanged &&
+    !widthChanged &&
+    hasLiveDocument(view)
+  ) {
+    view.renderer.render?.();
+  }
   const origin =
     window.location.origin === "null" ? "" : window.location.origin;
   const styles = buildBookStyles({
@@ -120,11 +139,8 @@ export function applyEpubSettings(
  * @example applyEpubMargin(view, 96);
  */
 export function applyEpubMargin(view: FoliateView, margin: number): void {
-  const value = `${margin}px`;
-  if (view.isFixedLayout || view.renderer.getAttribute("margin") === value) {
-    return;
-  }
-  view.renderer.setAttribute("margin", value);
+  if (view.isFixedLayout) return;
+  if (!setRendererAttribute(view, "margin", `${margin}px`)) return;
   // The attribute only sets a CSS variable; scrolled text reads it on layout.
   if (hasLiveDocument(view)) view.renderer.render?.();
 }

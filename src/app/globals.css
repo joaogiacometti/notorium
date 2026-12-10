@@ -576,11 +576,11 @@
   min-height: 0;
 }
 
-/* Paper colors readers offer (src/components/reader/paper-colors.ts). They
+/* Paper colors readers offer (src/components/reader/paper-colors.tsx). They
    recolor the material, not the app, so they are fixed values rather than
    theme tokens. The EPUB reader reads these variables to color book pages.
-   For PDFs, sepia multiplies the page onto tinted paper, which leaves figures
-   natural; dark inverts lightness and turns the hue back so colors stay
+   For PDFs, sepia and green multiply the page onto tinted paper, which leaves
+   figures natural; dark inverts lightness and turns the hue back so colors stay
    recognizable, including the white react-pdf paints behind a page that is
    still drawing. */
 :root {
@@ -588,6 +588,8 @@
   --paper-original-ink: oklch(0.21 0 0);
   --paper-sepia: oklch(0.94 0.035 85);
   --paper-sepia-ink: oklch(0.21 0 0);
+  --paper-green: oklch(0.91 0.045 148);
+  --paper-green-ink: oklch(0.21 0 0);
   --paper-dark: oklch(0.21 0 0);
   --paper-dark-ink: oklch(0.9 0 0);
 }
@@ -597,7 +599,13 @@
   background-color: var(--paper-sepia);
 }
 
-[data-pdf-page-tint="sepia"] .react-pdf__Page {
+[data-pdf-page-tint="green"] [data-page-number],
+[data-paper-swatch="green"] {
+  background-color: var(--paper-green);
+}
+
+[data-pdf-page-tint="sepia"] .react-pdf__Page,
+[data-pdf-page-tint="green"] .react-pdf__Page {
   mix-blend-mode: multiply;
 }
 

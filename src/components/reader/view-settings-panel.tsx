@@ -37,7 +37,7 @@ export function ViewSettingsPanel({
         aria-label="View settings"
         collisionPadding={8}
         sideOffset={8}
-        className="grid w-72 gap-4 p-4 max-sm:w-[calc(100vw-1rem)] max-sm:gap-5"
+        className="grid w-72 gap-3.5 p-4 max-sm:w-[calc(100vw-1rem)] max-sm:gap-4"
       >
         {children}
       </PopoverContent>

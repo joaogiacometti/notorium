@@ -110,6 +110,8 @@ describe("PDF reading controls", () => {
     expect(settingsButton("Original").getAttribute("aria-pressed")).toBe(
       "true",
     );
+    act(() => settingsButton("Green").click());
+    expect(onPageTintChange).toHaveBeenLastCalledWith("green");
     act(() => settingsButton("Dark").click());
     expect(onPageTintChange).toHaveBeenLastCalledWith("dark");
   });

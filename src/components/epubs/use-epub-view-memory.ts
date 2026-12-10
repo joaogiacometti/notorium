@@ -10,18 +10,13 @@ import {
   type PaperColor,
 } from "@/components/reader/paper-colors";
 
-/** The layouts, fonts, and column widths a reader can pick, with their labels. */
-export const EPUB_FLOWS = [
-  { id: "scrolled", label: "Scrolled" },
-  { id: "paginated", label: "Paged" },
-] as const;
+const EPUB_FLOWS = ["scrolled", "paginated"] as const;
+const EPUB_PAGES_PER_VIEW = ["1", "2"] as const;
+
+/** The fonts and column widths a reader can pick, with their labels. */
 export const EPUB_FONTS = [
   { id: "original", label: "Original" },
-  {
-    id: "atkinson",
-    label: "Hyperlegible",
-    title: "Atkinson Hyperlegible Next",
-  },
+  { id: "atkinson", label: "Hyperlegible" },
   { id: "opendyslexic", label: "OpenDyslexic" },
 ] as const;
 export const EPUB_COLUMN_WIDTHS = [
@@ -30,12 +25,14 @@ export const EPUB_COLUMN_WIDTHS = [
   { id: "wide", label: "Wide" },
 ] as const;
 
-export type EpubFlow = (typeof EPUB_FLOWS)[number]["id"];
+type EpubFlow = (typeof EPUB_FLOWS)[number];
+type EpubPagesPerView = (typeof EPUB_PAGES_PER_VIEW)[number];
 export type EpubFont = (typeof EPUB_FONTS)[number]["id"];
 export type EpubColumnWidth = (typeof EPUB_COLUMN_WIDTHS)[number]["id"];
 
 export interface EpubViewSettings {
   flow: EpubFlow;
+  pagesPerView: EpubPagesPerView;
   /** Text size as a percentage of the book's own. */
   fontScale: number;
   font: EpubFont;
@@ -49,6 +46,7 @@ const EPUB_FONT_SCALE_STEP = 10;
 
 const KEYS = {
   flow: "notorium:epub-flow",
+  pagesPerView: "notorium:epub-pages-per-view",
   fontScale: "notorium:epub-font-scale",
   font: "notorium:epub-font",
   paper: "notorium:epub-paper",
@@ -57,6 +55,7 @@ const KEYS = {
 
 const DEFAULTS: EpubViewSettings = {
   flow: "scrolled",
+  pagesPerView: "2",
   fontScale: 100,
   font: "original",
   paper: "original",
@@ -64,11 +63,15 @@ const DEFAULTS: EpubViewSettings = {
 };
 
 function oneOf<T extends string>(
-  choices: ReadonlyArray<{ id: T }>,
+  choices: ReadonlyArray<T | { id: T }>,
   stored: string | null,
   fallback: T,
 ): T {
-  return choices.find((choice) => choice.id === stored)?.id ?? fallback;
+  for (const choice of choices) {
+    const id = typeof choice === "string" ? choice : choice.id;
+    if (id === stored) return id;
+  }
+  return fallback;
 }
 
 /**
@@ -84,6 +87,11 @@ function readSettings(): EpubViewSettings {
   const paper = readDeviceSetting(KEYS.paper);
   return {
     flow: oneOf(EPUB_FLOWS, readDeviceSetting(KEYS.flow), DEFAULTS.flow),
+    pagesPerView: oneOf(
+      EPUB_PAGES_PER_VIEW,
+      readDeviceSetting(KEYS.pagesPerView),
+      DEFAULTS.pagesPerView,
+    ),
     fontScale:
       Number.isInteger(scale) &&
       scale >= EPUB_FONT_SCALE_MIN &&

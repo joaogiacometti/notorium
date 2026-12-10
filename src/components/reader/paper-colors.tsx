@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 const PAPER_COLORS = [
   { id: "original", label: "Original" },
   { id: "sepia", label: "Sepia" },
+  { id: "green", label: "Green" },
   { id: "dark", label: "Dark" },
 ] as const;
 
@@ -18,8 +19,12 @@ export function isPaperColor(value: unknown): value is PaperColor {
   return PAPER_COLORS.some((paper) => paper.id === value);
 }
 
-/** Section headings in the readers' view settings panels. */
+/** Inline row labels (Font, Trim margins) in the readers' view settings panels. */
 export const VIEW_SETTINGS_LABEL = "text-sm font-medium";
+
+/** Quiet section headings above swatch and segmented rows in view settings. */
+export const VIEW_SETTINGS_SECTION_LABEL =
+  "text-xs font-medium text-muted-foreground";
 
 /**
  * Swatches for the reader's paper color, each previewing its paper and ink.
@@ -37,9 +42,11 @@ export function PaperColorPicker({
   onChange: (paper: PaperColor) => void;
 }>) {
   return (
-    <fieldset className="grid gap-2">
-      <legend className={cn(VIEW_SETTINGS_LABEL, "mb-2")}>{legend}</legend>
-      <div className="grid grid-cols-3 gap-2">
+    <fieldset className="min-w-0">
+      <legend className={cn(VIEW_SETTINGS_SECTION_LABEL, "mb-2")}>
+        {legend}
+      </legend>
+      <div className="grid grid-cols-4 gap-2">
         {PAPER_COLORS.map((paper) => {
           const selected = paper.id === value;
           return (
@@ -54,7 +61,7 @@ export function PaperColorPicker({
                 aria-hidden
                 data-paper-swatch={paper.id}
                 className={cn(
-                  "flex h-12 items-center justify-center rounded-md border border-border text-sm font-medium transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring",
+                  "flex h-10 items-center justify-center rounded-md border border-foreground/15 text-sm font-medium transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring",
                   selected && "border-primary ring-1 ring-primary",
                 )}
               >
@@ -62,7 +69,9 @@ export function PaperColorPicker({
               </span>
               <span
                 className={
-                  selected ? "text-foreground" : "text-muted-foreground"
+                  selected
+                    ? "font-medium text-foreground"
+                    : "text-muted-foreground"
                 }
               >
                 {paper.label}

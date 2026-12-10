@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EpubDrmError } from "@/components/epubs/epub-archive";
 import { EpubReader } from "@/components/epubs/epub-reader";
+import { EPUB_SINGLE_PAGE_QUERY } from "@/components/epubs/epub-view-settings";
 import { PHONE_QUERY } from "@/components/reader/use-media-query";
 import type { SaveFileReadingLocationForm } from "@/features/files/validation";
 
@@ -77,7 +78,9 @@ class FakeFoliateView extends HTMLElement {
       this.renderer.attributes.set(name, value);
       this.calls.push(`${name}=${value}`);
     },
-    render: () => {},
+    render: () => {
+      this.calls.push("render");
+    },
     goTo: async ({ index }: { index: number }) => {
       this.calls.push(`renderer goTo ${index}`);
       this.relocate({ section: index });
@@ -432,7 +435,7 @@ describe("EpubReader", () => {
   it("can't turn past the last page of a paged book", async () => {
     await openReader();
     await act(async () => button("View settings").click());
-    await act(async () => button("Paged").click());
+    await act(async () => button("2 pages").click());
     view().renderer.atStart = false;
     view().renderer.atEnd = true;
 
@@ -448,9 +451,26 @@ describe("EpubReader", () => {
     expect(view().renderer.styles).not.toContain("OpenDyslexic");
 
     await act(async () => button("View settings").click());
-    await act(async () => button("OpenDyslexic").click());
+    const fontTrigger = container.querySelector<HTMLElement>(
+      '[role="combobox"][aria-label="Font"]',
+    );
+    await act(async () => {
+      fontTrigger?.focus();
+      fontTrigger?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+      );
+    });
+    const option = Array.from(
+      document.querySelectorAll<HTMLElement>('[role="option"]'),
+    ).find((item) => item.textContent === "OpenDyslexic");
+    await act(async () => {
+      option?.focus();
+      option?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
 
-    expect(button("OpenDyslexic").getAttribute("aria-pressed")).toBe("true");
+    expect(fontTrigger?.textContent).toBe("OpenDyslexic");
     expect(view().renderer.styles).toContain("OpenDyslexic");
     expect(localStorage.getItem("notorium:epub-font")).toBe("opendyslexic");
 
@@ -466,9 +486,10 @@ describe("EpubReader", () => {
     await openReader();
     await act(async () => button("View settings").click());
 
-    expect(button("OpenDyslexic").matches(":disabled")).toBe(true);
-    expect(button("Hyperlegible").matches(":disabled")).toBe(true);
-    await act(async () => button("OpenDyslexic").click());
+    const fontTrigger = container.querySelector<HTMLElement>(
+      '[role="combobox"][aria-label="Font"]',
+    );
+    expect(fontTrigger?.matches(":disabled")).toBe(true);
     expect(localStorage.getItem("notorium:epub-font")).toBeNull();
   });
 
@@ -492,6 +513,104 @@ describe("EpubReader", () => {
 
     expect(opened.closedWhileConnected).toBeNull();
     expect(opened.isConnected).toBe(false);
+  });
+
+  it("lets the reader choose 1 or 2 pages in paged layout and remembers it", async () => {
+    await openReader();
+    act(() => {
+      view().loadChapter();
+    });
+    await act(async () => button("View settings").click());
+    expect(button("Scrolled").getAttribute("aria-pressed")).toBe("true");
+
+    await act(async () => button("2 pages").click());
+    expect(button("2 pages").getAttribute("aria-pressed")).toBe("true");
+    expect(view().renderer.getAttribute("flow")).toBe("paginated");
+    expect(view().renderer.getAttribute("max-column-count")).toBe("2");
+
+    await act(async () => button("1 page").click());
+    expect(button("1 page").getAttribute("aria-pressed")).toBe("true");
+    expect(view().renderer.getAttribute("flow")).toBe("paginated");
+    expect(view().renderer.getAttribute("max-column-count")).toBe("1");
+    expect(view().calls).toContain("render");
+    expect(localStorage.getItem("notorium:epub-pages-per-view")).toBe("1");
+
+    act(() => root.unmount());
+    root = createRoot(container.lastElementChild as HTMLElement);
+    await openReader();
+
+    expect(view().renderer.getAttribute("flow")).toBe("paginated");
+    expect(view().renderer.getAttribute("max-column-count")).toBe("1");
+  });
+
+  it("collapses layout to Scrolled and Paged on narrow or portrait screens without overwriting pages per view", async () => {
+    const matchMedia = window.matchMedia;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...matchMedia(query),
+      matches: query === EPUB_SINGLE_PAGE_QUERY,
+    }));
+    localStorage.setItem("notorium:epub-pages-per-view", "1");
+
+    await openReader();
+    await act(async () => button("View settings").click());
+
+    expect(button("Scrolled").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Paged").getAttribute("aria-pressed")).toBe("false");
+    expect(() => button("1 page")).toThrow();
+    expect(() => button("2 pages")).toThrow();
+
+    await act(async () => button("Paged").click());
+
+    expect(button("Paged").getAttribute("aria-pressed")).toBe("true");
+    expect(view().renderer.getAttribute("flow")).toBe("paginated");
+    expect(localStorage.getItem("notorium:epub-pages-per-view")).toBe("1");
+  });
+
+  it("disables layout selection on fixed-layout books", async () => {
+    books.outcomes = [fakeBook({ rendition: { layout: "pre-paginated" } })];
+    await openReader();
+    await act(async () => button("View settings").click());
+
+    expect(button("Scrolled").matches(":disabled")).toBe(true);
+    expect(button("1 page").matches(":disabled")).toBe(true);
+    expect(button("2 pages").matches(":disabled")).toBe(true);
+    await act(async () => button("1 page").click());
+    expect(localStorage.getItem("notorium:epub-pages-per-view")).toBeNull();
+  });
+
+  it("applies and remembers the green page color", async () => {
+    document.documentElement.style.setProperty(
+      "--paper-green",
+      "oklch(0.91 0.045 148)",
+    );
+    document.documentElement.style.setProperty(
+      "--paper-green-ink",
+      "oklch(0.21 0 0)",
+    );
+    try {
+      await openReader();
+      await act(async () => button("View settings").click());
+      const green = container
+        .querySelector('[data-paper-swatch="green"]')
+        ?.closest("button");
+      if (!green) throw new Error('Expected a "Green" page color button');
+
+      await act(async () => green.click());
+
+      expect(green.getAttribute("aria-pressed")).toBe("true");
+      expect(localStorage.getItem("notorium:epub-paper")).toBe("green");
+      expect(view().renderer.styles).toContain("oklch(0.91 0.045 148)");
+      expect(view().renderer.styles).toContain("color-scheme: light");
+
+      act(() => root.unmount());
+      root = createRoot(container.lastElementChild as HTMLElement);
+      await openReader();
+
+      expect(view().renderer.styles).toContain("oklch(0.91 0.045 148)");
+    } finally {
+      document.documentElement.style.removeProperty("--paper-green");
+      document.documentElement.style.removeProperty("--paper-green-ink");
+    }
   });
 
   describe("table of contents", () => {

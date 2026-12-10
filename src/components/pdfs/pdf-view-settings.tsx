@@ -18,6 +18,7 @@ import {
 } from "@/components/reader/paper-colors";
 import { ViewSettingsPanel } from "@/components/reader/view-settings-panel";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
@@ -137,11 +138,13 @@ export function PdfViewSettings({
           ))}
         </div>
       </div>
+      <Separator className="sm:hidden" />
       <PaperColorPicker
         legend="Page color"
         value={pageTint}
         onChange={onPageTintChange}
       />
+      <Separator />
       <div className="flex min-h-6 items-center justify-between gap-4">
         <label
           htmlFor={trimId}
