@@ -23,7 +23,7 @@ import { acquireUserAiSettings } from "@/lib/ai/user-ai-access";
 import { AI_LIMITS, LIMITS } from "@/lib/config/limits";
 import { documentToModelMarkdown } from "@/lib/editor/document-markdown";
 import { consumeUserDailyRateLimit } from "@/lib/rate-limit/user-rate-limit";
-import { logServerFailure } from "@/lib/server/action-failure";
+import { logServerFailure } from "@/lib/server/log-failure";
 import { actionError } from "@/lib/server/server-action-errors";
 
 // The first answer plus one retry that sees why the first was rejected.

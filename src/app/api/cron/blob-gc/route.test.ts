@@ -66,7 +66,6 @@ describe("GET /api/cron/blob-gc", () => {
   });
 
   it("returns a failure status when the safety brake blocks cleanup", async () => {
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     sweepOrphanBlobsMock.mockResolvedValue({
       ...REPORT,
       aborted: true,
@@ -79,7 +78,6 @@ describe("GET /api/cron/blob-gc", () => {
       aborted: true,
       deleted: 0,
     });
-    log.mockRestore();
   });
 
   it("returns a generic error when the sweep fails", async () => {

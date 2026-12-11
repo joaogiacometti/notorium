@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getOptionalSession } from "@/lib/auth/auth";
 import { encodeReadPayload } from "@/lib/read-api/read-payload";
-import { logServerFailure } from "@/lib/server/action-failure";
+import { logServerFailure } from "@/lib/server/log-failure";
 import {
   type ActionErrorResult,
   actionError,

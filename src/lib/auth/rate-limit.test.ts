@@ -120,12 +120,16 @@ describe("checkAuthRateLimit", () => {
     const { checkAuthRateLimit } = await import("@/lib/auth/rate-limit");
     await checkAuthRateLimit("ada@example.com");
 
-    const connectionError = new Error("ECONNRESET");
+    const connectionError = Object.assign(new Error("connect ECONNRESET"), {
+      code: "ECONNRESET",
+    });
     expect(() => client.emit("error", connectionError)).not.toThrow();
-    expect(consoleErrorSpy).toHaveBeenCalledWith(
-      expect.any(String),
-      connectionError,
-    );
+    expect(JSON.parse(String(consoleErrorSpy.mock.calls[0]?.[0]))).toEqual({
+      event: "rate_limit_store_failed",
+      scope: "rateLimit.redis",
+      errorName: "Error",
+      errorCode: "ECONNRESET",
+    });
   });
 
   it("fails instead of waiting when Upstash does not answer", async () => {

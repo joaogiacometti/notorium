@@ -19,7 +19,7 @@ import { searchLibraryForUser } from "@/features/search/library-queries";
 import { streamChatResponse } from "@/lib/ai/stream-chat";
 import { acquireUserAiSettings } from "@/lib/ai/user-ai-access";
 import { AI_LIMITS, LIMITS } from "@/lib/config/limits";
-import { logServerFailure } from "@/lib/server/action-failure";
+import { logServerFailure } from "@/lib/server/log-failure";
 import {
   type ActionResult,
   actionError,

@@ -6,7 +6,7 @@ import {
   generateQuizRequestSchema,
 } from "@/features/quizzes/validation";
 import { getOptionalSession } from "@/lib/auth/auth";
-import { logServerFailure } from "@/lib/server/action-failure";
+import { logServerFailure } from "@/lib/server/log-failure";
 import { revalidateAppShell } from "@/lib/server/revalidate-views";
 import { actionError, type ErrorCode } from "@/lib/server/server-action-errors";
 

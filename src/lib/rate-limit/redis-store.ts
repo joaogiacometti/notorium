@@ -2,6 +2,7 @@ import { Redis } from "@upstash/redis";
 import { createClient as createRedisClient } from "redis";
 import { getServerEnv } from "@/env";
 import { LIMITS } from "@/lib/config/limits";
+import { logServerFailure } from "@/lib/server/log-failure";
 
 interface RateLimitStore {
   incrWithExpireAt(key: string, expireAtUnixSeconds: number): Promise<number>;
@@ -49,7 +50,7 @@ function createNodeRedisStore(url: string): RateLimitStore {
   // node-redis rethrows "error" events nobody listens to, which exits the
   // process. With a listener it reconnects on its own.
   client.on("error", (error) => {
-    console.error("Rate-limit Redis connection error:", error);
+    logServerFailure("rate_limit_store_failed", "rateLimit.redis", error);
   });
   client.connect().catch(() => {
     // Already reported through the "error" listener.

@@ -12,7 +12,7 @@ export type SendEmailOptions = {
 
 export type SendEmailResult =
   | { success: true; id: string }
-  | { success: false; error: string };
+  | { success: false; error: Error & { code: string } };
 
 const defaultFixtureInboxPath = "test-results/email-fixture-inbox.jsonl";
 
@@ -64,7 +64,10 @@ export async function sendEmail({
   if (!response.ok) {
     return {
       success: false,
-      error: `Email send failed: ${response.status}`,
+      // Only the provider's status, so logging it never exposes the request.
+      error: Object.assign(new Error("Email send failed"), {
+        code: String(response.status),
+      }),
     };
   }
 

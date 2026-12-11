@@ -8,7 +8,7 @@ import {
 } from "ai";
 import type { ResolvedAiSettings } from "@/lib/ai/config";
 import { getAiModel } from "@/lib/ai/provider";
-import { logServerFailure } from "@/lib/server/action-failure";
+import { logServerFailure } from "@/lib/server/log-failure";
 
 interface StreamChatResponseOptions {
   settings: ResolvedAiSettings;

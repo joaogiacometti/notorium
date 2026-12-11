@@ -12,6 +12,7 @@ import { getServerEnv } from "@/env";
 import { authHttpPolicy } from "@/lib/auth/http-policy";
 import { sendEmail } from "@/lib/email/provider";
 import { renderPasswordResetEmail } from "@/lib/email/templates/password-reset";
+import { logServerFailure } from "@/lib/server/log-failure";
 
 const resetPasswordTokenExpiresInSeconds = 60 * 60;
 
@@ -45,8 +46,9 @@ function createAuth() {
         });
 
         if (!result.success) {
-          console.error(
-            `Failed to send password reset email to user ${authUser.id}:`,
+          logServerFailure(
+            "email_send_failed",
+            "auth.passwordReset",
             result.error,
           );
         }

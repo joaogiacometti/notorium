@@ -41,6 +41,16 @@
   },
   "overrides": [
     {
+      "includes": ["src/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "error"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/app/actions/**"],
       "linter": {
         "rules": {

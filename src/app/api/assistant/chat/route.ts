@@ -12,7 +12,7 @@ import {
   streamTriageDraftsForUser,
 } from "@/features/flashcard-triage/service";
 import { getOptionalSession } from "@/lib/auth/auth";
-import { logServerFailure } from "@/lib/server/action-failure";
+import { logServerFailure } from "@/lib/server/log-failure";
 import { actionError, type ErrorCode } from "@/lib/server/server-action-errors";
 
 // The study assistant streams through this route handler rather than a Server

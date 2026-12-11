@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerEnv } from "@/env";
 import { sweepOrphanBlobs } from "@/features/attachments/blob-gc";
+import { logServerFailure } from "@/lib/server/log-failure";
 
 export const dynamic = "force-dynamic";
 
@@ -22,16 +23,16 @@ export async function GET(request: Request): Promise<NextResponse> {
 
     // The safety circuit breaker fired: orphans exceeded the safe share of the
     // store, so nothing was deleted. Return a failure status so the scheduled
-    // workflow (curl --fail-with-body) goes red and a human investigates a
-    // suspected regression instead of silently shedding most of the store.
+    // workflow (curl --fail-with-body) goes red, prints the report, and a human
+    // investigates a suspected regression instead of silently shedding most of
+    // the store.
     if (report.aborted) {
-      console.error("Blob sweep aborted by safety circuit breaker:", report);
       return NextResponse.json(report, { status: 409 });
     }
 
     return NextResponse.json(report, { status: 200 });
   } catch (error) {
-    console.error("Failed to sweep orphaned blobs:", error);
+    logServerFailure("cron_job_failed", "attachments.blobGc", error);
     return NextResponse.json(
       { error: "Internal error while sweeping orphaned blobs." },
       { status: 500 },
