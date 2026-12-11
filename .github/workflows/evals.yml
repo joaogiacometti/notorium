@@ -8,6 +8,8 @@ on:
     paths:
       - "src/features/assistant/**"
       - "src/features/flashcards/ai-prompts.ts"
+      - "src/features/quizzes/prompts.ts"
+      - "src/features/quizzes/generation-mutations.ts"
       - "src/lib/ai/**"
       - "evals/**"
   workflow_dispatch:

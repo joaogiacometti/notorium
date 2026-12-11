@@ -24,7 +24,35 @@ export function takeModelUsage(): ModelUsage {
   return usage;
 }
 
+type ModelResult = Awaited<
+  ReturnType<
+    Parameters<
+      NonNullable<LanguageModelMiddleware["wrapGenerate"]>
+    >[0]["doGenerate"]
+  >
+>;
+
+function recordUsage(
+  usage: ModelResult["usage"],
+  providerMetadata: ModelResult["providerMetadata"],
+): void {
+  const reported = providerMetadata?.openrouter?.usage as
+    | { cost?: number }
+    | undefined;
+  const cost = reported?.cost ?? null;
+  current.modelCalls += 1;
+  current.inputTokens += usage.inputTokens.total ?? 0;
+  current.outputTokens += usage.outputTokens.total ?? 0;
+  current.cost =
+    current.cost === null || cost === null ? null : current.cost + cost;
+}
+
 export const recordUsageMiddleware: LanguageModelMiddleware = {
+  wrapGenerate: async ({ doGenerate }) => {
+    const result = await doGenerate();
+    recordUsage(result.usage, result.providerMetadata);
+    return result;
+  },
   wrapStream: async ({ doStream }) => {
     const { stream, ...rest } = await doStream();
     return {
@@ -33,17 +61,7 @@ export const recordUsageMiddleware: LanguageModelMiddleware = {
         new TransformStream({
           transform(part, controller) {
             if (part.type === "finish") {
-              const usage = part.providerMetadata?.openrouter?.usage as
-                | { cost?: number }
-                | undefined;
-              const cost = usage?.cost ?? null;
-              current.modelCalls += 1;
-              current.inputTokens += part.usage.inputTokens.total ?? 0;
-              current.outputTokens += part.usage.outputTokens.total ?? 0;
-              current.cost =
-                current.cost === null || cost === null
-                  ? null
-                  : current.cost + cost;
+              recordUsage(part.usage, part.providerMetadata);
             }
             controller.enqueue(part);
           },
