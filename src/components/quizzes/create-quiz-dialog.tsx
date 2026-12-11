@@ -1,13 +1,15 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { startQuizGeneration } from "@/components/quizzes/quiz-generation-store";
 import {
-  QuizSourceNotes,
-  selectedMaterialChars,
-} from "@/components/quizzes/quiz-source-notes";
+  materialChars,
+  QuizSourceList,
+  quizPdfTextQuery,
+  toPdfRead,
+} from "@/components/quizzes/quiz-source-list";
 import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,8 +27,8 @@ import {
   QUIZ_LENGTHS,
   type QuizLength,
 } from "@/features/quizzes/contract";
-import type { QuizSourceNote } from "@/features/quizzes/types";
-import { quizSourceNotesQuery } from "@/lib/client-cache/queries";
+import type { QuizSources } from "@/features/quizzes/types";
+import { quizSourcesQuery } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
 import { useGuardedRouter } from "@/lib/navigation/use-leave-guard";
 import { cn } from "@/lib/utils";
@@ -43,7 +45,7 @@ interface CreateQuizDialogProps {
 }
 
 /**
- * Picks the notes and length of a new quiz, then closes while the quiz
+ * Picks the notes, PDFs, and length of a new quiz, then closes while the quiz
  * generates in the background (see `startQuizGeneration`).
  *
  * @example {target ? <CreateQuizDialog folderId={target.folderId} onClose={clear} /> : null}
@@ -52,7 +54,7 @@ export function CreateQuizDialog({
   folderId,
   onClose,
 }: Readonly<CreateQuizDialogProps>) {
-  const sources = useQuery(quizSourceNotesQuery(folderId));
+  const sources = useQuery(quizSourcesQuery(folderId));
 
   return (
     <Dialog
@@ -65,13 +67,13 @@ export function CreateQuizDialog({
         <DialogHeader>
           <DialogTitle>Create quiz</DialogTitle>
           <DialogDescription>
-            Multiple-choice questions from notes in this folder and its
+            Multiple-choice questions from notes and PDFs in this folder and its
             subfolders.
           </DialogDescription>
         </DialogHeader>
         {sources.isError ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            Couldn't load this folder's notes.
+            Couldn't load this folder's notes and PDFs.
             <Button
               type="button"
               variant="link"
@@ -85,13 +87,13 @@ export function CreateQuizDialog({
         ) : sources.data && !sources.isFetching ? (
           <CreateQuizForm
             folderId={folderId}
-            notes={sources.data}
+            sources={sources.data}
             onStarted={onClose}
           />
         ) : (
           <div role="status" className="flex justify-center py-8">
             <Loader2 className="size-5 animate-spin text-muted-foreground" />
-            <span className="sr-only">Loading notes…</span>
+            <span className="sr-only">Loading notes and PDFs…</span>
           </div>
         )}
       </DialogContent>
@@ -101,36 +103,58 @@ export function CreateQuizDialog({
 
 interface CreateQuizFormProps {
   folderId: string;
-  notes: readonly QuizSourceNote[];
+  sources: QuizSources;
   onStarted: () => void;
 }
 
 function CreateQuizForm({
   folderId,
-  notes,
+  sources,
   onStarted,
 }: Readonly<CreateQuizFormProps>) {
   const router = useGuardedRouter();
   const queryClient = useQueryClient();
+  // Notes start selected; PDFs start clear, since checking one reads it.
   const [selected, setSelected] = useState<Set<string>>(
-    () => new Set(notes.map((note) => note.id)),
+    () => new Set(sources.notes.map((note) => note.id)),
   );
   const [length, setLength] = useState<QuizLength>(DEFAULT_QUIZ_LENGTH);
   const [title, setTitle] = useState("");
+  const selectedPdfs = sources.pdfs.filter((pdf) => selected.has(pdf.id));
+  const reads = useQueries({
+    queries: selectedPdfs.map((pdf) => quizPdfTextQuery(pdf.url)),
+    combine: (results) => results.map(toPdfRead),
+  });
+  const pdfReads = new Map(
+    selectedPdfs.map((pdf, index) => [
+      pdf.id,
+      reads[index] ?? { status: "reading" as const },
+    ]),
+  );
 
-  if (notes.length === 0) {
+  if (sources.notes.length === 0 && sources.pdfs.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
-        This folder has no notes yet. Create notes here or in a subfolder, then
-        generate a quiz from them.
+        This folder has no notes or PDFs yet. Add some here or in a subfolder,
+        then generate a quiz from them.
       </p>
     );
   }
 
+  const noteIds = sources.notes
+    .map((note) => note.id)
+    .filter((id) => selected.has(id));
+  const pdfs = selectedPdfs.flatMap((pdf) => {
+    const read = pdfReads.get(pdf.id);
+    return read?.status === "ready" ? [{ id: pdf.id, text: read.text }] : [];
+  });
+  const chars = materialChars(sources, selected, pdfReads);
   const canGenerate =
-    selected.size > 0 &&
-    selected.size <= LIMITS.quizSourceNotesMax &&
-    selectedMaterialChars(notes, selected) <= LIMITS.quizMaterialMaxChars;
+    noteIds.length + selectedPdfs.length > 0 &&
+    noteIds.length <= LIMITS.quizSourceNotesMax &&
+    selectedPdfs.length <= LIMITS.quizSourcePdfsMax &&
+    pdfs.length === selectedPdfs.length &&
+    chars <= LIMITS.quizMaterialMaxChars;
 
   return (
     <form
@@ -140,9 +164,8 @@ function CreateQuizForm({
         void startQuizGeneration(
           {
             folderId,
-            noteIds: notes
-              .map((note) => note.id)
-              .filter((id) => selected.has(id)),
+            noteIds,
+            pdfs,
             length,
             title: title.trim() || undefined,
           },
@@ -156,10 +179,12 @@ function CreateQuizForm({
       }}
     >
       <FieldGroup className="gap-4">
-        <QuizSourceNotes
-          notes={notes}
+        <QuizSourceList
+          sources={sources}
           selected={selected}
           onSelectedChange={setSelected}
+          pdfReads={pdfReads}
+          chars={chars}
         />
         <QuizLengthPicker value={length} onChange={setLength} />
         <Field>

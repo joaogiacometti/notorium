@@ -13,7 +13,7 @@ import {
   fetchFolderDeletionSummary,
   fetchFolderOptions,
 } from "@/lib/read-api/folders";
-import { fetchQuizSourceNotes } from "@/lib/read-api/quizzes";
+import { fetchQuizSources } from "@/lib/read-api/quizzes";
 
 // The authenticated layout owns a QueryClient per user. Keys describe resources,
 // not the component displaying them, so every consumer sees the same updates.
@@ -25,6 +25,8 @@ export const libraryKeys = {
   folderDeletionSummary: (folderId: string) =>
     ["folder-deletion-summary", folderId] as const,
   quizSources: (folderId: string) => ["quiz-sources", folderId] as const,
+  /** A stored PDF never changes, so its URL keys its text for good. */
+  quizPdfText: (url: string) => ["quiz-pdf-text", url] as const,
   documents: ["folder-documents"] as const,
   folderDocuments: (folderId: string) =>
     ["folder-documents", folderId] as const,
@@ -68,10 +70,10 @@ export function folderDeletionSummaryQuery(folderId: string) {
 }
 
 /** Always refetched: notes may have changed since the dialog last opened. */
-export function quizSourceNotesQuery(folderId: string) {
+export function quizSourcesQuery(folderId: string) {
   return queryOptions({
     queryKey: libraryKeys.quizSources(folderId),
-    queryFn: () => fetchQuizSourceNotes(folderId),
+    queryFn: () => fetchQuizSources(folderId),
     staleTime: 0,
     refetchOnWindowFocus: false,
     retry: false,

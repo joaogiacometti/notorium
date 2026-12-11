@@ -33,13 +33,15 @@ export const LIMITS = {
   fileUploadRateLimitPerDay: 50,
 
   quizTitleMax: 200,
-  // Note text (content_text characters) one quiz generation reads: about 50k
-  // tokens, so a quiz costs a bounded amount whatever the user selects.
+  // Material text one quiz generation reads (note content_text characters plus
+  // PDF text): about 50k tokens, so a quiz costs a bounded amount whatever the
+  // user selects.
   quizMaterialMaxChars: 200_000,
   // The prompt built from that text (Markdown, links, LaTeX, escaping) may
   // grow; past this the request is refused rather than sent.
   quizPromptMaxChars: 300_000,
   quizSourceNotesMax: 500,
+  quizSourcePdfsMax: 20,
   quizQuestionMaxChars: 2000,
   quizOptionMaxChars: 500,
   quizExplanationMaxChars: 2000,

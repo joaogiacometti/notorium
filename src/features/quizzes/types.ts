@@ -19,6 +19,22 @@ export interface QuizSourceNote {
   chars: number;
 }
 
+/** A PDF the quiz form offers as material; the browser reads its text. */
+export interface QuizSourcePdf {
+  id: string;
+  title: string;
+  /** `::`-joined path of the PDF's folder below the quiz's; "" for the folder itself. */
+  subPath: string;
+  /** Same-origin URL of the stored file. */
+  url: string;
+}
+
+/** Everything in a folder's subtree a quiz can be generated from. */
+export interface QuizSources {
+  notes: QuizSourceNote[];
+  pdfs: QuizSourcePdf[];
+}
+
 export type GenerateQuizResult = ActionResult<{
   quizId: string;
   folderId: string;

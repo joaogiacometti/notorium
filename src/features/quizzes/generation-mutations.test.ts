@@ -16,7 +16,13 @@ const material = vi.hoisted(() => ({
     chars: number;
     blank: boolean;
   }>,
-  calls: [] as Array<{ userId: string; folderId: string; noteIds: string[] }>,
+  pdfs: [] as Array<{ id: string; title: string }>,
+  calls: [] as Array<{
+    userId: string;
+    folderId: string;
+    noteIds: string[];
+    pdfIds: string[];
+  }>,
 }));
 const saved = vi.hoisted(() => ({
   quizzes: [] as Array<{
@@ -45,10 +51,13 @@ vi.mock("@/features/quizzes/queries", () => ({
   getQuizMaterialForUser: async (
     userId: string,
     folderId: string,
-    noteIds: string[],
+    ids: { noteIds: string[]; pdfIds: string[] },
   ) => {
-    material.calls.push({ userId, folderId, noteIds });
-    return material.notes.filter((note) => noteIds.includes(note.id));
+    material.calls.push({ userId, folderId, ...ids });
+    return {
+      notes: material.notes.filter((note) => ids.noteIds.includes(note.id)),
+      pdfs: material.pdfs.filter((pdf) => ids.pdfIds.includes(pdf.id)),
+    };
   },
 }));
 vi.mock("@/features/quizzes/mutations", () => ({
@@ -92,13 +101,17 @@ function modelQuiz(count: number) {
   };
 }
 
-async function generate(noteIds = ["note-1"]) {
+async function generate(
+  noteIds = ["note-1"],
+  pdfs: Array<{ id: string; text: string }> = [],
+) {
   const { generateQuizForUser } = await import(
     "@/features/quizzes/generation-mutations"
   );
   return generateQuizForUser("user-1", {
     folderId: "folder-1",
     noteIds,
+    pdfs,
     length: "short",
   });
 }
@@ -110,6 +123,7 @@ describe("generateQuizForUser", () => {
     material.notes = [
       paragraphNote("note-1", "Power rule", "d/dx x^n = n x^(n-1)"),
     ];
+    material.pdfs = [{ id: "pdf-1", title: "Lecture 3" }];
     material.calls = [];
     saved.quizzes = [];
   });
@@ -128,7 +142,12 @@ describe("generateQuizForUser", () => {
       folderId: "folder-1",
     });
     expect(material.calls).toEqual([
-      { userId: "user-1", folderId: "folder-1", noteIds: ["note-1"] },
+      {
+        userId: "user-1",
+        folderId: "folder-1",
+        noteIds: ["note-1"],
+        pdfIds: [],
+      },
     ]);
     expect(saved.quizzes).toHaveLength(1);
     expect(saved.quizzes[0]).toMatchObject({
@@ -144,6 +163,62 @@ describe("generateQuizForUser", () => {
     expect(JSON.stringify(model.doGenerateCalls[0]?.prompt)).toContain(
       "d/dx x^n",
     );
+  });
+
+  it("reads the PDF text the browser sends alongside notes", async () => {
+    const model = createFakeGeneratedToolCallsModel("submitQuiz", [
+      modelQuiz(5),
+    ]);
+    getAiModelMock.mockReturnValue(model);
+
+    const result = await generate(
+      ["note-1"],
+      [{ id: "pdf-1", text: "The chain rule composes derivatives." }],
+    );
+
+    expect(result).toMatchObject({ success: true });
+    const prompt = JSON.stringify(model.doGenerateCalls[0]?.prompt);
+    expect(prompt).toContain("d/dx x^n");
+    expect(prompt).toContain("The chain rule composes derivatives.");
+    expect(prompt).toContain("Lecture 3");
+  });
+
+  it("generates from PDFs alone", async () => {
+    getAiModelMock.mockReturnValue(
+      createFakeGeneratedToolCallsModel("submitQuiz", [modelQuiz(5)]),
+    );
+
+    const result = await generate([], [{ id: "pdf-1", text: "Some text." }]);
+
+    expect(result).toMatchObject({ success: true });
+  });
+
+  it("refuses a PDF outside the folder's subtree or someone else's", async () => {
+    const result = await generate(
+      ["note-1"],
+      [{ id: "pdf-elsewhere", text: "Some text." }],
+    );
+
+    expect(result).toMatchObject({ errorCode: "quizzes.materialChanged" });
+    expect(getAiModelMock).not.toHaveBeenCalled();
+    expect(limiter.current?.calls).toEqual([]);
+  });
+
+  it("refuses material with no text in its notes or PDFs", async () => {
+    const result = await generate([], [{ id: "pdf-1", text: " \n " }]);
+
+    expect(result).toMatchObject({ errorCode: "quizzes.materialEmpty" });
+    expect(getAiModelMock).not.toHaveBeenCalled();
+  });
+
+  it("counts PDF text toward the material limit", async () => {
+    const result = await generate(
+      ["note-1"],
+      [{ id: "pdf-1", text: "x".repeat(LIMITS.quizMaterialMaxChars) }],
+    );
+
+    expect(result).toMatchObject({ errorCode: "quizzes.materialTooLarge" });
+    expect(limiter.current?.calls).toEqual([]);
   });
 
   it("refuses notes outside the folder's subtree or someone else's without calling the model", async () => {

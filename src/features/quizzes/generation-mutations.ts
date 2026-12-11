@@ -12,6 +12,7 @@ import {
   formatQuizRequestForModel,
   QUIZ_INSTRUCTIONS,
   QUIZ_TOOL_NAME,
+  type QuizMaterialItem,
 } from "@/features/quizzes/prompts";
 import { getQuizMaterialForUser } from "@/features/quizzes/queries";
 import type { GenerateQuizResult } from "@/features/quizzes/types";
@@ -63,9 +64,9 @@ interface GeneratedQuiz {
 }
 
 /**
- * Generates a quiz from the user's selected notes and saves it in the folder,
- * all or nothing. The notes must be the user's and inside the folder's
- * subtree. Each generation takes one unit of the quiz safety limit and of the
+ * Generates a quiz from the user's selected notes and PDFs (text read by the
+ * browser) and saves it in the folder, all or nothing. The notes and PDFs
+ * must be the user's and inside the folder's subtree. Each generation takes one unit of the quiz safety limit and of the
  * shared assistant budget, checked after the material so a refused request
  * costs nothing.
  *
@@ -76,34 +77,47 @@ export async function generateQuizForUser(
   userId: string,
   request: GenerateQuizRequest,
 ): Promise<GenerateQuizResult> {
-  const notes = await getQuizMaterialForUser(
+  const { notes, pdfs } = await getQuizMaterialForUser(
     userId,
     request.folderId,
-    request.noteIds,
+    { noteIds: request.noteIds, pdfIds: request.pdfs.map((pdf) => pdf.id) },
   );
-  if (notes.length !== request.noteIds.length) {
+  if (
+    notes.length !== request.noteIds.length ||
+    pdfs.length !== request.pdfs.length
+  ) {
     return actionError("quizzes.materialChanged");
   }
-  if (notes.every((note) => note.blank)) {
+  if (
+    notes.every((note) => note.blank) &&
+    request.pdfs.every((pdf) => pdf.text.trim() === "")
+  ) {
     return actionError("quizzes.materialEmpty");
   }
-  const range = QUIZ_LENGTHS[request.length];
-  const prompt = formatQuizRequestForModel(
-    notes.map((note) => ({
+  // The picker counts note and PDF text; the prompt adds Markdown and escaping.
+  const chars =
+    notes.reduce((total, note) => total + note.chars, 0) +
+    request.pdfs.reduce((total, pdf) => total + pdf.text.length, 0);
+  if (chars > LIMITS.quizMaterialMaxChars) {
+    return materialTooLarge();
+  }
+  const pdfTitles = new Map(pdfs.map((pdf) => [pdf.id, pdf.title]));
+  const material: QuizMaterialItem[] = [
+    ...notes.map((note) => ({
+      source: "note" as const,
       title: note.title,
-      markdown: documentToModelMarkdown(note.content),
+      content: documentToModelMarkdown(note.content),
     })),
-    range,
-  );
-  // The picker counts note text; the prompt adds Markdown and escaping.
-  const chars = notes.reduce((total, note) => total + note.chars, 0);
-  if (
-    chars > LIMITS.quizMaterialMaxChars ||
-    prompt.length > LIMITS.quizPromptMaxChars
-  ) {
-    return actionError("quizzes.materialTooLarge", {
-      errorParams: { max: LIMITS.quizMaterialMaxChars.toLocaleString("en-US") },
-    });
+    ...request.pdfs.map((pdf) => ({
+      source: "pdf" as const,
+      title: pdfTitles.get(pdf.id) ?? "",
+      content: pdf.text,
+    })),
+  ];
+  const range = QUIZ_LENGTHS[request.length];
+  const prompt = formatQuizRequestForModel(material, range);
+  if (prompt.length > LIMITS.quizPromptMaxChars) {
+    return materialTooLarge();
   }
 
   const safetyLimit = await consumeUserDailyRateLimit({
@@ -131,6 +145,12 @@ export async function generateQuizForUser(
     folderId: request.folderId,
     title: request.title || generated.title,
     questions: generated.questions,
+  });
+}
+
+function materialTooLarge() {
+  return actionError("quizzes.materialTooLarge", {
+    errorParams: { max: LIMITS.quizMaterialMaxChars.toLocaleString("en-US") },
   });
 }
 

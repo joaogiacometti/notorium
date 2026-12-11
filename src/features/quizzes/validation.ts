@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { QUIZ_LENGTH_OPTIONS } from "@/features/quizzes/contract";
 import { LIMITS } from "@/lib/config/limits";
-import { bulkIdsSchema, idSchema } from "@/lib/validations/schemas";
+import { idSchema, uniqueIdsSchema } from "@/lib/validations/schemas";
 
 const quizTitleSchema = z
   .string()
@@ -13,17 +13,43 @@ const quizTitleSchema = z
   );
 
 /**
- * One quiz generation: the notes it reads, from the folder's subtree, and its
- * length. An empty title lets the model name the quiz.
+ * One quiz generation: the notes and PDFs it reads, from the folder's subtree,
+ * and its length. PDF text comes from the browser, which reads the file. An
+ * empty title lets the model name the quiz.
  *
- * @example generateQuizRequestSchema.parse({ folderId, noteIds, length: "medium" });
+ * @example generateQuizRequestSchema.parse({ folderId, noteIds, pdfs: [], length: "medium" });
  */
-export const generateQuizRequestSchema = z.strictObject({
-  folderId: idSchema,
-  noteIds: bulkIdsSchema.max(LIMITS.quizSourceNotesMax),
-  length: z.enum(QUIZ_LENGTH_OPTIONS),
-  title: z.string().trim().max(LIMITS.quizTitleMax).optional(),
-});
+export const generateQuizRequestSchema = z
+  .strictObject({
+    folderId: idSchema,
+    noteIds: uniqueIdsSchema.max(LIMITS.quizSourceNotesMax),
+    pdfs: z
+      .array(
+        z.strictObject({
+          id: idSchema,
+          text: z.string().max(LIMITS.quizMaterialMaxChars),
+        }),
+      )
+      .max(LIMITS.quizSourcePdfsMax)
+      .refine(
+        (pdfs) => uniqueIdsSchema.safeParse(pdfs.map((pdf) => pdf.id)).success,
+        "IDs must be unique",
+      )
+      // The whole selection fits the material limit; the server re-checks
+      // it with note text before building the prompt.
+      .refine(
+        (pdfs) =>
+          pdfs.reduce((total, pdf) => total + pdf.text.length, 0) <=
+          LIMITS.quizMaterialMaxChars,
+        "PDF text is too long.",
+      ),
+    length: z.enum(QUIZ_LENGTH_OPTIONS),
+    title: z.string().trim().max(LIMITS.quizTitleMax).optional(),
+  })
+  .refine(
+    (request) => request.noteIds.length + request.pdfs.length > 0,
+    "Select at least one note or PDF.",
+  );
 
 export type GenerateQuizRequest = z.infer<typeof generateQuizRequestSchema>;
 

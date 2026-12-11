@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
-import { folder, note, quiz } from "@/db/schema";
+import { file, folder, note, quiz } from "@/db/schema";
+import { getAttachmentReadUrl } from "@/features/attachments/pathname";
 import {
   getDescendantFolderIds,
   getFolderPathMapForUser,
@@ -8,7 +9,7 @@ import {
 import type {
   QuizEntity,
   QuizListItem,
-  QuizSourceNote,
+  QuizSources,
 } from "@/features/quizzes/types";
 
 export async function getQuizzesByFolderForUser(
@@ -55,22 +56,22 @@ export async function getQuizByIdForUser(
 }
 
 /**
- * The notes a quiz in `folderId` can be generated from: the folder's and its
- * subfolders', each with its folder's path below this one, ordered by that
- * path then title. Reads text length, never content. Empty when the folder
- * is not the user's.
+ * The notes and PDFs a quiz in `folderId` can be generated from: the
+ * folder's and its subfolders', each with its folder's path below this one,
+ * unordered (the picker orders them). Reads note text length, never content.
+ * Empty when the folder is not the user's.
  *
  * @example
- * const notes = await getQuizSourceNotesForUser(userId, folderId);
+ * const { notes, pdfs } = await getQuizSourcesForUser(userId, folderId);
  */
-export async function getQuizSourceNotesForUser(
+export async function getQuizSourcesForUser(
   userId: string,
   folderId: string,
-): Promise<QuizSourceNote[]> {
+): Promise<QuizSources> {
   const folderIds = await getDescendantFolderIds(userId, folderId);
-  if (folderIds.length === 0) return [];
+  if (folderIds.length === 0) return { notes: [], pdfs: [] };
 
-  const [rows, paths] = await Promise.all([
+  const [notes, pdfs, paths] = await Promise.all([
     getDb()
       .select({
         id: note.id,
@@ -79,53 +80,97 @@ export async function getQuizSourceNotesForUser(
         chars: sql<number>`char_length(${note.contentText})`.mapWith(Number),
       })
       .from(note)
-      .where(and(eq(note.userId, userId), inArray(note.folderId, folderIds)))
-      .orderBy(note.title),
+      .where(and(eq(note.userId, userId), inArray(note.folderId, folderIds))),
+    getDb()
+      .select({
+        id: file.id,
+        title: file.title,
+        folderId: file.folderId,
+        blobPathname: file.blobPathname,
+      })
+      .from(file)
+      .where(
+        and(
+          eq(file.userId, userId),
+          eq(file.type, "pdf"),
+          inArray(file.folderId, folderIds),
+        ),
+      ),
     getFolderPathMapForUser(userId),
   ]);
 
   const rootPrefix = `${paths.get(folderId) ?? ""}::`;
-  return rows
-    .map(({ folderId: noteFolderId, ...row }) => ({
+  function subPathOf(sourceFolderId: string): string {
+    return sourceFolderId === folderId
+      ? ""
+      : (paths.get(sourceFolderId) ?? "").slice(rootPrefix.length);
+  }
+
+  return {
+    notes: notes.map(({ folderId: noteFolderId, ...row }) => ({
       ...row,
-      subPath:
-        noteFolderId === folderId
-          ? ""
-          : (paths.get(noteFolderId) ?? "").slice(rootPrefix.length),
-    }))
-    .sort((left, right) => left.subPath.localeCompare(right.subPath));
+      subPath: subPathOf(noteFolderId),
+    })),
+    pdfs: pdfs.map((row) => ({
+      id: row.id,
+      title: row.title,
+      subPath: subPathOf(row.folderId),
+      url: getAttachmentReadUrl(row.blobPathname),
+    })),
+  };
 }
 
 /**
- * The selected notes a generation reads, limited to the user's notes in the
- * folder's subtree. Ids outside it are left out, so a caller compares counts.
+ * The selected notes and PDFs a generation reads, limited to the user's in
+ * the folder's subtree. Ids outside it are left out, so a caller compares
+ * counts. PDFs come back as titles only: their text comes from the request.
  *
  * @example
- * const notes = await getQuizMaterialForUser(userId, folderId, noteIds);
+ * const { notes, pdfs } = await getQuizMaterialForUser(userId, folderId, { noteIds, pdfIds });
  */
 export async function getQuizMaterialForUser(
   userId: string,
   folderId: string,
-  noteIds: readonly string[],
+  ids: { noteIds: readonly string[]; pdfIds: readonly string[] },
 ) {
   const folderIds = await getDescendantFolderIds(userId, folderId);
-  if (folderIds.length === 0) return [];
+  if (folderIds.length === 0) return { notes: [], pdfs: [] };
 
-  return getDb()
-    .select({
-      id: note.id,
-      title: note.title,
-      content: note.content,
-      chars: sql<number>`char_length(${note.contentText})`.mapWith(Number),
-      blank: sql<boolean>`btrim(${note.contentText}) = ''`,
-    })
-    .from(note)
-    .where(
-      and(
-        eq(note.userId, userId),
-        inArray(note.id, [...noteIds]),
-        inArray(note.folderId, folderIds),
-      ),
-    )
-    .orderBy(note.title);
+  const [notes, pdfs] = await Promise.all([
+    ids.noteIds.length === 0
+      ? []
+      : getDb()
+          .select({
+            id: note.id,
+            title: note.title,
+            content: note.content,
+            chars: sql<number>`char_length(${note.contentText})`.mapWith(
+              Number,
+            ),
+            blank: sql<boolean>`btrim(${note.contentText}) = ''`,
+          })
+          .from(note)
+          .where(
+            and(
+              eq(note.userId, userId),
+              inArray(note.id, [...ids.noteIds]),
+              inArray(note.folderId, folderIds),
+            ),
+          )
+          .orderBy(note.title),
+    ids.pdfIds.length === 0
+      ? []
+      : getDb()
+          .select({ id: file.id, title: file.title })
+          .from(file)
+          .where(
+            and(
+              eq(file.userId, userId),
+              eq(file.type, "pdf"),
+              inArray(file.id, [...ids.pdfIds]),
+              inArray(file.folderId, folderIds),
+            ),
+          ),
+  ]);
+  return { notes, pdfs };
 }

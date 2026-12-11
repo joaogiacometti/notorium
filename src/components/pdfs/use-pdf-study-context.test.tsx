@@ -3,10 +3,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
 import { AssistantWorkspaceProvider } from "@/components/assistant/assistant-workspace-provider";
-import {
-  type PdfTextSource,
-  usePdfStudyContext,
-} from "@/components/pdfs/use-pdf-study-context";
+import type { PdfTextSource } from "@/components/pdfs/pdf-text";
+import { usePdfStudyContext } from "@/components/pdfs/use-pdf-study-context";
 import { FakeFlashcardEditChat } from "@/test/fake-flashcard-edit-chat";
 
 /** Serves fixed text per page, or fails pages listed in `failing`. */

@@ -4,6 +4,25 @@ interface PdfTextFragment {
   hasEOL: boolean;
 }
 
+/** The slice of a pdf.js document that page text is read from. */
+export interface PdfTextSource {
+  getPage(pageNumber: number): Promise<{
+    getTextContent(): Promise<{ items: ReadonlyArray<object> }>;
+  }>;
+}
+
+/**
+ * One page's readable text.
+ * @example const text = await readPdfPageText(pdfDocument, 3);
+ */
+export async function readPdfPageText(
+  pdfDocument: PdfTextSource,
+  pageNumber: number,
+): Promise<string> {
+  const page = await pdfDocument.getPage(pageNumber);
+  return joinPdfTextItems((await page.getTextContent()).items);
+}
+
 /**
  * Join a page's pdf.js text items into readable text.
  * @example joinPdfTextItems((await page.getTextContent()).items);

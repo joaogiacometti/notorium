@@ -8,17 +8,13 @@ import {
 import { useStudyContext } from "@/components/assistant/use-study-context";
 import { PDF_RENDER_WINDOW_PAGES } from "@/components/pdfs/pdf-page-layout";
 import { readPdfTextSelection } from "@/components/pdfs/pdf-selection";
-import { joinPdfTextItems } from "@/components/pdfs/pdf-text";
+import {
+  type PdfTextSource,
+  readPdfPageText,
+} from "@/components/pdfs/pdf-text";
 
 // Styled by `::highlight(pdf-kept-selection)` in globals.css.
 const PDF_KEPT_SELECTION_HIGHLIGHT = "pdf-kept-selection";
-
-/** The slice of a pdf.js document the assistant context reads text from. */
-export interface PdfTextSource {
-  getPage(pageNumber: number): Promise<{
-    getTextContent(): Promise<{ items: ReadonlyArray<object> }>;
-  }>;
-}
 
 interface UsePdfStudyContextOptions {
   pdf: { id: string; title: string };
@@ -145,7 +141,7 @@ function useVisiblePageText(
     // Keeps the previous page's text, labeled with its own page, while the
     // next loads. A failed read drops the context rather than claiming the
     // page has no text.
-    loadPdfPageText(pdfDocument, page).then(
+    readPdfPageText(pdfDocument, page).then(
       (text) => active && setLoaded({ page, scope: "page", text }),
       () => active && setLoaded(null),
     );
@@ -154,12 +150,4 @@ function useVisiblePageText(
     };
   }, [pdfDocument, page]);
   return loaded;
-}
-
-async function loadPdfPageText(
-  pdfDocument: PdfTextSource,
-  pageNumber: number,
-): Promise<string> {
-  const page = await pdfDocument.getPage(pageNumber);
-  return joinPdfTextItems((await page.getTextContent()).items);
 }

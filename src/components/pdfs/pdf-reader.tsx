@@ -20,6 +20,7 @@ import { PdfPageSlot } from "@/components/pdfs/pdf-page-slot";
 import { PdfReaderToolbar } from "@/components/pdfs/pdf-reader-toolbar";
 import { PdfSelectionActions } from "@/components/pdfs/pdf-selection-actions";
 import { PdfTableOfContents } from "@/components/pdfs/pdf-table-of-contents";
+import { PDF_WORKER_SRC } from "@/components/pdfs/pdf-worker";
 import { usePdfGestureZoom } from "@/components/pdfs/use-pdf-gesture-zoom";
 import { usePdfPageGeometry } from "@/components/pdfs/use-pdf-page-geometry";
 import {
@@ -45,10 +46,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 // react-pdf requires the worker to be configured in the module that renders
 // <Document>, or its default can overwrite this value.
-pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  "pdfjs-dist/build/pdf.worker.min.mjs",
-  import.meta.url,
-).toString();
+pdfjs.GlobalWorkerOptions.workerSrc = PDF_WORKER_SRC;
 
 // Load only the byte ranges of the pages being viewed: no background prefetch
 // of the whole file and no streaming of it on the first request.

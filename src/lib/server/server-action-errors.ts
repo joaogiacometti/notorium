@@ -142,10 +142,10 @@ const ERROR_MESSAGES = {
   "quizzes.lastQuestion":
     "A quiz needs at least one question. Delete the quiz instead.",
   "quizzes.materialChanged":
-    "Some selected notes changed or moved. Reload the page and try again.",
-  "quizzes.materialEmpty": "The selected notes have no text to quiz on.",
+    "Some selected notes or PDFs changed or moved. Reload the page and try again.",
+  "quizzes.materialEmpty": "The selected material has no text to quiz on.",
   "quizzes.materialTooLarge": (params) =>
-    `The selected notes are too long. Select at most ${params?.max} characters.`,
+    `The selected material is too long. Select at most ${params?.max} characters.`,
   "quizzes.generationFailed": "Couldn't generate a quiz. Please try again.",
   "documents.invalidData": "Invalid document data.",
   "folders.invalidData": "Invalid folder data.",
