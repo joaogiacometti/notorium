@@ -7,6 +7,7 @@ Update this file only when intent changes or a verification gap is resolved. Mov
 ## Access and Account Lifecycle
 
 - Workspace reads and writes require an approved authenticated user and enforce ownership, including search, media, and assistant tool results. Admin access changes require an admin. UI visibility is not authorization.
+- Only approved accounts get a session, and changing an account's access ends its sessions. Sign-in names a pending or blocked status only after the password matches, and sign-up answers a taken email exactly like a new one.
 - Password-reset policy is approved accounts only, with a generic response for missing or unapproved accounts and a daily email cap from [limits.ts](../src/lib/config/limits.ts). Successful resets revoke existing sessions.
 - Account deletion removes the user's database records and owned stored files. Ordinary document/subtree deletion instead leaves shared attachments for the scheduled orphan sweep; see [the sweep](../src/features/attachments/blob-gc.ts).
 

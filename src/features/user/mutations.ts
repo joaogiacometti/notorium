@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/index";
-import { user } from "@/db/schema";
+import { session, user } from "@/db/schema";
 import { isAdminUser } from "@/lib/auth/access-control";
 import {
   actionError,
@@ -47,12 +47,15 @@ export async function updateUserAccessStatusForUser(
     return actionError("auth.userNotFound");
   }
 
-  await getDb()
-    .update(user)
-    .set({
-      accessStatus: data.accessStatus,
-    })
-    .where(eq(user.id, data.userId));
+  // Access is checked when a session is created, so a change ends the
+  // user's sessions; with the new status they must sign in again.
+  await getDb().transaction(async (tx) => {
+    await tx
+      .update(user)
+      .set({ accessStatus: data.accessStatus })
+      .where(eq(user.id, data.userId));
+    await tx.delete(session).where(eq(session.userId, data.userId));
+  });
 
   return { success: true };
 }

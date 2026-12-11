@@ -18,19 +18,23 @@ const updateMock = vi.fn(() => ({
   set: updateSetMock,
 }));
 const eqMock = vi.fn((column, value) => ({ column, value }));
+const deleteWhereMock = vi.fn();
+const deleteMock = vi.fn(() => ({ where: deleteWhereMock }));
+const db = {
+  select: selectMock,
+  update: updateMock,
+  delete: deleteMock,
+  transaction: async (run: (tx: unknown) => Promise<unknown>) => run(db),
+};
 
-vi.mock("@/db/index", () => ({
-  getDb: () => ({
-    select: selectMock,
-    update: updateMock,
-  }),
-}));
+vi.mock("@/db/index", () => ({ getDb: () => db }));
 
 vi.mock("drizzle-orm", () => ({
   eq: eqMock,
 }));
 
 vi.mock("@/db/schema", () => ({
+  session: { userId: "session_user_id_column" },
   user: {
     id: "user_id_column",
     preferredTheme: "user_preferred_theme_column",
@@ -115,5 +119,25 @@ describe("updateUserAccessStatusForUser", () => {
     });
 
     expect(result).toHaveProperty("success", true);
+  });
+
+  it("ends the user's sessions when their access changes", async () => {
+    vi.doMock("@/lib/auth/access-control", () => ({
+      isAdminUser: vi.fn().mockResolvedValue(true),
+    }));
+    limitMock.mockResolvedValueOnce([{ id: "user-2" }]);
+
+    const { updateUserAccessStatusForUser } = await import(
+      "@/features/user/mutations"
+    );
+    await updateUserAccessStatusForUser("admin-1", {
+      userId: "user-2",
+      accessStatus: "blocked",
+    });
+
+    expect(deleteWhereMock).toHaveBeenCalledWith({
+      column: "session_user_id_column",
+      value: "user-2",
+    });
   });
 });

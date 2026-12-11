@@ -3,16 +3,14 @@
 import { headers } from "next/headers";
 import { getServerEnv } from "@/env";
 import { claimInitialAdminAccess } from "@/features/auth/mutations";
-import {
-  getApprovedUserByEmail,
-  getUserAccessStatusByEmail,
-} from "@/features/auth/queries";
+import { getApprovedUserByEmail } from "@/features/auth/queries";
 import type {
   AuthRedirectResult,
   AuthRedirectSuccessResult,
 } from "@/features/auth/types";
 import { getAuth } from "@/lib/auth/auth";
 import { checkAuthRateLimit } from "@/lib/auth/rate-limit";
+import { deniedSignInStatus } from "@/lib/auth/sign-in-access";
 import { LIMITS } from "@/lib/config/limits";
 import { consumeUserDailyRateLimit } from "@/lib/rate-limit/user-rate-limit";
 import { runValidatedAction } from "@/lib/server/action-runner";
@@ -32,6 +30,11 @@ import {
 } from "@/lib/validations/auth";
 
 const passwordResetSuccess = { success: true } as const;
+
+const deniedLoginErrors = {
+  pending: "auth.accessPending",
+  blocked: "auth.accessBlocked",
+} as const;
 
 function createAuthRedirectResult(
   redirectTo: string,
@@ -58,16 +61,6 @@ export const loginAction = async (
         return actionError("auth.rateLimited");
       }
 
-      const accessStatus = await getUserAccessStatusByEmail(parsedData.email);
-
-      if (accessStatus === "pending") {
-        return actionError("auth.accessPending");
-      }
-
-      if (accessStatus === "blocked") {
-        return actionError("auth.accessBlocked");
-      }
-
       try {
         await getAuth().api.signInEmail({
           body: {
@@ -75,8 +68,11 @@ export const loginAction = async (
             password: parsedData.password,
           },
         });
-      } catch {
-        return actionError("auth.loginFailed");
+      } catch (error) {
+        const denied = deniedSignInStatus(error);
+        return actionError(
+          denied ? deniedLoginErrors[denied] : "auth.loginFailed",
+        );
       }
 
       return createAuthRedirectResult("/");
@@ -107,6 +103,7 @@ export const signUpAction = async (
             name: parsedData.name,
           },
         });
+        // For a taken email this id is made up and matches no user.
         createdUserId = result.user.id;
       } catch {
         return actionError("auth.signupFailed");

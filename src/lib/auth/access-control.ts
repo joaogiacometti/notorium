@@ -23,6 +23,19 @@ export async function isAdminUser(userId: string) {
   return currentUser?.isAdmin ?? false;
 }
 
+/** An account's access status, or null when no such user exists. */
+export async function getUserAccessStatus(
+  userId: string,
+): Promise<AccessStatus | null> {
+  const [account] = await getDb()
+    .select({ accessStatus: user.accessStatus })
+    .from(user)
+    .where(eq(user.id, userId))
+    .limit(1);
+
+  return account?.accessStatus ?? null;
+}
+
 export async function getManagedUsers(
   adminUserId: string,
 ): Promise<ManagedUser[]> {

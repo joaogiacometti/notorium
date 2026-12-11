@@ -75,3 +75,15 @@ test("later signup stays pending and shows approval notice", async ({
     isAdmin: false,
   });
 });
+
+test("signup with a taken email looks like a new signup", async ({ page }) => {
+  await page.goto("/signup");
+  await page.locator("#form-signup-name").fill("Someone Else");
+  await page.locator("#form-signup-email").fill(secondUser.email);
+  await page.locator("#form-signup-password").fill("another-pass-3");
+  await page.locator("#form-signup-confirm-password").fill("another-pass-3");
+  await page.getByRole("button", { name: "Create Account" }).click();
+
+  await page.waitForURL("**/login**");
+  await expect(page.getByText(/administrator approval/i)).toBeVisible();
+});

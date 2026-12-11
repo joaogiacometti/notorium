@@ -1,3 +1,4 @@
+import { hashPassword } from "better-auth/crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -8,6 +9,7 @@ const {
   getApprovedUserByEmailFake,
   consumeUserDailyRateLimitFake,
   sendEmailFake,
+  getUserAccessStatusFake,
 } = vi.hoisted(() => ({
   findAuthRecordFake: vi.fn(),
   findAuthRecordsFake: vi.fn(),
@@ -16,6 +18,7 @@ const {
   getApprovedUserByEmailFake: vi.fn(),
   consumeUserDailyRateLimitFake: vi.fn(),
   sendEmailFake: vi.fn(),
+  getUserAccessStatusFake: vi.fn(),
 }));
 
 // Exercise the real router, auth configuration, and reset action; fake only I/O.
@@ -39,12 +42,14 @@ vi.mock("@/env", () => ({
 }));
 vi.mock("@/features/auth/queries", () => ({
   getApprovedUserByEmail: getApprovedUserByEmailFake,
-  getUserAccessStatusByEmail: vi.fn(),
 }));
 vi.mock("@/lib/rate-limit/user-rate-limit", () => ({
   consumeUserDailyRateLimit: consumeUserDailyRateLimitFake,
 }));
 vi.mock("@/lib/email/provider", () => ({ sendEmail: sendEmailFake }));
+vi.mock("@/lib/auth/access-control", () => ({
+  getUserAccessStatus: getUserAccessStatusFake,
+}));
 
 const appUrl = "http://localhost:3000";
 const resetUser = {
@@ -64,31 +69,31 @@ function resetRequest() {
   });
 }
 
+beforeEach(() => {
+  vi.resetModules();
+  vi.resetAllMocks();
+  vi.stubEnv("BETTER_AUTH_URL", appUrl);
+  vi.stubEnv(
+    "BETTER_AUTH_SECRET",
+    "auth-boundary-test-secret-with-at-least-32-characters",
+  );
+  findAuthRecordFake.mockResolvedValue(null);
+  findAuthRecordsFake.mockResolvedValue([]);
+  createAuthRecordFake.mockImplementation(async ({ data }) => ({
+    id: "verification-1",
+    ...data,
+  }));
+  deleteAuthRecordsFake.mockResolvedValue(0);
+  getApprovedUserByEmailFake.mockResolvedValue(null);
+  consumeUserDailyRateLimitFake.mockResolvedValue({ limited: false });
+  sendEmailFake.mockResolvedValue({ success: true, id: "email-1" });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe("public auth HTTP boundary", () => {
-  beforeEach(() => {
-    vi.resetModules();
-    vi.resetAllMocks();
-    vi.stubEnv("BETTER_AUTH_URL", appUrl);
-    vi.stubEnv(
-      "BETTER_AUTH_SECRET",
-      "auth-boundary-test-secret-with-at-least-32-characters",
-    );
-    findAuthRecordFake.mockResolvedValue(null);
-    findAuthRecordsFake.mockResolvedValue([]);
-    createAuthRecordFake.mockImplementation(async ({ data }) => ({
-      id: "verification-1",
-      ...data,
-    }));
-    deleteAuthRecordsFake.mockResolvedValue(0);
-    getApprovedUserByEmailFake.mockResolvedValue(null);
-    consumeUserDailyRateLimitFake.mockResolvedValue({ limited: false });
-    sendEmailFake.mockResolvedValue({ success: true, id: "email-1" });
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it.each(["pending", "blocked"])(
     "cannot send reset email directly for a %s account",
     async (accessStatus) => {
@@ -284,5 +289,85 @@ describe("public auth HTTP boundary", () => {
       requestPasswordResetAction({ email: resetUser.email }),
     ).resolves.toMatchObject({ success: false, errorCode: "auth.rateLimited" });
     expect(sendEmailFake).not.toHaveBeenCalled();
+  });
+});
+
+describe("sign-in access", () => {
+  const password = "correct-password";
+  const member = { ...resetUser, id: "member-1" };
+
+  async function signIn(withPassword: string) {
+    const { getAuth } = await import("@/lib/auth/auth");
+    return getAuth().api.signInEmail({
+      body: { email: member.email, password: withPassword },
+    });
+  }
+
+  function createdModels() {
+    return createAuthRecordFake.mock.calls.map(([{ model }]) => model);
+  }
+
+  beforeEach(async () => {
+    const passwordHash = await hashPassword(password);
+    findAuthRecordFake.mockImplementation(async ({ model, where }) =>
+      model === "user" && where[0]?.value === member.email
+        ? {
+            ...member,
+            account: [
+              {
+                id: "account-1",
+                providerId: "credential",
+                accountId: member.id,
+                userId: member.id,
+                password: passwordHash,
+              },
+            ],
+          }
+        : null,
+    );
+  });
+
+  it("gives an approved account a session", async () => {
+    getUserAccessStatusFake.mockResolvedValue("approved");
+
+    await expect(signIn(password)).resolves.toMatchObject({
+      token: expect.any(String),
+    });
+    expect(createdModels()).toEqual(["session"]);
+  });
+
+  it.each(["pending", "blocked"] as const)(
+    "tells a %s account why only after its password matched",
+    async (status) => {
+      getUserAccessStatusFake.mockResolvedValue(status);
+      const { deniedSignInStatus } = await import("@/lib/auth/sign-in-access");
+      const refusal = (withPassword: string) =>
+        signIn(withPassword).catch((error: unknown) => error);
+
+      expect(deniedSignInStatus(await refusal(password))).toBe(status);
+      expect(deniedSignInStatus(await refusal("wrong-password"))).toBeNull();
+      expect(
+        deniedSignInStatus(new Error(`ACCOUNT_${status.toUpperCase()}`)),
+      ).toBeNull();
+      expect(createdModels()).toEqual([]);
+    },
+  );
+
+  it("answers sign-up for a taken email like a new one, with no session", async () => {
+    const { getAuth } = await import("@/lib/auth/auth");
+    const signUp = (email: string) =>
+      getAuth().api.signUpEmail({
+        body: { email, password: "new-password", name: "New member" },
+      });
+
+    const fresh = await signUp("new@example.invalid");
+    const taken = await signUp(member.email);
+
+    expect(taken.token).toBeNull();
+    expect(fresh.token).toBeNull();
+    expect(Object.keys(taken.user).sort()).toEqual(
+      Object.keys(fresh.user).sort(),
+    );
+    expect(createdModels()).toEqual(["user", "account"]);
   });
 });

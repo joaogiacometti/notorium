@@ -15,12 +15,19 @@ test("approved user can log in", async ({ page }) => {
   await expect(page.getByTestId("account-menu-trigger")).toBeVisible();
 });
 
-test("pending user cannot log in", async ({ page }) => {
+test("pending user learns the status only with the right password", async ({
+  page,
+}) => {
   const user = await ensureE2EUser("pending");
   await clearUserSessions(user.userId);
 
   await page.goto("/login");
   await page.locator("#form-login-email").fill(user.email);
+  await page.locator("#form-login-password").fill(`${user.password}-wrong`);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Login failed.")).toBeVisible();
+  await expect(page.getByText(/pending approval/i)).toHaveCount(0);
+
   await page.locator("#form-login-password").fill(user.password);
   await page.getByRole("button", { name: "Sign in" }).click();
 

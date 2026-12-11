@@ -1,9 +1,10 @@
+import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { allowSessionFor } from "@/lib/auth/sign-in-access";
 import { LIMITS } from "@/lib/config/limits";
 
 const {
   getApprovedUserByEmailMock,
-  getUserAccessStatusByEmailMock,
   consumeUserDailyRateLimitMock,
   requestPasswordResetMock,
   resetPasswordMock,
@@ -12,9 +13,9 @@ const {
   signOutMock,
   getServerEnvMock,
   checkAuthRateLimitFake,
+  getUserAccessStatusFake,
 } = vi.hoisted(() => ({
   getApprovedUserByEmailMock: vi.fn(),
-  getUserAccessStatusByEmailMock: vi.fn(),
   consumeUserDailyRateLimitMock: vi.fn(),
   requestPasswordResetMock: vi.fn(),
   resetPasswordMock: vi.fn(),
@@ -23,6 +24,7 @@ const {
   signOutMock: vi.fn(),
   getServerEnvMock: vi.fn(),
   checkAuthRateLimitFake: vi.fn(),
+  getUserAccessStatusFake: vi.fn(),
 }));
 
 vi.mock("@/env", () => ({
@@ -35,7 +37,10 @@ vi.mock("@/features/auth/mutations", () => ({
 
 vi.mock("@/features/auth/queries", () => ({
   getApprovedUserByEmail: getApprovedUserByEmailMock,
-  getUserAccessStatusByEmail: getUserAccessStatusByEmailMock,
+}));
+
+vi.mock("@/lib/auth/access-control", () => ({
+  getUserAccessStatus: getUserAccessStatusFake,
 }));
 
 vi.mock("@/lib/auth/auth", () => ({
@@ -214,32 +219,7 @@ describe("auth email normalization", () => {
     });
   });
 
-  it.each(["pending", "blocked"])(
-    "rejects mixed-case login for a %s account before creating a session",
-    async (status) => {
-      getUserAccessStatusByEmailMock.mockImplementation(async (email) =>
-        email === "user@example.com" ? status : null,
-      );
-      const { loginAction } = await import("@/app/actions/auth");
-
-      const result = await loginAction({
-        email: "  User@Example.COM  ",
-        password: "securepass",
-      });
-
-      expect(result).toMatchObject({
-        success: false,
-        errorCode:
-          status === "pending" ? "auth.accessPending" : "auth.accessBlocked",
-      });
-      expect(signInEmailMock).not.toHaveBeenCalled();
-    },
-  );
-
-  it("allows approved login using the same email for approval and authentication", async () => {
-    getUserAccessStatusByEmailMock.mockImplementation(async (email) =>
-      email === "user@example.com" ? "approved" : null,
-    );
+  it("signs in an approved account with the normalized email", async () => {
     const { loginAction } = await import("@/app/actions/auth");
 
     const result = await loginAction({
@@ -248,9 +228,6 @@ describe("auth email normalization", () => {
     });
 
     expect(result).toEqual({ success: true, data: { redirectTo: "/" } });
-    expect(getUserAccessStatusByEmailMock).toHaveBeenCalledWith(
-      "user@example.com",
-    );
     expect(signInEmailMock).toHaveBeenCalledWith({
       body: { email: "user@example.com", password: "securepass" },
     });
@@ -275,6 +252,49 @@ describe("auth email normalization", () => {
         email: "user@example.com",
         redirectTo: "https://notorium.example.com/reset-password",
       },
+    });
+  });
+});
+
+describe("login access", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    checkAuthRateLimitFake.mockResolvedValue({ limited: false });
+  });
+
+  async function login(password: string) {
+    const { loginAction } = await import("@/app/actions/auth");
+    return loginAction({ email: "user@example.com", password });
+  }
+
+  it.each([
+    ["pending", "auth.accessPending"],
+    ["blocked", "auth.accessBlocked"],
+  ] as const)(
+    "tells a %s account its status when sign-in refuses the session",
+    async (status, errorCode) => {
+      getUserAccessStatusFake.mockResolvedValue(status);
+      // better-auth reaches the session gate only after the password matched.
+      signInEmailMock.mockImplementation(() => allowSessionFor("user-1"));
+
+      expect(await login("securepass")).toMatchObject({
+        success: false,
+        errorCode,
+      });
+    },
+  );
+
+  it("gives a wrong password the generic failure", async () => {
+    signInEmailMock.mockRejectedValue(
+      APIError.from("UNAUTHORIZED", {
+        code: "INVALID_EMAIL_OR_PASSWORD",
+        message: "Invalid email or password",
+      }),
+    );
+
+    expect(await login("wrongpass")).toMatchObject({
+      success: false,
+      errorCode: "auth.loginFailed",
     });
   });
 });
