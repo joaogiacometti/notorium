@@ -44,7 +44,6 @@ export interface ReadBlobResult {
   stream: ReadableStream<Uint8Array>;
   contentType: string;
   contentDisposition: string;
-  cacheControl: string;
   etag: string;
   /** Bytes in this response: the requested range when `contentRange` is set. */
   size: number;

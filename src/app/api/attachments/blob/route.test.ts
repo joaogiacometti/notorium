@@ -47,7 +47,6 @@ describe("GET /api/attachments/blob", () => {
       stream: createStream("ok"),
       contentType: "image/png",
       contentDisposition: "inline",
-      cacheControl: "private, max-age=0",
       etag: "etag-1",
       size: 2,
       contentRange: null,
@@ -114,9 +113,40 @@ describe("GET /api/attachments/blob", () => {
     await expect(response.text()).resolves.toBe("ok");
     expect(response.headers.get("content-type")).toBe("image/png");
     expect(response.headers.get("content-disposition")).toBe("inline");
-    expect(response.headers.get("cache-control")).toBe("private, max-age=0");
+    expect(response.headers.get("cache-control")).toBe("private, no-cache");
     expect(response.headers.get("etag")).toBe("etag-1");
     expect(response.headers.get("content-length")).toBe("2");
+  });
+
+  it("confirms a cached copy without reading storage", async () => {
+    const { GET } = await import("@/app/api/attachments/blob/route");
+    const response = await GET(
+      getRouteRequest("notorium/files/user-1/book.pdf", {
+        "if-none-match": "etag-1",
+      }),
+    );
+
+    expect(response.status).toBe(304);
+    expect(response.headers.get("etag")).toBe("etag-1");
+    expect(readBlobMock).not.toHaveBeenCalled();
+  });
+
+  it("checks the session and owner before confirming a cached copy", async () => {
+    const { GET } = await import("@/app/api/attachments/blob/route");
+    const otherOwner = await GET(
+      getRouteRequest("notorium/files/user-2/book.pdf", {
+        "if-none-match": "etag-1",
+      }),
+    );
+    getOptionalSessionMock.mockResolvedValueOnce(null);
+    const signedOut = await GET(
+      getRouteRequest("notorium/files/user-1/book.pdf", {
+        "if-none-match": "etag-1",
+      }),
+    );
+
+    expect(otherOwner.status).toBe(403);
+    expect(signedOut.status).toBe(401);
   });
 
   it("answers a valid range request with partial content", async () => {
@@ -124,7 +154,6 @@ describe("GET /api/attachments/blob", () => {
       stream: createStream("pdf"),
       contentType: "application/pdf",
       contentDisposition: "inline",
-      cacheControl: "private, max-age=0",
       etag: "etag-2",
       size: 3,
       contentRange: "bytes 0-2/1000",

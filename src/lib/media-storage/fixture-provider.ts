@@ -73,7 +73,6 @@ async function readFixtureBlobRange(
         : streamFixtureBlob(rootDir, input.pathname, span.start, span.end),
     contentType: head.contentType,
     contentDisposition: "inline",
-    cacheControl: "private, max-age=0",
     etag: `"${head.size}-${head.uploadedAt.getTime()}"`,
     size: span.end - span.start + 1,
     contentRange: input.range

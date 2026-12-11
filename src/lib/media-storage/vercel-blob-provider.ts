@@ -64,7 +64,6 @@ export function createVercelBlobMediaStorageProvider(): MediaStorageProvider {
       stream: result.stream,
       contentType: result.blob.contentType,
       contentDisposition: result.blob.contentDisposition,
-      cacheControl: result.blob.cacheControl,
       etag: result.blob.etag,
       size: result.blob.size,
       contentRange: result.headers.get("content-range"),

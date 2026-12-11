@@ -10,6 +10,10 @@ import {
   type ReadBlobResult,
 } from "@/lib/media-storage/provider";
 
+// `no-cache` lets the browser keep the blob but ask before each reuse, so a
+// signed-out browser or another account can't reopen it from its cache.
+const BLOB_CACHE_CONTROL = "private, no-cache";
+
 export async function GET(request: Request): Promise<Response> {
   const session = await getOptionalSession();
   if (!session) {
@@ -26,6 +30,18 @@ export async function GET(request: Request): Promise<Response> {
 
   if (parsedPath.ownerId !== session.user.id) {
     return new Response(null, { status: 403 });
+  }
+
+  // A stored pathname is unique and never overwritten, so a copy the browser
+  // already holds is still current. Confirming it without reading storage
+  // keeps repeat opens off the storage bill, which counts every read as data
+  // transfer, while the session and owner checks above still run every time.
+  const cachedEtag = request.headers.get("if-none-match");
+  if (cachedEtag) {
+    return new Response(null, {
+      status: 304,
+      headers: { etag: cachedEtag, "cache-control": BLOB_CACHE_CONTROL },
+    });
   }
 
   const provider = await getMediaStorageProvider();
@@ -76,7 +92,7 @@ function buildBlobResponseHeaders(blob: ReadBlobResult): Headers {
   const headers = new Headers();
   headers.set("content-type", blob.contentType);
   headers.set("content-disposition", blob.contentDisposition);
-  headers.set("cache-control", blob.cacheControl);
+  headers.set("cache-control", BLOB_CACHE_CONTROL);
   headers.set("etag", blob.etag);
   headers.set("content-length", String(blob.size));
   headers.set("accept-ranges", "bytes");
