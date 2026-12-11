@@ -1,6 +1,15 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { file } from "@/db/schema";
+import {
+  deleteFixtureBlobs,
+  writeFixtureBlob,
+} from "@/lib/media-storage/fixture-blob-store";
+import { buildMediaStoragePathname } from "@/lib/media-storage/storage-pathname";
+
+const mediaStorageFixtureDir =
+  process.env.NOTORIUM_MEDIA_STORAGE_FIXTURE_DIR ??
+  "test-results/media-storage-fixture";
 
 /** Reads a user's file by title, or null when it does not exist. */
 export async function getFileByTitle(userId: string, title: string) {
@@ -18,4 +27,49 @@ export async function getFileByTitle(userId: string, title: string) {
     .limit(1);
 
   return existingFile ?? null;
+}
+
+/**
+ * Stores a PDF in a folder as a finished upload would: the bytes in fixture
+ * media storage and its file row. The row goes with its folder; call
+ * `deleteBlob` to remove the stored bytes.
+ *
+ * @example const pdf = await createStoredPdf(userId, folderId, "Book", buildTextPdf([["Hello"]]), 1);
+ */
+export async function createStoredPdf(
+  userId: string,
+  folderId: string,
+  title: string,
+  bytes: Buffer,
+  pageCount: number,
+) {
+  const pathname = buildMediaStoragePathname({
+    userId,
+    context: "files",
+    fileName: "book.pdf",
+    fallbackFileName: "file",
+  });
+  await writeFixtureBlob(
+    mediaStorageFixtureDir,
+    pathname,
+    bytes,
+    "application/pdf",
+  );
+  const [stored] = await getDb()
+    .insert(file)
+    .values({
+      userId,
+      folderId,
+      type: "pdf",
+      title,
+      fileName: "book.pdf",
+      blobPathname: pathname,
+      sizeBytes: bytes.length,
+      pageCount,
+    })
+    .returning({ id: file.id });
+  return {
+    id: stored.id,
+    deleteBlob: () => deleteFixtureBlobs(mediaStorageFixtureDir, [pathname]),
+  };
 }
