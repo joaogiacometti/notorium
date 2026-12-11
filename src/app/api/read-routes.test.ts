@@ -4,6 +4,7 @@ import { decodeReadPayload } from "@/lib/read-api/read-payload";
 const queries = vi.hoisted(() => ({
   getAccountSettingsForUser: vi.fn(),
   getFlashcardsManagePageForUser: vi.fn(),
+  getFlashcardManageSelectionItemsForUser: vi.fn(),
   getFlashcardContentsForUser: vi.fn(),
   getFlashcardReviewStateForUser: vi.fn(),
   ensureFsrsSettings: vi.fn(),
@@ -107,6 +108,38 @@ describe("read route handlers", () => {
     expect(queries.getFlashcardsManagePageForUser).toHaveBeenCalledWith(
       "user-1",
       expect.objectContaining({ filter: "struggling" }),
+    );
+  });
+
+  it("manage ids passes filters for the session user and rejects unknown ones", async () => {
+    const route = import("@/app/api/flashcards/manage-ids/route");
+    queries.getFlashcardManageSelectionItemsForUser.mockResolvedValue([
+      { id: "c1", studyLater: true, archived: false },
+    ]);
+
+    const ok = await callRoute(
+      route,
+      "/api/flashcards/manage-ids?folderId=f1&filter=studyLater&search=cell",
+    );
+    const bad = await callRoute(
+      route,
+      "/api/flashcards/manage-ids?filter=invalid",
+    );
+
+    expect(ok).toEqual({
+      status: 200,
+      body: [{ id: "c1", studyLater: true, archived: false }],
+    });
+    expect(bad.status).toBe(400);
+    expect(
+      queries.getFlashcardManageSelectionItemsForUser,
+    ).toHaveBeenCalledExactlyOnceWith(
+      "user-1",
+      expect.objectContaining({
+        folderId: "f1",
+        filter: "studyLater",
+        search: "cell",
+      }),
     );
   });
 

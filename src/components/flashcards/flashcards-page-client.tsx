@@ -40,7 +40,7 @@ export function FlashcardsPageClient({
           folders={folders}
           selectedFolderId={scopedFolderId}
           onPendingChange={setIsFolderChanging}
-          className="min-w-0 max-w-xs flex-1"
+          className="w-full"
         />
       }
       isScopeChanging={isFolderChanging}

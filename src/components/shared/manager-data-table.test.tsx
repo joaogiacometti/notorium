@@ -22,7 +22,6 @@ interface TestRow {
 const columns: ManagerColumn<TestRow>[] = [
   {
     id: "label",
-    header: "Label",
     cell: (row) => row.label,
   },
 ];
@@ -81,14 +80,19 @@ function readCheckboxStates(scope: ParentNode, slot: string): string[] {
   ).map((checkbox) => checkbox.getAttribute("aria-checked") ?? "missing");
 }
 
-async function clickSelectCell(scope: ParentNode, slot: string, index: number) {
+async function clickSelectCell(
+  scope: ParentNode,
+  slot: string,
+  index: number,
+  init: MouseEventInit = {},
+) {
   const selectCell = scope.querySelectorAll(
     `[data-slot="${slot}"] [data-no-row-click]`,
   )[index];
 
   await act(async () => {
     selectCell?.dispatchEvent(
-      new MouseEvent("click", { bubbles: true, cancelable: true }),
+      new MouseEvent("click", { bubbles: true, cancelable: true, ...init }),
     );
   });
 }
@@ -332,7 +336,7 @@ describe("ManagerDataTable", () => {
     expect(row?.getAttribute("data-selected")).toBe("true");
   });
 
-  it("renders page size controls when a page size handler is provided", async () => {
+  it("renders without a column header bar or page-size picker", async () => {
     await act(async () => {
       root.render(
         <ManagerDataTable
@@ -341,21 +345,30 @@ describe("ManagerDataTable", () => {
           emptyLabel="No rows"
           getRowId={(row) => row.id}
           onPageIndexChange={() => {}}
-          onPageSizeChange={() => {}}
           pageIndex={0}
           pageSize={25}
-          pageSizeLabel="Rows"
-          pageSizeOptions={[10, 25, 50, 100, 250, 500]}
         />,
       );
     });
 
-    const pageSizeTrigger = container.querySelector(
-      '[role="combobox"][aria-label="Rows"]',
-    );
+    expect(container.querySelector('[data-slot="table-header"]')).toBeNull();
+    expect(container.querySelector('[role="combobox"]')).toBeNull();
+  });
 
-    expect(container.textContent).toContain("Rows");
-    expect(pageSizeTrigger?.textContent).toContain("25");
+  it("marks the table when any row is selected so checkboxes stay visible during multi-select", async () => {
+    await act(async () => {
+      root.render(<SelectionHarness rows={selectionRows} />);
+    });
+
+    expect(container.querySelector('[data-has-selection="true"]')).toBeNull();
+
+    await clickSelectCell(container, "table-body", 0);
+    expect(
+      container.querySelector('[data-has-selection="true"]'),
+    ).not.toBeNull();
+
+    await clickSelectCell(container, "table-body", 0);
+    expect(container.querySelector('[data-has-selection="true"]')).toBeNull();
   });
 
   // Regression: selection checkboxes must update on every toggle under React Compiler.
@@ -383,52 +396,7 @@ describe("ManagerDataTable", () => {
     ]);
   });
 
-  it("moves the header checkbox through mixed, checked, and unchecked", async () => {
-    await act(async () => {
-      root.render(<SelectionHarness rows={selectionRows} />);
-    });
-
-    await clickSelectCell(container, "table-body", 0);
-    expect(readCheckboxStates(container, "table-header")).toEqual(["mixed"]);
-
-    await clickSelectCell(container, "table-header", 0);
-    expect(readCheckboxStates(container, "table-header")).toEqual(["true"]);
-    expect(readCheckboxStates(container, "table-body")).toEqual([
-      "true",
-      "true",
-      "true",
-    ]);
-
-    await clickSelectCell(container, "table-header", 0);
-    expect(readCheckboxStates(container, "table-header")).toEqual(["false"]);
-    expect(readCheckboxStates(container, "table-body")).toEqual([
-      "false",
-      "false",
-      "false",
-    ]);
-  });
-
-  it("recomputes the header checkbox when the page rows change", async () => {
-    await act(async () => {
-      root.render(<SelectionHarness rows={selectionRows.slice(0, 1)} />);
-    });
-
-    await clickSelectCell(container, "table-body", 0);
-    expect(readCheckboxStates(container, "table-header")).toEqual(["true"]);
-
-    await act(async () => {
-      root.render(<SelectionHarness rows={selectionRows} />);
-    });
-
-    expect(readCheckboxStates(container, "table-header")).toEqual(["mixed"]);
-    expect(readCheckboxStates(container, "table-body")).toEqual([
-      "true",
-      "false",
-      "false",
-    ]);
-  });
-
-  it("slices client-paginated rows and preserves off-page selections when toggling all", async () => {
+  it("slices client-paginated rows and preserves off-page selections across pages", async () => {
     await act(async () => {
       root.render(<PaginatedHarness rows={selectionRows} />);
     });
@@ -441,11 +409,10 @@ describe("ManagerDataTable", () => {
       ).map((row) => row.textContent),
     ).toEqual(["Alpha", "Beta"]);
 
-    // Select all on page 1, then move to page 2 and select all there.
-    await clickSelectCell(container, "table-header", 0);
+    await clickSelectCell(container, "table-body", 0);
     expect(
       container.querySelector('[data-testid="selected"]')?.textContent,
-    ).toBe("row-1,row-2");
+    ).toBe("row-1");
 
     const nextButton = container.querySelector<HTMLButtonElement>(
       'button[aria-label="Next"]',
@@ -461,18 +428,17 @@ describe("ManagerDataTable", () => {
         ),
       ).map((row) => row.textContent),
     ).toEqual(["Gamma"]);
-    expect(readCheckboxStates(container, "table-header")).toEqual(["false"]);
 
-    await clickSelectCell(container, "table-header", 0);
+    await clickSelectCell(container, "table-body", 0);
     expect(
       container.querySelector('[data-testid="selected"]')?.textContent,
-    ).toBe("row-1,row-2,row-3");
+    ).toBe("row-1,row-3");
 
-    // Clearing page 2 leaves page 1 selected.
-    await clickSelectCell(container, "table-header", 0);
+    // Deselecting page 2 leaves page 1 selected.
+    await clickSelectCell(container, "table-body", 0);
     expect(
       container.querySelector('[data-testid="selected"]')?.textContent,
-    ).toBe("row-1,row-2");
+    ).toBe("row-1");
   });
 
   it("toggles selection once when activating a checkbox directly", async () => {
@@ -506,5 +472,65 @@ describe("ManagerDataTable", () => {
     expect(onSelectedRowIdsChange).toHaveBeenCalledTimes(1);
     expect(onSelectedRowIdsChange).toHaveBeenCalledWith(["row-1"]);
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("selects and deselects ranges with Shift+Click in either direction", async () => {
+    const fourRows: TestRow[] = [
+      { id: "row-1", label: "Alpha" },
+      { id: "row-2", label: "Beta" },
+      { id: "row-3", label: "Gamma" },
+      { id: "row-4", label: "Delta" },
+    ];
+
+    await act(async () => {
+      root.render(<SelectionHarness rows={fourRows} />);
+    });
+
+    await clickSelectCell(container, "table-body", 0);
+    await clickSelectCell(container, "table-body", 2, { shiftKey: true });
+
+    expect(readCheckboxStates(container, "table-body")).toEqual([
+      "true",
+      "true",
+      "true",
+      "false",
+    ]);
+
+    // Shift+Clicking a checked row deselects the range back to the anchor.
+    await clickSelectCell(container, "table-body", 1, { shiftKey: true });
+
+    expect(readCheckboxStates(container, "table-body")).toEqual([
+      "true",
+      "false",
+      "false",
+      "false",
+    ]);
+
+    // Selecting upward from the bottom row spans all rows between them.
+    await clickSelectCell(container, "table-body", 3);
+    await clickSelectCell(container, "table-body", 1, { shiftKey: true });
+
+    expect(readCheckboxStates(container, "table-body")).toEqual([
+      "true",
+      "true",
+      "true",
+      "true",
+    ]);
+  });
+
+  it("does not span a Shift+Click range after selection is cleared", async () => {
+    await act(async () => {
+      root.render(<SelectionHarness rows={selectionRows} />);
+    });
+
+    await clickSelectCell(container, "table-body", 0);
+    await clickSelectCell(container, "table-body", 0);
+    await clickSelectCell(container, "table-body", 2, { shiftKey: true });
+
+    expect(readCheckboxStates(container, "table-body")).toEqual([
+      "false",
+      "false",
+      "true",
+    ]);
   });
 });

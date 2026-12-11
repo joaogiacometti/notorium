@@ -11,40 +11,31 @@ export default function AdminLoading() {
         maxWidth="3xl"
       >
         <AdminPageHeader />
-        {/* Mirrors the user list: search and status filter, then the table. */}
+        {/* Mirrors the user list: single-row search and status filter, then the frameless list. */}
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-9 w-32" />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Skeleton className="h-9 min-w-0 flex-1" />
+            <Skeleton className="h-9 w-32 shrink-0" />
           </div>
-          <div className="overflow-hidden rounded-lg border bg-card">
-            <TableSkeleton
-              headerClassName="py-3"
-              // Phones hide the email column, as the table does.
-              columnsClassName="grid-cols-[minmax(0,1fr)_5rem_2.25rem] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5rem_2.25rem]"
-              headers={[
-                { className: "h-4 w-16" },
-                { className: "h-4 w-14 max-sm:hidden" },
-                { className: "h-4 w-14" },
+          <TableSkeleton
+            // Phones hide the email column, as the table does.
+            columnsClassName="grid-cols-[minmax(0,1fr)_5rem_2.75rem] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5rem_2.75rem]"
+            rows={[
+              [
+                { className: "h-4 w-3/4" },
+                { className: "h-3.5 w-4/5 max-sm:hidden" },
+                { className: "h-5 w-16" },
                 { content: <div /> },
-              ]}
-              rows={[
-                [
-                  { className: "h-5 w-full" },
-                  { className: "h-5 w-full max-sm:hidden" },
-                  { className: "h-5 w-full" },
-                  { className: "size-8 self-center" },
-                ],
-              ]}
-              rowClassName="py-2.5"
-              rowCount={3}
-              footer={[
-                { className: "mr-auto h-4 w-40" },
-                { className: "size-8" },
-                { className: "size-8" },
-              ]}
-            />
-          </div>
+              ],
+            ]}
+            rowClassName="py-2.5"
+            rowCount={5}
+            footer={[
+              { className: "mr-auto h-3.5 w-32" },
+              { className: "size-8" },
+              { className: "size-8" },
+            ]}
+          />
         </div>
       </DetailPageLayout>
     </main>

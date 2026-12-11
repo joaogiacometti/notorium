@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronsUpDown, Loader2 } from "lucide-react";
+import { Check, ChevronsUpDown, Folder, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
@@ -15,6 +15,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { formatFolderPath } from "@/features/folders/paths";
 import type { FolderOption } from "@/features/folders/types";
 import { getFlashcardsHref } from "@/lib/navigation/detail-page-back-link";
 import { useSmoothedLoadingState } from "@/lib/react/use-smoothed-loading-state";
@@ -56,7 +57,9 @@ export function FolderScopeFilter({
   const selectedFolder = folders.find(
     (folder) => folder.id === selectedFolderId,
   );
-  const selectedLabel = selectedFolder?.path ?? "All folders";
+  const selectedLabel = selectedFolder
+    ? formatFolderPath(selectedFolder.path)
+    : "All folders";
   const filteredFolders = getFilteredFolders(folders, searchQuery);
 
   useEffect(() => {
@@ -114,21 +117,22 @@ export function FolderScopeFilter({
             aria-expanded={open}
             aria-label="Filter by folder"
             disabled={isPending}
-            className="inline-flex h-9 w-full max-w-xs items-center justify-between gap-2 rounded-md border bg-background px-3 text-sm outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            className="inline-flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-sm outline-none transition-[color,box-shadow] hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 dark:bg-input/30 dark:hover:bg-input/50"
           >
+            <Folder className="size-3.5 shrink-0 text-muted-foreground" />
             <span className="min-w-0 flex-1 truncate text-left">
               {selectedLabel}
             </span>
             {isPendingVisible ? (
-              <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" />
+              <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
             ) : (
-              <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
+              <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground opacity-60" />
             )}
           </button>
         </PopoverTrigger>
         <PopoverContent
           align="start"
-          className="w-(--radix-popover-trigger-width) p-0"
+          className="w-64 max-w-[calc(100vw-2rem)] p-0"
         >
           <Command shouldFilter={false}>
             <CommandInput
@@ -149,7 +153,7 @@ export function FolderScopeFilter({
                 <ScopeCommandItem
                   key={folder.id}
                   value={folder.id}
-                  label={folder.path}
+                  label={formatFolderPath(folder.path)}
                   selected={folder.id === selectedFolderId}
                   onSelect={handleSelect}
                 />
@@ -197,7 +201,9 @@ function getFilteredFolders(folders: FolderOption[], query: string) {
     return folders;
   }
 
-  return folders.filter((folder) =>
-    folder.path.toLowerCase().includes(normalizedQuery),
+  return folders.filter(
+    (folder) =>
+      folder.path.toLowerCase().includes(normalizedQuery) ||
+      formatFolderPath(folder.path).toLowerCase().includes(normalizedQuery),
   );
 }

@@ -23,7 +23,7 @@ function createFlashcard(
     folderId: "deck-1",
     front: testDocument("Very long front content for a flashcard manager row"),
     folderName: "Biology",
-    folderPath: "Biology / Cells",
+    folderPath: "Biology::Cells",
     updatedAt: new Date("2026-04-20T10:00:00.000Z"),
     studyLaterAt: null,
     archivedAt: null,
@@ -126,14 +126,16 @@ describe("FlashcardsManagerTable", () => {
     expect(container.querySelector('[aria-label="Next"]')).toBeNull();
   });
 
-  it("shows each front's folder beneath it for phones", async () => {
-    await renderTable([createFlashcard()]);
+  it("formats stored :: folder paths with slash separators on desktop and phones", async () => {
+    await renderTable([createFlashcard({ folderPath: "CS::AI::Search" })]);
 
     const frontCell = container
       .querySelector('a[href="/flashcards/flashcard-1"]')
       ?.closest('[data-slot="table-cell"]');
 
-    expect(frontCell?.textContent).toContain("Biology / Cells");
+    expect(frontCell?.textContent).toContain("CS / AI / Search");
+    expect(container.textContent).toContain("CS / AI / Search");
+    expect(container.textContent).not.toContain("CS::AI::Search");
   });
 
   it("shows lapse counts only when asked", async () => {
@@ -170,7 +172,6 @@ describe("FlashcardsManagerTable", () => {
           onCopyRequested={() => {}}
           onMoveRequested={() => {}}
           onPageIndexChange={() => {}}
-          onPageSizeChange={() => {}}
           onDeleteRequested={() => {}}
           onResetRequested={() => {}}
           onStudyLaterToggleRequested={() => {}}

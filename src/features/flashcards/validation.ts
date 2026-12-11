@@ -8,6 +8,7 @@ import {
   richTextDocumentSchema,
 } from "@/lib/editor/document";
 import { countInternalAttachmentImages } from "@/lib/editor/document-content";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination/page-size";
 import {
   bulkIdsSchema,
   idSchema,
@@ -212,19 +213,27 @@ export function resolveFlashcardManageFilter(
   return parsed.success ? parsed.data : undefined;
 }
 
-export const flashcardsManageQuerySchema = z.object({
-  pageIndex: z.number().int().min(0).default(0),
-  pageSize: z
-    .number()
-    .int()
-    .min(LIMITS.pageSizeMin)
-    .max(LIMITS.pageSizeMax)
-    .default(25),
+export const flashcardsManageIdsQuerySchema = z.object({
   folderId: idSchema.optional(),
   folderIds: optionalBulkIdsSchema,
   search: z.string().trim().max(LIMITS.searchQueryMax).optional(),
   filter: flashcardManageFilterSchema.optional(),
 });
+
+export type FlashcardsManageIdsQueryInput = z.infer<
+  typeof flashcardsManageIdsQuerySchema
+>;
+
+export const flashcardsManageQuerySchema =
+  flashcardsManageIdsQuerySchema.extend({
+    pageIndex: z.number().int().min(0).default(0),
+    pageSize: z
+      .number()
+      .int()
+      .min(LIMITS.pageSizeMin)
+      .max(LIMITS.pageSizeMax)
+      .default(DEFAULT_PAGE_SIZE),
+  });
 
 export type FlashcardsManageQueryInput = z.infer<
   typeof flashcardsManageQuerySchema

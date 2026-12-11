@@ -31,6 +31,7 @@ const baseProps = {
   bulkMarks: {
     intents: { studyLater: "mark", archive: "archive" },
     isSaving: false,
+    confirmation: null,
     applyStudyLater: vi.fn(),
     applyArchive: vi.fn(),
   } as BulkCardMarks,
@@ -292,6 +293,31 @@ describe("FlashcardsManagerToolbar", () => {
     ).not.toBeNull();
   });
 
+  it("toggles select-all from the selection toolbar", async () => {
+    const onToggle = vi.fn();
+
+    await act(async () => {
+      root.render(
+        <FlashcardsManagerToolbar
+          {...baseProps}
+          selectedFlashcardIds={["flashcard-1"]}
+          selectAll={{ checked: "indeterminate", onToggle }}
+        />,
+      );
+    });
+
+    const checkbox = container.querySelector<HTMLButtonElement>(
+      '[role="checkbox"][aria-label="Select all on this page"]',
+    );
+    expect(checkbox?.getAttribute("aria-checked")).toBe("mixed");
+
+    await act(async () => {
+      checkbox?.click();
+    });
+
+    expect(onToggle).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
   it("disables bulk study later when every selected card is archived", async () => {
     await act(async () => {
       root.render(
@@ -311,5 +337,77 @@ describe("FlashcardsManagerToolbar", () => {
         'button[aria-label="Study later"]',
       )?.disabled,
     ).toBe(true);
+  });
+
+  it("offers selecting all matching cards inline and shows when all are selected", async () => {
+    const onSelectAll = vi.fn();
+
+    await act(async () => {
+      root.render(
+        <FlashcardsManagerToolbar
+          {...baseProps}
+          selectedFlashcardIds={["flashcard-1", "flashcard-2"]}
+          selectAll={{
+            checked: true,
+            onToggle: vi.fn(),
+            matchingAction: {
+              label: "Select all 142",
+              isLoading: false,
+              onSelectAll,
+            },
+          }}
+        />,
+      );
+    });
+
+    const selectAllButton = Array.from(
+      container.querySelectorAll("button"),
+    ).find((button) => button.textContent?.includes("Select all 142"));
+    expect(selectAllButton).toBeTruthy();
+
+    await act(async () => {
+      selectAllButton?.click();
+    });
+    expect(onSelectAll).toHaveBeenCalledOnce();
+
+    await act(async () => {
+      root.render(
+        <FlashcardsManagerToolbar
+          {...baseProps}
+          selectedFlashcardIds={["flashcard-1", "flashcard-2"]}
+          selectAll={{
+            checked: true,
+            onToggle: vi.fn(),
+            matchingAction: {
+              label: "Select all 142",
+              isLoading: true,
+              onSelectAll,
+            },
+          }}
+        />,
+      );
+    });
+
+    const loadingButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent?.includes("Selecting…"),
+    ) as HTMLButtonElement | undefined;
+    expect(loadingButton?.disabled).toBe(true);
+
+    await act(async () => {
+      root.render(
+        <FlashcardsManagerToolbar
+          {...baseProps}
+          selectedFlashcardIds={["flashcard-1", "flashcard-2"]}
+          selectAll={{
+            checked: true,
+            allMatchingSelected: true,
+            onToggle: vi.fn(),
+          }}
+        />,
+      );
+    });
+
+    expect(container.textContent).toContain("All 2 selected");
+    expect(container.textContent).not.toContain("Select all 142");
   });
 });

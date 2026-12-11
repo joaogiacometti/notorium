@@ -233,7 +233,6 @@ function TriageHarness({
           onCopyRequested={() => {}}
           onMoveRequested={() => {}}
           onPageIndexChange={() => {}}
-          onPageSizeChange={() => {}}
           onDeleteRequested={() => {}}
           onResetRequested={() => {}}
           onStudyLaterToggleRequested={() => {}}

@@ -5,33 +5,26 @@ import { useRouter } from "next/navigation";
 import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
+  useRef,
   useTransition,
 } from "react";
 import {
-  getSelectAllCheckedState,
-  type SelectAllCheckedState,
+  getSelectionRangeIds,
   setRowsSelected,
   shouldIgnoreRowClick,
 } from "@/components/shared/manager-data-table-helpers";
-import { OptionSelect } from "@/components/shared/option-select";
+import { ROW_SELECT_TRIGGER_CLASS } from "@/components/shared/row-action-visibility";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination/page-size";
 import { useSmoothedLoadingState } from "@/lib/react/use-smoothed-loading-state";
 import { cn } from "@/lib/utils";
 
 export interface ManagerColumn<TRow> {
   id: string;
-  header?: ReactNode;
   cell: (row: TRow) => ReactNode;
-  /** Width and visibility classes for this column's header and body cells. */
+  /** Width and visibility classes for this column's cells. */
   className?: string;
 }
 
@@ -55,11 +48,8 @@ interface ManagerDataTableProps<TRow> {
   loadingDelayMs?: number;
   loadingSkeleton?: ReactNode;
   onSelectedRowIdsChange?: (rowIds: string[]) => void;
-  onPageSizeChange?: (pageSize: number) => void;
   pageCount?: number;
   pageSize?: number;
-  pageSizeLabel?: string;
-  pageSizeOptions?: readonly number[];
   selectedRowIds?: string[];
   selectionAriaLabel?: string;
   selectionColumnClassName?: string;
@@ -67,27 +57,34 @@ interface ManagerDataTableProps<TRow> {
 
 const LOADING_MINIMUM_VISIBLE_MS = 250;
 
-function SelectionCheckbox({
+function RowSelectionCheckbox({
   checked,
-  onCheckedChange,
+  onToggle,
   ariaLabel,
-  className,
 }: Readonly<{
-  checked: SelectAllCheckedState;
-  onCheckedChange: (checked: boolean) => void;
+  checked: boolean;
+  onToggle: (checked: boolean, shiftKey: boolean) => void;
   ariaLabel: string;
-  className: string;
 }>) {
+  const shiftKeyRef = useRef(false);
+
   return (
     <div className="flex h-full w-full items-center justify-center">
       <Checkbox
         checked={checked}
-        onClick={(event) => event.stopPropagation()}
-        onCheckedChange={(nextChecked) => onCheckedChange(Boolean(nextChecked))}
+        onClick={(event) => {
+          event.stopPropagation();
+          shiftKeyRef.current = event.shiftKey;
+        }}
+        onCheckedChange={(nextChecked) => {
+          const shiftKey = shiftKeyRef.current;
+          shiftKeyRef.current = false;
+          onToggle(Boolean(nextChecked), shiftKey);
+        }}
         aria-label={ariaLabel}
         className={cn(
-          "pointer-events-none border-border text-muted-foreground/60 transition-opacity hover:opacity-100 data-[state=checked]:border-primary data-[state=checked]:opacity-100",
-          className,
+          ROW_SELECT_TRIGGER_CLASS,
+          "pointer-events-none border-muted-foreground/70 data-[state=checked]:border-primary",
         )}
       />
     </div>
@@ -102,7 +99,6 @@ export function ManagerDataTable<TRow>({
   getRowClassName,
   getRowHref,
   onPageIndexChange,
-  onPageSizeChange,
   pageIndex,
   summary,
   isLoading = false,
@@ -110,15 +106,14 @@ export function ManagerDataTable<TRow>({
   loadingSkeleton,
   onSelectedRowIdsChange,
   pageCount,
-  pageSize = 25,
-  pageSizeLabel = "Rows per page",
-  pageSizeOptions,
+  pageSize = DEFAULT_PAGE_SIZE,
   selectedRowIds,
   selectionAriaLabel = "Select row",
   selectionColumnClassName,
 }: Readonly<ManagerDataTableProps<TRow>>) {
   const router = useRouter();
   const [, startNavTransition] = useTransition();
+  const lastToggledRowIdRef = useRef<string | null>(null);
   const showLoadingSkeleton = useSmoothedLoadingState(isLoading, {
     delayMs: loadingDelayMs,
     minimumVisibleMs: LOADING_MINIMUM_VISIBLE_MS,
@@ -140,12 +135,9 @@ export function ManagerDataTable<TRow>({
   const isEmpty = visibleRows.length === 0;
   const hasSelection = Boolean(onSelectedRowIdsChange);
   const selectedIds = selectedRowIds ?? [];
+  const hasActiveSelection = selectedIds.length > 0;
   const selectedIdSet = new Set(selectedIds);
   const visibleRowIds = visibleRows.map(getRowId);
-  const selectAllChecked = getSelectAllCheckedState(
-    visibleRowIds,
-    selectedIdSet,
-  );
 
   // Clicks on the row's own link (or other controls) are left to the browser;
   // the rest of the row mirrors that link: Ctrl/Cmd and middle-click open a
@@ -167,56 +159,31 @@ export function ManagerDataTable<TRow>({
     onSelectedRowIdsChange?.(setRowsSelected(selectedIds, rowIds, checked));
   }
 
+  function handleRowToggle(rowId: string, checked: boolean, shiftKey: boolean) {
+    const targetIds =
+      shiftKey && hasActiveSelection
+        ? getSelectionRangeIds(
+            visibleRowIds,
+            lastToggledRowIdRef.current,
+            rowId,
+          )
+        : [rowId];
+    lastToggledRowIdRef.current = rowId;
+    updateSelection(targetIds, checked);
+  }
+
   return (
     <div
       className="flex h-full min-h-0 min-w-0 flex-1 flex-col"
       aria-busy={isLoading}
+      data-has-selection={hasActiveSelection ? "true" : undefined}
     >
       {showLoadingSkeleton && loadingSkeleton ? (
         loadingSkeleton
       ) : (
         <>
-          <div className="relative min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-auto">
+          <div className="relative min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-auto border-t border-border/70">
             <Table className={cn(isEmpty ? "h-full" : null)}>
-              <TableHeader>
-                <TableRow className="border-b bg-muted/50 hover:bg-muted/50">
-                  {hasSelection ? (
-                    <TableHead
-                      className={cn(
-                        "sticky top-0 z-raised h-12 border-b bg-muted/50 px-2",
-                        selectionColumnClassName,
-                      )}
-                      data-no-row-click
-                      onClick={() =>
-                        updateSelection(
-                          visibleRowIds,
-                          selectAllChecked !== true,
-                        )
-                      }
-                    >
-                      <SelectionCheckbox
-                        checked={selectAllChecked}
-                        onCheckedChange={(checked) =>
-                          updateSelection(visibleRowIds, checked)
-                        }
-                        ariaLabel={selectionAriaLabel}
-                        className="opacity-80"
-                      />
-                    </TableHead>
-                  ) : null}
-                  {columns.map((column) => (
-                    <TableHead
-                      key={column.id}
-                      className={cn(
-                        "sticky top-0 z-raised h-12 border-b bg-muted/50 px-3",
-                        column.className,
-                      )}
-                    >
-                      {column.header ?? null}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
               <TableBody className={cn(isEmpty ? "h-full" : null)}>
                 {isEmpty ? (
                   <TableRow className="h-full hover:bg-transparent">
@@ -238,7 +205,7 @@ export function ManagerDataTable<TRow>({
                       <TableRow
                         key={rowId}
                         className={cn(
-                          "group border-b transition-colors duration-150 hover:bg-muted/50",
+                          "group border-b border-border/60 transition-colors duration-150 hover:bg-muted/50",
                           isSelected ? "bg-muted" : null,
                           getRowHref
                             ? "cursor-pointer focus-within:bg-muted/50"
@@ -268,22 +235,27 @@ export function ManagerDataTable<TRow>({
                         {hasSelection ? (
                           <TableCell
                             className={cn(
-                              // Tighter on phones, where cells stack metadata.
-                              "px-2 py-2 align-middle sm:py-3",
+                              "py-2 pr-1.5 pl-1 align-middle",
                               selectionColumnClassName,
                             )}
                             data-no-row-click
-                            onClick={() =>
-                              updateSelection([rowId], !isSelected)
+                            onMouseDown={(event) => {
+                              if (event.shiftKey) event.preventDefault();
+                            }}
+                            onClick={(event) =>
+                              handleRowToggle(
+                                rowId,
+                                !isSelected,
+                                event.shiftKey,
+                              )
                             }
                           >
-                            <SelectionCheckbox
+                            <RowSelectionCheckbox
                               checked={isSelected}
-                              onCheckedChange={(checked) =>
-                                updateSelection([rowId], checked)
+                              onToggle={(checked, shiftKey) =>
+                                handleRowToggle(rowId, checked, shiftKey)
                               }
                               ariaLabel={selectionAriaLabel}
-                              className="opacity-70"
                             />
                           </TableCell>
                         ) : null}
@@ -291,8 +263,7 @@ export function ManagerDataTable<TRow>({
                           <TableCell
                             key={column.id}
                             className={cn(
-                              // Tighter on phones, where cells stack metadata.
-                              "px-3 py-2 align-middle sm:py-3",
+                              "px-2 py-2 align-middle",
                               column.className,
                             )}
                           >
@@ -306,11 +277,11 @@ export function ManagerDataTable<TRow>({
               </TableBody>
             </Table>
           </div>
-          <div className="flex min-h-12 items-center justify-between gap-2 border-t bg-muted/50 px-4 py-2">
+          <div className="flex min-h-10 items-center justify-between gap-2 border-t border-border/70 px-1 pt-2">
             {/* Announces the new count when search or filters change it. */}
             <p
               role="status"
-              className="min-w-0 truncate text-sm text-muted-foreground"
+              className="min-w-0 truncate text-xs text-muted-foreground tabular-nums"
             >
               {[
                 summary,
@@ -319,52 +290,30 @@ export function ManagerDataTable<TRow>({
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            <div className="flex shrink-0 items-center gap-2">
-              {onPageSizeChange &&
-              pageSizeOptions &&
-              pageSizeOptions.length > 0 ? (
-                // Phones keep the default page size; the row stays one line.
-                <div className="flex items-center gap-2 text-sm text-muted-foreground max-sm:hidden">
-                  <span className="whitespace-nowrap">{pageSizeLabel}</span>
-                  <OptionSelect
-                    aria-label={pageSizeLabel}
-                    size="sm"
-                    className="border-border"
-                    disabled={isLoading}
-                    value={String(pageSize)}
-                    options={pageSizeOptions.map((option) => ({
-                      value: String(option),
-                      label: String(option),
-                    }))}
-                    onValueChange={(value) => onPageSizeChange(Number(value))}
-                  />
-                </div>
-              ) : null}
-              {hasPages ? (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    onClick={() => onPageIndexChange(pageIndex - 1)}
-                    disabled={isLoading || !canPreviousPage}
-                    aria-label="Previous"
-                  >
-                    <ChevronLeft />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    onClick={() => onPageIndexChange(pageIndex + 1)}
-                    disabled={isLoading || !canNextPage}
-                    aria-label="Next"
-                  >
-                    <ChevronRight />
-                  </Button>
-                </>
-              ) : null}
-            </div>
+            {hasPages ? (
+              <div className="flex shrink-0 items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => onPageIndexChange(pageIndex - 1)}
+                  disabled={isLoading || !canPreviousPage}
+                  aria-label="Previous"
+                >
+                  <ChevronLeft />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => onPageIndexChange(pageIndex + 1)}
+                  disabled={isLoading || !canNextPage}
+                  aria-label="Next"
+                >
+                  <ChevronRight />
+                </Button>
+              </div>
+            ) : null}
           </div>
         </>
       )}

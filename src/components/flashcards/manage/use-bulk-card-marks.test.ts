@@ -38,4 +38,13 @@ describe("resolveBulkMarkIntents", () => {
       ]),
     ).toEqual({ studyLater: null, archive: "unarchive" });
   });
+
+  it("resolves intents from off-page boolean selection metadata", () => {
+    expect(
+      resolveBulkMarkIntents([
+        { id: "a", studyLater: true, archived: false },
+        { id: "b", studyLater: true, archived: false },
+      ]),
+    ).toEqual({ studyLater: "clear", archive: "archive" });
+  });
 });

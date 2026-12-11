@@ -70,3 +70,24 @@ export function setRowsSelected(
   const toRemove = new Set(rowIds);
   return selectedRowIds.filter((id) => !toRemove.has(id));
 }
+
+/**
+ * Ids from `anchorRowId` through `targetRowId` (inclusive) in `visibleRowIds`,
+ * or `[targetRowId]` when there is no visible anchor to span from.
+ *
+ * @example
+ * getSelectionRangeIds(["a", "b", "c", "d"], "a", "c"); // ["a", "b", "c"]
+ */
+export function getSelectionRangeIds(
+  visibleRowIds: readonly string[],
+  anchorRowId: string | null,
+  targetRowId: string,
+): string[] {
+  if (!anchorRowId) return [targetRowId];
+  const anchorIndex = visibleRowIds.indexOf(anchorRowId);
+  const targetIndex = visibleRowIds.indexOf(targetRowId);
+  if (anchorIndex === -1 || targetIndex === -1) return [targetRowId];
+  const start = Math.min(anchorIndex, targetIndex);
+  const end = Math.max(anchorIndex, targetIndex);
+  return visibleRowIds.slice(start, end + 1);
+}

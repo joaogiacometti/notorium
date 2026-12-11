@@ -10,11 +10,10 @@ import {
   type ManagerColumn,
   ManagerDataTable,
 } from "@/components/shared/manager-data-table";
-import { TableHeaderLabel } from "@/components/shared/table-header-label";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
 import type { FlashcardManageItem } from "@/features/flashcards/types";
+import { formatFolderPath } from "@/features/folders/paths";
 import type { RichTextDocument } from "@/lib/editor/document";
-import { PAGE_SIZE_OPTIONS } from "@/lib/pagination/page-size";
 import { cn } from "@/lib/utils";
 
 interface FlashcardsManagerTableProps {
@@ -29,7 +28,6 @@ interface FlashcardsManagerTableProps {
   onCopyRequested: (flashcardId: string) => void;
   onMoveRequested: (flashcard: FlashcardTarget) => void;
   onPageIndexChange: (pageIndex: number) => void;
-  onPageSizeChange: (pageSize: number) => void;
   onDeleteRequested: (flashcard: FlashcardTarget) => void;
   onResetRequested: (flashcard: FlashcardTarget) => void;
   onStudyLaterToggleRequested: (flashcard: FlashcardManageItem) => void;
@@ -37,8 +35,8 @@ interface FlashcardsManagerTableProps {
   onSelectedFlashcardIdsChange: (ids: string[]) => void;
   getRowHref: (flashcard: FlashcardManageItem) => string;
   /**
-   * The rows are the current page's triage suggestions. Paging or a new page
-   * size would leave the analyzed page, so both wait until they are cleared.
+   * The rows are the current page's triage suggestions. Paging would leave
+   * the analyzed page, so pagination waits until they are cleared.
    */
   triaging?: boolean;
 }
@@ -58,7 +56,7 @@ function LapseCountMarker({ lapseCount }: Readonly<{ lapseCount: number }>) {
 
   return (
     <span
-      className="flex shrink-0 items-center justify-end gap-0.5 py-1 text-xs text-muted-foreground"
+      className="flex shrink-0 items-center justify-end gap-0.5 text-xs text-muted-foreground tabular-nums"
       role="img"
       aria-label={label}
       title={label}
@@ -89,8 +87,10 @@ function FrontCell({
   archived: boolean;
   studyLater: boolean;
 }>) {
+  const formattedFolderPath = folderPath ? formatFolderPath(folderPath) : "";
+
   return (
-    <div className="min-w-0 py-1">
+    <div className="min-w-0">
       <div className="flex min-w-0 items-center gap-1.5">
         {archived ? (
           <Archive
@@ -113,16 +113,16 @@ function FrontCell({
           href={href}
           prefetch={false}
           className={cn(
-            "min-w-0 line-clamp-2 whitespace-normal break-words rounded-sm text-sm font-semibold leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "min-w-0 line-clamp-2 whitespace-normal break-words rounded-sm text-sm font-normal leading-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             archived ? "text-muted-foreground" : "text-foreground/95",
           )}
         >
           <DocumentInlinePreview value={front} />
         </Link>
       </div>
-      {folderPath ? (
-        <p className="truncate text-xs text-muted-foreground sm:hidden">
-          {folderPath}
+      {formattedFolderPath ? (
+        <p className="mt-0.5 truncate text-xs text-muted-foreground sm:hidden">
+          {formattedFolderPath}
         </p>
       ) : null}
       <RowTriageSuggestion cardId={id} />
@@ -132,10 +132,10 @@ function FrontCell({
 
 // A triage suggestion adds a line under the front; the row's other cells
 // stay level with the front's first line instead of centering, and the 16px
-// checkbox drops to the middle of that line's 24px box. Duplicate block rows
+// checkbox drops to the middle of that line's 20px box. Duplicate block rows
 // share a tint and a left accent, with no rule between them.
 const triageRowClassName = cn(
-  "[&:has([data-triage-suggestion])>td]:align-top [&:has([data-triage-suggestion])>td:first-child>*]:mt-2",
+  "[&:has([data-triage-suggestion])>td]:align-top [&:has([data-triage-suggestion])>td:first-child>*]:mt-0.5",
   "[&:has([data-triage-block])]:bg-muted/40 [&:has([data-triage-block])>td:first-child]:shadow-[inset_2px_0_0_var(--intent-info-fill)]",
   "[&:has([data-triage-block=inner])]:border-b-0",
 );
@@ -143,7 +143,6 @@ const triageRowClassName = cn(
 const lapseCountColumn: ManagerColumn<FlashcardManageItem> = {
   id: "lapseCount",
   className: "w-12 min-w-12",
-  header: <div className="w-12 min-w-12" />,
   cell: (flashcard) => <LapseCountMarker lapseCount={flashcard.lapseCount} />,
 };
 
@@ -163,10 +162,9 @@ function getColumns(
   return [
     {
       id: "front",
-      // max-w-0 lets the percentage widths win over content width, so long
-      // text truncates instead of widening the table.
-      className: "w-full max-w-0 sm:w-[65%] lg:w-full",
-      header: <TableHeaderLabel>Front</TableHeaderLabel>,
+      // max-w-0 lets the widths win over content width, so long text wraps
+      // or truncates instead of widening the table.
+      className: "w-full max-w-0 sm:w-[64%] lg:w-auto",
       cell: (flashcard) => (
         <FrontCell
           id={flashcard.id}
@@ -181,26 +179,27 @@ function getColumns(
     {
       id: "folderPath",
       // Phones show the folder beneath the front instead.
-      className: "max-sm:hidden w-[35%] max-w-0 lg:w-36 lg:max-w-36",
-      header: <TableHeaderLabel>Folder</TableHeaderLabel>,
-      cell: (flashcard) => (
-        <div
-          className="truncate py-1 text-sm leading-6 text-muted-foreground"
-          title={flashcard.folderPath ?? undefined}
-        >
-          {flashcard.folderPath}
-        </div>
-      ),
+      className: "max-sm:hidden w-[36%] max-w-0 lg:w-56 lg:max-w-56",
+      cell: (flashcard) => {
+        const formattedPath = formatFolderPath(flashcard.folderPath);
+        return (
+          <div
+            className="truncate text-right text-xs text-muted-foreground"
+            title={formattedPath || undefined}
+          >
+            {formattedPath}
+          </div>
+        );
+      },
     },
     ...(showLapseCount ? [lapseCountColumn] : []),
     {
       id: "actions",
-      className: "w-14 min-w-14",
-      header: <div className="flex w-14 min-w-14 justify-start" />,
+      className: "w-11 min-w-11 pr-3 pl-0",
       cell: (flashcard) => {
         const target = { id: flashcard.id, front: flashcard.front };
         return (
-          <div className="flex w-14 min-w-14 items-center justify-start pl-1">
+          <div className="flex w-8 items-center justify-end">
             <FlashcardsTableRowActions
               onCopyRequested={() => onCopyRequested(flashcard.id)}
               onMoveRequested={() => onMoveRequested(target)}
@@ -234,7 +233,6 @@ export function FlashcardsManagerTable({
   onCopyRequested,
   onMoveRequested,
   onPageIndexChange,
-  onPageSizeChange,
   onDeleteRequested,
   onResetRequested,
   onStudyLaterToggleRequested,
@@ -266,8 +264,6 @@ export function FlashcardsManagerTable({
       pageIndex={pageIndex}
       pageCount={triaging ? 1 : pageCount}
       pageSize={pageSize}
-      pageSizeOptions={PAGE_SIZE_OPTIONS}
-      pageSizeLabel="Rows"
       isLoading={isLoading}
       loadingDelayMs={0}
       loadingSkeleton={
@@ -276,7 +272,6 @@ export function FlashcardsManagerTable({
         </div>
       }
       onPageIndexChange={onPageIndexChange}
-      onPageSizeChange={triaging ? undefined : onPageSizeChange}
       selectedRowIds={selectedFlashcardIds}
       onSelectedRowIdsChange={onSelectedFlashcardIdsChange}
       selectionAriaLabel="Select flashcard"
@@ -304,40 +299,20 @@ export function FlashcardsManagerTableSkeleton({
   return (
     <TableSkeleton
       className={cn("flex h-full flex-col", className)}
-      headerClassName="py-3"
-      // Phones hide the folder column, as the table does.
-      columnsClassName="grid-cols-[2.25rem_minmax(0,1fr)_3.5rem] sm:grid-cols-[2.25rem_minmax(0,1.85fr)_minmax(0,1fr)_3.5rem]"
-      headers={[
-        {
-          content: (
-            <div className="h-4 w-4 rounded-sm self-center justify-self-center bg-muted" />
-          ),
-        },
-        { className: "h-4 w-16" },
-        { className: "h-4 w-20 max-sm:hidden" },
-        { content: <div /> },
-      ]}
+      // Matches the hidden checkbox spacer, front, desktop folder, and actions column.
+      columnsClassName="grid-cols-[2.25rem_minmax(0,1fr)_2.75rem] sm:grid-cols-[2.25rem_minmax(0,1fr)_10rem_2.75rem]"
       rows={[
         [
-          {
-            className: "h-4 w-4 rounded-sm self-center justify-self-center",
-          },
-          {
-            className: "h-6 w-full",
-          },
-          { className: "h-6 w-full max-sm:hidden" },
-          {
-            className: "h-8 w-8 self-center justify-self-start ml-1",
-          },
+          { content: <div /> },
+          { className: "h-4 w-3/4" },
+          { className: "h-3.5 w-24 justify-self-end max-sm:hidden" },
+          { content: <div /> },
         ],
       ]}
       rowClassName="py-2.5"
-      rowCount={3}
+      rowCount={8}
       footer={[
-        // Count and page label, the "Rows" size select (not on phones),
-        // then the previous/next arrows.
-        { className: "mr-auto h-4 w-40" },
-        { className: "h-8 w-28 max-sm:hidden" },
+        { className: "mr-auto h-3.5 w-36" },
         { className: "size-8" },
         { className: "size-8" },
       ]}

@@ -7,6 +7,14 @@ export function folderPathSegments(path: string): string[] {
 }
 
 /**
+ * Formats a stored `::` folder path for compact display.
+ * @example formatFolderPath("CS::AI::Search"); // "CS / AI / Search"
+ */
+export function formatFolderPath(path: string): string {
+  return path.replaceAll("::", " / ");
+}
+
+/**
  * The folder matching a path, ignoring case, as folder pickers compare names.
  * @example findFolderByPath(folders, "cs::oop")?.path; // "CS::OOP"
  */

@@ -3,9 +3,13 @@ import type { FlashcardReviewStateQueryInput } from "@/features/flashcard-review
 import type {
   FlashcardContentItem,
   FlashcardManagePage,
+  FlashcardSelectionItem,
   SimilarFlashcard,
 } from "@/features/flashcards/types";
-import type { FlashcardsManageQueryInput } from "@/features/flashcards/validation";
+import type {
+  FlashcardsManageIdsQueryInput,
+  FlashcardsManageQueryInput,
+} from "@/features/flashcards/validation";
 import { LIMITS } from "@/lib/config/limits";
 import { fetchReadApi } from "@/lib/read-api/read-api-client";
 
@@ -20,6 +24,22 @@ export function fetchFlashcardsManagePage(
 ): Promise<FlashcardManagePage> {
   return fetchReadApi<FlashcardManagePage>(
     "/api/flashcards/manage-page",
+    query,
+  );
+}
+
+/**
+ * Load ordered ids and mark flags for flashcards matching the manage filters,
+ * used by "Select all" across pages.
+ *
+ * @example
+ * const items = await fetchFlashcardManageSelectionItems({ folderId, filter });
+ */
+export function fetchFlashcardManageSelectionItems(
+  query: FlashcardsManageIdsQueryInput,
+): Promise<FlashcardSelectionItem[]> {
+  return fetchReadApi<FlashcardSelectionItem[]>(
+    "/api/flashcards/manage-ids",
     query,
   );
 }

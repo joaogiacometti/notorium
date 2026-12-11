@@ -33,16 +33,21 @@ export function useFlashcardCopy(): FlashcardCopyControls {
     setPendingCopyCount((count) => count - 1);
   }
 
-  // Copy selected cards in table order, not the order they were ticked.
+  // Copy single-page selections in table order; cross-page selections keep
+  // their order (Select all matching already arrives in table order).
   function copySelectedFlashcards(
     rows: ReadonlyArray<{ id: string }>,
     selectedIds: readonly string[],
   ) {
-    const selected = new Set(selectedIds);
-    const orderedIds = rows
-      .filter((row) => selected.has(row.id))
-      .map((row) => row.id);
-    return copyFlashcardsById(orderedIds);
+    const rowIds = new Set(rows.map((row) => row.id));
+    if (selectedIds.every((id) => rowIds.has(id))) {
+      const selected = new Set(selectedIds);
+      const orderedIds = rows
+        .filter((row) => selected.has(row.id))
+        .map((row) => row.id);
+      return copyFlashcardsById(orderedIds);
+    }
+    return copyFlashcardsById([...selectedIds]);
   }
 
   return {

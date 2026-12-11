@@ -10,12 +10,10 @@ export interface TableSkeletonCell {
 interface TableSkeletonProps {
   /** Grid columns as utilities, e.g. `grid-cols-[1fr_5rem] sm:grid-cols-[…]`. */
   columnsClassName: string;
-  headers: TableSkeletonCell[];
   rowCount?: number;
   rows: TableSkeletonCell[] | TableSkeletonCell[][];
   footer?: TableSkeletonCell[];
   className?: string;
-  headerClassName?: string;
   rowClassName?: string;
   footerClassName?: string;
 }
@@ -64,12 +62,10 @@ function renderCell(
 
 export function TableSkeleton({
   columnsClassName,
-  headers,
-  rowCount = 3,
+  rowCount = 6,
   rows,
   footer,
   className,
-  headerClassName,
   rowClassName,
   footerClassName,
 }: Readonly<TableSkeletonProps>) {
@@ -77,22 +73,21 @@ export function TableSkeleton({
 
   return (
     <div className={className}>
-      <div className={cn("border-b bg-muted/50 px-4 py-4", headerClassName)}>
-        <div className={cn("grid gap-4", columnsClassName)}>
-          {headers.map((cell, index) =>
-            renderCell(cell, `header-${index}`, "h-4 w-16"),
-          )}
-        </div>
-      </div>
-      <div className="space-y-0">
+      <div className="border-t border-border/70">
         {normalizedRows.map((row) => (
-          <div key={row.key} className={cn("border-b px-4 py-3", rowClassName)}>
-            <div className={cn("grid gap-4", columnsClassName)}>
+          <div
+            key={row.key}
+            className={cn(
+              "border-b border-border/60 px-2 py-2.5",
+              rowClassName,
+            )}
+          >
+            <div className={cn("grid items-center gap-3", columnsClassName)}>
               {row.cells.map((cell, columnIndex) =>
                 renderCell(
                   cell,
                   `${row.key}-cell-${columnIndex + 1}`,
-                  "h-14 w-full",
+                  "h-5 w-full",
                 ),
               )}
             </div>
@@ -102,12 +97,12 @@ export function TableSkeleton({
       {footer ? (
         <div
           className={cn(
-            "flex min-h-12 items-center gap-2 border-t bg-muted/50 px-4 py-2",
+            "flex min-h-10 items-center gap-1 border-t border-border/70 px-1 pt-2",
             footerClassName,
           )}
         >
           {footer.map((cell, index) =>
-            renderCell(cell, `footer-${index + 1}`, "h-8 w-24"),
+            renderCell(cell, `footer-${index + 1}`, "h-4 w-24"),
           )}
         </div>
       ) : null}

@@ -125,4 +125,21 @@ describe("useFlashcardCopy", () => {
     });
     expect(controls.isCopying).toBe(false);
   });
+
+  it("includes off-page selected ids without dropping them", async () => {
+    const pageRows = [{ id: "a" }, { id: "b" }];
+
+    await act(async () => {
+      const copy = controls.copySelectedFlashcards(pageRows, [
+        "a",
+        "b",
+        "c",
+        "d",
+      ]);
+      contents.current?.resolve(0);
+      await copy;
+    });
+
+    expect(contents.current?.requestedIds).toEqual([["a", "b", "c", "d"]]);
+  });
 });

@@ -26,7 +26,11 @@ import { useFlashcardTriage } from "@/components/flashcards/manage/use-flashcard
 import { useFlashcardsManagerController } from "@/components/flashcards/manage/use-flashcards-manager-controller";
 import { saveFlashcardsArchived } from "@/components/flashcards/shared/save-flashcard-mark";
 import { toggleStudyLater } from "@/components/flashcards/shared/toggle-study-later";
-import { Card } from "@/components/ui/card";
+import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
+import {
+  getSelectAllCheckedState,
+  setRowsSelected,
+} from "@/components/shared/manager-data-table-helpers";
 import type { FlashcardManagePage } from "@/features/flashcards/types";
 import type { FlashcardManageFilter } from "@/features/flashcards/validation";
 import { LIMITS } from "@/lib/config/limits";
@@ -62,17 +66,19 @@ export function FlashcardsManager({
     dialog,
     flashcards,
     isAtFolderLimit,
+    isSelectingAllMatching,
     managePageQuery,
     pageIndex,
     searchQuery,
     clearSelection,
+    selectAllMatching,
     selectedFolderId,
     selectedFlashcardIds,
+    selectedMarksById,
     filter,
     setFilter,
     setDialog,
     setPageIndex,
-    setPageSize,
     setSearchQuery,
     setSelectedFlashcardIds,
     total,
@@ -87,6 +93,7 @@ export function FlashcardsManager({
   const bulkMarks = useBulkCardMarks({
     flashcards,
     selectedIds: selectedFlashcardIds,
+    selectedMarksById,
     onSaved: clearSelection,
   });
   const [drafting, setDrafting] = useState<TriageDrafting | null>(null);
@@ -98,6 +105,30 @@ export function FlashcardsManager({
   const pageIds = flashcards.map((card) => card.id);
   // While suggestions show, only their cards do, duplicates side by side.
   const triageRows = arrangeDuplicateBlocks(flashcards, triage.suggestionFor);
+  const visibleRowIds = triageRows.rows.map((card) => card.id);
+  const selectAllChecked = getSelectAllCheckedState(
+    visibleRowIds,
+    new Set(selectedFlashcardIds),
+  );
+  const maxSelectableTotal = Math.min(total, LIMITS.flashcardBulkSelectMax);
+  const allMatchingSelected =
+    !triageRows.triaging &&
+    total > visibleRowIds.length &&
+    selectedFlashcardIds.length >= total;
+  const matchingAction =
+    !triageRows.triaging &&
+    selectAllChecked === true &&
+    total > visibleRowIds.length &&
+    selectedFlashcardIds.length < maxSelectableTotal
+      ? {
+          label:
+            total > LIMITS.flashcardBulkSelectMax
+              ? `Select first ${LIMITS.flashcardBulkSelectMax}`
+              : `Select all ${total}`,
+          isLoading: isSelectingAllMatching,
+          onSelectAll: () => void selectAllMatching(),
+        }
+      : undefined;
   const isManageScopeLoading =
     isScopeChanging ||
     (managePageQuery.isFetching && managePageQuery.isPlaceholderData);
@@ -120,7 +151,7 @@ export function FlashcardsManager({
 
     return (
       <TriageProvider triage={triage} blockPositions={triageRows.positions}>
-        <Card className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg bg-card py-0">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <FlashcardsManagerTable
             flashcards={triageRows.rows}
             triaging={triageRows.triaging}
@@ -135,7 +166,6 @@ export function FlashcardsManager({
             }
             onMoveRequested={(target) => setDialog({ kind: "move", target })}
             onPageIndexChange={setPageIndex}
-            onPageSizeChange={setPageSize}
             onDeleteRequested={(target) =>
               setDialog({ kind: "delete", target })
             }
@@ -157,7 +187,7 @@ export function FlashcardsManager({
               getFlashcardDetailHref(row.id, selectedFolderId)
             }
           />
-        </Card>
+        </div>
       </TriageProvider>
     );
   };
@@ -171,6 +201,20 @@ export function FlashcardsManager({
         selectedFlashcardIds={
           managePageQuery.isError ? [] : selectedFlashcardIds
         }
+        selectAll={{
+          checked: selectAllChecked,
+          allMatchingSelected,
+          matchingAction,
+          onToggle: (checked) => {
+            if (checked) {
+              setSelectedFlashcardIds(
+                setRowsSelected(selectedFlashcardIds, visibleRowIds, true),
+              );
+            } else {
+              clearSelection();
+            }
+          },
+        }}
         filter={filter}
         onFilterChange={setFilter}
         triage={{
@@ -187,7 +231,7 @@ export function FlashcardsManager({
         onOpenBulkMoveDialog={() => setDialog({ kind: "bulk-move" })}
         onOpenBulkDeleteDialog={() => setDialog({ kind: "bulk-delete" })}
         onOpenBulkResetDialog={() => setDialog({ kind: "bulk-reset" })}
-        onClearSelection={() => setSelectedFlashcardIds([])}
+        onClearSelection={clearSelection}
         bulkMarks={bulkMarks}
       />
       {selectedFolderId && isAtFolderLimit && (
@@ -228,10 +272,7 @@ export function FlashcardsManager({
         ids={selectedFlashcardIds}
         open={dialog?.kind === "bulk-move"}
         onOpenChange={(open) => setDialog(open ? { kind: "bulk-move" } : null)}
-        onMoved={(movedIds) => {
-          setSelectedFlashcardIds((currentIds) =>
-            currentIds.filter((id) => !movedIds.includes(id)),
-          );
+        onMoved={() => {
           clearSelection();
           setDialog(null);
         }}
@@ -243,10 +284,7 @@ export function FlashcardsManager({
           onOpenChange={(open) => {
             if (!open) setDialog(null);
           }}
-          onMoved={(movedIds) => {
-            setSelectedFlashcardIds((currentIds) =>
-              currentIds.filter((id) => !movedIds.includes(id)),
-            );
+          onMoved={() => {
             setDialog(null);
             clearSelection();
           }}
@@ -261,6 +299,20 @@ export function FlashcardsManager({
           setDialog(null);
         }}
       />
+      {bulkMarks.confirmation && (
+        <ActionConfirmationDialog
+          open
+          onOpenChange={bulkMarks.confirmation.onOpenChange}
+          title={bulkMarks.confirmation.title}
+          description={bulkMarks.confirmation.description}
+          confirmLabel={bulkMarks.confirmation.confirmLabel}
+          pendingLabel={bulkMarks.confirmation.pendingLabel}
+          confirmVariant="default"
+          isPending={bulkMarks.confirmation.isPending}
+          preventEscapeClose={bulkMarks.confirmation.isPending}
+          onConfirm={bulkMarks.confirmation.onConfirm}
+        />
+      )}
       {dialog?.kind === "delete" && (
         <DeleteFlashcardDialog
           flashcardId={dialog.target.id}

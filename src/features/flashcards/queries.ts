@@ -19,9 +19,11 @@ import type {
   FlashcardDetailEntity,
   FlashcardEntity,
   FlashcardManagePage,
+  FlashcardSelectionItem,
 } from "@/features/flashcards/types";
 import type {
   FlashcardManageFilter,
+  FlashcardsManageIdsQueryInput,
   FlashcardsManageQueryInput,
 } from "@/features/flashcards/validation";
 import {
@@ -30,6 +32,7 @@ import {
   getFolderPathMapForUser,
 } from "@/features/folders/queries";
 import { foldedContains } from "@/features/search/match-sql";
+import { LIMITS } from "@/lib/config/limits";
 import { buildContainsSearchPattern } from "@/lib/search/pattern";
 
 async function resolveScopedFolderIds(
@@ -127,20 +130,15 @@ async function buildManageFilters(
   return filters;
 }
 
-export async function getFlashcardsManagePageForUser(
+async function buildManageScope(
   userId: string,
-  {
-    pageIndex,
-    pageSize,
-    folderId,
-    folderIds,
-    search,
-    filter,
-  }: FlashcardsManageQueryInput,
-): Promise<FlashcardManagePage> {
+  { folderId, folderIds, search, filter }: FlashcardsManageIdsQueryInput,
+): Promise<{
+  where: SQL<unknown> | undefined;
+  orderBy: SQL<unknown>[];
+}> {
   const normalizedSearch = search?.trim() ?? "";
   const searchPattern = buildContainsSearchPattern(normalizedSearch);
-  const offset = pageIndex * pageSize;
   const filters = await buildManageFilters(userId, {
     folderId,
     folderIds,
@@ -155,9 +153,38 @@ export async function getFlashcardsManagePageForUser(
             foldedContains(flashcard.frontText, searchPattern),
             foldedContains(flashcard.backText, searchPattern),
             foldedContains(folder.name, searchPattern),
-          ),
+          ) as SQL<unknown>,
         ]
       : filters;
+
+  return {
+    where: and(...totalFilters),
+    orderBy: getFlashcardsManageOrderBy(
+      normalizedSearch,
+      searchPattern,
+      filter,
+    ),
+  };
+}
+
+export async function getFlashcardsManagePageForUser(
+  userId: string,
+  {
+    pageIndex,
+    pageSize,
+    folderId,
+    folderIds,
+    search,
+    filter,
+  }: FlashcardsManageQueryInput,
+): Promise<FlashcardManagePage> {
+  const offset = pageIndex * pageSize;
+  const { where, orderBy } = await buildManageScope(userId, {
+    folderId,
+    folderIds,
+    search,
+    filter,
+  });
 
   const [itemRows, totalRows, folderCountRows, folderPathMap] =
     await Promise.all([
@@ -174,21 +201,15 @@ export async function getFlashcardsManagePageForUser(
         })
         .from(flashcard)
         .innerJoin(folder, eq(flashcard.folderId, folder.id))
-        .where(and(...totalFilters))
-        .orderBy(
-          ...getFlashcardsManageOrderBy(
-            normalizedSearch,
-            searchPattern,
-            filter,
-          ),
-        )
+        .where(where)
+        .orderBy(...orderBy)
         .limit(pageSize)
         .offset(offset),
       getDb()
         .select({ total: count() })
         .from(flashcard)
         .innerJoin(folder, eq(flashcard.folderId, folder.id))
-        .where(and(...totalFilters)),
+        .where(where),
       folderId
         ? getDb()
             .select({ total: count() })
@@ -220,6 +241,38 @@ export async function getFlashcardsManagePageForUser(
     total: totalRows[0]?.total ?? 0,
     folderCardCount: folderId ? (folderCountRows[0]?.total ?? 0) : null,
   };
+}
+
+/**
+ * Loads ordered ids and mark flags for flashcards matching the manage filters,
+ * bounded by `LIMITS.flashcardBulkSelectMax` for cross-page selection.
+ *
+ * @example
+ * const items = await getFlashcardManageSelectionItemsForUser(userId, { filter: "studyLater" });
+ */
+export async function getFlashcardManageSelectionItemsForUser(
+  userId: string,
+  query: FlashcardsManageIdsQueryInput,
+): Promise<FlashcardSelectionItem[]> {
+  const { where, orderBy } = await buildManageScope(userId, query);
+
+  const rows = await getDb()
+    .select({
+      id: flashcard.id,
+      studyLaterAt: flashcard.studyLaterAt,
+      archivedAt: flashcard.archivedAt,
+    })
+    .from(flashcard)
+    .innerJoin(folder, eq(flashcard.folderId, folder.id))
+    .where(where)
+    .orderBy(...orderBy)
+    .limit(LIMITS.flashcardBulkSelectMax);
+
+  return rows.map((row) => ({
+    id: row.id,
+    studyLater: row.studyLaterAt !== null,
+    archived: row.archivedAt !== null,
+  }));
 }
 
 export async function getFlashcardByIdForUser(

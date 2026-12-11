@@ -4,6 +4,7 @@ import { DEFAULT_PAGE_SIZE, resolvePageSize } from "@/lib/pagination/page-size";
 describe("resolvePageSize", () => {
   it("accepts supported page sizes", () => {
     expect(resolvePageSize("10")).toBe(10);
+    expect(resolvePageSize("25")).toBe(25);
     expect(resolvePageSize("50")).toBe(50);
     expect(resolvePageSize("100")).toBe(100);
     expect(resolvePageSize("250")).toBe(250);

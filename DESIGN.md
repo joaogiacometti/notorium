@@ -25,7 +25,7 @@ every caller (focus ring, close button), never to fit one surface.
 | Page title and actions          | `PageHeader`                                                  |
 | Detail page                     | `DetailPageLayout`                                            |
 | Feature index                   | `FeaturePageShell`                                            |
-| List of records                 | `ManagerDataTable` in a `Card`; `TableHeaderLabel` headers    |
+| List of records                 | `ManagerDataTable` (frameless list, no outer `Card`)          |
 | List search                     | `SearchInput`                                                 |
 | Pick-one dropdown               | `OptionSelect`, never a bare `SelectValue`                    |
 | Keyboard shortcut               | `Kbd`, one per key or chord                                   |
@@ -71,20 +71,24 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
 
 ## Lists and tables
 
-- A list of records is one table pattern everywhere: a flat toolbar above a
-  `ManagerDataTable` card, never a toolbar inside its own card. The first row
-  holds `SearchInput` and, if the list has one, the primary create action (a
-  short label such as "Create" below `sm`); the second row holds the filters.
-  Toolbar controls share the `h-9` height.
-- Selecting rows swaps the filter row for "N selected" and icon actions with
-  tooltips, ending with Clear selection; nothing else moves.
-- The footer is one row: the count and page as muted text ("29 flashcards ·
-  Page 1 of 2"), then previous/next icon buttons; the page size control joins
-  from `sm`. With one page, only the count shows. The text is a `role="status"`
-  so count changes are announced. `ManagerDataTable` owns header, row density,
-  and footer markup.
+- A list of records is one flat pattern everywhere: a single-row toolbar on
+  desktop (wrapping cleanly on narrow screens) above a frameless
+  `ManagerDataTable` with hairline row dividers directly on the canvas — no
+  outer `Card`, no column header bar, and no shaded header/footer slabs.
+  Toolbar controls share the `h-9` height; primary create actions use a short
+  label such as "Create" below `sm`.
+- Row checkboxes reveal on row hover, focus, or active selection on fine
+  pointers (staying subtly visible on touch devices). Selecting rows swaps the
+  toolbar for select-all, "N selected", and icon actions with tooltips, ending
+  with Clear selection; nothing else moves.
+- The footer is one quiet hairline row: the count and page as muted
+  `tabular-nums` text ("72 flashcards · Page 1 of 2"), then ghost previous/next
+  icon buttons, with no page-size picker. With one page, only the count shows.
+  The text is a `role="status"` so count changes are announced.
+  `ManagerDataTable` owns row density and footer markup.
 - Below `sm`, secondary columns hide and their value moves under the primary
-  cell as muted `text-xs` metadata.
+  cell as muted `text-xs` metadata. Folder paths display with `/` separators
+  instead of raw `::`.
 
 ## Copy
 
@@ -140,7 +144,8 @@ Dashed borders distinguish three roles:
 - Form dialogs end with `DialogFooter`: an outline **Cancel** (`DialogClose`)
   then the primary submit. Footers keep the primitive's spacing.
 - Destructive actions are never the primary, default, or autofocused button.
-  Confirm only irreversible ones, naming the object in the title.
+  Confirm irreversible actions and bulk mutations, naming the object in the
+  title.
 - Open at most one dialog on top of another, and only to confirm.
 - Leaving state that lives only in the page (a quiz attempt with answers)
   asks first: `useLeaveGuard` covers links, reload, and closing the tab, and

@@ -14,6 +14,10 @@
     opacity: 1;
   }
 
+  .row-select-trigger {
+    opacity: 0.75;
+  }
+
   @media (hover: hover) and (pointer: fine) {
     .row-action-trigger {
       pointer-events: none;
@@ -24,12 +28,33 @@
       transition-duration: var(--tw-duration, 150ms);
     }
 
+    .row-select-trigger {
+      opacity: 0;
+      transition-property: color, background-color, border-color, opacity;
+      transition-timing-function: var(--tw-ease, ease);
+      transition-duration: var(--tw-duration, 150ms);
+    }
+
     .group:hover .row-action-trigger,
     .group:focus-within .row-action-trigger,
     .group[data-selected="true"] .row-action-trigger,
     .row-action-trigger[data-state="open"] {
       pointer-events: auto;
       opacity: 1;
+    }
+
+    [data-has-selection="true"] .row-select-trigger,
+    .group:hover .row-select-trigger,
+    .group:focus-within .row-select-trigger,
+    .group[data-selected="true"] .row-select-trigger {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row-action-trigger,
+    .row-select-trigger {
+      transition: none;
     }
   }
 }

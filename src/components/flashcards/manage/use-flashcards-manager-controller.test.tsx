@@ -12,14 +12,21 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
 type ManagerController = ReturnType<typeof useFlashcardsManagerController>;
 
 const fetchManagePageMock = vi.hoisted(() => vi.fn());
+const fetchManageSelectionItemsMock = vi.hoisted(() => vi.fn());
+const toastErrorMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/flashcards",
 }));
 
+vi.mock("sonner", () => ({
+  toast: { error: toastErrorMock },
+}));
+
 vi.mock("@/lib/read-api/flashcards", () => ({
   fetchFlashcardsManagePage: fetchManagePageMock,
+  fetchFlashcardManageSelectionItems: fetchManageSelectionItemsMock,
 }));
 
 const emptyPageData: FlashcardManagePage = {
@@ -128,5 +135,72 @@ describe("useFlashcardsManagerController", () => {
       controller.setDialog(null);
     });
     expect(controller.dialog).toBeNull();
+  });
+
+  it("selects all matching flashcards across pages and keeps selection when paging", async () => {
+    fetchManageSelectionItemsMock.mockResolvedValue([
+      { id: "c1", studyLater: false, archived: false },
+      { id: "c2", studyLater: true, archived: false },
+      { id: "c3", studyLater: false, archived: true },
+    ]);
+    await renderController();
+
+    await act(async () => {
+      await controller.selectAllMatching();
+    });
+
+    expect(controller.selectedFlashcardIds).toEqual(["c1", "c2", "c3"]);
+    expect(controller.selectedMarksById).toEqual({
+      c1: { id: "c1", studyLater: false, archived: false },
+      c2: { id: "c2", studyLater: true, archived: false },
+      c3: { id: "c3", studyLater: false, archived: true },
+    });
+
+    await act(async () => {
+      controller.setPageIndex(1);
+    });
+
+    expect(controller.selectedFlashcardIds).toEqual(["c1", "c2", "c3"]);
+  });
+
+  it("ignores stale select-all responses after clearing selection", async () => {
+    let resolveItems: (
+      items: Array<{ id: string; studyLater: boolean; archived: boolean }>,
+    ) => void = () => {};
+    fetchManageSelectionItemsMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveItems = resolve;
+      }),
+    );
+    await renderController();
+
+    let pending: Promise<void> = Promise.resolve();
+    await act(async () => {
+      pending = controller.selectAllMatching();
+    });
+    expect(controller.isSelectingAllMatching).toBe(true);
+
+    await act(async () => {
+      controller.clearSelection();
+    });
+    expect(controller.isSelectingAllMatching).toBe(false);
+
+    await act(async () => {
+      resolveItems([{ id: "c1", studyLater: false, archived: false }]);
+      await pending;
+    });
+    expect(controller.selectedFlashcardIds).toEqual([]);
+  });
+
+  it("notifies the user when selecting all matching flashcards fails", async () => {
+    fetchManageSelectionItemsMock.mockRejectedValue(new Error("offline"));
+    await renderController();
+
+    await act(async () => {
+      await controller.selectAllMatching();
+    });
+
+    expect(controller.isSelectingAllMatching).toBe(false);
+    expect(toastErrorMock).toHaveBeenCalledOnce();
   });
 });

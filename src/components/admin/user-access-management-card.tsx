@@ -15,10 +15,8 @@ import {
 } from "@/components/shared/option-select";
 import { SearchInput } from "@/components/shared/search-input";
 import { StatusToneBadge } from "@/components/shared/status-tone-badge";
-import { TableHeaderLabel } from "@/components/shared/table-header-label";
 import { useManagerPageState } from "@/components/shared/use-manager-page-state";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,11 +58,10 @@ function getColumns(
       id: "name",
       // max-w-0 lets the widths win over content width, so text truncates.
       className: "w-full max-w-0 sm:w-[45%]",
-      header: <TableHeaderLabel>Name</TableHeaderLabel>,
       cell: (user) => (
-        <div className="min-w-0 py-1">
-          <p className="truncate text-sm font-medium">{user.name}</p>
-          <p className="truncate text-xs text-muted-foreground sm:hidden">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-normal leading-5">{user.name}</p>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground sm:hidden">
             {user.email}
           </p>
         </div>
@@ -74,15 +71,13 @@ function getColumns(
       id: "email",
       // Phones show the email beneath the name instead.
       className: "max-sm:hidden w-[40%] max-w-0",
-      header: <TableHeaderLabel>Email</TableHeaderLabel>,
       cell: (user) => (
-        <p className="truncate text-sm text-muted-foreground">{user.email}</p>
+        <p className="truncate text-xs text-muted-foreground">{user.email}</p>
       ),
     },
     {
       id: "status",
-      className: "w-28 min-w-28",
-      header: <TableHeaderLabel>Status</TableHeaderLabel>,
+      className: "w-24 min-w-24",
       cell: (user) => {
         const status = accessStatusBadges[user.accessStatus];
         return (
@@ -92,45 +87,47 @@ function getColumns(
     },
     {
       id: "actions",
-      className: "w-14 min-w-14",
-      header: <span className="sr-only">Actions</span>,
+      className: "w-11 min-w-11 pr-3 pl-0",
       cell: (user) => {
         const userId = user.id;
         const disabled = isBusy(userId);
         return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Open user actions"
-                disabled={disabled}
-              >
-                <MoreVertical className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                disabled={disabled}
-                onClick={() => onStatusChange(userId, "approved")}
-              >
-                Approve
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={disabled}
-                onClick={() => onStatusChange(userId, "pending")}
-              >
-                Set pending
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                variant="destructive"
-                disabled={disabled}
-                onClick={() => onStatusChange(userId, "blocked")}
-              >
-                Block
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center justify-end">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 text-muted-foreground hover:text-foreground"
+                  aria-label="Open user actions"
+                  disabled={disabled}
+                >
+                  <MoreVertical className="size-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  disabled={disabled}
+                  onClick={() => onStatusChange(userId, "approved")}
+                >
+                  Approve
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={disabled}
+                  onClick={() => onStatusChange(userId, "pending")}
+                >
+                  Set pending
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={disabled}
+                  onClick={() => onStatusChange(userId, "blocked")}
+                >
+                  Block
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         );
       },
     },
@@ -194,41 +191,38 @@ export function UserAccessManagementCard({
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <SearchInput
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
           placeholder="Search name or email…"
           aria-label="Search users"
+          className="min-w-0 flex-1"
         />
-        <div className="flex min-h-9 items-center gap-2">
-          <OptionSelect
-            aria-label="Filter by status"
-            className="w-32"
-            value={statusFilter}
-            options={statusFilterOptions}
-            onValueChange={setStatusFilter}
-          />
-        </div>
+        <OptionSelect
+          aria-label="Filter by status"
+          className="w-32 shrink-0"
+          value={statusFilter}
+          options={statusFilterOptions}
+          onValueChange={setStatusFilter}
+        />
       </div>
-      <Card className="min-w-0 overflow-hidden rounded-lg bg-card py-0">
-        <ManagerDataTable
-          data={filteredUsers}
-          columns={getColumns(
-            updateStatus,
-            (userId) => isPending || updatingUserId === userId,
-          )}
-          pageIndex={pageIndex}
-          pageSize={PAGE_SIZE}
-          onPageIndexChange={setPage}
-          summary={`${filteredUsers.length} of ${users.length} users`}
-          emptyLabel="No users match your search or filter."
-          getRowId={(user) => user.id}
-          getRowClassName={(user) =>
-            user.id === updatingUserId ? "opacity-60" : ""
-          }
-        />
-      </Card>
+      <ManagerDataTable
+        data={filteredUsers}
+        columns={getColumns(
+          updateStatus,
+          (userId) => isPending || updatingUserId === userId,
+        )}
+        pageIndex={pageIndex}
+        pageSize={PAGE_SIZE}
+        onPageIndexChange={setPage}
+        summary={`${filteredUsers.length} of ${users.length} users`}
+        emptyLabel="No users match your search or filter."
+        getRowId={(user) => user.id}
+        getRowClassName={(user) =>
+          user.id === updatingUserId ? "opacity-60" : ""
+        }
+      />
     </div>
   );
 }

@@ -27,6 +27,12 @@ export type FlashcardManageItem = Pick<
   folderName: string;
   folderPath: string;
 };
+/** Minimal card metadata needed to select and act on matching flashcards across pages. */
+export interface FlashcardSelectionItem {
+  id: string;
+  studyLater: boolean;
+  archived: boolean;
+}
 /** A card's full content plus its folder, as copy reads it. */
 export type FlashcardContentItem = Pick<
   FlashcardEntity,

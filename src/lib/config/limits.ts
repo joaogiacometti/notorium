@@ -56,6 +56,9 @@ export const LIMITS = {
   // string near 4 KB, well under proxy URL limits; the client splits larger
   // copy selections into several requests.
   flashcardContentsReadMax: 100,
+  // Cap for "Select all" across pages: keeps the id read, bulk action body,
+  // and chunked copy requests fast and well below request-size limits.
+  flashcardBulkSelectMax: 1000,
 
   folderNameMax: 100,
 

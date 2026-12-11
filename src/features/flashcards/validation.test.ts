@@ -145,7 +145,10 @@ describe("delete and bulk schemas", () => {
 });
 
 describe("flashcardsManageQuerySchema", () => {
-  it("accepts the largest selectable page size", () => {
+  it("defaults pageSize to 50 and accepts the largest selectable page size", () => {
+    const defaults = flashcardsManageQuerySchema.parse({});
+    expect(defaults.pageSize).toBe(50);
+
     const result = flashcardsManageQuerySchema.safeParse({
       pageIndex: 0,
       pageSize: 500,
