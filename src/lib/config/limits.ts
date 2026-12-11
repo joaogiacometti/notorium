@@ -90,6 +90,9 @@ export const LIMITS = {
   authRateLimitPrefix: "ratelimit:auth",
   passwordResetRateLimitPrefix: "ratelimit:auth:password-reset",
   passwordResetRateLimitPerDay: 3,
+  deleteAccountRateLimitPrefix: "ratelimit:auth:delete-account",
+  // Bounds password guesses through a signed-in session, whatever the IP.
+  deleteAccountAttemptsPerDay: 10,
   aiAssistantRateLimitPrefix: "ratelimit:ai:assistant",
   // Chat, explanations, and triage share it; triage also drafts every merge
   // and rewrite in the background, one unit each.

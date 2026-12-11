@@ -15,7 +15,7 @@ interface PasswordFieldProps {
   label: string;
   autoComplete: string;
   value: string;
-  onBlur: () => void;
+  onBlur?: () => void;
   onChange: (value: string) => void;
   invalid: boolean;
   error?: { message?: string };

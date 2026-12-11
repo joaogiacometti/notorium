@@ -5,6 +5,8 @@ import { headers } from "next/headers";
 import { deleteAccountForUser } from "@/features/account/mutations";
 import { timeZoneSchema } from "@/features/account/time-zones";
 import {
+  type DeleteAccountForm,
+  deleteAccountSchema,
   type UpdateAccountForm,
   updateAccountSchema,
 } from "@/features/account/validation";
@@ -149,9 +151,16 @@ export async function resetFlashcardSchedulerOptimization(): Promise<MutationRes
   }
 }
 
-export async function deleteAccount(): Promise<MutationResult> {
-  const userId = await getAuthenticatedUserId();
-  return deleteAccountForUser(userId);
+export async function deleteAccount(
+  data: DeleteAccountForm,
+): Promise<MutationResult> {
+  return runValidatedUserAction(
+    "account.deleteAccount",
+    deleteAccountSchema,
+    data,
+    "account.invalidData",
+    (userId, parsedData) => deleteAccountForUser(userId, parsedData.password),
+  );
 }
 
 async function getAdminUserId() {

@@ -70,6 +70,7 @@ const ERROR_MESSAGES = {
   "account.invalidData": "Invalid account data.",
   "account.updateFailed": "Failed to update account.",
   "account.deleteFailed": "Failed to delete account.",
+  "account.invalidPassword": "Incorrect password.",
   "theme.invalidData": "Invalid theme.",
   "attachments.invalidData": "Invalid attachment data.",
   "attachments.uploadFailed": "Failed to upload attachment.",
