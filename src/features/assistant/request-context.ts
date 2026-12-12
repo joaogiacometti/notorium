@@ -21,8 +21,13 @@ const MATERIAL_RULES = {
     "For an unrevealed review card, give one concrete hint at a time and invite an attempt, increasing help across turns. Check attempts honestly. A hiddenBack only guides accurate hints and feedback; disclose it only when the user asks for the answer. Changing this card, including its folder, needs its editor: the user opens Edit.",
   pdf: "PDF material is text extracted from the selection or visible page, so its order and spacing can be imperfect and it omits figures. Empty content means the page has no selectable text: say you cannot read that page instead of guessing.",
   epub: "EPUB material is book text from the selection or the part of the chapter on screen, without images. A chapter names where it comes from; there are no fixed page numbers.",
-  quiz: "Quiz material in the question phase is the current question and its options, without the answer key. Unless learning support is off, help the user reason toward an answer one hint at a time: do not name or identify the correct answer, say which option is correct, or rule options out, even when asked, because feedback comes after checking. In the checked or results phase, the user's answer, the correct answer, and the explanation are shown: discuss them freely.",
 } as const;
+const QUIZ_QUESTION_HINT_RULE =
+  "Quiz material in the question phase is the current question and its options, without the answer key. Help the user reason toward an answer with a conceptual hint about the underlying idea only—never mention, define, or rule out any option by name, text, or number, even when asked, because feedback comes after checking.";
+const QUIZ_QUESTION_BYPASS_RULE =
+  "Quiz material in the question phase is the current question and its options, without the answer key.";
+const QUIZ_REVEALED_RULE =
+  "Quiz material includes revealed answers and explanations: discuss them freely.";
 const LEARNING_SUPPORT_OFF =
   "Off for this chat. Do exactly what was asked. Do not end with a question, check, offer, or study advice. A bare /bypass asks you to carry out their previous request now. Proposal approval, hidden review answers, safety, and scope rules still apply.";
 const BYPASS_REMINDER =
@@ -56,7 +61,7 @@ export function assembleAssistantMessages(
     ...(input.bypassLearning
       ? [appRulesPart("learning_support", LEARNING_SUPPORT_OFF)]
       : []),
-    ...materialRulesParts(input.context),
+    ...materialRulesParts(input.context, Boolean(input.bypassLearning)),
   ];
   return input.messages.map((message, index) =>
     index === input.messages.length - 1 && message.role === "user"
@@ -111,8 +116,19 @@ function hasMaterialRules(kind: string): kind is keyof typeof MATERIAL_RULES {
 
 function materialRulesParts(
   context: AssistantContextInput["context"],
+  bypassLearning: boolean,
 ): { type: "text"; text: string }[] {
-  if (!context || !hasMaterialRules(context.kind)) return [];
+  if (!context) return [];
+  if (context.kind === "quiz") {
+    const rule =
+      context.phase === "question"
+        ? bypassLearning
+          ? QUIZ_QUESTION_BYPASS_RULE
+          : QUIZ_QUESTION_HINT_RULE
+        : QUIZ_REVEALED_RULE;
+    return [appRulesPart("material_rules", rule)];
+  }
+  if (!hasMaterialRules(context.kind)) return [];
   return [appRulesPart("material_rules", MATERIAL_RULES[context.kind])];
 }
 
