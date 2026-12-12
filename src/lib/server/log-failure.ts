@@ -16,7 +16,8 @@ export function logServerFailure(
     | "ai_task_failed"
     | "cron_job_failed"
     | "email_send_failed"
-    | "rate_limit_store_failed",
+    | "rate_limit_store_failed"
+    | "db_pool_client_failed",
   logScope: string,
   error: unknown,
 ): void {

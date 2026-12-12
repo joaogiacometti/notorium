@@ -37,6 +37,21 @@ export function resolveThemeChromeColor(
   return themeChromeColorById[themeId];
 }
 
+/**
+ * Resolve the stored theme without next-themes, for pages rendered outside
+ * the root layout. "system" or no stored value follows the OS.
+ */
+export function resolveStoredTheme(): ResolvedAppTheme {
+  let stored: string | undefined;
+  try {
+    stored = window.localStorage.getItem(themeStorageKey) ?? undefined;
+  } catch {}
+  if (isAppTheme(stored) && stored !== "system") return stored;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+}
+
 export function clearStoredTheme() {
   if (typeof window === "undefined") {
     return;
