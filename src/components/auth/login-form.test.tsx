@@ -100,9 +100,6 @@ describe("LoginForm", () => {
     const link = queryLinkByText(container, "Forgot password?");
     expect(link).toBeTruthy();
     expect(link?.getAttribute("href")).toBe("/forgot-password");
-    expect(link?.className).toContain("text-foreground/90");
-    expect(link?.className).toContain("hover:underline");
-    expect(link?.className).toContain("focus-visible:ring-2");
   });
 
   it("renders password input without a custom reveal button", async () => {

@@ -51,29 +51,6 @@ describe("ActionConfirmationDialog", () => {
     vi.clearAllMocks();
   });
 
-  it("uses destructive styling for irreversible confirmations", async () => {
-    await renderDialog({
-      root,
-      confirmVariant: "destructive",
-    });
-
-    const confirmButton = findButton("Delete", container);
-
-    expect(confirmButton?.dataset.variant).toBe("destructive");
-  });
-
-  it("uses primary styling for non-destructive confirmations", async () => {
-    await renderDialog({
-      root,
-      confirmLabel: "Confirm",
-      confirmVariant: "default",
-    });
-
-    const confirmButton = findButton("Confirm", container);
-
-    expect(confirmButton?.dataset.variant).toBe("default");
-  });
-
   it("disables footer actions and shows pending copy while pending", async () => {
     await renderDialog({
       root,
@@ -98,16 +75,12 @@ describe("ActionConfirmationDialog", () => {
 
 async function renderDialog({
   root,
-  confirmLabel = "Delete",
   pendingLabel = "Deleting…",
-  confirmVariant = "destructive",
   isPending = false,
   confirmDisabled = false,
 }: {
   root: Root;
-  confirmLabel?: string;
   pendingLabel?: string;
-  confirmVariant?: "default" | "destructive";
   isPending?: boolean;
   confirmDisabled?: boolean;
 }) {
@@ -118,9 +91,9 @@ async function renderDialog({
         onOpenChange={vi.fn()}
         title="Delete Item"
         description="Confirm the action."
-        confirmLabel={confirmLabel}
+        confirmLabel="Delete"
         pendingLabel={pendingLabel}
-        confirmVariant={confirmVariant}
+        confirmVariant="destructive"
         isPending={isPending}
         onConfirm={vi.fn()}
         confirmDisabled={confirmDisabled}

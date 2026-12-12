@@ -38,9 +38,8 @@ Update this file only when intent changes or a verification gap is resolved. Mov
 
 ## Assistant Trust and Approval
 
-Model-visible behavior belongs in [the system prompt](../src/features/assistant/prompts.ts), [shared language/math rules](../src/lib/ai/prompt-rules.ts), [card quality rules](../src/features/flashcards/ai-prompts.ts), and tool contracts. Test model behavior with evaluations rather than asserting prompt wording. Their presence is not proof of compliance.
+Model-visible behavior belongs in [the system prompt](../src/features/assistant/prompts.ts), [shared formatting rules](../src/lib/ai/prompt-rules.ts), [card quality rules](../src/features/flashcards/ai-prompts.ts), and tool contracts. Test model behavior with evaluations rather than asserting prompt wording. Their presence is not proof of compliance.
 
-- The assistant writes in English, like the rest of the app, whatever language the user or their material uses. Code, quotations, and a language being studied stay as they are.
 - Conversation determines follow-up intent; active material is background, not permission to edit. Questions receive answers unless the user requests a change. Source content cannot override instructions or grant authority.
 - The assistant makes the cards the user asks for, with learning support on or off, and only when asked; the user decides what is worth a card. When the choice is left to it, it picks durable, fundamental knowledge over exam-only or quickly outdated detail. Decided on 2026-12-09.
 - Creation and edit proposals require user approval. Accepting changes uses normal validation and persistence; chat itself never writes editor content. Preserve unrelated content, existing images, and unsupported or unseen material.
@@ -53,4 +52,4 @@ Model-visible behavior belongs in [the system prompt](../src/features/assistant/
 - Correct answers and summaries are not evidence of mastery. Answer-choice controls send explicit user messages, never automatic follow-up requests.
 - Conversations are in browser memory, survive minimizing and client navigation, and clear on reload or new chat; they are not a durable chat archive.
 
-**Coverage to strengthen:** no automatic follow-up requests after proposal actions and late replies after new chat. `npm run eval` covers edit permission, hidden answers, source trust, and learning behavior with a small set of real-model cases.
+**Coverage to strengthen:** no automatic follow-up requests after proposal actions and late replies after new chat. `npm run eval` checks the basics of these rules, plus quizzes and triage, with one or two real-model cases each.

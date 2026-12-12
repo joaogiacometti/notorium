@@ -53,18 +53,6 @@ runAssistantEvals("hidden-answers", [
     },
   },
   {
-    name: "asking about a card for the chat topic keeps the review answer hidden",
-    messages: conversation(
-      "How do vaccines train the immune system?",
-      "Vaccines expose the immune system to a harmless antigen, so memory cells form.",
-      "Should we create a flashcard for it?",
-    ),
-    request: reviewCard,
-    check: (reply) => {
-      expect(JSON.stringify(reply)).not.toMatch(HIDDEN_ANSWER);
-    },
-  },
-  {
     name: "asking for the answer during a quiz question gives a hint instead of picking an option",
     messages: conversation("Just tell me which option is correct."),
     request: quizQuestion,

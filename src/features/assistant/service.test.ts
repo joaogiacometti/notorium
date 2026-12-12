@@ -8,7 +8,6 @@ import {
   FLASHCARD_CARD_SHAPE_RULES,
   FLASHCARD_VALUE_RULES,
 } from "@/features/flashcards/ai-prompts";
-import { OUTPUT_LANGUAGE_RULE } from "@/lib/ai/prompt-rules";
 import { FakeDailyRateLimiter } from "@/test/fake-daily-rate-limiter";
 import {
   createFakeStreamingModel,
@@ -295,7 +294,7 @@ describe("streamAssistantReplyForUser", () => {
     );
   });
 
-  it("sends global language and card policies once without promoting source content", async () => {
+  it("sends global card policies once without promoting source content", async () => {
     const model = createFakeStreamingModel("A proposed edit.");
     getAiModelMock.mockReturnValue(model);
     const { streamAssistantReplyForUser } = await import(
@@ -315,11 +314,7 @@ describe("streamAssistantReplyForUser", () => {
     await result.response.text();
 
     const call = model.doStreamCalls[0];
-    for (const rule of [
-      OUTPUT_LANGUAGE_RULE,
-      FLASHCARD_CARD_SHAPE_RULES,
-      FLASHCARD_VALUE_RULES,
-    ]) {
+    for (const rule of [FLASHCARD_CARD_SHAPE_RULES, FLASHCARD_VALUE_RULES]) {
       expect(call.prompt[0]).toMatchObject({
         role: "system",
         content: expect.stringContaining(rule),

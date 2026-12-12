@@ -42,7 +42,7 @@ export function appendTranscript(
 ): void {
   mkdirSync(TRANSCRIPT_DIR, { recursive: true });
   appendFileSync(
-    join(TRANSCRIPT_DIR, `assistant-${area}.jsonl`),
+    join(TRANSCRIPT_DIR, `${area}.jsonl`),
     `${JSON.stringify(entry)}\n`,
   );
 }

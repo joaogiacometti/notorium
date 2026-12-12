@@ -12,6 +12,3 @@ export const EDITOR_MARKDOWN_RULE =
   "Write Markdown: paragraphs, #, ##, or ### headings, **bold**, *italic*, - or 1. lists, `code`, language-tagged code fences, and tables. Write math as $...$ inline and $$...$$ on its own line for block equations. In table cells, escape | as \\|. " +
   DIAGRAM_RULE +
   " Never write HTML or images.";
-
-export const OUTPUT_LANGUAGE_RULE =
-  "Always write in English, including chat, flashcards, and note text. Keep code, quotations, and any language being studied as they are.";

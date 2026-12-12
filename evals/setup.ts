@@ -1,6 +1,6 @@
 import { wrapLanguageModel } from "ai";
 import { vi } from "vitest";
-import { recordUsageMiddleware } from "./assistant/usage-recorder";
+import { recordUsageMiddleware } from "./usage-recorder";
 
 // Evals must not spend a real user's allowance or touch the configured Redis.
 vi.mock("@/lib/rate-limit/user-rate-limit", () => ({

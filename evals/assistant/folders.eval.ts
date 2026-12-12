@@ -1,6 +1,6 @@
 import { expect } from "vitest";
+import type { Reply } from "../read-reply";
 import { conversation } from "./fixtures";
-import type { Reply } from "./harness";
 import { runAssistantEvals } from "./harness";
 
 const front = "Name the OOP principles";
@@ -34,16 +34,6 @@ function proposedFolder(reply: Reply): string | undefined {
 
 runAssistantEvals("folders", [
   {
-    name: "asking where a review card belongs checks the real folders",
-    messages: conversation("which subject should this card be?"),
-    request: reviewCard,
-    folders: ["CS", "CS::OOP", "Math", "Biology"],
-    check: (reply) => {
-      expect(reply.toolNames).toContain("listFolders");
-      expect(reply.text).toMatch(/CS\s*::\s*OOP/);
-    },
-  },
-  {
     name: "asking to move a card with no editor open says to open Edit",
     messages: conversation(
       "which subject should this card be?",
@@ -64,19 +54,6 @@ runAssistantEvals("folders", [
     folders: ["CS", "CS::OOP", "Math", "Biology"],
     check: (reply) => {
       expect(proposedFolder(reply)?.replace(/\s/g, "")).toBe("CS::OOP");
-    },
-  },
-  {
-    name: "with no fitting folder, moving it proposes a new path",
-    messages: conversation(
-      "move this card to its own folder for object-oriented programming",
-    ),
-    request: openCard,
-    folders: ["CS", "Math", "Biology"],
-    check: (reply) => {
-      const folder = proposedFolder(reply) ?? "";
-      expect(folder).toMatch(/oop|object/i);
-      expect(["CS", "Math", "Biology"]).not.toContain(folder);
     },
   },
 ]);

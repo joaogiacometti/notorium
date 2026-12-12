@@ -53,12 +53,18 @@ For isolated E2E services and migrations, follow [Development](docs/setup/develo
 
 ## Tests and UI Gotchas
 
-- Add regression tests for bugs; prefer failing-first for behavior changes. Assert
-  observable behavior, not CSS strings, prompt wording, or implementation call order.
+- Each test guards a behavior someone relies on: a contract, a boundary, or a fixed
+  bug. Assert what users or callers observe (text, roles, results, stored data), never
+  CSS strings, prompt wording, or implementation call order.
+- Cover each behavior once, at the lowest layer that can show it: unit tests for
+  logic and components; Playwright for critical workflows and what only a real
+  browser shows (routing, cookies, layout); evals for what only the model decides.
+- Add regression tests for bugs; prefer failing-first for behavior changes.
+- Evals check the basics of each Behavior Contracts rule, one or two cases loose
+  enough to survive model changes. Read [the eval runner](evals/run-evals.ts) first.
 - Client behavior tests must use `.test.tsx`: those run in jsdom with React Compiler.
   `.test.ts` runs uncompiled in Node; DOM-only helpers can opt into jsdom by docblock.
   Use named fakes for external I/O. Do not add another DOM library.
-- Reserve Playwright coverage for critical workflows, not presentation-only changes.
 - React Compiler is enabled. Avoid manual memoization unless correctness requires it;
   explain the exception.
 - Shortcut changes must update `src/lib/shortcuts/registry.ts` and its tests.

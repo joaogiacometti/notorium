@@ -45,22 +45,6 @@ describe("buildTableActions", () => {
     expect(labels).toEqual(["Delete row", "Delete column", "Delete table"]);
   });
 
-  it("insert actions are not destructive", () => {
-    const { editor } = makeEditor();
-    const actions = buildTableActions(editor);
-    const insert = actions.filter((a) => !a.destructive);
-    expect(insert).toHaveLength(4);
-    expect(insert.every((a) => !a.destructive)).toBe(true);
-  });
-
-  it("each action has a label and icon", () => {
-    const { editor } = makeEditor();
-    for (const action of buildTableActions(editor)) {
-      expect(action.label).toBeTruthy();
-      expect(action.icon).toBeTruthy();
-    }
-  });
-
   it("calling each command invokes the correct chain method", () => {
     const { editor, commands } = makeEditor();
     const actions = buildTableActions(editor);

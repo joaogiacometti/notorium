@@ -1,4 +1,4 @@
-name: Assistant Evals
+name: AI Evals
 
 # Each run pays for real model replies, so it follows changes to what the model
 # sees rather than every push. It reports results and blocks nothing.
@@ -10,6 +10,7 @@ on:
       - "src/features/flashcards/ai-prompts.ts"
       - "src/features/quizzes/prompts.ts"
       - "src/features/quizzes/generation-mutations.ts"
+      - "src/features/flashcard-triage/**"
       - "src/lib/ai/**"
       - "evals/**"
   workflow_dispatch:

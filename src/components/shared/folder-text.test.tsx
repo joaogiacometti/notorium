@@ -28,19 +28,13 @@ describe("FolderText", () => {
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
   });
 
-  it("uses wrap-safe classes for long folder names", async () => {
+  it("lets long folder names break at soft hyphens without changing the name", async () => {
     await act(async () => {
       root.render(<FolderText value={"a".repeat(80)} />);
     });
 
     const folderName = container.querySelector("span");
 
-    expect(folderName?.className).toContain("min-w-0");
-    expect(folderName?.className).toContain("max-w-full");
-    expect(folderName?.className).toContain("whitespace-normal");
-    expect(folderName?.className).toContain("wrap-break-word");
-    expect(folderName?.className).toContain("hyphens-manual");
-    expect(folderName?.className).not.toContain("break-all");
     expect(folderName?.textContent).toContain(SOFT_HYPHEN);
     expect(folderName?.textContent?.replaceAll(SOFT_HYPHEN, "")).toBe(
       "a".repeat(80),

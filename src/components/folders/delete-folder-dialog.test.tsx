@@ -99,24 +99,10 @@ describe("DeleteFolderDialog", () => {
     const description = container.querySelector(
       "[data-testid='dialog-description']",
     );
-    const folderName = Array.from(container.querySelectorAll("span")).find(
-      (element) => element.textContent === "test",
-    );
 
     expect(description?.textContent).toBe(
       "Are you sure you want to delete test and everything in it? This action cannot be undone.",
     );
-    expect(description?.className).not.toContain("space-y-1");
-    expect(folderName?.className).toContain("inline");
-    expect(folderName?.className).not.toContain("block");
-  });
-
-  it("uses destructive styling when deleting a folder", async () => {
-    await renderFolderDialog(root, queryClient);
-
-    const deleteButton = findButton("Delete", container);
-
-    expect(deleteButton?.dataset.variant).toBe("destructive");
   });
 
   it("lists what the deletion removes and hides zero counts", async () => {

@@ -118,44 +118,6 @@ describe("ManagerDataTable", () => {
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
   });
 
-  it("keeps the empty state in a full-height table container", async () => {
-    await act(async () => {
-      root.render(
-        <div className="h-96">
-          <ManagerDataTable
-            data={[]}
-            columns={columns}
-            emptyLabel="No rows"
-            getRowId={(row) => row.id}
-            onPageIndexChange={() => {}}
-            pageIndex={0}
-          />
-        </div>,
-      );
-    });
-
-    const tableContainer = container.querySelector(
-      '[data-slot="table-container"]',
-    );
-    const tableBody = container.querySelector('[data-slot="table-body"]');
-    const emptyRow = container.querySelector(
-      '[data-slot="table-body"] [data-slot="table-row"]',
-    );
-    const emptyCell = container.querySelector(
-      '[data-slot="table-body"] [data-slot="table-cell"]',
-    );
-    const emptyContent = container.querySelector(
-      '[data-slot="table-body"] [data-slot="table-cell"] > div',
-    );
-
-    expect(tableContainer?.className).toContain("min-h-full");
-    expect(tableBody?.className).toContain("h-full");
-    expect(emptyRow?.className).toContain("h-full");
-    expect(emptyCell?.className).toContain("h-full");
-    expect(emptyContent?.className).toContain("min-h-36");
-    expect(emptyContent?.className).toContain("h-full");
-  });
-
   it("toggles selection from the select cell without triggering row navigation", async () => {
     const onSelectedRowIdsChange = vi.fn();
 
@@ -311,30 +273,6 @@ describe("ManagerDataTable", () => {
       '[data-slot="table-body"] [data-slot="table-row"] [data-slot="table-cell"]',
     );
   }
-
-  it("marks selected rows for action visibility styling", async () => {
-    await act(async () => {
-      root.render(
-        <ManagerDataTable
-          data={[{ id: "row-1", label: "Alpha" }]}
-          columns={columns}
-          emptyLabel="No rows"
-          getRowId={(row) => row.id}
-          onPageIndexChange={() => {}}
-          onSelectedRowIdsChange={() => {}}
-          pageIndex={0}
-          selectedRowIds={["row-1"]}
-          selectionAriaLabel="Select row"
-        />,
-      );
-    });
-
-    const row = container.querySelector(
-      '[data-slot="table-body"] [data-slot="table-row"]',
-    );
-
-    expect(row?.getAttribute("data-selected")).toBe("true");
-  });
 
   it("renders without a column header bar or page-size picker", async () => {
     await act(async () => {
