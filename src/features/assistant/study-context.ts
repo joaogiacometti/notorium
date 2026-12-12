@@ -35,12 +35,13 @@ export const studyContextSchema = z.discriminatedUnion("kind", [
     scope: z.enum(["selection", "view"]),
     selectionChanged: z.boolean().optional(),
   }),
-  // A quiz question with its options, never its answer key, until the quiz
-  // is finished; the results add answers and explanations.
+  // A quiz question with its options (never its answer key until checked or
+  // the quiz is finished); checked questions and results include answers and
+  // explanations.
   z.object({
     kind: z.literal("quiz"),
     ...documentFields,
-    phase: z.enum(["question", "results"]),
+    phase: z.enum(["question", "checked", "results"]),
   }),
   z.object({
     kind: z.literal("review"),
@@ -78,8 +79,15 @@ export function describeStudyContext(context: StudyContext): string {
     return `Using current review card · ${context.back === undefined ? "answer hidden" : "front and answer"}`;
   if (context.kind === "pdf") return describePdfContext(context);
   if (context.kind === "epub") return describeEpubContext(context);
-  if (context.kind === "quiz")
-    return `Using quiz: ${context.title || "Untitled"} · ${context.phase === "question" ? "current question" : "results"}${context.partial ? " · partial context" : ""}`;
+  if (context.kind === "quiz") {
+    const phaseLabel =
+      context.phase === "question"
+        ? "current question"
+        : context.phase === "checked"
+          ? "checked question"
+          : "results";
+    return `Using quiz: ${context.title || "Untitled"} · ${phaseLabel}${context.partial ? " · partial context" : ""}`;
+  }
   return `Using ${context.kind}: ${context.title || "Untitled"}${context.partial ? " · partial context" : ""}`;
 }
 

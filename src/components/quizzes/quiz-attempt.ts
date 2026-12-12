@@ -3,6 +3,9 @@ import type { QuizQuestion } from "@/features/quizzes/contract";
 /** Stored option index chosen per question id; unanswered ids are absent. */
 export type QuizAnswers = Readonly<Record<string, number>>;
 
+/** Question ids whose answer and explanation have been revealed. */
+export type QuizChecked = Readonly<Record<string, true>>;
+
 /**
  * The order an attempt shows a question's options in, as stored indexes.
  * Deterministic for a seed, so server and client render the same order;

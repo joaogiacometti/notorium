@@ -308,7 +308,7 @@ export const shortcutRegistry: Shortcut[] = [
     id: "quiz-next",
     kind: "keys",
     keys: ["enter", "arrowright"],
-    description: "Next question (Enter finishes on the last)",
+    description: "Check answer (Enter) or move to the next question",
     category: ShortcutCategory.Quiz,
   },
   {

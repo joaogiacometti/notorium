@@ -6,22 +6,22 @@ export default function QuizDetailLoading() {
   return (
     <main>
       <PageTopBarSkeleton actionCount={1} />
-      <AppPageContainer maxWidth="3xl">
+      <AppPageContainer maxWidth="3xl" className="py-4 sm:py-5">
         {/* Mirrors one question: progress, stem, options, and navigation. */}
-        <div className="space-y-6">
-          <div className="space-y-6">
+        <div className="space-y-4">
+          <div className="space-y-4">
             <div className="flex items-center gap-3">
               <Skeleton className="h-1.5 flex-1 rounded-full" />
               <Skeleton className="h-4 w-8" />
             </div>
-            <Skeleton className="h-14 w-full" />
+            <Skeleton className="h-12 w-full" />
             <div className="space-y-2">
               {[0, 1, 2, 3].map((option) => (
-                <Skeleton key={option} className="h-12 w-full rounded-lg" />
+                <Skeleton key={option} className="h-10 w-full rounded-lg" />
               ))}
             </div>
           </div>
-          <div className="flex justify-between border-t pt-4">
+          <div className="flex justify-between border-t pt-3">
             <Skeleton className="h-9 w-28" />
             <Skeleton className="h-9 w-24" />
           </div>

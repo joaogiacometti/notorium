@@ -4,6 +4,7 @@ import { Check, RotateCcw, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { AssistantRichReply } from "@/components/assistant/assistant-rich-reply";
 import {
+  isAnsweredCorrectly,
   optionDisplayOrder,
   type QuizAnswers,
   scoreQuizAttempt,
@@ -21,6 +22,8 @@ import {
 import type { QuizQuestion } from "@/features/quizzes/contract";
 import { getStatusToneClasses } from "@/lib/ui/status-tones";
 import { cn } from "@/lib/utils";
+
+type ResultsFilter = "all" | "missed";
 
 interface QuizResultsProps {
   questions: readonly QuizQuestion[];
@@ -44,11 +47,22 @@ export function QuizResults({
   onRetake,
   onRemoveQuestion,
 }: Readonly<QuizResultsProps>) {
+  const [filter, setFilter] = useState<ResultsFilter>("all");
   const [removeTargetId, setRemoveTargetId] = useState<string | null>(null);
   const removeNumber =
     questions.findIndex((question) => question.id === removeTargetId) + 1;
   const [removing, setRemoving] = useState(false);
   const { correct, total } = scoreQuizAttempt(questions, answers);
+  const missedCount = total - correct;
+  const showFilter = missedCount > 0 && correct > 0;
+  const effectiveFilter: ResultsFilter = showFilter ? filter : "all";
+  const visibleQuestions = questions
+    .map((question, index) => ({ question, number: index + 1 }))
+    .filter(({ question }) =>
+      effectiveFilter === "missed"
+        ? !isAnsweredCorrectly(question, answers)
+        : true,
+    );
   const success = getStatusToneClasses("success");
   async function confirmRemove() {
     if (!removeTargetId) return;
@@ -61,17 +75,50 @@ export function QuizResults({
   return (
     <section aria-labelledby="quiz-results-heading" className="space-y-6">
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2
             id="quiz-results-heading"
             className="text-xl font-semibold tracking-tight"
           >
             {correct} of {total} correct
           </h2>
-          <Button type="button" variant="outline" onClick={onRetake}>
-            <RotateCcw className="size-4" />
-            Retake
-          </Button>
+          <div className="flex items-center gap-2">
+            {showFilter ? (
+              <fieldset>
+                <legend className="sr-only">Filter questions</legend>
+                <div className="inline-grid h-9 grid-flow-col auto-cols-fr items-center rounded-lg border border-border bg-muted/50 p-0.5 dark:bg-background/70">
+                  {(
+                    [
+                      { id: "all", label: `All (${total})` },
+                      { id: "missed", label: `Missed (${missedCount})` },
+                    ] as const
+                  ).map((option) => {
+                    const selected = option.id === effectiveFilter;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setFilter(option.id)}
+                        className={cn(
+                          "inline-flex h-full items-center justify-center rounded-md border px-2.5 text-xs whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          selected
+                            ? "border-border bg-card font-medium text-foreground dark:bg-accent"
+                            : "border-transparent text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            ) : null}
+            <Button type="button" variant="outline" onClick={onRetake}>
+              <RotateCcw className="size-4" />
+              Retake
+            </Button>
+          </div>
         </div>
         <ProgressBar
           value={correct / Math.max(total, 1)}
@@ -80,11 +127,11 @@ export function QuizResults({
       </div>
       <TooltipProvider>
         <ol className="divide-y">
-          {questions.map((question, index) => (
+          {visibleQuestions.map(({ question, number }) => (
             <li key={question.id} className="py-6 first:pt-2">
               <QuestionResult
                 question={question}
-                number={index + 1}
+                number={number}
                 chosen={answers[question.id]}
                 seed={seed}
                 canRemove={questions.length > 1}
@@ -172,7 +219,7 @@ function QuestionResult({
             </Tooltip>
           ) : null}
         </div>
-        <ul className="space-y-1">
+        <ul className="space-y-1.5">
           {order.map((stored, display) => {
             const isKey = stored === question.correctIndex;
             const isChosen = stored === chosen;
@@ -180,22 +227,47 @@ function QuestionResult({
               <li
                 key={stored}
                 className={cn(
-                  "flex items-start gap-3 rounded-md px-2 py-1.5 text-sm",
-                  isKey && [success.bg, success.text],
-                  isChosen && !isKey && [danger.bg, danger.text],
-                  !isKey && !isChosen && "text-muted-foreground",
+                  "flex items-start gap-3 rounded-md border px-3 py-2 text-sm",
+                  isKey && [success.border, success.bg, "text-foreground"],
+                  isChosen &&
+                    !isKey && [danger.border, danger.bg, "text-foreground"],
+                  !isKey &&
+                    !isChosen &&
+                    "border-transparent text-muted-foreground",
                 )}
               >
-                <span className="w-4 shrink-0 text-center tabular-nums">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "w-4 shrink-0 text-center tabular-nums",
+                    isKey && [success.text, "font-semibold"],
+                    isChosen && !isKey && [danger.text, "font-semibold"],
+                  )}
+                >
                   {display + 1}
                 </span>
                 <span className="min-w-0 flex-1">
                   <QuizInlineText text={question.options[stored] ?? ""} />
                 </span>
                 {isChosen ? (
-                  <span className="shrink-0 text-xs">Your answer</span>
+                  <span
+                    className={cn(
+                      "shrink-0 text-xs font-medium",
+                      isKey ? success.text : danger.text,
+                    )}
+                  >
+                    Your answer
+                    <span className="sr-only">
+                      {isKey ? ", correct" : ", wrong"}
+                    </span>
+                  </span>
+                ) : isKey ? (
+                  <span
+                    className={cn("shrink-0 text-xs font-medium", success.text)}
+                  >
+                    Correct answer
+                  </span>
                 ) : null}
-                {isKey ? <span className="sr-only">Correct answer</span> : null}
               </li>
             );
           })}
@@ -203,7 +275,7 @@ function QuestionResult({
         {chosen === undefined ? (
           <p className="text-xs text-muted-foreground">Not answered</p>
         ) : null}
-        <div className="text-sm text-muted-foreground">
+        <div className="text-sm leading-relaxed text-foreground/90">
           <AssistantRichReply text={question.explanation} />
         </div>
       </div>

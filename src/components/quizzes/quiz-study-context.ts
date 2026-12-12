@@ -40,6 +40,32 @@ export function buildQuizQuestionContext(
 }
 
 /**
+ * One checked question: its stem, displayed options, the user's answer, the
+ * correct answer, and the explanation—without revealing any other question
+ * from the quiz.
+ *
+ * @example buildQuizCheckedQuestionContext(quiz, 0, 1);
+ */
+export function buildQuizCheckedQuestionContext(
+  quiz: QuizContextSource,
+  index: number,
+  chosen: number | undefined,
+): QuizContext {
+  const question = quiz.questions[index];
+  const content = question
+    ? [
+        `Question ${index + 1} of ${quiz.questions.length}`,
+        question.prompt,
+        displayedOptions(question, quiz.seed).join("\n"),
+        `User's answer: ${answerLabel(question, chosen, quiz.seed)}`,
+        `Correct answer: ${answerLabel(question, question.correctIndex, quiz.seed)}`,
+        `Explanation: ${question.explanation}`,
+      ].join("\n\n")
+    : "";
+  return bounded(quiz, "checked", content);
+}
+
+/**
  * The finished attempt: each question with the user's answer, the correct
  * one, and the explanation. Missed questions come first, so a long quiz
  * keeps them when the context is cut.

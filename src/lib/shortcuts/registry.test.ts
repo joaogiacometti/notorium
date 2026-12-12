@@ -254,6 +254,17 @@ describe("shortcutRegistry", () => {
       description: "Choose answer 1–5",
     });
   });
+
+  it("describes quiz-next as checking with Enter or moving to the next question", () => {
+    const shortcut = getShortcutsByCategory(ShortcutCategory.Quiz).find(
+      (item) => item.id === "quiz-next",
+    );
+    expect(shortcut).toMatchObject({
+      kind: "keys",
+      keys: ["enter", "arrowright"],
+      description: "Check answer (Enter) or move to the next question",
+    });
+  });
 });
 
 describe("getShortcutById", () => {

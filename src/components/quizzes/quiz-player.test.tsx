@@ -107,21 +107,74 @@ describe("QuizPlayer", () => {
     });
   }
 
-  it("takes the quiz one question at a time and scores it at the end", async () => {
+  it("shows Check disabled until chosen, checks inline, and scores at the end", async () => {
     await renderPlayer();
 
     expect(container.textContent).toContain("Question 1 of 2");
+    expect(button("Check").disabled).toBe(true);
+    expect(button("Skip")).toBeDefined();
+
+    await act(async () => optionButton(container, "beta").click());
+    expect(button("Check").disabled).toBe(false);
+    // Before checking, the user can still change their selection.
     await act(async () => optionButton(container, "alpha").click());
     expect(optionButton(container, "alpha").getAttribute("aria-pressed")).toBe(
       "true",
     );
+    expect(container.textContent).not.toContain("Alpha is first.");
+
+    await act(async () => button("Check").click());
+    expect(container.textContent).toContain("Correct");
+    expect(container.textContent).toContain("Alpha is first.");
+    expect(optionButton(container, "alpha").disabled).toBe(true);
+    // Checked questions lock against further clicks and number keys.
+    await act(async () => optionButton(container, "beta").click());
+    await act(async () => pressKey("2"));
+    expect(optionButton(container, "alpha").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(
+      container.querySelector('button[aria-label="Question 1, correct"]'),
+    ).not.toBeNull();
+
     await act(async () => button("Next").click());
     expect(container.textContent).toContain("Question 2 of 2");
     await act(async () => optionButton(container, "epsilon").click());
-    await act(async () => button("Finish").click());
+    await act(async () => button("Check").click());
+    expect(container.textContent).toContain("Incorrect");
+    expect(container.textContent).toContain("Delta was asked for.");
+    expect(
+      container.querySelector('button[aria-label="Question 2, wrong"]'),
+    ).not.toBeNull();
 
+    await act(async () => button("Finish").click());
     expect(container.textContent).toContain("1 of 2 correct");
     expect(container.textContent).toContain("Delta was asked for.");
+
+    // Results can filter down to missed questions while keeping question numbers.
+    await act(async () => button("Missed (1)").click());
+    expect(container.textContent).not.toContain("Pick alpha");
+    expect(container.textContent).toContain("Pick delta");
+    expect(
+      container.querySelector('button[aria-label="Remove question 2"]'),
+    ).not.toBeNull();
+  });
+
+  it("ignores Enter while unanswered, then checks and advances with Enter", async () => {
+    await renderPlayer();
+
+    await act(async () => pressKey("Enter"));
+    expect(container.textContent).toContain("Question 1 of 2");
+    expect(container.textContent).not.toContain("Alpha is first.");
+
+    const alphaKey = optionButton(container, "alpha").textContent?.charAt(0);
+    await act(async () => pressKey(alphaKey ?? ""));
+    await act(async () => pressKey("Enter"));
+    expect(container.textContent).toContain("Alpha is first.");
+    expect(container.textContent).toContain("Question 1 of 2");
+
+    await act(async () => pressKey("Enter"));
+    expect(container.textContent).toContain("Question 2 of 2");
   });
 
   it("chooses with number keys, moves with arrows, and asks before finishing with blanks", async () => {
@@ -134,7 +187,7 @@ describe("QuizPlayer", () => {
     );
     await act(async () => pressKey("ArrowRight"));
     expect(container.textContent).toContain("Question 2 of 2");
-    await act(async () => pressKey("Enter"));
+    await act(async () => pressKey("ArrowRight"));
 
     expect(document.body.textContent).toContain(
       "1 question is unanswered and will count as wrong.",
@@ -152,7 +205,9 @@ describe("QuizPlayer", () => {
     await act(async () => pressKey("1"));
     await act(async () => pressKey(".", { ctrlKey: true }));
 
-    expect(container.querySelector('[aria-pressed="true"]')).toBeNull();
+    expect(
+      container.querySelector('button[data-quiz-option][aria-pressed="true"]'),
+    ).toBeNull();
     expect(container.textContent).toContain("Question 1 of 2");
     otherDialog.remove();
   });
@@ -207,25 +262,40 @@ describe("QuizPlayer", () => {
     expect(router.push).toHaveBeenCalledWith("/flashcards");
   });
 
-  it("keeps the answer key from the assistant until the quiz is finished", async () => {
+  it("keeps unrevealed keys from the assistant until checked or finished", async () => {
     await renderPlayer();
 
-    const during = readContext();
-    expect(during).toMatchObject({ kind: "quiz", phase: "question" });
-    expect(JSON.stringify(during)).not.toContain("Alpha is first.");
+    const beforeCheck = readContext();
+    expect(beforeCheck).toMatchObject({ kind: "quiz", phase: "question" });
+    expect(JSON.stringify(beforeCheck)).not.toContain("Alpha is first.");
+
+    await act(async () => optionButton(container, "alpha").click());
+    expect(readContext()).toMatchObject({ kind: "quiz", phase: "question" });
+    expect(JSON.stringify(readContext())).not.toContain("Alpha is first.");
+
+    await act(async () => button("Check").click());
+    const afterCheck = readContext();
+    expect(afterCheck).toMatchObject({ kind: "quiz", phase: "checked" });
+    expect(JSON.stringify(afterCheck)).toContain("Alpha is first.");
+    expect(JSON.stringify(afterCheck)).not.toContain("Delta was asked for.");
 
     await act(async () => button("Next").click());
+    const nextUnchecked = readContext();
+    expect(nextUnchecked).toMatchObject({ kind: "quiz", phase: "question" });
+    expect(JSON.stringify(nextUnchecked)).not.toContain("Delta was asked for.");
+
     await act(async () => button("Finish").click());
     await act(async () => dialogButton("Finish").click());
 
     const after = readContext();
     expect(after).toMatchObject({ kind: "quiz", phase: "results" });
-    expect(JSON.stringify(after)).toContain("Alpha is first.");
+    expect(JSON.stringify(after)).toContain("Delta was asked for.");
   });
 
   it("starts a fresh attempt on retake", async () => {
     await renderPlayer();
     await act(async () => optionButton(container, "alpha").click());
+    await act(async () => button("Check").click());
     await act(async () => button("Next").click());
     await act(async () => button("Finish").click());
     await act(async () => dialogButton("Finish").click());
@@ -236,12 +306,14 @@ describe("QuizPlayer", () => {
     expect(optionButton(container, "alpha").getAttribute("aria-pressed")).toBe(
       "false",
     );
+    expect(optionButton(container, "alpha").disabled).toBe(false);
+    expect(container.textContent).not.toContain("Alpha is first.");
   });
 
   it("removes a question from the results once the server confirms", async () => {
     removeQuizQuestion.mockResolvedValue({ success: true, folderId: "f1" });
     await renderPlayer();
-    await act(async () => button("Next").click());
+    await act(async () => button("Skip").click());
     await act(async () => button("Finish").click());
     await act(async () => dialogButton("Finish").click());
 
@@ -272,6 +344,10 @@ describe("QuizPlayer", () => {
     await act(async () => optionButton(container, "delta").click());
     expect(
       container.querySelector('button[aria-label="Question 2, answered"]'),
+    ).not.toBeNull();
+    await act(async () => button("Check").click());
+    expect(
+      container.querySelector('button[aria-label="Question 2, correct"]'),
     ).not.toBeNull();
 
     // Finishing with Q1 still blank asks, and "Keep answering" jumps straight to Q1.

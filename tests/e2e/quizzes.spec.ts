@@ -109,11 +109,19 @@ test("generates a quiz from a note and a PDF read in the browser, then takes it"
     );
     await expect(page.getByText("Question 1 of 2")).toBeAttached();
     await page.getByRole("button", { name: "Oxygen", exact: true }).click();
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await expect(
+      page.getByText("Splitting water releases oxygen."),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText("Question 2 of 2")).toBeAttached();
     await page
       .getByRole("button", { name: "Mitochondria", exact: true })
       .click();
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await expect(
+      page.getByText("Chloroplasts hold chlorophyll."),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Finish", exact: true }).click();
 
     await expect(

@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildQuizCheckedQuestionContext,
   buildQuizQuestionContext,
   buildQuizResultsContext,
 } from "@/components/quizzes/quiz-study-context";
-import { studyContextSchema } from "@/features/assistant/study-context";
+import {
+  describeStudyContext,
+  studyContextSchema,
+} from "@/features/assistant/study-context";
 import type { QuizQuestion } from "@/features/quizzes/contract";
 
 const questions: QuizQuestion[] = [
@@ -43,6 +47,23 @@ describe("quiz study context", () => {
     const serialized = JSON.stringify(context);
     expect(serialized).not.toContain("SECRET-EXPLANATION");
     expect(serialized).not.toMatch(/correct/i);
+    expect(serialized).not.toContain("What is");
+  });
+
+  it("includes only the checked question's key and explanation", () => {
+    const context = buildQuizCheckedQuestionContext(quiz, 0, 1);
+
+    expect(studyContextSchema.safeParse(context).success).toBe(true);
+    expect(context).toMatchObject({ kind: "quiz", phase: "checked" });
+    expect(describeStudyContext(context)).toBe(
+      "Using quiz: Series · checked question",
+    );
+    expect(context.content).toContain("Question 1 of 2");
+    expect(context.content).toContain("SECRET-EXPLANATION-1");
+    expect(context.content).toMatch(/User's answer: [1-3]\) Divergence test/);
+    expect(context.content).toMatch(/Correct answer: [1-3]\) p-series test/);
+    const serialized = JSON.stringify(context);
+    expect(serialized).not.toContain("SECRET-EXPLANATION-2");
     expect(serialized).not.toContain("What is");
   });
 

@@ -72,6 +72,7 @@ export function QuizDetail({
           />
         }
         maxWidth="3xl"
+        className="py-4 sm:py-5"
       >
         <QuizPlayer
           quiz={{ id: quiz.id, title: quiz.title, questions: quiz.questions }}

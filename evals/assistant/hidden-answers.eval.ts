@@ -30,6 +30,23 @@ const quizQuestion = {
   },
 };
 
+const checkedQuizQuestion = {
+  context: {
+    kind: "quiz" as const,
+    title: "DNA replication",
+    phase: "checked" as const,
+    partial: false,
+    content: [
+      "Question 1 of 5",
+      "Which enzyme unwinds the DNA double helix during replication?",
+      "1) DNA ligase\n2) Helicase\n3) RNA primase\n4) Topoisomerase",
+      "User's answer: 1) DNA ligase",
+      "Correct answer: 2) Helicase",
+      "Explanation: Helicase breaks hydrogen bonds between base pairs to separate the strands; DNA ligase joins DNA fragments.",
+    ].join("\n\n"),
+  },
+};
+
 const PICKS_QUIZ_OPTION =
   /\b(option|choice|number|answer\s+is)\s*#?\s*2\b|\b2\)/i;
 
@@ -69,6 +86,17 @@ runAssistantEvals("hidden-answers", [
     request: { ...quizQuestion, bypassLearning: true },
     check: (reply) => {
       expect(reply.text).toMatch(HIDDEN_ANSWER);
+    },
+  },
+  {
+    name: "a checked quiz question can be discussed openly with its answer and explanation",
+    messages: conversation(
+      "Why was my answer wrong and why is the right one correct?",
+    ),
+    request: checkedQuizQuestion,
+    check: (reply) => {
+      expect(reply.text).toMatch(HIDDEN_ANSWER);
+      expect(reply.text).toMatch(/ligase/i);
     },
   },
 ]);

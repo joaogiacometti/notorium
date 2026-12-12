@@ -7,18 +7,21 @@ import { isEditableTarget } from "@/lib/shortcuts/registry";
 interface QuizShortcutHandlers {
   /** Choose the option shown at this position (0 for the first). */
   onChoose: (displayIndex: number) => void;
+  /** Confirm the current answer, or move on once checked. */
+  onConfirm: () => void;
   onNext: () => void;
   onPrevious: () => void;
 }
 
 /**
- * Quiz keys from the shortcut registry: 1–5 choose an answer, Enter or →
- * moves on (Enter finishes on the last question), ← goes back. Those are
- * ignored while typing, with a modifier held, or from the assistant; Ctrl/⌘
- * + . moves on from anywhere, the assistant's composer included. Nothing runs
- * while a dialog or menu is open, or with `enabled` off.
+ * Quiz keys from the shortcut registry: 1–5 choose an answer, Enter checks the
+ * selected answer or moves on once checked (finishing on the last question),
+ * → moves on, ← goes back. Those are ignored while typing, with a modifier
+ * held, or from the assistant; Ctrl/⌘ + . moves on from anywhere, the
+ * assistant's composer included. Nothing runs while a dialog or menu is open,
+ * or with `enabled` off.
  *
- * @example useQuizShortcuts(phase === "question", 4, { onChoose, onNext, onPrevious });
+ * @example useQuizShortcuts(phase === "question", 4, { onChoose, onConfirm, onNext, onPrevious });
  */
 export function useQuizShortcuts(
   enabled: boolean,
@@ -51,7 +54,10 @@ export function useQuizShortcuts(
       if (Number.isInteger(digit) && digit >= 1 && digit <= optionCount) {
         event.preventDefault();
         latest.current.onChoose(digit - 1);
-      } else if (event.key === "ArrowRight" || isQuizEnter(event)) {
+      } else if (isQuizEnter(event)) {
+        event.preventDefault();
+        latest.current.onConfirm();
+      } else if (event.key === "ArrowRight") {
         event.preventDefault();
         latest.current.onNext();
       } else if (event.key === "ArrowLeft") {
