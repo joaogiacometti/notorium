@@ -4,13 +4,15 @@ import { describe, expect, it } from "vitest";
 import {
   documentFromJSON,
   documentNodes,
-  documentsEqual,
   documentText,
   emptyDocument,
-  richTextDocumentSchema,
 } from "@/lib/editor/document";
 import { getInternalAttachmentPathnames } from "@/lib/editor/document-content";
 import { documentToHtml } from "@/lib/editor/document-html";
+import {
+  documentsEqual,
+  richTextDocumentSchema,
+} from "@/lib/editor/document-schema";
 import { extractNoteLinkIds } from "@/lib/editor/note-links";
 import { testDocument } from "@/test/document";
 

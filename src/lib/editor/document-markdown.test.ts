@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from "vitest";
-import { documentsEqual, type RichTextDocument } from "@/lib/editor/document";
+import type { RichTextDocument } from "@/lib/editor/document";
 import {
   documentFromMarkdown,
   documentToMarkdown,
 } from "@/lib/editor/document-markdown";
+import { documentsEqual } from "@/lib/editor/document-schema";
 import { testDocument } from "@/test/document";
 
 function paragraph(text: string): RichTextDocument {

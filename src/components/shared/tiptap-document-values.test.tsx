@@ -3,11 +3,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
 import { TiptapEditor } from "@/components/shared/tiptap-editor";
-import {
-  documentFromJSON,
-  type RichTextDocument,
-  richTextDocumentSchema,
-} from "@/lib/editor/document";
+import { documentFromJSON, type RichTextDocument } from "@/lib/editor/document";
+import { richTextDocumentSchema } from "@/lib/editor/document-schema";
 import { testDocument } from "@/test/document";
 
 it("edits and receives native JSON without resetting the selection on a form echo", async () => {

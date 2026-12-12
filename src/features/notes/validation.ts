@@ -1,10 +1,9 @@
 import { z } from "zod";
+import { noteTitleSchema } from "@/features/notes/title-validation";
 import { LIMITS } from "@/lib/config/limits";
-import {
-  documentCharacterCount,
-  richTextDocumentSchema,
-} from "@/lib/editor/document";
+import { documentCharacterCount } from "@/lib/editor/document";
 import { countInternalAttachmentImages } from "@/lib/editor/document-content";
+import { richTextDocumentSchema } from "@/lib/editor/document-schema";
 
 const noteContentSchema = richTextDocumentSchema
   .refine(
@@ -18,13 +17,7 @@ const noteContentSchema = richTextDocumentSchema
   );
 
 export const createNoteSchema = z.object({
-  title: z
-    .string()
-    .min(1, "Title is required.")
-    .max(
-      LIMITS.noteTitleMax,
-      `Title must be at most ${LIMITS.noteTitleMax} characters.`,
-    ),
+  title: noteTitleSchema,
   content: noteContentSchema.optional(),
   folderId: z.string().min(1),
 });
@@ -33,13 +26,7 @@ export type CreateNoteForm = z.infer<typeof createNoteSchema>;
 
 export const editNoteSchema = z.object({
   id: z.string().min(1),
-  title: z
-    .string()
-    .min(1, "Title is required.")
-    .max(
-      LIMITS.noteTitleMax,
-      `Title must be at most ${LIMITS.noteTitleMax} characters.`,
-    ),
+  title: noteTitleSchema,
   content: noteContentSchema.optional(),
 });
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ASSISTANT_CARD_SIDE_MAX_CHARS } from "@/features/assistant/edit-contract";
+import { ASSISTANT_CARD_SIDE_MAX_CHARS } from "@/features/assistant/edit-fields";
 import { FOLDER_PATH_MAX_CHARS } from "@/lib/config/limits";
 import { idSchema } from "@/lib/validations/schemas";
 

@@ -1,5 +1,5 @@
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
-import { documentsEqual } from "@/lib/editor/document";
+import { documentsEqual } from "@/lib/editor/document-schema";
 
 interface FlashcardDialogSyncOptions<TValues extends FlashcardFormValues> {
   open: boolean;

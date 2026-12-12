@@ -10,10 +10,8 @@ import {
   type PendingDocumentEdit,
 } from "@/components/assistant/document-editor-types";
 import { useEditProposalLifecycle } from "@/components/assistant/use-edit-proposal-lifecycle";
-import {
-  type DocumentEditOutcome,
-  documentDraftSchema,
-} from "@/features/assistant/document-edit-contract";
+import { documentDraftSchema } from "@/features/assistant/document-draft";
+import type { DocumentEditOutcome } from "@/features/assistant/document-edit-contract";
 import type { AssistantUIMessage } from "@/features/assistant/types";
 
 /** Own document proposals independently of the page and chat presentation.

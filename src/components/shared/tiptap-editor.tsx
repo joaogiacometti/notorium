@@ -31,12 +31,9 @@ import {
 } from "@/components/shared/tiptap-helpers";
 import { TiptapTableControls } from "@/components/shared/tiptap-table-controls";
 import type { NoteConnections } from "@/features/notes/types";
-import {
-  documentFromJSON,
-  documentsEqual,
-  type RichTextDocument,
-} from "@/lib/editor/document";
+import { documentFromJSON, type RichTextDocument } from "@/lib/editor/document";
 import { buildDocumentExtensions } from "@/lib/editor/document-extensions";
+import { documentsEqual } from "@/lib/editor/document-schema";
 import { DocumentTitleHistory } from "@/lib/editor/document-title-history";
 import { shouldSubmitEditorOnCtrlEnter } from "@/lib/editor/editor-submit-shortcuts";
 import {

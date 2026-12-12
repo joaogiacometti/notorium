@@ -8,19 +8,31 @@ import { AssistantWorkspaceContext } from "@/components/assistant/assistant-work
 import { useDocumentEditWorkspace } from "@/components/assistant/use-document-edit-workspace";
 import { useFlashcardEditWorkspace } from "@/components/assistant/use-flashcard-edit-workspace";
 import { useFlashcardProposals } from "@/components/assistant/use-flashcard-proposals";
-import { flashcardDraftSchema } from "@/features/assistant/edit-contract";
+import type { NativeFlashcardDraft } from "@/features/assistant/edit-contract";
 import {
   isSelectionContext,
   type StudyContext,
   studyContextSchema,
 } from "@/features/assistant/study-context";
 import type { AssistantUIMessage } from "@/features/assistant/types";
-import {
-  isAssistantReplyInFlight,
-  prepareDraftForAssistant,
-} from "@/features/assistant/utils";
+import { isAssistantReplyInFlight } from "@/features/assistant/utils";
 
 const sharedTransport = createAssistantChatTransport();
+
+// Converting and checking a card draft parses Markdown with the editor schema,
+// so it loads with the first card-draft send instead of with every page.
+async function prepareModelDraft(draft: NativeFlashcardDraft) {
+  const [{ prepareDraftForAssistant }, { flashcardDraftSchema }] =
+    await Promise.all([
+      import("@/features/assistant/draft-markdown"),
+      import("@/features/assistant/edit-contract"),
+    ]);
+  const prepared = prepareDraftForAssistant(draft);
+  return {
+    draft: prepared,
+    valid: flashcardDraftSchema.safeParse(prepared).success,
+  };
+}
 
 interface RegisteredContext {
   snapshot: () => StudyContext | null;
@@ -174,8 +186,9 @@ export function AssistantWorkspaceProvider({
         draft || documentDraft
           ? undefined
           : (contexts.current.at(-1)?.snapshot() ?? undefined);
-      const modelDraft = draft ? prepareDraftForAssistant(draft) : undefined;
-      if (modelDraft && !flashcardDraftSchema.safeParse(modelDraft).success) {
+      const modelDraft = draft ? await prepareModelDraft(draft) : undefined;
+      if (generation !== chatGeneration.current) return false;
+      if (modelDraft && !modelDraft.valid) {
         setNotice("This draft is too large to send. Shorten it and try again.");
         return false;
       }
@@ -206,7 +219,7 @@ export function AssistantWorkspaceProvider({
         body: {
           ...(bypassLearningRef.current ? { bypassLearning: true } : {}),
           ...(draft
-            ? { draft: modelDraft }
+            ? { draft: modelDraft?.draft }
             : documentDraft
               ? { documentDraft }
               : { context: requestContext }),

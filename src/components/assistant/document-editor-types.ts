@@ -1,7 +1,7 @@
 import type {
   DocumentDraft,
   NoteDraft,
-} from "@/features/assistant/document-edit-contract";
+} from "@/features/assistant/document-draft";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { documentSnapshot } from "@/lib/editor/document-snapshot";
 import type { RichTextReviewSegment } from "@/lib/editor/rich-text-review-decorations";

@@ -12,19 +12,21 @@ import {
 import type { DocumentRowActionHandlers } from "@/components/documents/document-row-menu";
 import { RenameDocumentDialog } from "@/components/documents/rename-document-dialog";
 import type { DocumentListItem } from "@/features/documents/types";
-import {
-  copyNoteContentToClipboard,
-  type NoteCopyFormat,
-} from "@/lib/clipboard/note-content";
+import type { NoteCopyFormat } from "@/lib/clipboard/note-content";
 import { getDocumentDeleteRedirectHref } from "@/lib/navigation/delete-redirects";
 import { useGuardedRouter } from "@/lib/navigation/use-leave-guard";
 import { fetchNoteById } from "@/lib/read-api/documents";
 
 // Copies a note that is not open in the editor: its content is not in client
 // state, so the last saved version is fetched before writing to the clipboard.
+// The HTML export needs the editor schema, so it loads alongside the fetch
+// instead of with the sidebar.
 async function copySavedNoteContent(noteId: string, format: NoteCopyFormat) {
   try {
-    const note = await fetchNoteById(noteId);
+    const [note, { copyNoteContentToClipboard }] = await Promise.all([
+      fetchNoteById(noteId),
+      import("@/lib/clipboard/note-content"),
+    ]);
     if (!note) {
       throw new Error(`Note ${noteId} not found`);
     }

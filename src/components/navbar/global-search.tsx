@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { SearchCommandGroups } from "@/components/navbar/search-command-groups";
@@ -9,13 +10,11 @@ import {
   type ContextFreeDialog,
   filterSearchCommands,
 } from "@/components/navbar/search-commands";
-import {
-  type ActiveCreateDialog,
-  SearchCreateDialogs,
-} from "@/components/navbar/search-create-dialogs";
+import type { ActiveCreateDialog } from "@/components/navbar/search-create-dialogs";
 import {
   DocumentResultGroup,
   FlashcardResultGroup,
+  loadSearchMath,
   NoteResultGroup,
 } from "@/components/navbar/search-result-groups";
 import { useSearchCommandActions } from "@/components/navbar/use-search-command-actions";
@@ -33,6 +32,18 @@ import { folderOptionsQuery } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
 import { getFolderIdFromPathname } from "@/lib/navigation/folder-path";
 import { useGuardedRouter } from "@/lib/navigation/use-leave-guard";
+
+function loadSearchCreateDialogs() {
+  return import("@/components/navbar/search-create-dialogs");
+}
+
+// The create forms validate rich text with the editor schema, so they stay out
+// of every page's bundle. Opening search preloads them and snippet math, since
+// a create command is one keystroke away and results follow the first query.
+const SearchCreateDialogs = dynamic(
+  () => loadSearchCreateDialogs().then((module) => module.SearchCreateDialogs),
+  { ssr: false },
+);
 
 interface GlobalSearchProps {
   userId: string;
@@ -62,6 +73,8 @@ export function GlobalSearch({
     null,
   );
   const [createFolderId, setCreateFolderId] = useState<string | null>(null);
+  // Mounted from the first create on, so closing still plays the exit animation.
+  const [createDialogsMounted, setCreateDialogsMounted] = useState(false);
 
   const { data: folders = [] } = useQuery({
     ...folderOptionsQuery(),
@@ -85,6 +98,12 @@ export function GlobalSearch({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [shortcutsSuspended, activeDialog, open, onOpenChange]);
 
+  useEffect(() => {
+    if (!open) return;
+    void loadSearchCreateDialogs();
+    void loadSearchMath();
+  }, [open]);
+
   // cmdk keeps the search text in the shared Command context, so clear it on
   // close; otherwise the next open starts pre-filtered by the old query.
   function handleOpenChange(nextOpen: boolean) {
@@ -101,6 +120,7 @@ export function GlobalSearch({
 
   function openCreate(dialog: ContextFreeDialog) {
     setCreateFolderId(getFolderIdFromPathname(pathname) ?? null);
+    setCreateDialogsMounted(true);
     setActiveDialog(dialog);
   }
 
@@ -183,16 +203,18 @@ export function GlobalSearch({
           />
         </CommandList>
       </CommandDialog>
-      <SearchCreateDialogs
-        activeDialog={activeDialog}
-        folderId={createFolderId}
-        folders={folders}
-        onClose={() => {
-          setActiveDialog(null);
-          setCreateFolderId(null);
-        }}
-        onNavigate={navigate}
-      />
+      {createDialogsMounted ? (
+        <SearchCreateDialogs
+          activeDialog={activeDialog}
+          folderId={createFolderId}
+          folders={folders}
+          onClose={() => {
+            setActiveDialog(null);
+            setCreateFolderId(null);
+          }}
+          onNavigate={navigate}
+        />
+      ) : null}
     </GlobalSearchProvider>
   );
 }

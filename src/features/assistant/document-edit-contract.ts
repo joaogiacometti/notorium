@@ -1,42 +1,13 @@
 import { z } from "zod";
+import {
+  documentReference as reference,
+  documentSessionFields as sessionFields,
+} from "@/features/assistant/document-draft";
 import { editToolInputObject } from "@/features/assistant/edit-guards";
-import { STUDY_CONTEXT_MAX_CHARS } from "@/features/assistant/study-context";
 import { EDITOR_MARKDOWN_RULE } from "@/lib/ai/prompt-rules";
-import { FOLDER_PATH_MAX_CHARS, LIMITS } from "@/lib/config/limits";
+import { LIMITS } from "@/lib/config/limits";
 
-const reference = z.string().min(1).max(100);
-const sessionFields = {
-  sessionId: reference.describe(
-    "Copy sessionId exactly from the current document draft, never history.",
-  ),
-  revision: z
-    .number()
-    .int()
-    .nonnegative()
-    .describe("Copy revision exactly from the current document draft."),
-};
 const title = z.string().trim().min(1).max(LIMITS.noteTitleMax);
-const draftFields = {
-  ...sessionFields,
-  title: z.string().max(200),
-  partial: z.boolean(),
-  folderPath: z.string().max(FOLDER_PATH_MAX_CHARS).optional(),
-};
-
-export const noteBlockSchema = z.object({
-  id: reference,
-  markdown: z.string().max(STUDY_CONTEXT_MAX_CHARS),
-});
-export const documentDraftSchema = z
-  .object({
-    kind: z.literal("note"),
-    ...draftFields,
-    blocks: z.array(noteBlockSchema).max(1000),
-  })
-  .refine(
-    (draft) => JSON.stringify(draft.blocks).length <= STUDY_CONTEXT_MAX_CHARS,
-    { message: "Expected document context within 12000 characters" },
-  );
 
 // Tool input schemas stay flat: no unions, `const`, or nullable fields. Gemini
 // function calling accepts only an OpenAPI subset without `oneOf`/`const`, so a
@@ -107,8 +78,6 @@ export const documentEditsOutputSchema = z.object({
   outcome: z.enum(["accepted", "discarded", "skipped", "stale"]),
 });
 
-export type DocumentDraft = z.infer<typeof documentDraftSchema>;
-export type NoteDraft = Extract<DocumentDraft, { kind: "note" }>;
 export type NoteEditsInput = z.infer<typeof noteEditsInputSchema>;
 export type DocumentEditOutcome = z.infer<
   typeof documentEditsOutputSchema

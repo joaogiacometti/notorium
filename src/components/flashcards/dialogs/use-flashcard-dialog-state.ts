@@ -21,9 +21,9 @@ import {
 } from "@/lib/client-cache/invalidation";
 import {
   documentHasContent,
-  documentsEqual,
   type RichTextDocument,
 } from "@/lib/editor/document";
+import { documentsEqual } from "@/lib/editor/document-schema";
 import { useBeforeUnload } from "@/lib/editor/use-before-unload";
 import {
   type ActionResult,

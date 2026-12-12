@@ -1,7 +1,5 @@
-import type {
-  NoteDraft,
-  NoteEditsInput,
-} from "@/features/assistant/document-edit-contract";
+import type { NoteDraft } from "@/features/assistant/document-draft";
+import type { NoteEditsInput } from "@/features/assistant/document-edit-contract";
 import {
   compactMarkdown,
   findAddedSide,

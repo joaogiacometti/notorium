@@ -2,11 +2,7 @@
 
 import type { UseChatHelpers } from "@ai-sdk/react";
 import { useEffect, useRef, useState } from "react";
-import { getCreateFlashcardFormValues } from "@/components/flashcards/dialogs/use-create-flashcard-form";
-import {
-  type FlashcardProposalOutcome,
-  flashcardProposalInputSchema,
-} from "@/features/assistant/flashcard-proposal-contract";
+import type { FlashcardProposalOutcome } from "@/features/assistant/flashcard-proposal-contract";
 import type { AssistantUIMessage } from "@/features/assistant/types";
 import { isAssistantReplyInFlight } from "@/features/assistant/utils";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
@@ -104,13 +100,23 @@ export function useFlashcardProposals(
 
   async function prepare(toolCallId: string, input: unknown) {
     const requestGeneration = generation.current;
+    // The contract and form values parse Markdown with the editor schema, so
+    // they load with the first proposal instead of with the app shell.
+    const [
+      { flashcardProposalInputSchema },
+      { modelMarkdownToDocument },
+      { getCreateFlashcardFormValues },
+    ] = await Promise.all([
+      import("@/features/assistant/flashcard-proposal-contract"),
+      import("@/lib/ai/model-markdown"),
+      import("@/components/flashcards/dialogs/use-create-flashcard-form"),
+    ]);
+    if (requestGeneration !== generation.current) return;
     const parsed = flashcardProposalInputSchema.safeParse(input);
     if (!parsed.success) {
       await fail(toolCallId, "Expected valid flashcards");
       return;
     }
-    const { modelMarkdownToDocument } = await import("@/lib/ai/model-markdown");
-    if (requestGeneration !== generation.current) return;
     const newFolderPath = folderPathSegments(parsed.data.folder).join("::");
     set(toolCallId, {
       drafts: parsed.data.cards.map((card) =>

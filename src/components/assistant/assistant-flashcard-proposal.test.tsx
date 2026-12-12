@@ -20,6 +20,7 @@ import type { FolderOption } from "@/features/folders/types";
 import { libraryKeys } from "@/lib/client-cache/queries";
 import { documentText, type RichTextDocument } from "@/lib/editor/document";
 import { testDocument } from "@/test/document";
+import { settleAsyncWork } from "@/test/settle-async-work";
 
 type ChatRequest = Parameters<
   ChatTransport<AssistantUIMessage>["sendMessages"]
@@ -216,7 +217,7 @@ describe("cards the assistant proposes in chat", () => {
 
   async function settle() {
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
+      await settleAsyncWork(30);
     });
   }
 

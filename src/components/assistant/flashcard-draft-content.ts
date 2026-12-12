@@ -4,8 +4,8 @@ import {
   documentFromJSON,
   documentNodes,
   type RichTextDocument,
-  richTextDocumentSchema,
 } from "@/lib/editor/document";
+import { richTextDocumentSchema } from "@/lib/editor/document-schema";
 
 /** Import untrusted assistant Markdown once; original images remain native nodes. */
 export function restoreDraftReplacement(

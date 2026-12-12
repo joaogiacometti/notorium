@@ -222,7 +222,10 @@ describe("GlobalSearch", () => {
     await typeQuery("gaussian");
 
     const item = document.querySelector('[cmdk-item][data-value="f1"]');
-    expect(item?.querySelector(".katex")).not.toBe(null);
+    // Snippet math loads on demand.
+    await vi.waitFor(() =>
+      expect(item?.querySelector(".katex")).not.toBe(null),
+    );
     expect(item?.querySelector("mark")?.textContent).toBe("Gaussian");
     // KaTeX keeps the source in hidden MathML; only the surrounding text is plain.
     const plain = item?.cloneNode(true) as HTMLElement;
@@ -395,9 +398,12 @@ describe("GlobalSearch", () => {
     await renderSearch();
     clickOption("Create note");
 
-    expect(
-      document.querySelector('[data-testid="create-dialog"]')?.textContent,
-    ).toBe("note");
+    // The create dialogs load on demand.
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector('[data-testid="create-dialog"]')?.textContent,
+      ).toBe("note"),
+    );
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 

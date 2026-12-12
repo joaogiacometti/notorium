@@ -11,6 +11,7 @@ import type { FolderOption } from "@/features/folders/types";
 import { testDocument } from "@/test/document";
 import { FakeFlashcardEditChat } from "@/test/fake-flashcard-edit-chat";
 import "@/components/assistant/flashcard-draft-content";
+import { settleAsyncWork } from "@/test/settle-async-work";
 
 vi.mock("@/app/actions/flashcards", () => ({ editFlashcard: vi.fn() }));
 vi.mock("@/components/shared/lazy-tiptap-editor", () => ({
@@ -113,7 +114,7 @@ describe("assistant folder suggestions", () => {
     transport.replacements = { folder };
     await act(async () => {
       button("Ask").click();
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await settleAsyncWork();
     });
   }
 

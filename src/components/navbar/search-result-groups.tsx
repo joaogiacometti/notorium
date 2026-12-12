@@ -1,13 +1,14 @@
 "use client";
 
 import { Layers } from "lucide-react";
-import { Fragment } from "react";
+import dynamic from "next/dynamic";
+import { type ComponentProps, Fragment } from "react";
 import {
   DocumentFormatLabel,
   DocumentIcon,
   type DocumentIconTarget,
 } from "@/components/documents/document-kind-icons";
-import { KatexHtml } from "@/components/shared/katex-html";
+import type { KatexHtml as KatexHtmlType } from "@/components/shared/katex-html";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import type { SearchData } from "@/features/search/types";
 import { LIMITS } from "@/lib/config/limits";
@@ -19,6 +20,18 @@ import {
 } from "@/lib/navigation/detail-page-back-link";
 import { documentSearchSnippet } from "@/lib/search/document-snippet";
 import { renderSearchHighlightedText } from "@/lib/search/highlight";
+
+/** Starts loading snippet math; search calls it on open, before results arrive. */
+export function loadSearchMath() {
+  return import("@/components/shared/katex-html");
+}
+
+// KaTeX is large and only snippets with formulas need it, so it stays out of
+// the app shell that always renders search.
+const KatexHtml = dynamic<ComponentProps<typeof KatexHtmlType>>(
+  () => loadSearchMath().then((module) => module.KatexHtml),
+  { ssr: false },
+);
 
 type SearchNote = SearchData["notes"][number];
 type SearchFlashcard = SearchData["flashcards"][number];

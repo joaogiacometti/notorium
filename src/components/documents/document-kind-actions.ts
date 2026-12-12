@@ -5,7 +5,7 @@ import { deleteNote, editNote } from "@/app/actions/notes";
 import { deleteQuiz, renameQuiz } from "@/app/actions/quizzes";
 import type { DocumentKind } from "@/features/documents/types";
 import { fileTitleFormSchema } from "@/features/files/validation";
-import { editNoteSchema } from "@/features/notes/validation";
+import { noteTitleFormSchema } from "@/features/notes/title-validation";
 import { quizTitleFormSchema } from "@/features/quizzes/validation";
 import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
 import type { MutationResult } from "@/lib/server/server-action-errors";
@@ -23,7 +23,7 @@ interface DocumentKindActions {
 export const DOCUMENT_KIND_ACTIONS = {
   note: {
     label: "note",
-    titleSchema: editNoteSchema.pick({ title: true }),
+    titleSchema: noteTitleFormSchema,
     rename: (id, title) => editNote({ id, title }),
     remove: (id) => deleteNote({ id }),
   },

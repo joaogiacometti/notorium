@@ -9,14 +9,15 @@ import type {
   PendingFlashcardFolder,
 } from "@/components/assistant/assistant-workspace-context";
 import { useEditProposalLifecycle } from "@/components/assistant/use-edit-proposal-lifecycle";
+import type {
+  FlashcardEditsOutput,
+  NativeFlashcardDraft,
+} from "@/features/assistant/edit-contract";
 import {
   FLASHCARD_EDIT_FIELDS,
   FLASHCARD_TEXT_FIELDS,
   type FlashcardEditField,
-  type FlashcardEditsOutput,
-  flashcardEditsInputSchema,
-  type NativeFlashcardDraft,
-} from "@/features/assistant/edit-contract";
+} from "@/features/assistant/edit-fields";
 import type { AssistantUIMessage } from "@/features/assistant/types";
 import { folderPathSegments } from "@/features/folders/paths";
 
@@ -81,9 +82,11 @@ export function useFlashcardEditWorkspace(
     input: unknown,
     isCurrent: () => boolean,
   ): Promise<PendingFlashcardEdits | null> {
-    const { restoreDraftReplacement } = await import(
-      "@/components/assistant/flashcard-draft-content"
-    );
+    const [{ restoreDraftReplacement }, { flashcardEditsInputSchema }] =
+      await Promise.all([
+        import("@/components/assistant/flashcard-draft-content"),
+        import("@/features/assistant/edit-contract"),
+      ]);
     if (!isCurrent()) return null;
     const baseline = edits.baseline();
     const parsed = flashcardEditsInputSchema.safeParse(input);

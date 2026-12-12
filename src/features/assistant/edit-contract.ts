@@ -1,14 +1,11 @@
 import { z } from "zod";
+import { ASSISTANT_CARD_SIDE_MAX_CHARS } from "@/features/assistant/edit-fields";
 import { editToolInputObject } from "@/features/assistant/edit-guards";
 import { EDITOR_MARKDOWN_RULE } from "@/lib/ai/prompt-rules";
 import { FOLDER_PATH_MAX_CHARS, LIMITS } from "@/lib/config/limits";
 import { documentText, type RichTextDocument } from "@/lib/editor/document";
 import { documentFromMarkdown } from "@/lib/editor/document-markdown";
 
-/** Raw size cap for a card side sent to the assistant; the visible-text limit
- * is checked separately, as saved cards count it. Markdown needs room for
- * tables and syntax. */
-export const ASSISTANT_CARD_SIDE_MAX_CHARS = 100_000;
 /** A card face as Markdown, checked against the visible-text limit saved cards use. */
 export const cardFaceMarkdown = (limit: number) =>
   z
@@ -91,13 +88,6 @@ export const flashcardEditsOutputSchema = z.object({
 export type FlashcardDraft = z.infer<typeof flashcardDraftSchema>;
 export type FlashcardEditsInput = z.infer<typeof flashcardEditsInputSchema>;
 export type FlashcardEditsOutput = z.infer<typeof flashcardEditsOutputSchema>;
-export const FLASHCARD_TEXT_FIELDS = ["front", "back"] as const;
-export const FLASHCARD_EDIT_FIELDS = [
-  ...FLASHCARD_TEXT_FIELDS,
-  "folder",
-] as const;
-export type FlashcardTextField = (typeof FLASHCARD_TEXT_FIELDS)[number];
-export type FlashcardEditField = (typeof FLASHCARD_EDIT_FIELDS)[number];
 
 export type NativeFlashcardDraft = Omit<FlashcardDraft, "front" | "back"> & {
   front: RichTextDocument;

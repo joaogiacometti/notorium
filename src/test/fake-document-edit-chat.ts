@@ -1,6 +1,6 @@
 import type { ChatTransport, UIMessageChunk } from "ai";
 import { z } from "zod";
-import { documentDraftSchema } from "@/features/assistant/document-edit-contract";
+import { documentDraftSchema } from "@/features/assistant/document-draft";
 import type { AssistantUIMessage } from "@/features/assistant/types";
 
 type ChatRequest = Parameters<

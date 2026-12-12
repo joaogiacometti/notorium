@@ -2,11 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import { modelMarkdownToDocument } from "@/lib/ai/model-markdown";
-import {
-  documentNodes,
-  documentText,
-  richTextDocumentSchema,
-} from "@/lib/editor/document";
+import { documentNodes, documentText } from "@/lib/editor/document";
+import { richTextDocumentSchema } from "@/lib/editor/document-schema";
 
 function mathLatex(markdown: string): string[] {
   return documentNodes(modelMarkdownToDocument(markdown))

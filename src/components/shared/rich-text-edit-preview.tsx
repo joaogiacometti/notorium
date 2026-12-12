@@ -3,8 +3,8 @@
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useEffect, useRef } from "react";
 import type { RichTextDocument } from "@/lib/editor/document";
-import { documentToNode } from "@/lib/editor/document";
 import { buildDocumentExtensions } from "@/lib/editor/document-extensions";
+import { documentToNode } from "@/lib/editor/document-schema";
 import {
   buildRichTextReviewExtension,
   type RichTextReviewSegment,

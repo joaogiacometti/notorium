@@ -5,9 +5,9 @@ import {
   documentHasContent,
   documentText,
   type RichTextDocument,
-  richTextDocumentSchema,
 } from "@/lib/editor/document";
 import { countInternalAttachmentImages } from "@/lib/editor/document-content";
+import { richTextDocumentSchema } from "@/lib/editor/document-schema";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination/page-size";
 import {
   bulkIdsSchema,

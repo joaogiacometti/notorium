@@ -1,16 +1,16 @@
 import { z } from "zod";
 import { answerChoicesSchema } from "@/features/assistant/answer-choices-contract";
+import { documentDraftSchema } from "@/features/assistant/document-draft";
 import {
-  documentDraftSchema,
   documentEditsOutputSchema,
   noteEditsInputSchema,
 } from "@/features/assistant/document-edit-contract";
 import {
-  FLASHCARD_EDIT_FIELDS,
   flashcardDraftSchema,
   flashcardEditsInputSchema,
   flashcardEditsOutputSchema,
 } from "@/features/assistant/edit-contract";
+import { FLASHCARD_EDIT_FIELDS } from "@/features/assistant/edit-fields";
 import {
   flashcardProposalInputSchema,
   flashcardProposalOutputSchema,

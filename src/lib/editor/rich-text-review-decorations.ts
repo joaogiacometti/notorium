@@ -3,7 +3,7 @@ import { DOMSerializer, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { RichTextDocument } from "@/lib/editor/document";
-import { documentToNode } from "@/lib/editor/document";
+import { documentToNode } from "@/lib/editor/document-schema";
 import { computeReviewDiff } from "@/lib/editor/rich-text-review-diff";
 import { MATH_NODE_SELECTOR, readMathNode } from "@/lib/math/math-nodes";
 

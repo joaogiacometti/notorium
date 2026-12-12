@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { Editor } from "@tiptap/core";
 import { describe, expect, it } from "vitest";
-import { documentToNode as parseDocument } from "@/lib/editor/document";
 import { buildDocumentExtensions } from "@/lib/editor/document-extensions";
+import { documentToNode as parseDocument } from "@/lib/editor/document-schema";
 import {
   buildDocumentReviewDecorations,
   buildReviewDecorations,

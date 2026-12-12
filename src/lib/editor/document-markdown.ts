@@ -1,14 +1,11 @@
 import type { JSONContent } from "@tiptap/core";
 import { MarkdownManager } from "@tiptap/markdown";
-import {
-  documentFromJSON,
-  documentSchema,
-  type RichTextDocument,
-} from "@/lib/editor/document";
+import { documentFromJSON, type RichTextDocument } from "@/lib/editor/document";
 import {
   buildDocumentExtensions,
   HEADING_LEVELS,
 } from "@/lib/editor/document-extensions";
+import { documentSchema } from "@/lib/editor/document-schema";
 
 let manager: MarkdownManager | undefined;
 function markdownManager(): MarkdownManager {

@@ -44,7 +44,8 @@ import {
   copyNoteContentToClipboard,
   type NoteCopyFormat,
 } from "@/lib/clipboard/note-content";
-import { documentsEqual, emptyDocument } from "@/lib/editor/document";
+import { emptyDocument } from "@/lib/editor/document";
+import { documentsEqual } from "@/lib/editor/document-schema";
 import { useDocumentAutosave } from "@/lib/editor/use-document-autosave";
 import { useZenMode } from "@/lib/editor/use-zen-mode";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";

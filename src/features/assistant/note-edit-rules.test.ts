@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type {
-  NoteDraft,
-  NoteEditsInput,
-} from "@/features/assistant/document-edit-contract";
+import type { NoteDraft } from "@/features/assistant/document-draft";
+import type { NoteEditsInput } from "@/features/assistant/document-edit-contract";
 import { findNoteEditProblems } from "@/features/assistant/note-edit-rules";
 
 const draft: NoteDraft = {

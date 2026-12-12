@@ -1,9 +1,11 @@
+import type {
+  FlashcardDraft,
+  FlashcardEditsInput,
+} from "@/features/assistant/edit-contract";
 import {
   FLASHCARD_TEXT_FIELDS,
-  type FlashcardDraft,
-  type FlashcardEditsInput,
   type FlashcardTextField,
-} from "@/features/assistant/edit-contract";
+} from "@/features/assistant/edit-fields";
 import {
   findDraftIdentityProblems,
   findImageReferenceProblems,

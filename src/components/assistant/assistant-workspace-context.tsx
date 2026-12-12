@@ -5,11 +5,13 @@ import { createContext, useContext } from "react";
 import type { DocumentEditControls } from "@/components/assistant/document-editor-types";
 import type { FlashcardProposalControls } from "@/components/assistant/use-flashcard-proposals";
 import type {
-  FlashcardEditField,
   FlashcardEditsOutput,
-  FlashcardTextField,
   NativeFlashcardDraft,
 } from "@/features/assistant/edit-contract";
+import type {
+  FlashcardEditField,
+  FlashcardTextField,
+} from "@/features/assistant/edit-fields";
 import type { StudyContext } from "@/features/assistant/study-context";
 import type { AssistantUIMessage } from "@/features/assistant/types";
 import type { RichTextDocument } from "@/lib/editor/document";

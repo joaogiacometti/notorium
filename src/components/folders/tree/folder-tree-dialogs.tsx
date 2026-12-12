@@ -11,7 +11,7 @@ import type {
   FolderDeleteTarget,
   FolderEditTarget,
 } from "@/components/folders/tree/folder-tree-types";
-import { CreateNoteTitleDialog } from "@/components/notes/create-note-title-dialog";
+import { LazyCreateNoteTitleDialog } from "@/components/notes/lazy-create-note-title-dialog";
 import { CreateQuizDialog } from "@/components/quizzes/create-quiz-dialog";
 
 interface FolderTreeDialogsProps {
@@ -130,7 +130,7 @@ export function FolderTreeDialogs({
 }
 
 const CREATE_DOCUMENT_DIALOGS = {
-  note: CreateNoteTitleDialog,
+  note: LazyCreateNoteTitleDialog,
   file: AddFileDialog,
 } satisfies Record<Exclude<DocumentCreateTarget["kind"], "quiz">, unknown>;
 

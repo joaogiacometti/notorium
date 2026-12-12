@@ -10,6 +10,7 @@ import type { FlashcardFormValues } from "@/features/flashcards/validation";
 import { testDocument } from "@/test/document";
 import { FakeFlashcardEditChat } from "@/test/fake-flashcard-edit-chat";
 import "@/components/assistant/flashcard-draft-content";
+import { settleAsyncWork } from "@/test/settle-async-work";
 
 function NestedCardEditor() {
   const form = useForm<FlashcardFormValues>({
@@ -194,7 +195,7 @@ describe("shared assistant flashcard editing", () => {
       Array.from(container.querySelectorAll("button"))
         .find((button) => button.textContent === label)
         ?.click();
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await settleAsyncWork();
     });
   }
 
@@ -261,7 +262,7 @@ describe("shared assistant flashcard editing", () => {
     await click("Type");
     await act(async () => {
       transport.finishReply();
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await settleAsyncWork();
     });
     expect(read("pending")).toBe("{}");
     expect(read("values")).toContain("New typing");
@@ -278,7 +279,7 @@ describe("shared assistant flashcard editing", () => {
       await click(action);
       await act(async () => {
         transport.finishReply();
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await settleAsyncWork();
       });
       expect(read("pending")).toBe("{}");
       expect(read("messages")).toContain('"back":"stale"');
@@ -312,7 +313,7 @@ describe("shared assistant flashcard editing", () => {
     await click("Toggle nested editor");
     await act(async () => {
       transport.finishReply();
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await settleAsyncWork();
     });
     expect(read("pending")).toBe("{}");
     expect(read("messages")).toContain('"back":"stale"');

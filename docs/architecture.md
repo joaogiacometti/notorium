@@ -121,6 +121,11 @@ Detailed contributor rules belong in [AGENTS.md](../AGENTS.md), not here.
   live in [editor infrastructure](../src/lib/editor/) and [math infrastructure](../src/lib/math/).
   Diverging schemas can silently discard stored nodes. Autosave is an in-memory
   write queue, not offline persistence or cross-tab conflict resolution.
+- **The app shell stays free of the editor.** Plain document helpers live in
+  [document](../src/lib/editor/document.ts); anything that builds the schema
+  ([document schema](../src/lib/editor/document-schema.ts), Markdown, HTML, KaTeX,
+  rich-text validation) loads with a lazy dialog or on first use when reached from
+  the shell, since it otherwise ships the whole editor to every page.
 - **Every page runs under a nonce CSP.** [The proxy](../src/proxy.ts) gives each
   request a fresh nonce and the [policy](../src/lib/server/content-security-policy.ts)
   allows only scripts that carry it or that the app's own scripts load. It is

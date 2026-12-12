@@ -1,20 +1,18 @@
 import type { JSONContent } from "@tiptap/core";
 import { restoreDraftReplacement } from "@/components/assistant/flashcard-draft-content";
-import type {
-  NoteDraft,
-  NoteEditsInput,
-} from "@/features/assistant/document-edit-contract";
+import type { NoteDraft } from "@/features/assistant/document-draft";
+import type { NoteEditsInput } from "@/features/assistant/document-edit-contract";
+import { draftMarkdownForAssistant } from "@/features/assistant/draft-markdown";
 import { locateNoteEdits } from "@/features/assistant/note-edit-ranges";
 import { STUDY_CONTEXT_MAX_CHARS } from "@/features/assistant/study-context";
-import { draftMarkdownForAssistant } from "@/features/assistant/utils";
 import { editNoteSchema } from "@/features/notes/validation";
 import {
   documentFromJSON,
   documentNodes,
-  documentSchema,
   emptyDocument,
   type RichTextDocument,
 } from "@/lib/editor/document";
+import { documentSchema } from "@/lib/editor/document-schema";
 import type { RichTextReviewSegment } from "@/lib/editor/rich-text-review-decorations";
 
 export interface NoteBlock {

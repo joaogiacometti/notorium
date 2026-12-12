@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import {
-  documentDraftSchema,
-  noteEditsInputSchema,
-} from "@/features/assistant/document-edit-contract";
+import { documentDraftSchema } from "@/features/assistant/document-draft";
+import { noteEditsInputSchema } from "@/features/assistant/document-edit-contract";
 import { assistantChatRequestSchema } from "@/features/assistant/validation";
 
 describe("document edit contracts", () => {

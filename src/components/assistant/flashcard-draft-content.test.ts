@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { restoreDraftReplacement as importReplacement } from "@/components/assistant/flashcard-draft-content";
-import { prepareDraftForAssistant as exportDraft } from "@/features/assistant/utils";
+import { prepareDraftForAssistant as exportDraft } from "@/features/assistant/draft-markdown";
 import { testDocument, testDocumentHtml } from "@/test/document";
 
 const restoreDraftReplacement = (replacement: string, original: string) =>
