@@ -20,6 +20,7 @@ import type {
   FlashcardEntity,
   FlashcardManagePage,
   FlashcardSelectionItem,
+  FlashcardVersion,
 } from "@/features/flashcards/types";
 import type {
   FlashcardManageFilter,
@@ -358,6 +359,29 @@ export async function countFlashcardsByFolderForUser(
     .where(and(eq(flashcard.folderId, folderId), eq(flashcard.userId, userId)));
 
   return result[0]?.total ?? 0;
+}
+
+/**
+ * When each of the given owned, active flashcards last changed. Cards that are
+ * gone, archived, or not the user's are left out.
+ *
+ * @example
+ * const versions = await getActiveFlashcardVersionsForUser(userId, ["card-1"]);
+ */
+export function getActiveFlashcardVersionsForUser(
+  userId: string,
+  flashcardIds: string[],
+): Promise<FlashcardVersion[]> {
+  return getDb()
+    .select({ id: flashcard.id, updatedAt: flashcard.updatedAt })
+    .from(flashcard)
+    .where(
+      and(
+        eq(flashcard.userId, userId),
+        inArray(flashcard.id, flashcardIds),
+        activeFlashcardFilter(),
+      ),
+    );
 }
 
 /**

@@ -12,6 +12,7 @@ function card(id: string, folderPath = "Networks"): TriageCard {
     folderPath,
     lapseCount: 0,
     speakFront: false,
+    updatedAt: "2026-04-20T10:00:00.000Z",
   };
 }
 

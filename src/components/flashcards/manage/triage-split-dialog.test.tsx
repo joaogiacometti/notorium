@@ -37,6 +37,7 @@ const rewrite: Extract<TriageSuggestion, { kind: "rewrite" }> = {
     folderPath: "Networks",
     lapseCount: 6,
     speakFront: false,
+    updatedAt: "2026-04-20T10:00:00.000Z",
   },
   concept: "Each OSI layer's role",
   reason: "Seven layers recalled at once.",

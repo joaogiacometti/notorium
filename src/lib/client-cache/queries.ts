@@ -7,6 +7,7 @@ import {
 } from "@/lib/read-api/documents";
 import {
   fetchFlashcardsManagePage,
+  fetchFlashcardVersions,
   fetchSimilarFlashcards,
 } from "@/lib/read-api/flashcards";
 import {
@@ -102,6 +103,25 @@ export function flashcardsManageQuery(input: FlashcardsManageQueryInput) {
     queryKey: [...libraryKeys.flashcards, input],
     queryFn: () => fetchFlashcardsManagePage(input),
     staleTime: 20 * 1000,
+    retry: false,
+  });
+}
+
+/**
+ * When the given cards last changed, with the ids it read, so a card missing
+ * from the result is known gone. One key whatever the ids: it is read again
+ * only on a card write (under the flashcards prefix) or a return to the tab,
+ * never just because the ids changed.
+ */
+export function flashcardVersionsQuery(flashcardIds: readonly string[]) {
+  return queryOptions({
+    queryKey: [...libraryKeys.flashcards, "versions"] as const,
+    queryFn: async () => ({
+      ids: flashcardIds,
+      versions: await fetchFlashcardVersions(flashcardIds),
+    }),
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchOnWindowFocus: "always",
     retry: false,
   });
 }

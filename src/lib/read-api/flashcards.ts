@@ -4,6 +4,7 @@ import type {
   FlashcardContentItem,
   FlashcardManagePage,
   FlashcardSelectionItem,
+  FlashcardVersion,
   SimilarFlashcard,
 } from "@/features/flashcards/types";
 import type {
@@ -56,16 +57,29 @@ export function fetchFlashcardManageSelectionItems(
 export async function fetchFlashcardContents(
   flashcardIds: readonly string[],
 ): Promise<FlashcardContentItem[]> {
-  const chunks = chunkFlashcardIds(flashcardIds);
-  const chunkResults = await Promise.all(
-    chunks.map((ids) =>
-      fetchReadApi<FlashcardContentItem[]>("/api/flashcards/contents", { ids }),
-    ),
+  const contents = await fetchInIdChunks<FlashcardContentItem>(
+    "/api/flashcards/contents",
+    flashcardIds,
   );
-  const contentsById = new Map(
-    chunkResults.flat().map((item) => [item.id, item]),
-  );
+  const contentsById = new Map(contents.map((item) => [item.id, item]));
   return flashcardIds.flatMap((id) => contentsById.get(id) ?? []);
+}
+
+/**
+ * Load when each of the given active flashcards last changed, in URL-sized
+ * chunks. Cards deleted or archived in the meantime are left out. Any failed
+ * chunk rejects the whole load.
+ *
+ * @example
+ * const versions = await fetchFlashcardVersions(suggestedCardIds);
+ */
+export function fetchFlashcardVersions(
+  flashcardIds: readonly string[],
+): Promise<FlashcardVersion[]> {
+  return fetchInIdChunks<FlashcardVersion>(
+    "/api/flashcards/versions",
+    flashcardIds,
+  );
 }
 
 /**
@@ -93,6 +107,19 @@ export function fetchSimilarFlashcards(
   front: string,
 ): Promise<SimilarFlashcard[]> {
   return fetchReadApi<SimilarFlashcard[]>("/api/flashcards/similar", { front });
+}
+
+// Ids go out in URL-sized chunks; any failed chunk rejects the whole read.
+async function fetchInIdChunks<T>(
+  path: string,
+  flashcardIds: readonly string[],
+): Promise<T[]> {
+  const chunkResults = await Promise.all(
+    chunkFlashcardIds(flashcardIds).map((ids) =>
+      fetchReadApi<T[]>(path, { ids }),
+    ),
+  );
+  return chunkResults.flat();
 }
 
 function chunkFlashcardIds(flashcardIds: readonly string[]): string[][] {

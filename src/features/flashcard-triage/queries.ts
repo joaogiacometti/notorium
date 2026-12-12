@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { flashcard } from "@/db/schema";
 import type { TriageCard } from "@/features/flashcard-triage/contract";
@@ -91,6 +91,7 @@ function triageCardFrom(folderPaths: Map<string, string>) {
     folderPath: folderPaths.get(row.folderId) ?? "",
     lapseCount: row.lapseCount,
     speakFront: row.speakFront,
+    updatedAt: row.updatedAt.toISOString(),
   });
 }
 
@@ -101,6 +102,7 @@ const triageColumns = {
   folderId: flashcard.folderId,
   lapseCount: flashcard.lapseCount,
   speakFront: flashcard.speakFront,
+  updatedAt: flashcard.updatedAt,
 };
 
 type TriageRow = {
@@ -118,20 +120,11 @@ async function getDuplicateCandidates(
     return [];
   }
 
-  const result = await getDb().execute<{
-    id: string;
-    front_text: string;
-    back_text: string;
-    folder_id: string;
-    lapse_count: number;
-    speak_front: boolean;
-  }>(sql`
-    SELECT DISTINCT c.id, c.front_text, c.back_text, c.folder_id, c.lapse_count,
-      c.speak_front
+  const lookAlikeIds = sql`
+    SELECT c.id
     FROM ${flashcard} b
     CROSS JOIN LATERAL (
-      SELECT o.id, o.front_text, o.back_text, o.folder_id, o.lapse_count,
-        o.speak_front
+      SELECT o.id
       FROM ${flashcard} o
       WHERE o.user_id = ${userId}
         AND o.archived_at IS NULL
@@ -148,17 +141,17 @@ async function getDuplicateCandidates(
         batchIds.map((id) => sql`${id}`),
         sql`, `,
       )})
-  `);
+  `;
 
-  const inBatch = new Set(batchIds);
-  return result.rows
-    .filter((row) => !inBatch.has(row.id))
-    .map((row) => ({
-      id: row.id,
-      frontText: row.front_text,
-      backText: row.back_text,
-      folderId: row.folder_id,
-      lapseCount: Number(row.lapse_count),
-      speakFront: row.speak_front,
-    }));
+  return getDb()
+    .select(triageColumns)
+    .from(flashcard)
+    .where(
+      and(
+        eq(flashcard.userId, userId),
+        notInArray(flashcard.id, batchIds),
+        // Spelled out: `inArray` does not parenthesize a raw subquery.
+        sql`${flashcard.id} IN (${lookAlikeIds})`,
+      ),
+    );
 }

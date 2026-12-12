@@ -41,6 +41,9 @@ export type FlashcardContentItem = Pick<
   folderName: string;
   folderPath: string;
 };
+/** When an active card last changed; a view built from it is stale once this moves. */
+export type FlashcardVersion = Pick<FlashcardEntity, "id" | "updatedAt">;
+
 /** An existing card whose front looks like one being written. */
 export interface SimilarFlashcard {
   id: string;

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fetchFlashcardContents,
   fetchFlashcardsManagePage,
+  fetchFlashcardVersions,
 } from "@/lib/read-api/flashcards";
 import { FakeReadApiFetch } from "@/test/fake-read-api-fetch";
 
@@ -49,6 +50,27 @@ describe("flashcard read-api fetchers", () => {
     expect(contents.map((item) => item.id)).toEqual(
       ids.filter((id) => id !== "c100"),
     );
+  });
+
+  it("checks card versions in URL-sized chunks, reviving their dates", async () => {
+    const ids = Array.from({ length: 150 }, (_, index) => `c${index}`);
+    const updatedAt = new Date("2026-04-20T10:00:00.000Z");
+    const server = new FakeReadApiFetch()
+      .install()
+      .replyJson(200, [
+        { id: "c0", updatedAt: { $date: updatedAt.toISOString() } },
+      ])
+      .replyJson(200, [
+        { id: "c149", updatedAt: { $date: updatedAt.toISOString() } },
+      ]);
+
+    const versions = await fetchFlashcardVersions(ids);
+
+    expect(server.requestedUrls).toHaveLength(2);
+    expect(versions).toEqual([
+      { id: "c0", updatedAt },
+      { id: "c149", updatedAt },
+    ]);
   });
 
   it("rejects the copy load when any chunk fails", async () => {

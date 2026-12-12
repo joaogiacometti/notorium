@@ -46,6 +46,7 @@ const dnsCard = {
   folderPath: "Networks",
   lapseCount: 0,
   speakFront: false,
+  updatedAt: "2026-04-20T10:00:00.000Z",
 };
 const slideCard = {
   id: "card-slide",
@@ -55,6 +56,7 @@ const slideCard = {
   folderPath: "Networks",
   lapseCount: 0,
   speakFront: false,
+  updatedAt: "2026-04-20T10:00:00.000Z",
 };
 
 async function runTriage() {

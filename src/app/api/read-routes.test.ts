@@ -6,6 +6,7 @@ const queries = vi.hoisted(() => ({
   getFlashcardsManagePageForUser: vi.fn(),
   getFlashcardManageSelectionItemsForUser: vi.fn(),
   getFlashcardContentsForUser: vi.fn(),
+  getActiveFlashcardVersionsForUser: vi.fn(),
   getFlashcardReviewStateForUser: vi.fn(),
   ensureFsrsSettings: vi.fn(),
   getNoteByIdForUser: vi.fn(),
@@ -160,6 +161,23 @@ describe("read route handlers", () => {
       "c1",
       "c2",
     ]);
+  });
+
+  it("flashcard versions read only the requested ids, capped per request", async () => {
+    const route = import("@/app/api/flashcards/versions/route");
+    const tooMany = Array.from({ length: 101 }, (_, index) => `ids=c${index}`);
+    const bad = await callRoute(
+      route,
+      `/api/flashcards/versions?${tooMany.join("&")}`,
+    );
+    await callRoute(route, "/api/flashcards/versions?ids=c1&ids=c2");
+
+    expect(bad.status).toBe(400);
+    expect(queries.getActiveFlashcardVersionsForUser).toHaveBeenCalledTimes(1);
+    expect(queries.getActiveFlashcardVersionsForUser).toHaveBeenCalledWith(
+      "user-1",
+      ["c1", "c2"],
+    );
   });
 
   it("review state rejects an out-of-range limit before querying", async () => {

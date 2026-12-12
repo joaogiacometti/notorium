@@ -14,6 +14,7 @@ import { LazyBulkDeleteFlashcardsDialog as BulkDeleteFlashcardsDialog } from "@/
 import { LazyBulkMoveFlashcardsDialog as BulkMoveFlashcardsDialog } from "@/components/flashcards/manage/lazy-bulk-move-flashcards-dialog";
 import { LazyBulkResetFlashcardsDialog as BulkResetFlashcardsDialog } from "@/components/flashcards/manage/lazy-bulk-reset-flashcards-dialog";
 import {
+  closeStaleReview,
   startDrafting,
   TriageDraftDialogs,
   type TriageDrafting,
@@ -101,6 +102,7 @@ export function FlashcardsManager({
     onDraft: (suggestion) =>
       // Drafts that finish during another review wait for the user.
       setDrafting((current) => current ?? startDrafting(suggestion)),
+    onStale: (cardIds) => closeStaleReview(drafting, cardIds, setDrafting),
   });
   const pageIds = flashcards.map((card) => card.id);
   // While suggestions show, only their cards do, duplicates side by side.

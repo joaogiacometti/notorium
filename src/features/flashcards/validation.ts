@@ -239,7 +239,8 @@ export type FlashcardsManageQueryInput = z.infer<
   typeof flashcardsManageQuerySchema
 >;
 
-export const flashcardContentsQuerySchema = z.object({
+/** Up to one URL-sized chunk of card ids, for reads about specific cards. */
+export const flashcardIdsQuerySchema = z.object({
   ids: z.array(idSchema).min(1).max(LIMITS.flashcardContentsReadMax),
 });
 

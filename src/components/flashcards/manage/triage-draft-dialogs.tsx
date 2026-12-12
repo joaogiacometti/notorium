@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { LazyCreateFlashcardDialog as CreateFlashcardDialog } from "@/components/flashcards/dialogs/lazy-create-flashcard-dialog";
 import { getCreateFlashcardFormValues } from "@/components/flashcards/dialogs/use-create-flashcard-form";
 import { TriageSplitDialog } from "@/components/flashcards/manage/triage-split-dialog";
@@ -49,6 +50,37 @@ export function startDrafting(suggestion: DraftedSuggestion): TriageDrafting {
       ),
     ),
   };
+}
+
+/** The suggestion whose drafted cards are under review. */
+export function reviewedSuggestion(
+  drafting: TriageDrafting,
+): DraftedSuggestion {
+  return drafting.kind === "single" ? drafting.suggestion : drafting.rewrite;
+}
+
+/**
+ * Close the review if it is of a suggestion dropped because these cards
+ * changed: saving it would write drafts made from what the cards were.
+ *
+ * @example
+ * onStale: (cardIds) => closeStaleReview(drafting, cardIds, setDrafting),
+ */
+export function closeStaleReview(
+  drafting: TriageDrafting | null,
+  droppedCardIds: ReadonlySet<string>,
+  onDraftingChange: (drafting: null) => void,
+) {
+  if (
+    !drafting ||
+    !suggestionCards(reviewedSuggestion(drafting)).some((card) =>
+      droppedCardIds.has(card.id),
+    )
+  ) {
+    return;
+  }
+  onDraftingChange(null);
+  toast.info("A card in this suggestion changed, so its review was closed.");
 }
 
 const mergeLabels = (count: number) => ({

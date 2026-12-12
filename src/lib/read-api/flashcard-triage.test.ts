@@ -24,6 +24,7 @@ const result: FlashcardTriageResult = {
         folderPath: "Networks",
         lapseCount: 0,
         speakFront: false,
+        updatedAt: "2026-04-20T10:00:00.000Z",
       },
       reason: "Slide wording, not a concept.",
     },
@@ -138,6 +139,7 @@ function card(id: string): TriageCard {
     folderPath: "Networks",
     lapseCount: 0,
     speakFront: false,
+    updatedAt: "2026-04-20T10:00:00.000Z",
   };
 }
 

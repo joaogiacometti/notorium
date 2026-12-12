@@ -29,6 +29,11 @@ export interface TriageCard {
   lapseCount: number;
   /** Review reads its front aloud; a card drafted from it keeps that. */
   speakFront: boolean;
+  /**
+   * When the card last changed, as an ISO string. A suggestion about it is
+   * stale once the card moves on from this.
+   */
+  updatedAt: string;
 }
 
 /** A card the assistant drafted; the user edits and saves it. */

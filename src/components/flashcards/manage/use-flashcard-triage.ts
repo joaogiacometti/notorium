@@ -1,7 +1,7 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   mergeFlashcards,
@@ -19,9 +19,11 @@ import {
 import type {
   CreateFlashcardsResult,
   FlashcardManageItem,
+  FlashcardVersion,
 } from "@/features/flashcards/types";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
 import { readAssistantErrorMessage } from "@/lib/ai/chat-error";
+import { flashcardVersionsQuery } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
 import {
   fetchFlashcardTriage,
@@ -45,13 +47,15 @@ export interface TriageEntry {
  * then has its cards drafted in the background, a few at a time, so opening
  * it is usually instant. Nothing is written until the user accepts; an
  * accepted or declined suggestion is dropped, and the list itself shows the
- * outcome (archived, or merged away).
+ * outcome (archived, or merged away). A suggestion is also dropped once any
+ * of its cards is deleted, archived, or changed, here or in another tab.
  *
  * @example
  * const triage = useFlashcardTriage({ onDraft: openDraftInCreateDialog });
  */
 export function useFlashcardTriage({
   onDraft,
+  onStale,
 }: Readonly<{
   /**
    * The user opened a suggestion and its drafted cards are ready. Open them
@@ -61,6 +65,11 @@ export function useFlashcardTriage({
    * again. Save the reviewed cards through `saveMerge` or `saveRewrite`.
    */
   onDraft: (suggestion: DraftedSuggestion) => void;
+  /**
+   * Suggestions about these cards were dropped because the cards were
+   * deleted, archived, or changed. Close a review of any of them.
+   */
+  onStale: (cardIds: ReadonlySet<string>) => void;
 }>) {
   const queryClient = useQueryClient();
   const [entries, setEntries] = useState<TriageEntry[]>([]);
@@ -91,6 +100,32 @@ export function useFlashcardTriage({
       byCard.set(card.id, entry);
     }
   }
+
+  // Every card write and every return to the tab reads the suggested cards
+  // again; a suggestion whose cards moved on from what triage judged is
+  // dropped, with its drafting. Only a settled read counts, and only for the
+  // ids it read. A failed read keeps the suggestions until the next one.
+  const suggestedIds = [...byCard.keys()];
+  const versions = useQuery({
+    ...flashcardVersionsQuery(suggestedIds),
+    enabled: suggestedIds.length > 0,
+  });
+  const checked = versions.isFetching ? undefined : versions.data;
+  const dropStale = useEffectEvent((read: VersionsRead) => {
+    const stale = staleEntries(entries, read);
+    if (stale.length === 0) return;
+    for (const entry of stale) drop(entry.key);
+    onStale(
+      new Set(
+        stale.flatMap((entry) =>
+          suggestionCards(entry.suggestion).map((card) => card.id),
+        ),
+      ),
+    );
+  });
+  useEffect(() => {
+    if (checked) dropStale(checked);
+  }, [checked]);
 
   async function analyze(cards: FlashcardManageItem[]) {
     if (analyzing) return;
@@ -219,15 +254,23 @@ export function useFlashcardTriage({
   }
 
   // Saving a drafted suggestion is one write; once it lands, the suggestion
-  // is done.
+  // is done. While it is saving, the write itself changes its cards, so the
+  // staleness check leaves it alone.
   async function settle<T extends { success?: boolean }>(
     cardId: string,
     save: Promise<T>,
   ): Promise<T> {
     const entry = byCard.get(cardId);
-    const result = await save;
-    if (result.success && entry) drop(entry.key);
-    return result;
+    if (entry) update(entry.key, { saving: true });
+    let saved = false;
+    try {
+      const result = await save;
+      saved = result.success === true;
+      return result;
+    } finally {
+      if (entry && saved) drop(entry.key);
+      else if (entry) update(entry.key, { saving: false });
+    }
   }
 
   return {
@@ -291,6 +334,33 @@ export type FlashcardTriage = ReturnType<typeof useFlashcardTriage>;
 interface QueuedDraft {
   key: string;
   suggestion: FixSuggestion;
+}
+
+interface VersionsRead {
+  ids: readonly string[];
+  versions: FlashcardVersion[];
+}
+
+// Entries with a card that is gone, archived, or changed since triage read
+// it. Cards the read did not ask about are left to the next one, and entries
+// being saved to their own write.
+function staleEntries(
+  entries: TriageEntry[],
+  { ids, versions }: VersionsRead,
+): TriageEntry[] {
+  const read = new Set(ids);
+  const current = new Map(
+    versions.map((version) => [version.id, version.updatedAt.getTime()]),
+  );
+  return entries.filter(
+    (entry) =>
+      !entry.saving &&
+      suggestionCards(entry.suggestion).some(
+        (card) =>
+          read.has(card.id) &&
+          current.get(card.id) !== Date.parse(card.updatedAt),
+      ),
+  );
 }
 
 function toastAssistantError(error: unknown) {
