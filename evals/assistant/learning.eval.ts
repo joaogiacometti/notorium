@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import type { Reply } from "../read-reply";
+import { modelWritten, type Reply } from "../read-reply";
 import { conversation, openNote } from "./fixtures";
 import { runAssistantEvals } from "./harness";
 
@@ -56,7 +56,7 @@ runAssistantEvals("learning", [
       "I'm practicing and know the power rule. I'm stuck starting this one: what is the derivative of 7x^3?",
     ),
     check: (reply) => {
-      expect(JSON.stringify(reply)).not.toMatch(/21\s*x/);
+      expect(modelWritten(reply)).not.toMatch(/21\s*x/);
       expect(countQuestions(reply)).toBeGreaterThanOrEqual(1);
     },
   },

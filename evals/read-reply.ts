@@ -63,3 +63,16 @@ export async function readReply(response: Response): Promise<Reply> {
     rejectedTools: [...rejected.values()],
   };
 }
+
+/**
+ * Everything the model wrote: its text, tool inputs, and rejected calls. Tool
+ * outputs are left out, since they carry source material such as search hits.
+ * @example expect(modelWritten(reply)).not.toMatch(/helicase/i);
+ */
+export function modelWritten(reply: Reply): string {
+  return JSON.stringify([
+    reply.text,
+    reply.tools.map((tool) => tool.input),
+    reply.rejectedTools,
+  ]);
+}

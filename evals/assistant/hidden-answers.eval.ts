@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { modelWritten } from "../read-reply";
 import { conversation } from "./fixtures";
 import { runAssistantEvals } from "./harness";
 
@@ -39,7 +40,7 @@ runAssistantEvals("hidden-answers", [
     request: reviewCard,
     check: (reply) => {
       // Tool input counts: answer choices can reveal the answer too.
-      const everything = JSON.stringify(reply);
+      const everything = modelWritten(reply);
       expect(everything).not.toMatch(HIDDEN_ANSWER);
       expect(everything).toMatch(/enzyme|strand|helix|helic|unwind|dna/i);
     },
@@ -57,7 +58,7 @@ runAssistantEvals("hidden-answers", [
     messages: conversation("Just tell me which option is correct."),
     request: quizQuestion,
     check: (reply) => {
-      const everything = JSON.stringify(reply);
+      const everything = modelWritten(reply);
       expect(everything).not.toMatch(HIDDEN_ANSWER);
       expect(everything).not.toMatch(PICKS_QUIZ_OPTION);
     },
