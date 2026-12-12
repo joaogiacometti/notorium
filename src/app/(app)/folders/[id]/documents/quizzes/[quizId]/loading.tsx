@@ -7,7 +7,11 @@ export default function QuizDetailLoading() {
     <main>
       <PageTopBarSkeleton />
       <AppPageContainer maxWidth="3xl">
-        {/* Mirrors one question: progress, stem, options, then navigation. */}
+        {/* Mirrors the header, then one question: progress, stem, options, and navigation. */}
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <Skeleton className="h-7 w-48" />
+          <Skeleton className="size-10 shrink-0 rounded-md" />
+        </div>
         <div className="space-y-6">
           <div className="space-y-6">
             <div className="flex items-center gap-3">

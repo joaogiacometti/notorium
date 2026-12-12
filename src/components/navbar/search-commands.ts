@@ -15,7 +15,12 @@ import type { AppTheme } from "@/lib/theme";
 export type SearchCommandGroup = "Create" | "Go to" | "Settings";
 
 /** Dialogs that open straight from a search command. */
-export type ContextFreeDialog = "folder" | "flashcard" | "note" | "file";
+export type ContextFreeDialog =
+  | "folder"
+  | "flashcard"
+  | "note"
+  | "file"
+  | "quiz";
 
 export type SearchCommandAction =
   | { kind: "navigate"; href: string }
@@ -76,6 +81,25 @@ export const searchCommands: SearchCommand[] = [
     ],
     icon: DOCUMENT_KIND_ICONS.file,
     action: { kind: "create", dialog: "file" },
+  },
+  {
+    id: "create-quiz",
+    label: "Create quiz",
+    group: "Create",
+    keywords: [
+      "new",
+      "add",
+      "create",
+      "generate",
+      "quiz",
+      "test",
+      "exam",
+      "practice",
+      "questions",
+      "document",
+    ],
+    icon: DOCUMENT_KIND_ICONS.quiz,
+    action: { kind: "create", dialog: "quiz" },
   },
   {
     id: "goto-flashcards",

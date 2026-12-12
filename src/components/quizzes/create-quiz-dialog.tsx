@@ -5,11 +5,12 @@ import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { startQuizGeneration } from "@/components/quizzes/quiz-generation-store";
 import {
-  materialChars,
   QuizSourceList,
   quizPdfTextQuery,
+  summarizeQuizMaterial,
   toPdfRead,
 } from "@/components/quizzes/quiz-source-list";
+import { FolderSelect } from "@/components/shared/folder-select";
 import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,8 +20,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldGroup } from "@/components/ui/field";
+import type { FolderOption } from "@/features/folders/types";
 import {
   DEFAULT_QUIZ_LENGTH,
   QUIZ_LENGTH_OPTIONS,
@@ -29,7 +30,6 @@ import {
 } from "@/features/quizzes/contract";
 import type { QuizSources } from "@/features/quizzes/types";
 import { quizSourcesQuery } from "@/lib/client-cache/queries";
-import { LIMITS } from "@/lib/config/limits";
 import { useGuardedRouter } from "@/lib/navigation/use-leave-guard";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +40,10 @@ const LENGTH_LABELS = {
 } as const;
 
 interface CreateQuizDialogProps {
-  folderId: string;
+  folderId?: string;
+  /** When set, the dialog shows a folder picker preselected to `folderId`. */
+  folders?: FolderOption[];
+  open?: boolean;
   onClose: () => void;
 }
 
@@ -52,28 +55,56 @@ interface CreateQuizDialogProps {
  */
 export function CreateQuizDialog({
   folderId,
+  folders,
+  open = true,
   onClose,
 }: Readonly<CreateQuizDialogProps>) {
-  const sources = useQuery(quizSourcesQuery(folderId));
+  const [pickedFolderId, setPickedFolderId] = useState(folderId ?? "");
+  const [wasOpen, setWasOpen] = useState(open);
+  // The search palette keeps this dialog mounted, so pick up the active
+  // folder as soon as it opens without fetching a previously picked folder.
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setPickedFolderId(folderId ?? "");
+  }
+
+  const activeFolderId = folders ? pickedFolderId : (folderId ?? "");
+  const sources = useQuery({
+    ...quizSourcesQuery(activeFolderId),
+    enabled: open && activeFolderId.length > 0,
+  });
 
   return (
     <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
       }}
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Create quiz</DialogTitle>
           <DialogDescription>
-            Multiple-choice questions from notes and PDFs in this folder and its
-            subfolders.
+            Multiple-choice questions from your material.
           </DialogDescription>
         </DialogHeader>
-        {sources.isError ? (
+        {folders ? (
+          <FolderSelect
+            value={pickedFolderId || null}
+            onChange={(value) => setPickedFolderId(value ?? "")}
+            folders={folders}
+            id="quiz-folder"
+          />
+        ) : null}
+        {!activeFolderId ? (
+          <p className="rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
+            {folders && folders.length === 0
+              ? "Create a folder and add material first."
+              : "Choose a folder to pick material from."}
+          </p>
+        ) : sources.isError ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            Couldn't load this folder's notes and PDFs.
+            Couldn't load material.
             <Button
               type="button"
               variant="link"
@@ -86,14 +117,15 @@ export function CreateQuizDialog({
           </p>
         ) : sources.data && !sources.isFetching ? (
           <CreateQuizForm
-            folderId={folderId}
+            key={activeFolderId}
+            folderId={activeFolderId}
             sources={sources.data}
             onStarted={onClose}
           />
         ) : (
           <div role="status" className="flex justify-center py-8">
             <Loader2 className="size-5 animate-spin text-muted-foreground" />
-            <span className="sr-only">Loading notes and PDFs…</span>
+            <span className="sr-only">Loading material…</span>
           </div>
         )}
       </DialogContent>
@@ -115,11 +147,14 @@ function CreateQuizForm({
   const router = useGuardedRouter();
   const queryClient = useQueryClient();
   // Notes start selected; PDFs start clear, since checking one reads it.
+  // When there are only notes (and more than one), start collapsed under "Use all".
+  const [useAll, setUseAll] = useState(
+    () => sources.pdfs.length === 0 && sources.notes.length > 1,
+  );
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(sources.notes.map((note) => note.id)),
   );
   const [length, setLength] = useState<QuizLength>(DEFAULT_QUIZ_LENGTH);
-  const [title, setTitle] = useState("");
   const selectedPdfs = sources.pdfs.filter((pdf) => selected.has(pdf.id));
   const reads = useQueries({
     queries: selectedPdfs.map((pdf) => quizPdfTextQuery(pdf.url)),
@@ -132,42 +167,39 @@ function CreateQuizForm({
     ]),
   );
 
+  function handleUseAllChange(next: boolean) {
+    setUseAll(next);
+    if (next) {
+      setSelected(
+        new Set([
+          ...sources.notes.map((note) => note.id),
+          ...sources.pdfs.map((pdf) => pdf.id),
+        ]),
+      );
+    }
+  }
+
   if (sources.notes.length === 0 && sources.pdfs.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
-        This folder has no notes or PDFs yet. Add some here or in a subfolder,
-        then generate a quiz from them.
+        No material here yet. Add notes or PDFs first, then generate a quiz.
       </p>
     );
   }
 
-  const noteIds = sources.notes
-    .map((note) => note.id)
-    .filter((id) => selected.has(id));
-  const pdfs = selectedPdfs.flatMap((pdf) => {
-    const read = pdfReads.get(pdf.id);
-    return read?.status === "ready" ? [{ id: pdf.id, text: read.text }] : [];
-  });
-  const chars = materialChars(sources, selected, pdfReads);
-  const canGenerate =
-    noteIds.length + selectedPdfs.length > 0 &&
-    noteIds.length <= LIMITS.quizSourceNotesMax &&
-    selectedPdfs.length <= LIMITS.quizSourcePdfsMax &&
-    pdfs.length === selectedPdfs.length &&
-    chars <= LIMITS.quizMaterialMaxChars;
+  const material = summarizeQuizMaterial(sources, selected, pdfReads);
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (!canGenerate) return;
+        if (!material.canGenerate) return;
         void startQuizGeneration(
           {
             folderId,
-            noteIds,
-            pdfs,
+            noteIds: material.noteIds,
+            pdfs: material.pdfs,
             length,
-            title: title.trim() || undefined,
           },
           {
             queryClient,
@@ -182,26 +214,18 @@ function CreateQuizForm({
         <QuizSourceList
           sources={sources}
           selected={selected}
+          useAll={useAll}
+          onUseAllChange={handleUseAllChange}
           onSelectedChange={setSelected}
           pdfReads={pdfReads}
-          chars={chars}
+          material={material}
         />
         <QuizLengthPicker value={length} onChange={setLength} />
-        <Field>
-          <FieldLabel htmlFor="quiz-title">Title (optional)</FieldLabel>
-          <Input
-            id="quiz-title"
-            value={title}
-            maxLength={LIMITS.quizTitleMax}
-            placeholder="Named from the notes when empty"
-            onChange={(event) => setTitle(event.target.value)}
-          />
-        </Field>
         <FormDialogFooter
           pending={false}
           idleLabel="Generate quiz"
           pendingLabel="Generating…"
-          disabled={!canGenerate}
+          disabled={!material.canGenerate}
         />
       </FieldGroup>
     </form>

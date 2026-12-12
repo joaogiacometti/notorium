@@ -77,7 +77,9 @@ export async function getQuizSourcesForUser(
         id: note.id,
         title: note.title,
         folderId: note.folderId,
-        chars: sql<number>`char_length(${note.contentText})`.mapWith(Number),
+        chars: sql<number>`char_length(btrim(${note.contentText}))`.mapWith(
+          Number,
+        ),
       })
       .from(note)
       .where(and(eq(note.userId, userId), inArray(note.folderId, folderIds))),

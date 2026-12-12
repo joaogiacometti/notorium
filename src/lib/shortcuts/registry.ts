@@ -301,7 +301,7 @@ export const shortcutRegistry: Shortcut[] = [
     id: "quiz-choose-option",
     kind: "keys",
     keys: ["1", "2", "3", "4", "5"],
-    description: "Choose answer A–E",
+    description: "Choose answer 1–5",
     category: ShortcutCategory.Quiz,
   },
   {

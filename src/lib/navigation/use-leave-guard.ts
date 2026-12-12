@@ -4,10 +4,22 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useBeforeUnload } from "@/lib/editor/use-before-unload";
 
-type LeaveGuard = (href: string) => void;
+type LeaveAction = () => void;
+type LeaveGuard = (proceed: LeaveAction) => void;
 
 /** The screen holding work that leaving would drop; one at a time. */
 let activeGuard: LeaveGuard | null = null;
+
+/**
+ * Runs `proceed` at once unless an active screen guard asks the user first
+ * (for example, moving or leaving an in-progress quiz attempt).
+ *
+ * @example guardLeave(() => void moveDocument(...));
+ */
+export function guardLeave(proceed: LeaveAction): void {
+  if (activeGuard) activeGuard(proceed);
+  else proceed();
+}
 
 /**
  * The app router, with `push` and `replace` handed to a screen that holds
@@ -20,34 +32,28 @@ export function useGuardedRouter() {
   const router = useRouter();
   return {
     ...router,
-    push: (href: string) => {
-      if (activeGuard) activeGuard(href);
-      else router.push(href);
-    },
-    replace: (href: string) => {
-      if (activeGuard) activeGuard(href);
-      else router.replace(href);
-    },
+    push: (href: string) => guardLeave(() => router.push(href)),
+    replace: (href: string) => guardLeave(() => router.replace(href)),
   };
 }
 
 /**
  * While `enabled`, leaving asks first: reload and tab close get the browser's
- * prompt, and in-app links and `useGuardedRouter` call `onBlocked` with
- * the destination instead of going there. The caller confirms, then navigates
- * with the plain router.
+ * prompt, and in-app links, `useGuardedRouter`, and `guardLeave` call
+ * `onBlocked` with the continuation instead of running it immediately.
  * The browser's back button is not caught.
  *
- * @example useLeaveGuard(hasAnswers, setLeaveHref);
+ * @example useLeaveGuard(hasAnswers, (proceed) => setPendingLeave(() => proceed));
  */
 export function useLeaveGuard(enabled: boolean, onBlocked: LeaveGuard): void {
+  const router = useRouter();
   const latest = useRef(onBlocked);
   latest.current = onBlocked;
   useBeforeUnload(enabled);
 
   useEffect(() => {
     if (!enabled) return;
-    const guard: LeaveGuard = (href) => latest.current(href);
+    const guard: LeaveGuard = (proceed) => latest.current(proceed);
     activeGuard = guard;
 
     // Capture on the document runs before React's handlers on the root, so
@@ -57,14 +63,14 @@ export function useLeaveGuard(enabled: boolean, onBlocked: LeaveGuard): void {
       if (href === null) return;
       event.preventDefault();
       event.stopPropagation();
-      guard(href);
+      guard(() => router.push(href));
     }
     document.addEventListener("click", handleClick, true);
     return () => {
       document.removeEventListener("click", handleClick, true);
       if (activeGuard === guard) activeGuard = null;
     };
-  }, [enabled]);
+  }, [enabled, router]);
 }
 
 /** The in-app destination of a plain click on a link to another page. */

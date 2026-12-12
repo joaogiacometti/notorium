@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { RememberLastDocument } from "@/components/documents/remember-last-document";
-import { QuizPlayer } from "@/components/quizzes/quiz-player";
-import { DetailPageLayout } from "@/components/shared/detail-page-layout";
+import { QuizDetail } from "@/components/quizzes/quiz-detail";
 import { getFolderPathForUser } from "@/features/folders/queries";
 import { getQuizByIdForUser } from "@/features/quizzes/queries";
 import { requireSession } from "@/lib/auth/auth";
@@ -36,25 +35,17 @@ export default async function QuizPage({ params }: Readonly<QuizPageProps>) {
   return (
     <main>
       <RememberLastDocument kind="quiz" id={quiz.id} />
-      <DetailPageLayout
-        breadcrumb={{
-          parent: {
-            label: folderPath.split("::").at(-1) ?? "",
-            icon: "folder",
-          },
-          current: { label: quiz.title },
+      <QuizDetail
+        quiz={{
+          id: quiz.id,
+          folderId: quiz.folderId,
+          title: quiz.title,
+          questions: quiz.questions,
         }}
-        maxWidth="3xl"
-      >
-        {/* The breadcrumb shows the title; the question keeps the focus. */}
-        <h1 className="sr-only">{quiz.title}</h1>
-        <QuizPlayer
-          quiz={{ id: quiz.id, title: quiz.title, questions: quiz.questions }}
-          folderPath={folderPath}
-          // A new option order on every visit; retakes reshuffle client-side.
-          initialSeed={crypto.randomUUID()}
-        />
-      </DetailPageLayout>
+        folderPath={folderPath}
+        // A new option order on every visit; retakes reshuffle client-side.
+        initialSeed={crypto.randomUUID()}
+      />
     </main>
   );
 }

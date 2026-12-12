@@ -5,6 +5,7 @@ import { CreateFlashcardDialog } from "@/components/flashcards/dialogs/create-fl
 import { CreateFolderDialog } from "@/components/folders/create-folder-dialog";
 import type { ContextFreeDialog } from "@/components/navbar/search-commands";
 import { CreateNoteTitleDialog } from "@/components/notes/create-note-title-dialog";
+import { CreateQuizDialog } from "@/components/quizzes/create-quiz-dialog";
 import type { FolderOption } from "@/features/folders/types";
 import {
   getDocumentDetailHref,
@@ -73,6 +74,12 @@ export function SearchCreateDialogs({
             }),
           )
         }
+      />
+      <CreateQuizDialog
+        folderId={folderId ?? undefined}
+        folders={folders}
+        open={activeDialog === "quiz"}
+        onClose={onClose}
       />
     </>
   );

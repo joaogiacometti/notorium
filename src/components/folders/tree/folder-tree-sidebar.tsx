@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { useDocumentRowDialogs } from "@/components/documents/use-document-row-dialogs";
 import { FolderTreeDialogs } from "@/components/folders/tree/folder-tree-dialogs";
@@ -22,7 +22,7 @@ import type { FolderTreeNode } from "@/features/folders/types";
 import { getFolderDeleteRedirectHref } from "@/lib/navigation/delete-redirects";
 import { getDocumentDetailHref } from "@/lib/navigation/detail-page-back-link";
 import { getDocumentFolderIdFromPathname } from "@/lib/navigation/folder-path";
-import { useGuardedRouter } from "@/lib/navigation/use-leave-guard";
+import { guardLeave, useGuardedRouter } from "@/lib/navigation/use-leave-guard";
 import {
   getFolderAncestorIds,
   moveFolderTreeNode,
@@ -33,7 +33,11 @@ interface FolderTreeSidebarProps {
 }
 
 export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
-  const router = useGuardedRouter();
+  // Plain router for redirects after the open document/folder is moved or
+  // deleted; guarded router when opening a newly created document so an
+  // in-progress quiz attempt can confirm before leaving.
+  const router = useRouter();
+  const guardedRouter = useGuardedRouter();
   const pathname = usePathname();
   const [, startTransition] = useTransition();
   const [localTree, setLocalTree] = useState<FolderTreeNode[]>(tree);
@@ -70,6 +74,18 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
     handleDropTarget,
   } = useFolderDragAndDrop({
     localTree,
+    confirmDocumentMove: (document, proceed) => {
+      const oldHref = getDocumentDetailHref({
+        kind: document.kind,
+        folderId: document.sourceFolderId,
+        id: document.id,
+      });
+      if (pathname === oldHref) {
+        guardLeave(proceed);
+      } else {
+        proceed();
+      }
+    },
     onFolderMoved: (folderId, proposedParentFolderId) => {
       setLocalTree((current) =>
         moveFolderTreeNode(current, folderId, proposedParentFolderId),
@@ -161,7 +177,7 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
     setCreateDocumentTarget(null);
     if (target) {
       const href = getDocumentDetailHref({ ...target, id: documentId });
-      router.push(href);
+      guardedRouter.push(href);
     }
     refreshTree();
   }

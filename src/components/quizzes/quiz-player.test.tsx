@@ -5,6 +5,7 @@ import { AssistantWorkspaceContext } from "@/components/assistant/assistant-work
 import { QuizPlayer } from "@/components/quizzes/quiz-player";
 import type { StudyContext } from "@/features/assistant/study-context";
 import type { QuizQuestion } from "@/features/quizzes/contract";
+import { guardLeave } from "@/lib/navigation/use-leave-guard";
 
 const removeQuizQuestion = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({ push: vi.fn() }));
@@ -256,5 +257,51 @@ describe("QuizPlayer", () => {
     });
     expect(container.textContent).not.toContain("Pick delta");
     expect(container.textContent).toContain("0 of 1 correct");
+  });
+
+  it("jumps directly to any question and returns to the first unanswered question when keeping going", async () => {
+    await renderPlayer();
+
+    const q2Nav = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Question 2, unanswered"]',
+    );
+    expect(q2Nav).not.toBeNull();
+    await act(async () => q2Nav?.click());
+    expect(container.textContent).toContain("Question 2 of 2");
+
+    await act(async () => optionButton(container, "delta").click());
+    expect(
+      container.querySelector('button[aria-label="Question 2, answered"]'),
+    ).not.toBeNull();
+
+    // Finishing with Q1 still blank asks, and "Keep answering" jumps straight to Q1.
+    await act(async () => button("Finish").click());
+    await act(async () => dialogButton("Keep answering").click());
+    expect(container.textContent).toContain("Question 1 of 2");
+  });
+
+  it("defers guarded actions like moving the open quiz until the user confirms", async () => {
+    await renderPlayer();
+    const moveAction = vi.fn();
+
+    // Without answers, guarded actions proceed immediately.
+    await act(async () => guardLeave(moveAction));
+    expect(moveAction).toHaveBeenCalledTimes(1);
+
+    // With answers, keeping going cancels the move; confirming runs it.
+    await act(async () => optionButton(container, "alpha").click());
+    await act(async () => guardLeave(moveAction));
+    expect(moveAction).toHaveBeenCalledTimes(1);
+    expect(document.body.textContent).toContain("Leave quiz");
+
+    await act(async () => dialogButton("Keep answering").click());
+    expect(moveAction).toHaveBeenCalledTimes(1);
+    expect(optionButton(container, "alpha").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+
+    await act(async () => guardLeave(moveAction));
+    await act(async () => dialogButton("Leave").click());
+    expect(moveAction).toHaveBeenCalledTimes(2);
   });
 });

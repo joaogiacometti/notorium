@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Flag } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { removeQuizQuestion } from "@/app/actions/quizzes";
@@ -22,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import type { QuizQuestion } from "@/features/quizzes/contract";
 import { useLeaveGuard } from "@/lib/navigation/use-leave-guard";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
+import { cn } from "@/lib/utils";
 
 interface QuizPlayerProps {
   quiz: { id: string; title: string; questions: QuizQuestion[] };
@@ -47,11 +47,10 @@ export function QuizPlayer({
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<QuizAnswers>({});
   const [confirmingFinish, setConfirmingFinish] = useState(false);
-  const [leaveHref, setLeaveHref] = useState<string | null>(null);
-  const router = useRouter();
+  const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
   useLeaveGuard(
     phase === "question" && Object.keys(answers).length > 0,
-    setLeaveHref,
+    (proceed) => setPendingLeave(() => proceed),
   );
 
   const source = { title: quiz.title, folderPath, questions, seed };
@@ -63,9 +62,11 @@ export function QuizPlayer({
 
   const question = questions[index];
   const isLast = index === questions.length - 1;
-  const unanswered = questions.filter(
-    (candidate) => answers[candidate.id] === undefined,
-  ).length;
+  const unansweredIndices = questions.flatMap((candidate, candidateIndex) =>
+    answers[candidate.id] === undefined ? [candidateIndex] : [],
+  );
+  const firstUnansweredIndex = unansweredIndices[0];
+  const unanswered = unansweredIndices.length;
 
   function choose(storedIndex: number) {
     if (question) setAnswers({ ...answers, [question.id]: storedIndex });
@@ -107,7 +108,7 @@ export function QuizPlayer({
   }
 
   useQuizShortcuts(
-    phase === "question" && !confirmingFinish && leaveHref === null,
+    phase === "question" && !confirmingFinish && pendingLeave === null,
     question?.options.length ?? 0,
     {
       onChoose: (displayIndex) => {
@@ -171,9 +172,25 @@ export function QuizPlayer({
           </Button>
         )}
       </div>
+      <QuizQuestionNav
+        questions={questions}
+        currentIndex={index}
+        answers={answers}
+        onSelect={setIndex}
+      />
       <ActionConfirmationDialog
         open={confirmingFinish}
-        onOpenChange={setConfirmingFinish}
+        onOpenChange={(open) => {
+          setConfirmingFinish(open);
+          if (
+            !open &&
+            question &&
+            answers[question.id] !== undefined &&
+            firstUnansweredIndex !== undefined
+          ) {
+            setIndex(firstUnansweredIndex);
+          }
+        }}
         title="Finish quiz"
         description={`${unanswered} ${unanswered === 1 ? "question is" : "questions are"} unanswered and will count as wrong.`}
         confirmLabel="Finish"
@@ -184,9 +201,9 @@ export function QuizPlayer({
         cancelLabel="Keep answering"
       />
       <ActionConfirmationDialog
-        open={leaveHref !== null}
+        open={pendingLeave !== null}
         onOpenChange={(open) => {
-          if (!open) setLeaveHref(null);
+          if (!open) setPendingLeave(null);
         }}
         title="Leave quiz"
         description="Answers aren't saved, so leaving ends this attempt."
@@ -195,11 +212,60 @@ export function QuizPlayer({
         confirmVariant="destructive"
         isPending={false}
         onConfirm={() => {
-          if (leaveHref) router.push(leaveHref);
-          setLeaveHref(null);
+          const proceed = pendingLeave;
+          setPendingLeave(null);
+          proceed?.();
         }}
         cancelLabel="Keep answering"
       />
     </div>
+  );
+}
+
+interface QuizQuestionNavProps {
+  questions: readonly QuizQuestion[];
+  currentIndex: number;
+  answers: QuizAnswers;
+  onSelect: (index: number) => void;
+}
+
+/**
+ * Compact numbered strip for jumping directly to any question (and spotting
+ * unanswered ones) during an attempt.
+ */
+function QuizQuestionNav({
+  questions,
+  currentIndex,
+  answers,
+  onSelect,
+}: Readonly<QuizQuestionNavProps>) {
+  if (questions.length <= 1) return null;
+
+  return (
+    <nav aria-label="Questions" className="flex flex-wrap gap-1.5">
+      {questions.map((question, candidateIndex) => {
+        const isCurrent = candidateIndex === currentIndex;
+        const isAnswered = answers[question.id] !== undefined;
+        return (
+          <button
+            key={question.id}
+            type="button"
+            aria-current={isCurrent ? "step" : undefined}
+            aria-label={`Question ${candidateIndex + 1}, ${isAnswered ? "answered" : "unanswered"}`}
+            onClick={() => onSelect(candidateIndex)}
+            className={cn(
+              "flex size-7 items-center justify-center rounded-md border text-xs tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+              isCurrent
+                ? "border-primary bg-primary font-semibold text-primary-foreground"
+                : isAnswered
+                  ? "border-border bg-muted font-medium text-foreground hover:border-muted-foreground"
+                  : "border-border bg-transparent text-muted-foreground hover:bg-muted/50",
+            )}
+          >
+            {candidateIndex + 1}
+          </button>
+        );
+      })}
+    </nav>
   );
 }

@@ -243,6 +243,17 @@ describe("shortcutRegistry", () => {
       description: "Toggle assistant",
     });
   });
+
+  it("describes quiz answer keys as 1–5 to match on-screen labels", () => {
+    const shortcut = getShortcutsByCategory(ShortcutCategory.Quiz).find(
+      (item) => item.id === "quiz-choose-option",
+    );
+    expect(shortcut).toMatchObject({
+      kind: "keys",
+      keys: ["1", "2", "3", "4", "5"],
+      description: "Choose answer 1–5",
+    });
+  });
 });
 
 describe("getShortcutById", () => {

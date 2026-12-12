@@ -29,6 +29,11 @@ export interface DraggedDocument {
 
 interface UseFolderDragAndDropParams {
   localTree: FolderTreeNode[];
+  /** Confirm before moving a document when doing so would leave the open screen. */
+  confirmDocumentMove?: (
+    document: DraggedDocument,
+    proceed: () => void,
+  ) => void;
   onFolderMoved: (
     folderId: string,
     proposedParentFolderId: string | null,
@@ -76,6 +81,7 @@ function getProposedParentFolderId(targetId: string): string | null {
  */
 export function useFolderDragAndDrop({
   localTree,
+  confirmDocumentMove,
   onFolderMoved,
   onDocumentMoved,
 }: UseFolderDragAndDropParams) {
@@ -205,7 +211,15 @@ export function useFolderDragAndDrop({
     }
 
     if (draggedDocumentRef.current) {
-      await runDocumentMove(draggedDocumentRef.current, targetId);
+      const document = draggedDocumentRef.current;
+      clearDragState();
+      if (confirmDocumentMove) {
+        confirmDocumentMove(document, () => {
+          void runDocumentMove(document, targetId);
+        });
+      } else {
+        await runDocumentMove(document, targetId);
+      }
       return;
     }
 

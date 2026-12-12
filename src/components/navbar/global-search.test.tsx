@@ -292,7 +292,7 @@ describe("GlobalSearch", () => {
     await typeQuery("zzzz");
 
     expect(document.body.textContent).toContain(
-      "No matching commands, notes, files, or flashcards.",
+      "No matching commands, notes, files, quizzes, or flashcards.",
     );
   });
 
@@ -414,6 +414,15 @@ describe("GlobalSearch", () => {
     expect(
       document.querySelector('[data-testid="create-dialog"]')?.textContent,
     ).toBe("file");
+  });
+
+  it("opens the Create quiz dialog for the Create quiz command", async () => {
+    await renderSearch();
+    clickOption("Create quiz");
+
+    expect(
+      document.querySelector('[data-testid="create-dialog"]')?.textContent,
+    ).toBe("quiz");
   });
 
   it("toggles on Ctrl+K but not while the shortcuts dialog is open", async () => {

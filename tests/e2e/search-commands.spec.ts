@@ -1,22 +1,19 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/authenticated-test";
 
-const SEARCH_PLACEHOLDER =
-  "Search notes, files, and flashcards, or run a command…";
-
 async function openSearchDialog(page: Page) {
   await page.keyboard.press("ControlOrMeta+k");
-  await expect(
-    page.getByRole("dialog", { name: "Search and commands" }),
-  ).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "Search and commands" });
+  await expect(dialog).toBeVisible();
+  return dialog;
 }
 
 test("opens with Ctrl/Cmd+K and navigates to a section", async ({ page }) => {
   await page.goto("/");
 
-  await openSearchDialog(page);
-  await page.getByPlaceholder(SEARCH_PLACEHOLDER).fill("flashcards");
-  await page.getByRole("option", { name: "Go to Flashcards" }).click();
+  const dialog = await openSearchDialog(page);
+  await dialog.getByRole("combobox").fill("flashcards");
+  await dialog.getByRole("option", { name: "Go to Flashcards" }).click();
 
   await page.waitForURL("**/flashcards");
 });
@@ -24,9 +21,9 @@ test("opens with Ctrl/Cmd+K and navigates to a section", async ({ page }) => {
 test("runs the create folder command from the dialog", async ({ page }) => {
   await page.goto("/");
 
-  await openSearchDialog(page);
-  await page.getByPlaceholder(SEARCH_PLACEHOLDER).fill("folder");
-  await page.getByRole("option", { name: "Create folder" }).click();
+  const dialog = await openSearchDialog(page);
+  await dialog.getByRole("combobox").fill("folder");
+  await dialog.getByRole("option", { name: "Create folder" }).click();
 
   await expect(
     page.getByRole("dialog", { name: "Create folder" }),

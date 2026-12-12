@@ -54,8 +54,8 @@ interface GlobalSearchProps {
 }
 
 /**
- * One dialog for both finding notes, files, and flashcards and running commands
- * (create, go to, settings). Opened with Cmd/Ctrl+K or from the sidebar.
+ * One dialog for both finding notes, files, quizzes, and flashcards and running
+ * commands (create, go to, settings). Opened with Cmd/Ctrl+K or from the sidebar.
  */
 export function GlobalSearch({
   userId,
@@ -151,14 +151,14 @@ export function GlobalSearch({
         open={open}
         onOpenChange={handleOpenChange}
         title="Search and commands"
-        description="Search your notes, files, and flashcards or run a command"
+        description="Search your notes, files, quizzes, and flashcards or run a command"
         commandProps={{ shouldFilter: false }}
       >
         <CommandInput
           value={query}
           onValueChange={setQuery}
           maxLength={LIMITS.searchQueryMax}
-          placeholder="Search notes, files, and flashcards, or run a command…"
+          placeholder="Search notes, files, quizzes, and flashcards, or run a command…"
         />
         <CommandList>
           {!results.isSearching &&
@@ -166,7 +166,7 @@ export function GlobalSearch({
             commands.length === 0 &&
             !hasResults && (
               <CommandEmpty>
-                No matching commands, notes, files, or flashcards.
+                No matching commands, notes, files, quizzes, or flashcards.
               </CommandEmpty>
             )}
           <SearchCommandGroups commands={commands} onRun={runAction} />

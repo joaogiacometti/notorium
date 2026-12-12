@@ -92,6 +92,31 @@ describe("assembleAssistantMessages", () => {
     });
   });
 
+  it("keeps quiz material rules alongside learning support off", () => {
+    const parts =
+      assembleAssistantMessages({
+        messages: conversation,
+        bypassLearning: true,
+        context: {
+          kind: "quiz",
+          title: "Tides",
+          phase: "question",
+          partial: false,
+          content: "Question 1 of 2\nWhy twice daily?\n1) Gravity\n2) Wind",
+        },
+      }).at(-1)?.parts ?? [];
+
+    const textParts = parts
+      .filter((part) => part.type === "text")
+      .map((part) => part.text);
+    expect(textParts.some((text) => text.includes("<learning_support>"))).toBe(
+      true,
+    );
+    expect(textParts.some((text) => text.includes("<material_rules>"))).toBe(
+      true,
+    );
+  });
+
   it.each([
     { request: "Explain it.", front: "Marés" },
     { request: "Explique isso.", front: "Tides" },

@@ -18,16 +18,24 @@ const pdfReads = vi.hoisted(() => ({
   resolve: null as ((text: string) => void) | null,
 }));
 
-vi.mock("sonner", () => ({ toast }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("@/lib/read-api/quizzes", () => ({
-  fetchQuizSources: async () => ({
+const sourcesFixture = vi.hoisted(() => ({
+  current: {
     notes: [
       { id: "n1", title: "Limits", subPath: "", chars: 100 },
       { id: "n2", title: "Series", subPath: "P1", chars: 200 },
     ],
     pdfs: [{ id: "p1", title: "Lecture 3", subPath: "", url: "/files/p1" }],
-  }),
+  },
+  requestedFolders: [] as string[],
+}));
+
+vi.mock("sonner", () => ({ toast }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/lib/read-api/quizzes", () => ({
+  fetchQuizSources: async (folderId: string) => {
+    sourcesFixture.requestedFolders.push(folderId);
+    return sourcesFixture.current;
+  },
 }));
 // pdf.js does not run in jsdom: a named fake reads a PDF when the test says.
 vi.mock("@/components/pdfs/pdf-document-text", () => ({
@@ -87,6 +95,14 @@ describe("CreateQuizDialog", () => {
 
   beforeEach(async () => {
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    sourcesFixture.current = {
+      notes: [
+        { id: "n1", title: "Limits", subPath: "", chars: 100 },
+        { id: "n2", title: "Series", subPath: "P1", chars: 200 },
+      ],
+      pdfs: [{ id: "p1", title: "Lecture 3", subPath: "", url: "/files/p1" }],
+    };
+    sourcesFixture.requestedFolders = [];
     generation.requests = [];
     pdfReads.urls = [];
     pdfReads.resolve = null;
@@ -128,7 +144,6 @@ describe("CreateQuizDialog", () => {
         noteIds: ["n1", "n2"],
         pdfs: [],
         length: "medium",
-        title: undefined,
       },
     ]);
     expect(probe()).toBe("busy");
@@ -234,5 +249,134 @@ describe("CreateQuizDialog", () => {
     expect(options.action).toBeUndefined();
     expect(router.refresh).toHaveBeenCalled();
     expect(generation.requests).toHaveLength(1);
+  });
+
+  it("blocks generation and explains when only blank notes are selected", async () => {
+    sourcesFixture.current = {
+      notes: [{ id: "n-blank", title: "Draft", subPath: "", chars: 0 }],
+      pdfs: [],
+    };
+    const queryClient = new QueryClient();
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <CreateQuizDialog folderId="f-blank" onClose={onClose} />
+        </QueryClientProvider>,
+      );
+    });
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain(
+        "Selected notes have no text",
+      ),
+    );
+
+    expect(document.body.textContent).toContain("Empty");
+    expect(button("Generate quiz").disabled).toBe(true);
+  });
+
+  it("explains when more than the maximum number of PDFs are selected", async () => {
+    const pdfCount = LIMITS.quizSourcePdfsMax + 1;
+    sourcesFixture.current = {
+      notes: [],
+      pdfs: Array.from({ length: pdfCount }, (_, index) => ({
+        id: `p-${index + 1}`,
+        title: `Doc ${index + 1}`,
+        subPath: "",
+        url: `/files/p-${index + 1}`,
+      })),
+    };
+    const queryClient = new QueryClient();
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <CreateQuizDialog folderId="f-many" onClose={onClose} />
+        </QueryClientProvider>,
+      );
+    });
+    await vi.waitFor(() => checkbox("Doc 1"));
+
+    for (let index = 1; index <= pdfCount; index++) {
+      await act(async () => checkbox(`Doc ${index}`).click());
+    }
+
+    expect(document.body.textContent).toContain(
+      `Select at most ${LIMITS.quizSourcePdfsMax} PDFs`,
+    );
+    expect(button("Generate quiz").disabled).toBe(true);
+  });
+
+  it("lets the user pick a folder when opened from global search", async () => {
+    sourcesFixture.requestedFolders = [];
+    const folders = [
+      {
+        id: "f2",
+        name: "Biology",
+        path: "Biology",
+        parentFolderId: null,
+        userId: "u1",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ];
+    const queryClient = new QueryClient();
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <CreateQuizDialog folders={folders} open onClose={onClose} />
+        </QueryClientProvider>,
+      );
+    });
+
+    expect(document.body.textContent).toContain(
+      "Choose a folder to pick material from.",
+    );
+    expect(sourcesFixture.requestedFolders).toEqual([]);
+
+    const trigger = document.getElementById("quiz-folder");
+    await act(async () => trigger?.click());
+    const option = Array.from(document.querySelectorAll("[cmdk-item]")).find(
+      (element) => element.textContent?.includes("Biology"),
+    );
+    await act(async () =>
+      option?.dispatchEvent(new MouseEvent("click", { bubbles: true })),
+    );
+
+    await vi.waitFor(() =>
+      expect(sourcesFixture.requestedFolders).toEqual(["f2"]),
+    );
+    await vi.waitFor(() => button("Generate quiz"));
+    expect(document.body.textContent).toContain("Limits");
+  });
+
+  it("selects all material and hides the list when Use all is toggled on", async () => {
+    const toggle = document.getElementById("quiz-use-all");
+    expect(toggle).not.toBeNull();
+    expect(document.body.textContent).toContain("Series");
+
+    await act(async () => toggle?.click());
+    await vi.waitFor(() => expect(pdfReads.urls).toEqual(["/files/p1"]));
+
+    expect(document.body.textContent).toContain(
+      "All 2 notes and 1 PDF selected",
+    );
+    expect(document.body.textContent).not.toContain("Series");
+    expect(button("Generate quiz").disabled).toBe(true);
+
+    await act(async () => pdfReads.resolve?.("The chain rule."));
+    await vi.waitFor(() =>
+      expect(button("Generate quiz").disabled).toBe(false),
+    );
+    await act(async () => button("Generate quiz").click());
+
+    expect(generation.requests[0]).toEqual({
+      folderId: "f1",
+      noteIds: ["n1", "n2"],
+      pdfs: [{ id: "p1", text: "The chain rule." }],
+      length: "medium",
+    });
+    await act(async () =>
+      generation.resolve?.({ success: true, quizId: "q1", folderId: "f1" }),
+    );
+    await settle();
   });
 });
