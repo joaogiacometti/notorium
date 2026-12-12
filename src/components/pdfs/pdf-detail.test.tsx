@@ -128,6 +128,43 @@ describe("PdfDetail", () => {
     container.remove();
   });
 
+  it("renders the file title once in the top bar on desktop and phone, and once in zen mode", async () => {
+    const screen = new FakeScreenWidth(60);
+    vi.stubGlobal("matchMedia", screen.matchMedia);
+    try {
+      await act(async () => {
+        root.render(
+          <QueryClientProvider client={new QueryClient()}>
+            <PdfDetail pdf={pdf} folderName="Folder 1" />
+          </QueryClientProvider>,
+        );
+      });
+
+      expect(container.querySelectorAll("h1")).toHaveLength(1);
+      expect(container.querySelector("h1")?.textContent).toBe(pdf.title);
+      expect(
+        container.querySelector('button[aria-label="Enter zen mode"]'),
+      ).toBeTruthy();
+
+      await act(async () => clickButton(container, "Enter zen mode"));
+      expect(container.querySelectorAll("h1")).toHaveLength(1);
+      expect(container.querySelector("h1")?.textContent).toBe(pdf.title);
+      await act(async () => clickButton(container, "Exit zen mode"));
+
+      await act(async () => screen.resize(24));
+      expect(container.querySelectorAll("h1")).toHaveLength(1);
+      expect(container.querySelector("h1")?.textContent).toBe(pdf.title);
+      expect(
+        container.querySelector('nav[aria-label="Breadcrumb"]'),
+      ).toBeNull();
+      expect(
+        container.querySelector('button[aria-label="Enter zen mode"]'),
+      ).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("hosts the assistant inside zen mode so asking still reaches it", async () => {
     const { hosts, workspace } = createWorkspaceFake();
     await act(async () => {

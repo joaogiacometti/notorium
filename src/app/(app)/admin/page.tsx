@@ -1,4 +1,3 @@
-import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { UserAccessManagementCard } from "@/components/admin/user-access-management-card";
 import { DetailPageLayout } from "@/components/shared/detail-page-layout";
 import { getManagedUsers } from "@/lib/auth/access-control";
@@ -14,7 +13,9 @@ export default async function AdminPage() {
         breadcrumb={{ current: { label: "Admin", icon: "shield" } }}
         maxWidth="3xl"
       >
-        <AdminPageHeader />
+        <p className="mb-4 text-sm text-muted-foreground">
+          Manage user access and approval states.
+        </p>
         <UserAccessManagementCard users={managedUsers} />
       </DetailPageLayout>
     </main>

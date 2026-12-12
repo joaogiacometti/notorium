@@ -119,33 +119,21 @@ export function FlashcardDetail({
     onError: () => toast.error("Could not save the flashcard."),
   });
 
-  return (
-    <DetailPageLayout breadcrumb={breadcrumb} maxWidth="3xl">
-      <div className="mb-4 flex min-w-0 items-start gap-2">
-        {/* Mirrors the note header: an h-10 title row, then metadata. */}
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1
-            className="truncate text-xl leading-10 font-semibold tracking-tight"
-            title={flashcard.folderPath}
-          >
-            {flashcard.folderPath}
-          </h1>
-          <FlashcardSourceReference source={flashcard.source} />
-          {archivedAt ? <CardMarkNote icon={Archive} label="Archived" /> : null}
-          {studyLaterAt && !archivedAt ? (
-            <CardMarkNote icon={Clock} label="Study later" />
-          ) : null}
-        </div>
+  const hasMetadata = Boolean(flashcard.source || archivedAt || studyLaterAt);
 
-        <div className="flex shrink-0 gap-2">
+  return (
+    <DetailPageLayout
+      breadcrumb={breadcrumb}
+      actions={
+        <>
           <DocumentAutosaveFeedback {...autosave} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-lg"
-                className="size-10 shrink-0"
+                size="icon"
+                className="size-9 shrink-0"
                 aria-label="Open flashcard actions"
               >
                 <MoreVertical className="size-4" />
@@ -187,8 +175,19 @@ export function FlashcardDetail({
               />
             </DropdownMenuContent>
           </DropdownMenu>
+        </>
+      }
+      maxWidth="3xl"
+    >
+      {hasMetadata ? (
+        <div className="mb-4 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <FlashcardSourceReference source={flashcard.source} />
+          {archivedAt ? <CardMarkNote icon={Archive} label="Archived" /> : null}
+          {studyLaterAt && !archivedAt ? (
+            <CardMarkNote icon={Clock} label="Study later" />
+          ) : null}
         </div>
-      </div>
+      ) : null}
 
       <form
         onSubmit={(event) => event.preventDefault()}

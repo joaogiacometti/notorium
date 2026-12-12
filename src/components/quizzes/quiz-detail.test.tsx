@@ -20,9 +20,6 @@ vi.mock("@/app/actions/quizzes", () => ({
 vi.mock("@/app/actions/files", () => ({}));
 vi.mock("@/app/actions/notes", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("@/components/shared/page-top-bar", () => ({
-  PageTopBar: () => null,
-}));
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -61,8 +58,11 @@ describe("QuizDetail", () => {
 
   async function renderDetail() {
     const workspace = {
+      open: false,
+      setOpen: () => {},
       registerContext: () => () => {},
       refreshContext: () => {},
+      registerInlineLauncher: () => () => {},
     } as unknown as React.ContextType<typeof AssistantWorkspaceContext>;
     await act(async () => {
       root.render(
@@ -100,6 +100,17 @@ describe("QuizDetail", () => {
       item.click();
     });
   }
+
+  it("renders the quiz title once in the top bar without duplicating it in the body", async () => {
+    await renderDetail();
+
+    const headings = container.querySelectorAll("h1");
+    expect(headings).toHaveLength(1);
+    expect(headings[0]?.textContent).toBe("Greek letters");
+    expect(
+      container.querySelectorAll('nav[aria-label="Breadcrumb"] h1'),
+    ).toHaveLength(1);
+  });
 
   it("renames the quiz from its page actions menu", async () => {
     renameQuizMock.mockResolvedValue({ success: true, folderId: "f1" });

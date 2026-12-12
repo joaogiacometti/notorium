@@ -180,12 +180,15 @@ export function TiptapFormattingToolbar({
         aria-label="Text formatting"
         aria-orientation="horizontal"
         onKeyDown={moveToolbarFocus}
-        className="flex shrink-0 flex-wrap items-center gap-y-1 border-b px-2 py-1"
+        className="flex shrink-0 flex-nowrap items-center gap-y-1 overflow-x-auto border-b px-2 py-1 sm:flex-wrap sm:overflow-visible"
       >
         {actions.map((action, index) => (
           <Fragment key={action.label}>
             {index > 0 && actions[index - 1]?.group !== action.group ? (
-              <Separator orientation="vertical" className="mx-1 h-5" />
+              <Separator
+                orientation="vertical"
+                className="mx-1 data-[orientation=vertical]:h-5"
+              />
             ) : null}
             <Tooltip>
               <TooltipTrigger asChild>

@@ -133,6 +133,17 @@ describe("FlashcardDetail", () => {
     vi.clearAllMocks();
   });
 
+  it("renders the folder heading once in the top bar with actions", async () => {
+    await act(async () => renderFlashcardDetail(root));
+
+    const headings = container.querySelectorAll("h1");
+    expect(headings).toHaveLength(1);
+    expect(headings[0]?.textContent).toBe("Math");
+    expect(
+      container.querySelector('button[aria-label="Open flashcard actions"]'),
+    ).toBeTruthy();
+  });
+
   it("shows an invalid back without a retry and clears it once the back has content", async () => {
     await act(async () => renderFlashcardDetail(root));
     await act(async () => changeTextarea(getInput(container, "back"), ""));

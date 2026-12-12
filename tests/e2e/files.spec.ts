@@ -165,7 +165,9 @@ test("keeps mobile reading controls on screen while only the book scrolls", asyn
       .click();
     await expect(contentsColumn).toHaveCount(0);
 
-    await page.setViewportSize({ width: 390, height: 640 });
+    // Zen mode is a desktop toggle: phones already read full-screen with
+    // auto-hiding bars.
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.getByRole("button", { name: "Enter zen mode" }).click();
     await expectReaderWithinViewport(page);
     await page.getByRole("button", { name: "Exit zen mode" }).click();

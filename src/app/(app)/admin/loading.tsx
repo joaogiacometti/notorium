@@ -1,4 +1,3 @@
-import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { DetailPageLayout } from "@/components/shared/detail-page-layout";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,7 +9,9 @@ export default function AdminLoading() {
         breadcrumb={{ current: { label: "Admin", icon: "shield" } }}
         maxWidth="3xl"
       >
-        <AdminPageHeader />
+        <p className="mb-4 text-sm text-muted-foreground">
+          Manage user access and approval states.
+        </p>
         {/* Mirrors the user list: single-row search and status filter, then the frameless list. */}
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

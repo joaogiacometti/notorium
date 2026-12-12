@@ -5,13 +5,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function FlashcardDetailLoading() {
   return (
     <main>
-      <PageTopBarSkeleton />
+      <PageTopBarSkeleton actionCount={1} />
       <AppPageContainer maxWidth="3xl">
-        <div className="mb-4 flex min-w-0 items-start gap-2">
-          <div className="flex h-10 min-w-0 flex-1 items-center">
-            <Skeleton className="h-6 w-48" />
-          </div>
-          <Skeleton className="size-10 shrink-0 rounded-md" />
+        <div className="mb-4 space-y-2">
+          <Skeleton className="h-4 w-14" />
+          <Skeleton className="h-9 w-full rounded-md" />
         </div>
 
         <div className="overflow-hidden rounded-lg border">

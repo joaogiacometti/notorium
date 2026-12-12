@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { FlashcardDetail } from "@/components/flashcards/flashcard-detail";
 import { getFlashcardDetailByIdForUser } from "@/features/flashcards/queries";
+import { formatFolderPath } from "@/features/folders/paths";
 import { requireSession } from "@/lib/auth/auth";
 import { resolveFlashcardDetailBackLink } from "@/lib/navigation/detail-page-back-link";
 
@@ -33,7 +34,7 @@ export default async function FlashcardDetailPage({
       <FlashcardDetail
         breadcrumb={{
           parent: { label: "Flashcards", href: backLink.href, icon: "layers" },
-          current: { label: flashcard.folderPath },
+          current: { label: formatFolderPath(flashcard.folderPath) },
         }}
         returnHref={backLink.href}
         flashcard={flashcard}

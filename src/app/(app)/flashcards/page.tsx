@@ -40,8 +40,6 @@ export default async function FlashcardsPage({
 
   return (
     <FeaturePageShell title="Flashcards" icon="layers-3">
-      {/* The top bar shows the title as a breadcrumb; this is the page's h1. */}
-      <h1 className="sr-only">Flashcards</h1>
       <FlashcardsPageClient
         scopedFolderId={scopedFolderId}
         initialSearch={initialSearch}

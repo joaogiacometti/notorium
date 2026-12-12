@@ -156,14 +156,58 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
     }
   }
 
+  const noteActions = (
+    <>
+      <DocumentAutosaveFeedback {...autosave} />
+      <ZenModeToggle
+        isZenMode={isZenMode}
+        onToggle={toggleZenMode}
+        className="size-9"
+      />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-9 shrink-0"
+            aria-label="Open note actions"
+          >
+            <MoreVertical className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => void copyNoteContent("rich")}>
+            <Clipboard className="size-4" />
+            Copy as rich text
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => void copyNoteContent("plain")}>
+            <Clipboard className="size-4" />
+            Copy as plain text
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2 className="size-4" />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
+  );
+
   return (
     <>
       {!isZenMode ? (
         <PageTopBar
-          breadcrumb={{
-            parent: { label: folderName, icon: "folder" },
-            current: { label: watchedTitle || note.title || "Untitled" },
-          }}
+          breadcrumb={
+            folderName
+              ? { parent: { label: folderName, icon: "folder" } }
+              : undefined
+          }
+          actions={noteActions}
         />
       ) : null}
       <AppPageContainer
@@ -196,91 +240,49 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
             )}
           >
             <div className="flex min-w-0 items-start justify-between gap-2 sm:gap-4">
-              <div className="flex min-w-0 flex-1 items-start">
-                <Controller
-                  name="title"
-                  control={form.control}
-                  render={({ field, fieldState }) => (
-                    <div className="min-w-0 flex-1">
-                      <Input
-                        {...field}
-                        id="form-edit-note-title"
-                        aria-label="Note title"
-                        aria-invalid={fieldState.invalid}
-                        className={cn(
-                          "h-10 w-full min-w-0 rounded-md border-0 bg-transparent px-3 py-0 text-xl leading-10 font-semibold tracking-tight hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring",
-                          documentReview &&
-                            documentReview.baseline.draft.title !==
-                              documentReview.prepared.title &&
-                            "hidden",
-                        )}
-                        placeholder="Untitled note"
+              <Controller
+                name="title"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      {...field}
+                      id="form-edit-note-title"
+                      aria-label="Note title"
+                      aria-invalid={fieldState.invalid}
+                      className={cn(
+                        "h-10 w-full min-w-0 rounded-md border-0 bg-transparent px-3 py-0 text-xl leading-10 font-semibold tracking-tight hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring",
+                        documentReview &&
+                          documentReview.baseline.draft.title !==
+                            documentReview.prepared.title &&
+                          "hidden",
+                      )}
+                      placeholder="Untitled note"
+                    />
+                    {documentReview &&
+                    documentReview.baseline.draft.title !==
+                      documentReview.prepared.title ? (
+                      <DocumentTitleReview
+                        original={documentReview.baseline.draft.title}
+                        replacement={documentReview.prepared.title}
                       />
-                      {documentReview &&
-                      documentReview.baseline.draft.title !==
-                        documentReview.prepared.title ? (
-                        <DocumentTitleReview
-                          original={documentReview.baseline.draft.title}
-                          replacement={documentReview.prepared.title}
-                        />
-                      ) : null}
-                      {fieldState.invalid ? (
-                        <FieldError
-                          className="mt-2"
-                          errors={[fieldState.error]}
-                        />
-                      ) : null}
-                    </div>
-                  )}
-                />
-              </div>
+                    ) : null}
+                    {fieldState.invalid ? (
+                      <FieldError
+                        className="mt-2"
+                        errors={[fieldState.error]}
+                      />
+                    ) : null}
+                  </div>
+                )}
+              />
 
-              <div className="flex shrink-0 gap-2">
-                <DocumentAutosaveFeedback {...autosave} />
-                {isZenMode ? (
-                  <AssistantLauncherButton className="size-10" />
-                ) : null}
-                <ZenModeToggle
-                  isZenMode={isZenMode}
-                  onToggle={toggleZenMode}
-                  className="size-10"
-                />
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-lg"
-                      className="size-10 shrink-0"
-                      aria-label="Open note actions"
-                    >
-                      <MoreVertical className="size-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem
-                      onClick={() => void copyNoteContent("rich")}
-                    >
-                      <Clipboard className="size-4" />
-                      Copy as rich text
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => void copyNoteContent("plain")}
-                    >
-                      <Clipboard className="size-4" />
-                      Copy as plain text
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => setDeleteOpen(true)}
-                    >
-                      <Trash2 className="size-4" />
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+              {isZenMode ? (
+                <div className="flex shrink-0 items-center gap-1">
+                  {noteActions}
+                  <AssistantLauncherButton />
+                </div>
+              ) : null}
             </div>
 
             <Controller

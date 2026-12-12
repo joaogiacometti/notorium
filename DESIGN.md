@@ -22,7 +22,7 @@ every caller (focus ring, close button), never to fit one surface.
 | Editable field                  | `Field` + `FieldLabel` + input, textarea, or select primitive |
 | Standard action                 | `Button`; `AsyncButtonContent` for pending content            |
 | Status pill                     | `StatusToneBadge`                                             |
-| Page title and actions          | `PageHeader`                                                  |
+| Top header bar and actions      | `PageTopBar`                                                  |
 | Detail page                     | `DetailPageLayout`                                            |
 | Feature index                   | `FeaturePageShell`                                            |
 | List of records                 | `ManagerDataTable` (frameless list, no outer `Card`)          |
@@ -37,12 +37,15 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
 ## Page frames and spacing
 
 - One bar sits above the content: `PageTopBar`. It holds, in order, the menu
-  button (below `lg`), the breadcrumb, and the assistant launcher. Page actions
-  never go in it; they sit beside the page's `h1` as `size-10` icon buttons.
+  button (below `lg`), the breadcrumb, page-level actions (`size-9` icon buttons
+  and autosave feedback), and the assistant launcher pinned on the right.
+- Never repeat the page title below `PageTopBar`. Every page has one `h1`:
+  `PageTopBar`'s `current` crumb renders as the visible `h1` for pages whose
+  title is read-only or section-level (files, quizzes, flashcards, admin). When
+  the canvas owns an editable title (notes), omit `current` from `PageTopBar`
+  so only the parent folder appears there, and render an `sr-only` `h1`.
 - A section is one page, not views behind tabs. A recurring task gets its own
   sidebar link with a count, like Review, instead of a button on a list page.
-- Every page has one `h1`. When the title shows only in the breadcrumb or as an
-  editable field, render it as an `sr-only` `h1`.
 - Section indexes use `FeaturePageShell`: the page fits the viewport at every
   width and its content fills it with `min-h-0 flex-1`, owning the one scroll
   region. Detail pages use `DetailPageLayout` and scroll the document. Choose a
@@ -67,7 +70,7 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
 | Label → control                    | `Field` defaults; label rows with inline actions use `min-h-6` |
 | Title → metadata                   | `gap-1`                                                        |
 | Inline icon + text                 | `gap-1` for `text-xs`; `gap-1.5`–`gap-2` for larger text       |
-| Detail header actions              | `size-10` icon buttons with `gap-2`                            |
+| Top bar actions                    | `size-9` icon buttons with `gap-1`                             |
 
 ## Lists and tables
 
@@ -197,12 +200,14 @@ this table, and the layer test together.
 
 ## Reading and editing
 
-- **PDFs and EPUBs:** on phones and in zen mode, a slim translucent title bar
-  and a bottom reading bar float over the text and slide away together while
-  reading down; a drag or scroll up, a tap, or the mouse at either edge brings
-  them back. The text keeps clear of them and never resizes when they move.
-  Otherwise the title and reading bar sit above the text. Page color recolors
-  the paper only, independent of the app theme. Selected text gets one
+- **PDFs and EPUBs:** on desktop outside zen mode, `PageTopBar` holds the title
+  and file actions and the reading bar sits directly above the text. On phones
+  and in zen mode, `PageTopBar` gives way to a single slim translucent top
+  title bar (carrying the menu button on phones) and a bottom reading bar that
+  float over the text and slide away together while reading down; a drag or
+  scroll up, a tap, or the mouse at either edge brings them back. The text
+  keeps clear of floating bars and never resizes when they move. Page color
+  recolors the paper only, independent of the app theme. Selected text gets one
   floating bar.
 - **Flashcards:** reuse `FlashcardCardEditor` everywhere. One toolbar follows the
   focused face; Front and muted Back form one panel matching the review card.

@@ -237,20 +237,20 @@ describe("NoteDetail", () => {
     ).toBeTruthy();
   });
 
-  it("keeps note actions beside the title on narrow layouts", async () => {
+  it("places note actions in the top bar and avoids repeating the title in the breadcrumb", async () => {
     await act(async () => {
       renderNoteDetail(root);
     });
 
+    const nav = container.querySelector('nav[aria-label="Breadcrumb"]');
+    expect(nav?.textContent).toBe("Folder 1");
+    expect(nav?.textContent).not.toContain(note.title);
+
     const actionsButton = container.querySelector<HTMLButtonElement>(
       'button[aria-label="Open note actions"]',
     );
-
-    expect(actionsButton?.parentElement?.className).toContain("shrink-0");
-    expect(actionsButton?.parentElement?.className).not.toContain("w-full");
-    expect(
-      actionsButton?.closest("div.flex.items-start.justify-between"),
-    ).toBeTruthy();
+    expect(actionsButton).toBeTruthy();
+    expect(nav?.parentElement?.contains(actionsButton ?? null)).toBe(true);
   });
 
   it("does not show idle auto-save status", async () => {

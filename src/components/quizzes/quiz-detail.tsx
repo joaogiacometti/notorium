@@ -12,7 +12,6 @@ import {
 import { RenameDocumentDialog } from "@/components/documents/rename-document-dialog";
 import { QuizPlayer } from "@/components/quizzes/quiz-player";
 import { DetailPageLayout } from "@/components/shared/detail-page-layout";
-import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -55,28 +54,25 @@ export function QuizDetail({
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
+  const parentLabel = folderPath.split("::").at(-1) ?? "";
+
   return (
     <>
       <DetailPageLayout
         breadcrumb={{
-          parent: {
-            label: folderPath.split("::").at(-1) ?? "",
-            icon: "folder",
-          },
+          parent: parentLabel
+            ? { label: parentLabel, icon: "folder" }
+            : undefined,
           current: { label: quiz.title },
         }}
+        actions={
+          <QuizActionsMenu
+            onRename={() => setRenameOpen(true)}
+            onDelete={() => setDeleteOpen(true)}
+          />
+        }
         maxWidth="3xl"
       >
-        <PageHeader
-          title={quiz.title}
-          className="items-center"
-          actions={
-            <QuizActionsMenu
-              onRename={() => setRenameOpen(true)}
-              onDelete={() => setDeleteOpen(true)}
-            />
-          }
-        />
         <QuizPlayer
           quiz={{ id: quiz.id, title: quiz.title, questions: quiz.questions }}
           folderPath={folderPath}
@@ -145,8 +141,8 @@ function QuizActionsMenu({
         <Button
           type="button"
           variant="ghost"
-          size="icon-lg"
-          className="size-10 shrink-0"
+          size="icon"
+          className="size-9 shrink-0"
           aria-label="Open quiz actions"
         >
           <MoreVertical className="size-4" />

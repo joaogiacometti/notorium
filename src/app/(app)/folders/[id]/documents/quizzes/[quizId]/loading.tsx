@@ -5,13 +5,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function QuizDetailLoading() {
   return (
     <main>
-      <PageTopBarSkeleton />
+      <PageTopBarSkeleton actionCount={1} />
       <AppPageContainer maxWidth="3xl">
-        {/* Mirrors the header, then one question: progress, stem, options, and navigation. */}
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <Skeleton className="h-7 w-48" />
-          <Skeleton className="size-10 shrink-0 rounded-md" />
-        </div>
+        {/* Mirrors one question: progress, stem, options, and navigation. */}
         <div className="space-y-6">
           <div className="space-y-6">
             <div className="flex items-center gap-3">

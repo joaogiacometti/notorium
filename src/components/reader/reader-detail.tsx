@@ -21,7 +21,9 @@ import {
   useMediaQuery,
 } from "@/components/reader/use-media-query";
 import { AppPageContainer } from "@/components/shared/app-page-container";
+import { MobileMenuButton } from "@/components/shared/mobile-sidebar-sheet";
 import { PageTopBar } from "@/components/shared/page-top-bar";
+import { PageTopBarTitle } from "@/components/shared/page-top-bar-title";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -97,7 +99,32 @@ export function ReaderDetail({
   const bottomHeight = useElementSize(bottom, "border").height;
   const fileUrl = getAttachmentReadUrl(file.blobPathname);
 
-  const actionSize = floating ? "size-9" : "size-10";
+  function handleToggleZenMode() {
+    setChromeHidden(false);
+    toggleZenMode();
+  }
+
+  // Phones already read full-screen with auto-hiding floating bars, so only
+  // offer zen mode on wider screens (or while active so it can still be exited).
+  const showZenToggle = !phone || isZenMode;
+
+  const fileActions = (
+    <>
+      {showZenToggle ? (
+        <ZenModeToggle
+          isZenMode={isZenMode}
+          onToggle={handleToggleZenMode}
+          className="size-9"
+        />
+      ) : null}
+      <FileActionsMenu
+        downloadUrl={fileUrl}
+        fileName={file.fileName}
+        onRename={() => setRenameOpen(true)}
+        onDelete={() => setDeleteOpen(true)}
+      />
+    </>
+  );
 
   const chrome: ReaderChrome = {
     floating,
@@ -115,12 +142,15 @@ export function ReaderDetail({
 
   return (
     <>
-      {!isZenMode ? (
+      {!floating ? (
         <PageTopBar
           breadcrumb={{
-            parent: { label: folderName, icon: "folder" },
+            parent: folderName
+              ? { label: folderName, icon: "folder" }
+              : undefined,
             current: { label: file.title },
           }}
+          actions={fileActions}
         />
       ) : null}
       <AppPageContainer
@@ -130,73 +160,65 @@ export function ReaderDetail({
           isZenMode && assistantWorkspace?.open && "lg:pr-96",
           isZenMode
             ? "fixed inset-0 z-immersive h-dvh max-w-none bg-background"
-            : "h-[calc(100dvh-3.5rem)]",
-          floating ? "py-0" : "pt-2 pb-0 sm:pt-6 sm:pb-4 lg:pb-6",
+            : floating
+              ? "h-dvh"
+              : "h-[calc(100dvh-3.5rem)]",
+          floating ? "py-0" : "pt-2 pb-0 sm:pt-3 sm:pb-4 lg:pb-6",
         )}
       >
         {/* Zen mode covers the app shell, so the assistant portals in here. */}
         {isZenMode ? <AssistantSurfaceHost /> : null}
         {/* The floating bars span this box, which stops short of the
             assistant's room in zen mode rather than running under it. */}
-        <div className="relative flex min-h-0 flex-1 flex-col gap-2 sm:gap-4">
-          <div
-            ref={setTop}
-            inert={hidden}
-            className={
-              floating
-                ? cn(
-                    FLOATING_BAR,
-                    "top-0 border-b",
-                    hidden && "-translate-y-full",
-                  )
-                : "flex shrink-0 flex-col gap-2 sm:gap-4"
-            }
-          >
+        <div className="relative flex min-h-0 flex-1 flex-col gap-2 sm:gap-3">
+          {floating ? (
             <div
+              ref={setTop}
+              inert={hidden}
               className={cn(
-                "min-w-0 items-center gap-2",
-                floating
-                  ? "grid h-12 grid-cols-[1fr_minmax(0,auto)_1fr] px-2 sm:px-3"
-                  : "flex justify-between px-4 sm:gap-4 sm:px-0",
+                FLOATING_BAR,
+                "top-0 border-b",
+                hidden && "-translate-y-full",
               )}
             >
-              {floating ? <span aria-hidden="true" /> : null}
-              <h1
-                title={file.title}
+              <div
                 className={cn(
-                  "min-w-0 truncate tracking-tight",
-                  floating
-                    ? "text-center text-sm font-medium"
-                    : "text-xl leading-10 font-semibold sm:px-3",
+                  "flex h-12 min-w-0 items-center gap-1 px-3",
+                  isZenMode &&
+                    "sm:grid sm:grid-cols-[1fr_minmax(0,auto)_1fr] sm:gap-2",
                 )}
               >
-                {file.title}
-              </h1>
-              <div className="flex shrink-0 justify-end gap-1 sm:gap-2">
                 {isZenMode ? (
-                  <AssistantLauncherButton className={actionSize} />
-                ) : null}
-                <ZenModeToggle
-                  isZenMode={isZenMode}
-                  onToggle={() => {
-                    setChromeHidden(false);
-                    toggleZenMode();
-                  }}
-                  className={actionSize}
+                  <span aria-hidden="true" className="hidden sm:block" />
+                ) : (
+                  <MobileMenuButton />
+                )}
+                <PageTopBarTitle
+                  label={file.title}
+                  parentLabel={folderName || undefined}
+                  parentIcon={folderName ? "folder" : undefined}
+                  parentHidden={folderName ? "always" : undefined}
+                  isBreadcrumbCurrent={!isZenMode}
+                  className={cn(
+                    "text-sm tracking-tight",
+                    isZenMode && "sm:justify-center",
+                  )}
                 />
-                <FileActionsMenu
-                  className={actionSize}
-                  downloadUrl={fileUrl}
-                  fileName={file.fileName}
-                  onRename={() => setRenameOpen(true)}
-                  onDelete={() => setDeleteOpen(true)}
-                />
+                <div
+                  className={cn(
+                    "ml-auto flex shrink-0 items-center gap-1",
+                    isZenMode && "sm:ml-0 sm:justify-end",
+                  )}
+                >
+                  {fileActions}
+                  <AssistantLauncherButton />
+                </div>
               </div>
             </div>
-            {floating ? null : (
-              <div ref={setToolbarSlot} className="contents" />
-            )}
-          </div>
+          ) : null}
+          {floating ? null : (
+            <div ref={setToolbarSlot} className="shrink-0 px-4 sm:px-0" />
+          )}
           {renderReader({ fileUrl, chrome })}
           {floating ? (
             <div
@@ -261,7 +283,6 @@ export function ReaderDetail({
 }
 
 interface FileActionsMenuProps {
-  className?: string;
   downloadUrl: string;
   fileName: string;
   onRename: () => void;
@@ -269,7 +290,6 @@ interface FileActionsMenuProps {
 }
 
 function FileActionsMenu({
-  className,
   downloadUrl,
   fileName,
   onRename,
@@ -281,8 +301,8 @@ function FileActionsMenu({
         <Button
           type="button"
           variant="ghost"
-          size="icon-lg"
-          className={cn("shrink-0", className)}
+          size="icon"
+          className="size-9 shrink-0"
           aria-label="Open file actions"
         >
           <MoreVertical className="size-4" />

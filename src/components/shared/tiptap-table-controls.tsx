@@ -96,7 +96,10 @@ export function TiptapTableControls({ editor }: TiptapTableControlsProps) {
           {action.icon}
         </Button>
       ))}
-      <Separator orientation="vertical" className="mx-0.5 h-5" />
+      <Separator
+        orientation="vertical"
+        className="mx-0.5 data-[orientation=vertical]:h-5"
+      />
       {deleteActions.map((action) => (
         <Button
           key={action.label}
