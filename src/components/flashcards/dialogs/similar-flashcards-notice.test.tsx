@@ -150,6 +150,14 @@ describe("SimilarFlashcardsNotice", () => {
     expect(container.textContent).toBe("");
   });
 
+  it("waits until a real subject is typed instead of querying bare question prefixes", async () => {
+    await render("O que é ");
+    await render("What is ");
+
+    expect(fakeRoute.fronts).toEqual([]);
+    expect(container.textContent).toBe("");
+  });
+
   it("offers a retry when the check fails", async () => {
     fakeRoute.failing = true;
     await render("What does DNS resolve?");

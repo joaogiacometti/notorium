@@ -9,9 +9,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { hasSubstantiveFrontForSimilarity } from "@/features/flashcards/similarity";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
 import { similarFlashcardsQuery } from "@/lib/client-cache/queries";
-import { LIMITS } from "@/lib/config/limits";
 import { documentText } from "@/lib/editor/document";
 import { getFlashcardDetailHref } from "@/lib/navigation/detail-page-back-link";
 import { useDebouncedValue } from "@/lib/react/use-debounced-value";
@@ -60,7 +60,7 @@ export function SimilarFlashcardsHint({
   /** `xs` inside a list row, beside other row actions. */
   size?: "xs";
 }>) {
-  const enabled = frontText.length >= LIMITS.similarFlashcardFrontMinChars;
+  const enabled = hasSubstantiveFrontForSimilarity(frontText);
   const query = useQuery({ ...similarFlashcardsQuery(frontText), enabled });
 
   if (!enabled) return null;

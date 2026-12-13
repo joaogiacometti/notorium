@@ -113,8 +113,10 @@ export const LIMITS = {
   // Cards one triage run judges. Their text plus duplicate candidates must fit
   // one model request, and the suggestions one sitting of review.
   flashcardTriageBatchMax: 60,
-  // Similar cards from the whole library offered per batch card as duplicates.
-  flashcardTriageCandidatesPerCard: 3,
+  // Similar cards from the whole library offered per batch card as duplicates,
+  // and the minimum IDF-weighted front/back score to enter that candidate pool.
+  flashcardTriageCandidatesPerCard: 5,
+  flashcardTriageCandidateMinScore: 0.32,
   // Per card face in the triage prompt; enough to judge what a card asks.
   flashcardTriageFaceMaxChars: 500,
   flashcardTriageReasonMaxChars: 300,
@@ -131,9 +133,11 @@ export const LIMITS = {
   // wait, so a large run does not hold every browser connection.
   flashcardTriageDraftsInFlightMax: 4,
   // The create dialog's "similar cards" hint: shortest front worth checking,
-  // how close a front must be (pg_trgm similarity), and how many to show.
+  // minimum deck-IDF similarity score, candidate pool size re-ranked in app
+  // code, and how many matches to show.
   similarFlashcardFrontMinChars: 8,
-  similarFlashcardMinScore: 0.5,
+  similarFlashcardMinScore: 0.47,
+  similarFlashcardCandidatePoolMax: 40,
   similarFlashcardsMax: 3,
   trustedProxyCount: 0,
   ipAddressMaxLength: 64,
