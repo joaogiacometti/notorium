@@ -39,6 +39,7 @@ interface UseFolderDragAndDropParams {
     proposedParentFolderId: string | null,
   ) => void;
   onDocumentMoved: (document: DraggedDocument, newFolderId: string) => void;
+  onFilesDropped?: (folderId: string, files: File[]) => void;
 }
 
 /**
@@ -84,6 +85,7 @@ export function useFolderDragAndDrop({
   confirmDocumentMove,
   onFolderMoved,
   onDocumentMoved,
+  onFilesDropped,
 }: UseFolderDragAndDropParams) {
   const queryClient = useQueryClient();
   const [draggedFolderId, setDraggedFolderId] = useState<string | null>(null);
@@ -117,29 +119,46 @@ export function useFolderDragAndDrop({
     );
   }
 
+  function isValidFolderTarget(targetId: string): boolean {
+    return (
+      targetId !== FOLDER_TREE_ROOT_ID &&
+      findFolderTreeNode(localTree, targetId) !== undefined
+    );
+  }
+
   // Documents must live under a folder, so the root zone is never valid and a
   // drop onto the folder they already belong to is a no-op we reject early.
   function canDropDocument(
     document: DraggedDocument,
     targetId: string,
   ): boolean {
-    if (targetId === FOLDER_TREE_ROOT_ID) {
-      return false;
-    }
-    if (targetId === document.sourceFolderId) {
-      return false;
-    }
-    return findFolderTreeNode(localTree, targetId) !== undefined;
+    return (
+      targetId !== document.sourceFolderId && isValidFolderTarget(targetId)
+    );
   }
 
-  function canDrop(targetId: string): boolean {
+  function hasInternalDrag(): boolean {
+    return (
+      draggedDocumentRef.current !== null || draggedFolderIdRef.current !== null
+    );
+  }
+
+  function canDrop(targetId: string, isExternalFiles = false): boolean {
     if (draggedDocumentRef.current) {
       return canDropDocument(draggedDocumentRef.current, targetId);
     }
     if (draggedFolderIdRef.current) {
       return canDropFolder(draggedFolderIdRef.current, targetId);
     }
-    return false;
+    return isExternalFiles && isValidFolderTarget(targetId);
+  }
+
+  function clearDropTarget() {
+    if (dropTargetIdRef.current === null) {
+      return;
+    }
+    dropTargetIdRef.current = null;
+    setDropTargetId(null);
   }
 
   function clearDragState() {
@@ -183,16 +202,13 @@ export function useFolderDragAndDrop({
     setDropTargetId(null);
   }
 
-  function handleDragTarget(targetId: string) {
-    if (pendingMoveId !== null) {
+  function handleDragTarget(targetId: string, isExternalFiles = false) {
+    if (hasInternalDrag() && pendingMoveId !== null) {
       return;
     }
 
-    if (!canDrop(targetId)) {
-      if (dropTargetIdRef.current === targetId) {
-        dropTargetIdRef.current = null;
-        setDropTargetId(null);
-      }
+    if (!canDrop(targetId, isExternalFiles)) {
+      clearDropTarget();
       return;
     }
 
@@ -204,27 +220,39 @@ export function useFolderDragAndDrop({
     setDropTargetId(targetId);
   }
 
-  async function handleDropTarget(targetId: string) {
-    if (pendingMoveId !== null || !canDrop(targetId)) {
-      clearDragState();
-      return;
-    }
+  async function handleDropTarget(targetId: string, droppedFiles?: File[]) {
+    if (hasInternalDrag()) {
+      if (pendingMoveId !== null || !canDrop(targetId)) {
+        clearDragState();
+        return;
+      }
 
-    if (draggedDocumentRef.current) {
-      const document = draggedDocumentRef.current;
-      clearDragState();
-      if (confirmDocumentMove) {
-        confirmDocumentMove(document, () => {
-          void runDocumentMove(document, targetId);
-        });
-      } else {
-        await runDocumentMove(document, targetId);
+      if (draggedDocumentRef.current) {
+        const document = draggedDocumentRef.current;
+        clearDragState();
+        if (confirmDocumentMove) {
+          confirmDocumentMove(document, () => {
+            void runDocumentMove(document, targetId);
+          });
+        } else {
+          await runDocumentMove(document, targetId);
+        }
+        return;
+      }
+
+      if (draggedFolderIdRef.current) {
+        await runFolderMove(draggedFolderIdRef.current, targetId);
       }
       return;
     }
 
-    if (draggedFolderIdRef.current) {
-      await runFolderMove(draggedFolderIdRef.current, targetId);
+    clearDragState();
+    if (
+      droppedFiles &&
+      droppedFiles.length > 0 &&
+      isValidFolderTarget(targetId)
+    ) {
+      onFilesDropped?.(targetId, droppedFiles);
     }
   }
 
@@ -289,6 +317,7 @@ export function useFolderDragAndDrop({
     draggedDocument,
     dropTargetId,
     pendingMoveId,
+    clearDropTarget,
     clearDragState,
     handleDragStart,
     handleDocumentDragStart,

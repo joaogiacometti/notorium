@@ -10,6 +10,10 @@ import {
 import Link from "next/link";
 import type { DragEvent } from "react";
 import type { DocumentRowActionHandlers } from "@/components/documents/document-row-menu";
+import {
+  getDroppedFiles,
+  hasDraggedFiles,
+} from "@/components/files/file-drag-events";
 import { useFolderBusyLabel } from "@/components/folders/tree/folder-busy-store";
 import { FolderDocumentRows } from "@/components/folders/tree/folder-document-rows";
 import { FolderActionsMenu } from "@/components/folders/tree/folder-tree-actions-menu";
@@ -45,8 +49,8 @@ interface FolderTreeNodeItemProps {
   onDelete: (folder: FolderDeleteTarget) => void;
   onDragStart: (folderId: string) => void;
   onDocumentDragStart: (document: DraggedDocument) => void;
-  onDragTarget: (targetId: string) => void;
-  onDropTarget: (targetId: string) => void;
+  onDragTarget: (targetId: string, isExternalFiles?: boolean) => void;
+  onDropTarget: (targetId: string, files?: File[]) => void;
   onDragEnd: () => void;
 }
 
@@ -84,10 +88,30 @@ export function FolderTreeNodeItem(props: Readonly<FolderTreeNodeItemProps>) {
   const isMoving = pendingMoveId === node.id;
   const busyLabel = useFolderBusyLabel(node.id);
 
+  function handleDragOver(event: DragEvent<HTMLElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    const isExternalFiles = hasDraggedFiles(event.dataTransfer);
+    if (isExternalFiles && event.dataTransfer) {
+      event.dataTransfer.dropEffect = "copy";
+    }
+    onDragTarget(node.id, isExternalFiles);
+  }
+
+  function handleDrop(event: DragEvent<HTMLElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    const files = getDroppedFiles(event.dataTransfer);
+    onDropTarget(node.id, files.length > 0 ? files : undefined);
+  }
+
   return (
     <div>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: drop target delegates to the accessible folder label and actions inside. */}
       <div
         data-folder-name={node.name}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
         className={cn(
           "group flex items-center gap-1 rounded-md pr-1 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground",
           isDragging && "opacity-50",
@@ -107,8 +131,6 @@ export function FolderTreeNodeItem(props: Readonly<FolderTreeNodeItemProps>) {
           busyLabel={busyLabel}
           onToggle={isExpandable ? () => onToggle(node.id) : undefined}
           onDragStart={onDragStart}
-          onDragTarget={onDragTarget}
-          onDropTarget={onDropTarget}
           onDragEnd={onDragEnd}
         />
         <DueReviewBadge folderId={node.id} dueCount={node.dueFlashcardCount} />
@@ -135,16 +157,26 @@ export function FolderTreeNodeItem(props: Readonly<FolderTreeNodeItemProps>) {
             />
           ))}
           {node.documentCount > 0 ? (
-            <FolderDocumentRows
-              folderId={node.id}
-              depth={depth + 1}
-              activeHref={activeHref}
-              documentActions={documentActions}
-              draggedDocumentId={draggedDocumentId}
-              pendingMoveId={pendingMoveId}
-              onDocumentDragStart={onDocumentDragStart}
-              onDragEnd={onDragEnd}
-            />
+            // biome-ignore lint/a11y/noStaticElementInteractions: drop zone for the expanded folder's documents.
+            <div
+              onDragOver={handleDragOver}
+              onDrop={handleDrop}
+              className={cn(
+                "rounded-md transition-colors",
+                isDropTarget && "bg-primary/5",
+              )}
+            >
+              <FolderDocumentRows
+                folderId={node.id}
+                depth={depth + 1}
+                activeHref={activeHref}
+                documentActions={documentActions}
+                draggedDocumentId={draggedDocumentId}
+                pendingMoveId={pendingMoveId}
+                onDocumentDragStart={onDocumentDragStart}
+                onDragEnd={onDragEnd}
+              />
+            </div>
           ) : null}
         </div>
       ) : null}
@@ -160,8 +192,6 @@ interface FolderNodeLabelProps {
   busyLabel: string | null;
   onToggle?: () => void;
   onDragStart: (folderId: string) => void;
-  onDragTarget: (targetId: string) => void;
-  onDropTarget: (targetId: string) => void;
   onDragEnd: () => void;
 }
 
@@ -179,8 +209,6 @@ function FolderNodeLabel({
   busyLabel,
   onToggle,
   onDragStart,
-  onDragTarget,
-  onDropTarget,
   onDragEnd,
 }: Readonly<FolderNodeLabelProps>) {
   const FolderIcon = isExpanded ? FolderOpen : Folder;
@@ -189,14 +217,6 @@ function FolderNodeLabel({
     onDragStart: (event: DragEvent<HTMLElement>) => {
       event.stopPropagation();
       onDragStart(node.id);
-    },
-    onDragOver: (event: DragEvent<HTMLElement>) => {
-      event.preventDefault();
-      onDragTarget(node.id);
-    },
-    onDrop: (event: DragEvent<HTMLElement>) => {
-      event.preventDefault();
-      onDropTarget(node.id);
     },
     onDragEnd,
   };

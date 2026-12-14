@@ -2,9 +2,20 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { type ChangeEvent, useEffect, useState } from "react";
+import { FileText, FileUp } from "lucide-react";
+import {
+  type ChangeEvent,
+  type DragEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import {
+  getDroppedFiles,
+  hasDraggedFiles,
+} from "@/components/files/file-drag-events";
 import { FolderSelect } from "@/components/shared/folder-select";
 import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
 import { useCreateInlineFolderPicker } from "@/components/shared/use-create-inline-folder-picker";
@@ -38,6 +49,18 @@ import { uploadFileDocument } from "@/lib/attachments/upload-file-document";
 import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
 import { LIMITS } from "@/lib/config/limits";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
+import { cn } from "@/lib/utils";
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  const kilobytes = bytes / 1024;
+  if (kilobytes < 1024) {
+    return `${kilobytes.toFixed(kilobytes >= 100 ? 0 : 1)} KB`;
+  }
+  return `${(kilobytes / 1024).toFixed(1)} MB`;
+}
 
 interface AddFileDialogProps {
   folderId?: string;
@@ -97,8 +120,7 @@ export function AddFileDialog({
       ? "Choose a PDF or EPUB file."
       : null;
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const picked = event.target.files?.[0] ?? null;
+  function selectFile(picked: File | null) {
     setFile(picked);
     const title = form.getValues("title");
     if (!picked || (title && title !== autoTitle)) return;
@@ -185,18 +207,20 @@ export function AddFileDialog({
             ) : null}
             <Field data-invalid={fileProblem !== null}>
               <FieldLabel htmlFor="form-add-file-file">File</FieldLabel>
-              <Input
-                id="form-add-file-file"
-                type="file"
-                accept={SUPPORTED_FILE_ACCEPT}
-                aria-invalid={fileProblem !== null}
+              <FileDropZone
+                file={file}
                 disabled={isUploading}
-                onChange={handleFileChange}
+                invalid={fileProblem !== null}
+                describedById="form-add-file-file-help"
+                onSelectFile={selectFile}
               />
               {fileProblem ? (
-                <FieldError errors={[{ message: fileProblem }]} />
+                <FieldError
+                  id="form-add-file-file-help"
+                  errors={[{ message: fileProblem }]}
+                />
               ) : (
-                <FieldDescription>
+                <FieldDescription id="form-add-file-file-help">
                   PDF or EPUB, up to {LIMITS.fileMaxMegabytes} MB.
                 </FieldDescription>
               )}
@@ -229,6 +253,121 @@ export function AddFileDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+interface FileDropZoneProps {
+  file: File | null;
+  disabled: boolean;
+  invalid: boolean;
+  describedById: string;
+  onSelectFile: (file: File | null) => void;
+}
+
+function FileDropZone({
+  file,
+  disabled,
+  invalid,
+  describedById,
+  onSelectFile,
+}: Readonly<FileDropZoneProps>) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [isDragActive, setIsDragActive] = useState(false);
+
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    onSelectFile(event.target.files?.[0] ?? null);
+  }
+
+  function handleDragOver(event: DragEvent<HTMLButtonElement>) {
+    if (disabled || !hasDraggedFiles(event.dataTransfer)) {
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "copy";
+    }
+    setIsDragActive(true);
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLButtonElement>) {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setIsDragActive(false);
+    }
+  }
+
+  function handleDrop(event: DragEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    setIsDragActive(false);
+    if (disabled) {
+      return;
+    }
+    const dropped = getDroppedFiles(event.dataTransfer)[0] ?? null;
+    if (!dropped) {
+      return;
+    }
+    // Clear the native input so re-picking a previously browsed file fires `change`.
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
+    onSelectFile(dropped);
+  }
+
+  return (
+    <>
+      <input
+        ref={inputRef}
+        id="form-add-file-file"
+        type="file"
+        accept={SUPPORTED_FILE_ACCEPT}
+        aria-invalid={invalid}
+        disabled={disabled}
+        tabIndex={-1}
+        onChange={handleChange}
+        className="sr-only"
+      />
+      <button
+        type="button"
+        disabled={disabled}
+        aria-invalid={invalid}
+        aria-describedby={describedById}
+        onClick={() => inputRef.current?.click()}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={cn(
+          "flex w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed px-4 py-5 text-center text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+          isDragActive
+            ? "border-primary/60 bg-primary/5 text-foreground"
+            : invalid
+              ? "border-destructive text-foreground"
+              : "border-border/50 text-muted-foreground hover:border-border hover:text-foreground",
+        )}
+      >
+        {isDragActive ? (
+          <>
+            <FileUp className="size-4 text-primary" aria-hidden />
+            <span className="font-medium">Drop file to select</span>
+          </>
+        ) : file ? (
+          <>
+            <FileText className="size-4 text-muted-foreground" aria-hidden />
+            <span className="max-w-full truncate font-medium text-foreground">
+              {file.name}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {formatFileSize(file.size)} · Click or drop to replace
+            </span>
+          </>
+        ) : (
+          <>
+            <FileUp className="size-4 text-muted-foreground" aria-hidden />
+            <span className="font-medium text-foreground">
+              Drop a PDF or EPUB here, or browse
+            </span>
+          </>
+        )}
+      </button>
+    </>
   );
 }
 

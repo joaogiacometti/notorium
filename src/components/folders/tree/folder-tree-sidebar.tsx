@@ -1,9 +1,11 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { type DragEvent, useEffect, useState, useTransition } from "react";
 import { useDocumentRowDialogs } from "@/components/documents/use-document-row-dialogs";
+import { hasDraggedFiles } from "@/components/files/file-drag-events";
 import { FolderTreeDialogs } from "@/components/folders/tree/folder-tree-dialogs";
 import { FolderTreeEmptyState } from "@/components/folders/tree/folder-tree-empty-state";
 import { FolderTreeNodeItem } from "@/components/folders/tree/folder-tree-node-item";
@@ -36,6 +38,7 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
   // Plain router for redirects after the open document/folder is moved or
   // deleted; guarded router when opening a newly created document so an
   // in-progress quiz attempt can confirm before leaving.
+  const queryClient = useQueryClient();
   const router = useRouter();
   const guardedRouter = useGuardedRouter();
   const pathname = usePathname();
@@ -67,6 +70,7 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
     draggedDocument,
     dropTargetId,
     pendingMoveId,
+    clearDropTarget,
     clearDragState,
     handleDragStart,
     handleDocumentDragStart,
@@ -91,14 +95,12 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
         moveFolderTreeNode(current, folderId, proposedParentFolderId),
       );
       if (proposedParentFolderId) {
-        setExpandedIds((current) =>
-          new Set(current).add(proposedParentFolderId),
-        );
+        expandFolder(proposedParentFolderId);
       }
       refreshTree();
     },
     onDocumentMoved: (document, newFolderId) => {
-      setExpandedIds((current) => new Set(current).add(newFolderId));
+      expandFolder(newFolderId);
 
       // If the moved document is the one currently open, its old URL no longer
       // matches its folder and the page would server-redirect mid-refresh.
@@ -119,6 +121,17 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
         return;
       }
       refreshTree();
+    },
+    onFilesDropped: (folderId, files) => {
+      void import("@/components/files/folder-file-drop-upload").then(
+        ({ uploadDroppedFilesToFolder }) =>
+          uploadDroppedFilesToFolder(folderId, files, {
+            queryClient,
+            refresh: refreshTree,
+            open: (href) => guardedRouter.push(href),
+            onUploaded: expandFolder,
+          }),
+      );
     },
   });
 
@@ -143,6 +156,10 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
       return next;
     });
   }, [localTree, activeFolderId]);
+
+  function expandFolder(folderId: string) {
+    setExpandedIds((current) => new Set(current).add(folderId));
+  }
 
   function refreshTree() {
     startTransition(() => {
@@ -188,7 +205,7 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
 
   function handleFolderCreated() {
     if (createParentId) {
-      setExpandedIds((current) => new Set(current).add(createParentId));
+      expandFolder(createParentId);
     }
     refreshTree();
   }
@@ -203,6 +220,31 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
       router.push(redirectHref);
     }
     refreshTree();
+  }
+
+  function handleNavDragOver(event: DragEvent<HTMLElement>) {
+    if (!hasDraggedFiles(event.dataTransfer)) {
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "none";
+    }
+    clearDropTarget();
+  }
+
+  function handleNavDragLeave(event: DragEvent<HTMLElement>) {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      clearDropTarget();
+    }
+  }
+
+  function handleNavDrop(event: DragEvent<HTMLElement>) {
+    if (!hasDraggedFiles(event.dataTransfer)) {
+      return;
+    }
+    event.preventDefault();
+    clearDropTarget();
   }
 
   return (
@@ -225,6 +267,9 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
 
         <nav
           aria-label="Folders"
+          onDragOver={handleNavDragOver}
+          onDragLeave={handleNavDragLeave}
+          onDrop={handleNavDrop}
           className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-1 pb-4"
         >
           {isRootDropZoneVisible ? (
@@ -267,7 +312,9 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
                 onDragStart={handleDragStart}
                 onDocumentDragStart={handleDocumentDragStart}
                 onDragTarget={handleDragTarget}
-                onDropTarget={(targetId) => void handleDropTarget(targetId)}
+                onDropTarget={(targetId, files) =>
+                  void handleDropTarget(targetId, files)
+                }
                 onDragEnd={clearDragState}
               />
             ))

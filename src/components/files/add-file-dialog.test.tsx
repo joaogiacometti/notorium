@@ -186,10 +186,72 @@ describe("AddFileDialog with a folder picker", () => {
     expect(title.value).toBe("My whale notes");
   });
 
+  async function dropFileOnZone(file: File) {
+    const dropZone = Array.from(document.querySelectorAll("button")).find(
+      (button) =>
+        button.textContent?.includes("Drop a PDF or EPUB here") ||
+        button.textContent?.includes("Click or drop to replace"),
+    );
+    if (!dropZone) {
+      throw new Error("Expected the file drop zone button to render");
+    }
+    const event = new Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "dataTransfer", {
+      value: { types: ["Files"], files: [file], dropEffect: "copy" },
+    });
+    await act(async () => {
+      dropZone.dispatchEvent(event);
+    });
+  }
+
   it("does not upload until a folder is chosen", async () => {
     await renderDialog(undefined);
     await pickFileAndSubmit();
 
+    expect(uploader.uploads).toEqual([]);
+  });
+
+  it("accepts a PDF dropped onto the drop zone and uploads it", async () => {
+    const onSuccess = vi.fn();
+    await renderDialog("folder-1", onSuccess);
+    await dropFileOnZone(
+      new File(["%PDF-1.7"], "Organic Chemistry.pdf", {
+        type: "application/pdf",
+      }),
+    );
+
+    expect(formElements().title.value).toBe("Organic Chemistry");
+    await act(async () => {
+      formElements().form.requestSubmit();
+    });
+
+    expect(uploader.uploads).toHaveLength(1);
+    expect(uploader.uploads[0]).toMatchObject({
+      folderId: "folder-1",
+      title: "Organic Chemistry",
+    });
+    expect(onSuccess).toHaveBeenCalledWith("pdf-1", "folder-1");
+  });
+
+  it("accepts an EPUB dropped onto the drop zone and reads its title", async () => {
+    await renderDialog("folder-1");
+    await dropFileOnZone(epubFile("Moby-Dick", "melville_1851.epub"));
+
+    await vi.waitFor(() =>
+      expect(formElements().title.value).toBe("Moby-Dick"),
+    );
+  });
+
+  it("shows a validation problem when an unsupported file is dropped", async () => {
+    await renderDialog("folder-1");
+    await dropFileOnZone(
+      new File(["notes"], "readme.txt", { type: "text/plain" }),
+    );
+    await act(async () => {
+      formElements().form.requestSubmit();
+    });
+
+    expect(document.body.textContent).toContain("Choose a PDF or EPUB file.");
     expect(uploader.uploads).toEqual([]);
   });
 });
