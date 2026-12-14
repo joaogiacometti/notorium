@@ -222,7 +222,8 @@ this table, and the layer test together.
   and in zen mode, `PageTopBar` gives way to a single slim translucent top
   title bar (carrying the menu button on phones) and a bottom reading bar that
   float over the text and slide away together while reading down; a drag or
-  scroll up, a tap, or the mouse at either edge brings them back. The text
+  scroll up, a tap in the middle of the text (a tap at either side turns the
+  page), or the mouse at either edge brings them back. The text
   keeps clear of floating bars and never resizes when they move. Page color
   recolors the paper only, independent of the app theme. Selected text gets one
   floating bar.

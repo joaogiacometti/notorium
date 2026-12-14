@@ -17,7 +17,7 @@ import { SidebarCollapseToggle } from "@/components/shared/sidebar-collapse-togg
 import { useSidebarCollapsed } from "@/components/shared/use-sidebar-collapsed";
 import type { FolderTree } from "@/features/folders/types";
 import { isReviewSessionPath } from "@/lib/navigation/detail-page-back-link";
-import { isEditableTarget } from "@/lib/shortcuts/registry";
+import { isEditableTarget } from "@/lib/shortcuts/event-target";
 import { cn } from "@/lib/utils";
 
 interface AppLayoutClientProps {

@@ -16,6 +16,12 @@ import {
   scrollAnchorAt,
   scrollOffsetOf,
 } from "@/components/pdfs/pdf-page-layout";
+import { screenTurnOffset } from "@/components/pdfs/pdf-screen-turn";
+import {
+  clearReadingHeight,
+  type ReaderChrome,
+  SCREEN_TURN_OVERLAP_PX,
+} from "@/components/reader/reader-chrome";
 
 // The reading line sits a third of the way down the viewport: the page that
 // crosses it is the page being read.
@@ -35,6 +41,14 @@ export interface PdfScrollLayout {
    */
   holdPoint: (point: { clientX: number; clientY: number }) => void;
   scrollToPage: (page: number) => void;
+  /**
+   * Moves one page or screenful forward or back (`screenTurnOffset`), in the
+   * column left clear of the controls; pages sit `padding` inside it.
+   */
+  turnScreen: (
+    direction: 1 | -1,
+    room: { padding: number; chrome: Pick<ReaderChrome, "hidden" | "insets"> },
+  ) => void;
   followPageLink: (page: number) => void;
   canGoBack: boolean;
   goBack: () => void;
@@ -143,6 +157,29 @@ export function usePdfScrollLayout({
     setCurrentPage(page);
   }
 
+  function turnScreen(
+    direction: 1 | -1,
+    {
+      padding,
+      chrome,
+    }: { padding: number; chrome: Pick<ReaderChrome, "hidden" | "insets"> },
+  ) {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    // Pages start `padding` below the top bar's room, which a hidden bar frees.
+    scroller.scrollTop = screenTurnOffset(
+      layout,
+      scroller.scrollTop,
+      {
+        start: -padding - (chrome.hidden ? chrome.insets.top : 0),
+        height: clearReadingHeight(scroller.clientHeight, chrome),
+        margin: padding,
+        overlap: SCREEN_TURN_OVERLAP_PX,
+      },
+      direction,
+    );
+  }
+
   function holdPoint(point: { clientX: number; clientY: number }) {
     const scroller = scrollRef.current;
     const page = scroller && firstPageOf(scroller);
@@ -177,6 +214,7 @@ export function usePdfScrollLayout({
     currentPage,
     holdPoint,
     scrollToPage,
+    turnScreen,
     followPageLink,
     canGoBack: linkHistory.length > 0,
     goBack,

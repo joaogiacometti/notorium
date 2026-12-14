@@ -23,7 +23,7 @@ import {
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { closestFromTarget } from "@/lib/shortcuts/registry";
+import { closestFromTarget } from "@/lib/shortcuts/event-target";
 import { cn } from "@/lib/utils";
 
 /** One table of contents entry; `target` is whatever the reader navigates to. */

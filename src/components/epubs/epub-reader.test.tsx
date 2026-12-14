@@ -90,6 +90,8 @@ class FakeFoliateView extends HTMLElement {
       this.renderer.styles = styles;
     },
     contents: [] as { doc: Document }[],
+    sideProp: "height" as const,
+    size: 800,
     atStart: undefined as boolean | undefined,
     atEnd: undefined as boolean | undefined,
     getContents: () => this.renderer.contents,
@@ -128,12 +130,12 @@ class FakeFoliateView extends HTMLElement {
     this.calls.push(`goToFraction ${fraction}`);
   }
 
-  async next() {
-    this.calls.push("next");
+  async next(distance?: number) {
+    this.calls.push(distance === undefined ? "next" : `next ${distance}`);
   }
 
-  async prev() {
-    this.calls.push("prev");
+  async prev(distance?: number) {
+    this.calls.push(distance === undefined ? "prev" : `prev ${distance}`);
   }
 
   close() {
@@ -299,6 +301,28 @@ describe("EpubReader", () => {
     });
 
     expect(view().calls.some((call) => call.includes("goTo"))).toBe(false);
+  });
+
+  it("moves a screenful from a tap on either side of scrolled text", async () => {
+    await openReader();
+    let chapter = document;
+    act(() => {
+      chapter = view().loadChapter();
+    });
+    view().getBoundingClientRect = () =>
+      DOMRect.fromRect({ x: 0, y: 0, width: 600, height: 800 });
+    const tap = (clientX: number) =>
+      act(async () => {
+        chapter.body.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, clientX }),
+        );
+      });
+
+    await tap(560);
+    await tap(20);
+
+    // The view's height, less a little overlap to find the place again.
+    expect(view().calls.slice(-2)).toEqual(["next 760", "prev 760"]);
   });
 
   it("turns a fixed-layout book's pages from the keyboard", async () => {

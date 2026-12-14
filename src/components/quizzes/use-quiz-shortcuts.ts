@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import {
+  closestFromTarget,
+  isEditableTarget,
+} from "@/lib/shortcuts/event-target";
 import { isOverlayActive, isOverlayOpen } from "@/lib/shortcuts/overlays";
-import { closestFromTarget, isEditableTarget } from "@/lib/shortcuts/registry";
 
 interface QuizShortcutHandlers {
   /** Choose the option shown at this position (0 for the first). */

@@ -7,7 +7,6 @@ import {
   getActiveShortcutCategories,
   getShortcutById,
   getShortcutsByCategory,
-  isEditableTarget,
   resolvePlatformShortcutKeys,
   type Shortcut,
   ShortcutCategory,
@@ -324,53 +323,8 @@ describe("getActiveShortcutCategories", () => {
   });
 });
 
-describe("isEditableTarget", () => {
-  it("recognizes fields inside a frame, such as a book's chapter", () => {
-    const frame = document.createElement("iframe");
-    document.body.append(frame);
-    try {
-      const frameDocument = frame.contentDocument;
-      if (!frameDocument) throw new Error("Expected a frame document");
-      const field = frameDocument.createElement("input");
-      frameDocument.body.append(field);
-
-      expect(isEditableTarget(field)).toBe(true);
-      expect(isEditableTarget(frameDocument.body)).toBe(false);
-    } finally {
-      frame.remove();
-    }
-  });
-
-  it("treats form controls and contenteditable hosts as editable", () => {
-    const editingHost = document.createElement("div");
-    editingHost.setAttribute("contenteditable", "true");
-
-    expect(isEditableTarget(document.createElement("input"))).toBe(true);
-    expect(isEditableTarget(document.createElement("textarea"))).toBe(true);
-    expect(isEditableTarget(document.createElement("select"))).toBe(true);
-    expect(isEditableTarget(editingHost)).toBe(true);
-  });
-
-  it("treats elements and text nodes inside an editing host as editable", () => {
-    const editingHost = document.createElement("div");
-    editingHost.setAttribute("contenteditable", "true");
-    const nestedSpan = document.createElement("span");
-    const nestedText = document.createTextNode("label");
-    nestedSpan.append(nestedText);
-    editingHost.append(nestedSpan);
-
-    expect(isEditableTarget(nestedSpan)).toBe(true);
-    expect(isEditableTarget(nestedText)).toBe(true);
-  });
-
-  it("treats plain elements and null as not editable", () => {
-    expect(isEditableTarget(document.createElement("div"))).toBe(false);
-    expect(isEditableTarget(null)).toBe(false);
-  });
-});
-
-describe("EPUB reader shortcuts", () => {
-  it("documents the EPUB page turns, active on file pages", () => {
+describe("EPUB and PDF reader shortcuts", () => {
+  it("documents the page turns, active on file pages", () => {
     expect(getShortcutsByCategory(ShortcutCategory.BookReader)).toEqual([
       expect.objectContaining({
         id: "epub-next-page",
@@ -388,13 +342,20 @@ describe("EPUB reader shortcuts", () => {
         id: "epub-previous-chapter",
         keys: ["arrowleft"],
       }),
+      expect.objectContaining({
+        id: "reader-tap-turn",
+        keys: ["Tap right side", "Tap left side"],
+      }),
+      expect.objectContaining({
+        id: "reader-volume-turn",
+        keys: ["audiovolumedown", "audiovolumeup"],
+      }),
     ]);
     expect(
       getActiveShortcutCategories("/folders/f/documents/files/e"),
     ).toContain(ShortcutCategory.BookReader);
-    expect(formatShortcutKeys(["arrowright", "pagedown"])).toEqual([
-      "→",
-      "Page Down",
-    ]);
+    expect(
+      formatShortcutKeys(["arrowright", "pagedown", "audiovolumedown"]),
+    ).toEqual(["→", "Page Down", "Volume Down"]);
   });
 });

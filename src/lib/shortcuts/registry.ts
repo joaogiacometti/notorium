@@ -40,7 +40,7 @@ export const shortcutCategorySections: ShortcutCategorySection[] = [
   { category: ShortcutCategory.StudyAssistant, label: "Assistant" },
   { category: ShortcutCategory.NotesEditor, label: "Notes editor" },
   { category: ShortcutCategory.FlashcardReview, label: "Flashcard review" },
-  { category: ShortcutCategory.BookReader, label: "EPUB reader" },
+  { category: ShortcutCategory.BookReader, label: "EPUB and PDF reader" },
   { category: ShortcutCategory.Quiz, label: "Quiz" },
 ];
 
@@ -298,6 +298,21 @@ export const shortcutRegistry: Shortcut[] = [
     category: ShortcutCategory.BookReader,
   },
   {
+    id: "reader-tap-turn",
+    kind: "typed",
+    keys: ["Tap right side", "Tap left side"],
+    description: "Next or previous page (a screenful when scrolling)",
+    category: ShortcutCategory.BookReader,
+  },
+  {
+    id: "reader-volume-turn",
+    kind: "keys",
+    keys: ["audiovolumedown", "audiovolumeup"],
+    description:
+      "Next or previous page on phones and tablets, where the browser passes the keys on",
+    category: ShortcutCategory.BookReader,
+  },
+  {
     id: "quiz-choose-option",
     kind: "keys",
     keys: ["1", "2", "3", "4", "5"],
@@ -359,7 +374,7 @@ export function getActiveShortcutCategories(
   if (isReviewSessionPath(pathname)) {
     active.push(ShortcutCategory.FlashcardReview);
   }
-  // Files share one route; the EPUB keys simply do nothing in a PDF.
+  // Files share one route; the EPUB-only keys simply do nothing in a PDF.
   if (pathname.includes("/documents/files/")) {
     active.push(ShortcutCategory.BookReader);
   }
@@ -367,33 +382,6 @@ export function getActiveShortcutCategories(
     active.push(ShortcutCategory.Quiz);
   }
   return active;
-}
-
-export function isEditableTarget(target: EventTarget | null): boolean {
-  return (
-    closestFromTarget(target, "input, textarea, select, [contenteditable]") !==
-    null
-  );
-}
-
-/**
- * The nearest element matching `selector` at or above an event's target.
- * Works for nodes inside frames too, such as a book's chapters, which are
- * not this window's `Element`.
- *
- * @example closestFromTarget(event.target, "a, button");
- */
-export function closestFromTarget(
-  target: EventTarget | null,
-  selector: string,
-): Element | null {
-  if (!target || !("nodeType" in target)) return null;
-  const node = target as Node;
-  const element =
-    node.nodeType === Node.ELEMENT_NODE
-      ? (node as Element)
-      : node.parentElement;
-  return element?.closest(selector) ?? null;
 }
 
 const SHORTCUT_KEY_LABELS: Record<string, string> = {
@@ -415,6 +403,8 @@ const SHORTCUT_KEY_LABELS: Record<string, string> = {
   arrowright: "→",
   pageup: "Page Up",
   pagedown: "Page Down",
+  audiovolumedown: "Volume Down",
+  audiovolumeup: "Volume Up",
 };
 
 /**

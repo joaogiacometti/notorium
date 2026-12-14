@@ -17,7 +17,7 @@ import type { ExplanationSelection } from "@/features/assistant/selection-explan
 import { readAssistantErrorMessage } from "@/lib/ai/chat-error";
 import { selectionExplanationQuery } from "@/lib/client-cache/selection-explanation";
 import { LIMITS } from "@/lib/config/limits";
-import { closestFromTarget } from "@/lib/shortcuts/registry";
+import { closestFromTarget } from "@/lib/shortcuts/event-target";
 import { getStatusToneClasses } from "@/lib/ui/status-tones";
 import { cn } from "@/lib/utils";
 

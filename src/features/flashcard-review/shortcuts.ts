@@ -5,8 +5,11 @@ import {
   type ReviewGrade,
   reviewGradeValues,
 } from "@/features/flashcards/fsrs";
+import {
+  closestFromTarget,
+  isEditableTarget,
+} from "@/lib/shortcuts/event-target";
 import { isOverlayActive } from "@/lib/shortcuts/overlays";
-import { closestFromTarget, isEditableTarget } from "@/lib/shortcuts/registry";
 
 // Open dialogs, menus, popovers, and listboxes (including shell modals such as
 // Ctrl+K search and its create dialogs) own the keyboard over the review

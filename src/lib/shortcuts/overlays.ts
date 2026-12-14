@@ -1,4 +1,4 @@
-import { closestFromTarget } from "@/lib/shortcuts/registry";
+import { closestFromTarget } from "@/lib/shortcuts/event-target";
 
 const OPEN_OVERLAY_SELECTOR = ["dialog", "alertdialog", "menu", "listbox"]
   .map((role) => `[role="${role}"]:not([data-state="closed"])`)

@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useEffectEvent } from "react";
-import { closestFromTarget, isEditableTarget } from "@/lib/shortcuts/registry";
+import {
+  closestFromTarget,
+  isEditableTarget,
+} from "@/lib/shortcuts/event-target";
 
 // Widgets that use these keys themselves. Space also presses a focused link
 // or button, while arrows on one (say, the settings button once its panel

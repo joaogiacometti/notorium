@@ -29,6 +29,25 @@ export function chromeInsetPadding(chrome: ReaderChrome) {
 }
 
 /**
+ * Lines kept on screen across a screenful turn of scrolling text, so the
+ * reader finds their place again.
+ */
+export const SCREEN_TURN_OVERLAP_PX = 40;
+
+/**
+ * The height of a reading area left clear of the floating controls.
+ * @example clearReadingHeight(800, chrome); // 680 while the bars show
+ */
+export function clearReadingHeight(
+  height: number,
+  chrome: Pick<ReaderChrome, "hidden" | "insets">,
+): number {
+  return chrome.hidden
+    ? height
+    : height - chrome.insets.top - chrome.insets.bottom;
+}
+
+/**
  * Puts a reader's toolbar (or its placeholder) into the page's controls.
  * @example <ReaderToolbar chrome={chrome}><PdfReaderToolbar … /></ReaderToolbar>
  */

@@ -1,4 +1,4 @@
-import { closestFromTarget } from "@/lib/shortcuts/registry";
+import { hasSelectionAt, isReaderControl } from "@/lib/shortcuts/event-target";
 
 // Finger travel before a drag counts as reading on, so a tap that wobbles
 // does not hide the controls.
@@ -15,18 +15,6 @@ interface ReadingChromeGestureOptions {
   hidden: () => boolean;
   /** Asks for the controls to hide (true) or come back (false). */
   change: (hidden: boolean) => void;
-}
-
-function isControl(target: EventTarget | null): boolean {
-  return closestFromTarget(target, "a, button, input") !== null;
-}
-
-function selectionOf(target: EventTarget | null): Selection | null {
-  const owner =
-    target && "ownerDocument" in target
-      ? (target.ownerDocument as Document | null)
-      : null;
-  return (owner ?? document).getSelection();
 }
 
 /**
@@ -89,12 +77,14 @@ export function listenForReadingChromeGestures(
   // A mouse click places a caret or starts a selection; only a tap toggles.
   function handleClick(event: Event) {
     if ("pointerType" in event && event.pointerType === "mouse") return;
+    // A tap on the side of the text turns the page instead.
+    if (event.defaultPrevented) return;
     if (tapClosesOverlay) {
       tapClosesOverlay = false;
       return;
     }
-    const selecting = !(selectionOf(event.target)?.isCollapsed ?? true);
-    if (!isControl(event.target) && !selecting) change(!hidden());
+    if (!isReaderControl(event.target) && !hasSelectionAt(event.target))
+      change(!hidden());
   }
 
   surface.addEventListener("pointerdown", handlePointerDown, { capture: true });
