@@ -46,15 +46,16 @@ export function BulkMoveFlashcardsDialog({
       folderId: "",
     },
   });
-  const { folders, handleCreateFolder } = useCreateInlineFolderPicker({
-    open,
-    loadFoldersOnOpen: true,
-    onFolderCreated: (createdFolderId) =>
-      form.setValue("folderId", createdFolderId, {
-        shouldDirty: true,
-        shouldValidate: true,
-      }),
-  });
+  const { folders, foldersLoading, handleCreateFolder } =
+    useCreateInlineFolderPicker({
+      open,
+      loadFoldersOnOpen: true,
+      onFolderCreated: (createdFolderId) =>
+        form.setValue("folderId", createdFolderId, {
+          shouldDirty: true,
+          shouldValidate: true,
+        }),
+    });
 
   useEffect(() => {
     if (open) {
@@ -105,6 +106,7 @@ export function BulkMoveFlashcardsDialog({
               control={form.control}
               render={({ field, fieldState }) => (
                 <FolderSelect
+                  loading={foldersLoading}
                   value={field.value ?? null}
                   onChange={field.onChange}
                   folders={folders}

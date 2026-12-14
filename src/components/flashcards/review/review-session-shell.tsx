@@ -45,14 +45,16 @@ export function ReviewSessionShell({
         aria-label="Review progress"
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-6 sm:pb-5">
-        <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col justify-center py-4 sm:py-6">
+      {/* Phones pin the footer to the bottom, in thumb reach. Wider screens
+          center card and footer as one group so the eye doesn't travel
+          between them; a long card still keeps the footer stuck in view. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:justify-center-safe">
+        <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-4 py-4 sm:flex-none sm:px-6 sm:py-6">
           {children}
         </div>
-      </div>
-
-      <div className="shrink-0 border-t bg-background/95 px-4 py-3 sm:px-6 sm:py-4">
-        <div className="mx-auto w-full max-w-4xl">{footer}</div>
+        <div className="sticky bottom-0 shrink-0 border-t bg-background/95 py-3 sm:border-t-0 sm:pt-0 sm:pb-6">
+          <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">{footer}</div>
+        </div>
       </div>
     </div>
   );

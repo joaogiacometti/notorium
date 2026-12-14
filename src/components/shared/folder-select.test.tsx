@@ -77,7 +77,63 @@ describe("FolderSelect", () => {
       setInputValue(searchInput, "something::");
     });
 
-    expect(document.body.textContent).toContain("something2::otherthing::math");
-    expect(document.body.textContent).toContain("Create something::");
+    expect(document.body.textContent).toContain(
+      "something2 › otherthing › math",
+    );
+    expect(document.body.textContent).toContain("Create something ›");
+  });
+
+  // Regression: the picker showed the stored "a::b" path while every other
+  // surface shows "a › b".
+  it("shows nested paths with › separators and finds them typed with / too", async () => {
+    await act(async () => {
+      root.render(
+        <FolderSelect
+          value="ml::classifiers"
+          onChange={() => {}}
+          folders={[
+            getFolderOption("classifiers", "ML::classifiers"),
+            getFolderOption("history"),
+            getFolderOption("TCP/IP"),
+          ]}
+          onCreateFolder={vi.fn().mockResolvedValue(true)}
+        />,
+      );
+    });
+
+    const trigger = container.querySelector("button") as HTMLButtonElement;
+    expect(trigger.textContent).toContain("ML › classifiers");
+
+    await act(async () => {
+      trigger.click();
+    });
+    const searchInput = document.body.querySelector(
+      'input[placeholder="Search folders by path"]',
+    ) as HTMLInputElement;
+    await act(async () => {
+      setInputValue(searchInput, "m / class");
+    });
+
+    const options = [...document.body.querySelectorAll('[role="option"]')].map(
+      (option) => option.textContent,
+    );
+    expect(options).toContain("ML › classifiers");
+    expect(options).not.toContain("history");
+
+    // The path typed the way it reads is the folder shown, not a new one.
+    await act(async () => {
+      setInputValue(searchInput, "ML / classifiers");
+    });
+    expect(document.body.textContent).not.toContain("Create");
+
+    // A "/" inside a folder name still matches as typed.
+    await act(async () => {
+      setInputValue(searchInput, "tcp/ip");
+    });
+    expect(
+      [...document.body.querySelectorAll('[role="option"]')].map(
+        (option) => option.textContent,
+      ),
+    ).toContain("TCP/IP");
   });
 });

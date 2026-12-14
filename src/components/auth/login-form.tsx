@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Clock3 } from "lucide-react";
+import { Clock } from "lucide-react";
 import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -83,7 +83,7 @@ export function LoginForm({
                 infoTone.text,
               )}
             >
-              <Clock3 className="mt-0.5 size-4 shrink-0" />
+              <Clock className="mt-0.5 size-4 shrink-0" />
               <div className="space-y-1">
                 <p className="font-medium">Account created successfully.</p>
                 <p>Your access now waits for administrator approval.</p>

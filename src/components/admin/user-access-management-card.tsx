@@ -6,6 +6,10 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { updateUserAccessStatus } from "@/app/actions/account";
 import {
+  ClearFilterButton,
+  clearableTriggerClass,
+} from "@/components/shared/clear-filter-button";
+import {
   type ManagerColumn,
   ManagerDataTable,
 } from "@/components/shared/manager-data-table";
@@ -26,6 +30,7 @@ import {
 import type { ManagedUser } from "@/lib/auth/access-control";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 import type { StatusTone } from "@/lib/ui/status-tones";
+import { cn } from "@/lib/utils";
 
 interface UserAccessManagementCardProps {
   users: ManagedUser[];
@@ -40,6 +45,9 @@ const accessStatusBadges = {
   approved: { label: "Approved", tone: "success" },
   blocked: { label: "Blocked", tone: "danger" },
 } satisfies Record<AccessStatus, { label: string; tone: StatusTone }>;
+
+// The list opens on who needs a decision.
+const defaultStatusFilter: AccessStatus = "pending";
 
 const statusFilterOptions: SelectOption<AccessStatus | "all">[] = [
   { value: "all", label: "All" },
@@ -152,7 +160,9 @@ export function UserAccessManagementCard({
     setFilter: setStatusFilter,
     pageIndex: page,
     setPageIndex: setPage,
-  } = useManagerPageState<AccessStatus | "all">({ initialFilter: "pending" });
+  } = useManagerPageState<AccessStatus | "all">({
+    initialFilter: defaultStatusFilter,
+  });
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const filteredUsers = users.filter(
@@ -195,17 +205,29 @@ export function UserAccessManagementCard({
         <SearchInput
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
+          onClear={() => setSearchQuery("")}
           placeholder="Search name or email…"
           aria-label="Search users"
           className="min-w-0 flex-1"
         />
-        <OptionSelect
-          aria-label="Filter by status"
-          className="w-32 shrink-0"
-          value={statusFilter}
-          options={statusFilterOptions}
-          onValueChange={setStatusFilter}
-        />
+        <div className="relative w-32 shrink-0">
+          <OptionSelect
+            aria-label="Filter by status"
+            className={cn(
+              "w-full",
+              statusFilter !== defaultStatusFilter && clearableTriggerClass,
+            )}
+            value={statusFilter}
+            options={statusFilterOptions}
+            onValueChange={setStatusFilter}
+          />
+          {statusFilter !== defaultStatusFilter ? (
+            <ClearFilterButton
+              label="Show pending users"
+              onClear={() => setStatusFilter(defaultStatusFilter)}
+            />
+          ) : null}
+        </div>
       </div>
       <ManagerDataTable
         data={filteredUsers}

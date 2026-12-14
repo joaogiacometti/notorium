@@ -19,6 +19,7 @@ import {
 import type { FlashcardReviewState } from "@/features/flashcard-review/types";
 import type { ReviewGrade } from "@/features/flashcards/fsrs";
 import type { FlashcardEntity } from "@/features/flashcards/types";
+import { formatFolderPath } from "@/features/folders/paths";
 import type { FolderEntity, FolderOption } from "@/features/folders/types";
 import { isFolderOption } from "@/lib/utils";
 
@@ -121,7 +122,7 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
     >
       <ReviewSessionCardContent
         card={currentCard}
-        folderLabel={getFolderLabel(currentCard, folders)}
+        folderLabel={formatFolderPath(getFolderLabel(currentCard, folders))}
         revealed={props.revealed}
         frontSpeech={props.frontSpeech}
       />

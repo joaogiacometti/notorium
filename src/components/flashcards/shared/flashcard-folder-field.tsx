@@ -22,6 +22,8 @@ interface FlashcardFolderFieldProps<TValues extends FlashcardFormValues> {
   form: UseFormReturn<TValues>;
   id: string;
   folders: FolderOption[];
+  /** True while `folders` loads, so the chosen folder doesn't read as unset. */
+  foldersLoading?: boolean;
   onCreateFolder?: (name: string) => Promise<boolean>;
   review: ReturnType<typeof useActiveFlashcardEditor>;
   /** Disables Accept/Discard while a save or upload runs. */
@@ -39,6 +41,7 @@ export function FlashcardFolderField<TValues extends FlashcardFormValues>({
   form,
   id,
   folders,
+  foldersLoading,
   onCreateFolder,
   review,
   reviewDisabled,
@@ -70,6 +73,7 @@ export function FlashcardFolderField<TValues extends FlashcardFormValues>({
           value={(field.value || null) as string | null}
           onChange={(value) => field.onChange(value ?? "")}
           folders={folders}
+          loading={foldersLoading}
           id={id}
           error={fieldState.error?.message as string}
           ariaInvalid={fieldState.invalid}

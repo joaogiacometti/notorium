@@ -66,7 +66,7 @@ describe("FolderActionsMenu", () => {
     container.remove();
   });
 
-  it("offers Create note under Documents and opens its creation flow", () => {
+  it("offers Create note and opens its creation flow", () => {
     const onCreateNote = vi.fn();
     const node = {
       id: "biology",
@@ -102,7 +102,7 @@ describe("FolderActionsMenu", () => {
     expect(onCreateNote).toHaveBeenCalledWith("biology");
   });
 
-  it("offers Add file under Documents and opens its upload flow", () => {
+  it("offers Add file and opens its upload flow", () => {
     const onAddFile = vi.fn();
     const node = {
       id: "biology",

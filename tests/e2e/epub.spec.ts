@@ -4,10 +4,7 @@ import { getPrefixedValue } from "./support/data";
 import { clearUserFoldersByNames, createFolder } from "./support/db";
 import { buildEpub } from "./support/epub-file";
 import { getFileByTitle } from "./support/files";
-import {
-  clickFolderDocumentsMenuItem,
-  openFolderInSidebar,
-} from "./support/folders";
+import { clickFolderMenuItem, openFolderInSidebar } from "./support/folders";
 import { MediaStorageUploadFixture } from "./support/media-storage-fixture";
 
 const PARAGRAPH =
@@ -24,7 +21,7 @@ async function uploadEpub(
   buffer: Buffer,
 ) {
   await new MediaStorageUploadFixture(buffer).install(page);
-  await clickFolderDocumentsMenuItem(page, folderName, "Add file");
+  await clickFolderMenuItem(page, folderName, "Add file");
   const dialog = page.getByRole("dialog", { name: "Add file" });
   // Most systems have no registered type for e-books.
   await dialog

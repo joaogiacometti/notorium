@@ -1,4 +1,5 @@
-import { Layers, type LucideIcon, Palette, User } from "lucide-react";
+import { type LucideIcon, Palette, User } from "lucide-react";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 
 /** Stable section keys; also used as the `?settings=` deep-link value. */
 export type SettingsSectionId = "account" | "appearance" | "flashcards";
@@ -24,7 +25,7 @@ export const settingsSections: SettingsSection[] = [
   {
     id: "flashcards",
     label: "Flashcards",
-    icon: Layers,
+    icon: CONCEPT_ICONS.flashcards,
   },
 ];
 

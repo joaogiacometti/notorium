@@ -60,15 +60,16 @@ export function CreateNoteTitleDialog({
       content: emptyDocument(),
     },
   });
-  const { folders, handleCreateFolder } = useCreateInlineFolderPicker({
-    initialFolders,
-    open,
-    onFolderCreated: (createdFolderId) =>
-      form.setValue("folderId", createdFolderId, {
-        shouldDirty: true,
-        shouldValidate: true,
-      }),
-  });
+  const { folders, foldersLoading, handleCreateFolder } =
+    useCreateInlineFolderPicker({
+      initialFolders,
+      open,
+      onFolderCreated: (createdFolderId) =>
+        form.setValue("folderId", createdFolderId, {
+          shouldDirty: true,
+          shouldValidate: true,
+        }),
+    });
 
   useEffect(() => {
     if (open) {
@@ -145,6 +146,7 @@ export function CreateNoteTitleDialog({
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <FolderSelect
+                    loading={foldersLoading}
                     value={field.value}
                     onChange={(value) => field.onChange(value ?? "")}
                     folders={folders}

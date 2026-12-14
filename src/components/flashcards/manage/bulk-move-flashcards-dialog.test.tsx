@@ -163,7 +163,7 @@ describe("BulkMoveFlashcardsDialog", () => {
     });
 
     const deckOption = getCommandItems().find((item) =>
-      item.textContent?.includes("Languages::Spanish::Verbs"),
+      item.textContent?.includes("Languages › Spanish › Verbs"),
     );
 
     expect(deckOption).toBeTruthy();
@@ -172,7 +172,7 @@ describe("BulkMoveFlashcardsDialog", () => {
       deckOption?.click();
     });
 
-    expect(getCombobox().textContent).toContain("Languages::Spanish::Verbs");
+    expect(getCombobox().textContent).toContain("Languages › Spanish › Verbs");
 
     await act(async () => {
       renderDialog(ids);
@@ -181,7 +181,7 @@ describe("BulkMoveFlashcardsDialog", () => {
     await act(async () => {});
 
     expect(getDecksMock).toHaveBeenCalledTimes(1);
-    expect(getCombobox().textContent).toContain("Languages::Spanish::Verbs");
+    expect(getCombobox().textContent).toContain("Languages › Spanish › Verbs");
   });
 
   it("creates a missing folder inline, selects it, and moves into it", async () => {

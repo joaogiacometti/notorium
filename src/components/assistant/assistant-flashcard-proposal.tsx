@@ -97,11 +97,12 @@ function ProposedCardsReview({
 }>) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<number | null>(null);
-  const { folders, handleCreateFolder } = useCreateInlineFolderPicker({
-    open: true,
-    loadFoldersOnOpen: true,
-    onFolderCreated: (folderId) => moveAll(folderId),
-  });
+  const { folders, foldersLoading, handleCreateFolder } =
+    useCreateInlineFolderPicker({
+      open: true,
+      loadFoldersOnOpen: true,
+      onFolderCreated: (folderId) => moveAll(folderId),
+    });
   const drafts = proposed.map((draft) => withListedFolder(draft, folders));
   const batch = useDraftedCardSave({
     drafts,
@@ -139,6 +140,7 @@ function ProposedCardsReview({
     >
       <div className="px-3 pt-3">
         <FolderSelect
+          loading={foldersLoading}
           id={`${toolCallId}-folder`}
           label="Folder"
           value={folder?.folderId || null}

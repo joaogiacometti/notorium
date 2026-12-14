@@ -96,7 +96,7 @@ it("shows loading and lets a failed folder load be retried", async () => {
     }),
   );
   await renderFolders();
-  expect(container.textContent).toContain("Loading…");
+  expect(container.textContent).toContain("Loading documents…");
   await act(async () => reject(new Error("offline")));
   await flushQueries();
   expect(container.querySelector('[role="alert"]')?.textContent).toContain(

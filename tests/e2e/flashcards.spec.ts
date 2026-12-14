@@ -291,7 +291,7 @@ test("can search folder-scoped manage flashcards without hanging", async ({
 
     await openFlashcardsPage(page, folder.id);
     await page
-      .getByPlaceholder("Search front, back, or folder path…")
+      .getByRole("textbox", { name: "Search flashcards" })
       .fill(searchTerm);
 
     await expect(page).toHaveURL(

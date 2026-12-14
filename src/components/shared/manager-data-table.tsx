@@ -33,7 +33,14 @@ interface ManagerDataTableProps<TRow> {
   columns: readonly ManagerColumn<TRow>[];
   emptyLabel: string;
   getRowId: (row: TRow) => string;
+  /** Classes for a row together with its detail line. */
   getRowClassName?: (row: TRow) => string;
+  /**
+   * A line under the row, across every column, or null for none: for what
+   * belongs to the row but needs its full width, like a suggestion with its
+   * own actions. The row and its line hover, select, and divide as one.
+   */
+  getRowDetail?: (row: TRow) => ReactNode | null;
   /**
    * Makes a click anywhere on the row open this URL. It is a mouse shortcut
    * only: a cell must also render a real link to it for keyboard, screen
@@ -98,6 +105,7 @@ export function ManagerDataTable<TRow>({
   getRowId,
   getRowClassName,
   getRowHref,
+  getRowDetail,
   onPageIndexChange,
   pageIndex,
   summary,
@@ -184,8 +192,8 @@ export function ManagerDataTable<TRow>({
         <>
           <div className="relative min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-auto border-t border-border/70">
             <Table className={cn(isEmpty ? "h-full" : null)}>
-              <TableBody className={cn(isEmpty ? "h-full" : null)}>
-                {isEmpty ? (
+              {isEmpty ? (
+                <TableBody className="h-full">
                   <TableRow className="h-full hover:bg-transparent">
                     <TableCell
                       colSpan={columns.length + (hasSelection ? 1 : 0)}
@@ -196,23 +204,29 @@ export function ManagerDataTable<TRow>({
                       </div>
                     </TableCell>
                   </TableRow>
-                ) : (
-                  visibleRows.map((row, rowIndex) => {
-                    const rowId = visibleRowIds[rowIndex];
-                    const isSelected = selectedIdSet.has(rowId);
+                </TableBody>
+              ) : (
+                visibleRows.map((row, rowIndex) => {
+                  const rowId = visibleRowIds[rowIndex];
+                  const isSelected = selectedIdSet.has(rowId);
+                  const detail = getRowDetail?.(row) ?? null;
 
-                    return (
+                  // Each row is its own body, so a detail line under it
+                  // shares its hover, selection, and divider.
+                  return (
+                    <TableBody
+                      key={rowId}
+                      className={cn(
+                        "group border-b border-border/60 transition-colors duration-150 hover:bg-muted/50 [&>tr]:border-0 [&>tr]:hover:bg-transparent",
+                        getRowHref ? "focus-within:bg-muted/50" : null,
+                        getRowClassName?.(row),
+                        // Last, so a consumer's tint never hides it.
+                        isSelected ? "bg-muted" : null,
+                      )}
+                      data-selected={isSelected ? "true" : undefined}
+                    >
                       <TableRow
-                        key={rowId}
-                        className={cn(
-                          "group border-b border-border/60 transition-colors duration-150 hover:bg-muted/50",
-                          isSelected ? "bg-muted" : null,
-                          getRowHref
-                            ? "cursor-pointer focus-within:bg-muted/50"
-                            : null,
-                          getRowClassName?.(row),
-                        )}
-                        data-selected={isSelected ? "true" : undefined}
+                        className={getRowHref ? "cursor-pointer" : undefined}
                         onClick={
                           getRowHref
                             ? (event) =>
@@ -271,10 +285,21 @@ export function ManagerDataTable<TRow>({
                           </TableCell>
                         ))}
                       </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
+                      {detail ? (
+                        <TableRow data-row-detail>
+                          {hasSelection ? <TableCell className="p-0" /> : null}
+                          <TableCell
+                            colSpan={columns.length}
+                            className="px-2 pt-0 pb-2"
+                          >
+                            {detail}
+                          </TableCell>
+                        </TableRow>
+                      ) : null}
+                    </TableBody>
+                  );
+                })
+              )}
             </Table>
           </div>
           <div className="flex min-h-10 items-center justify-between gap-2 border-t border-border/70 px-1 pt-2">

@@ -1,10 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Lightbulb, LoaderCircle, RotateCcw, Sparkles, X } from "lucide-react";
+import { Lightbulb, LoaderCircle, RotateCcw, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -134,7 +135,7 @@ export function SelectionActionBar({
               onDismiss();
             }}
           >
-            <Sparkles />
+            <CONCEPT_ICONS.assistant />
             Ask
           </Button>
         ) : null}

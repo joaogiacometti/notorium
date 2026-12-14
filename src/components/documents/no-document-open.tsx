@@ -1,8 +1,9 @@
 "use client";
 
-import { type LucideIcon, Search, Sparkles } from "lucide-react";
+import { type LucideIcon, Search } from "lucide-react";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
 import { searchCommands } from "@/components/navbar/search-commands";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { useGlobalSearch } from "@/components/shared/global-search-context";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -54,7 +55,7 @@ export function NoDocumentOpen() {
     ...createActions,
     {
       label: "Open assistant",
-      icon: Sparkles,
+      icon: CONCEPT_ICONS.assistant,
       shortcutId: "global-toggle-assistant",
       run: () => assistant?.setOpen(true),
     },

@@ -30,8 +30,13 @@ import {
   uploadPastedImage,
 } from "@/components/shared/tiptap-helpers";
 import { TiptapTableControls } from "@/components/shared/tiptap-table-controls";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { NoteConnections } from "@/features/notes/types";
-import { documentFromJSON, type RichTextDocument } from "@/lib/editor/document";
+import {
+  documentFromJSON,
+  documentHasContent,
+  type RichTextDocument,
+} from "@/lib/editor/document";
 import { buildDocumentExtensions } from "@/lib/editor/document-extensions";
 import { documentsEqual } from "@/lib/editor/document-schema";
 import { DocumentTitleHistory } from "@/lib/editor/document-title-history";
@@ -326,12 +331,32 @@ export function TiptapEditor({
         }}
       />
       {editor ? <TiptapTableControls editor={editor} /> : null}
+      {/* The editor mounts after hydration; until then, placeholder lines
+          keep a field with content from reading as empty. */}
+      {editor ? null : (
+        <div
+          aria-hidden
+          className={cn(
+            "min-h-52 space-y-2.5",
+            bare ? "py-1" : "px-3 py-3",
+            contentClassName,
+          )}
+        >
+          {documentHasContent(value) ? (
+            <>
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </>
+          ) : null}
+        </div>
+      )}
       <EditorContent
         editor={editor}
         className={cn(
           "tiptap-wrapper min-h-52 max-h-[52svh] overflow-y-auto",
           bare && "tiptap-bare",
           contentClassName,
+          !editor && "hidden",
         )}
       />
       <MathEditDialog

@@ -55,15 +55,14 @@ export async function openFolderSidebarActions(page: Page, folderName: string) {
 }
 
 /**
- * Runs an item from a folder's Documents submenu ("Create note", "Add file") in
- * the left-menu folder tree.
+ * Runs an item from a folder's actions menu ("Create note", "Add file") in the
+ * left-menu folder tree.
  */
-export async function clickFolderDocumentsMenuItem(
+export async function clickFolderMenuItem(
   page: Page,
   folderName: string,
   itemName: string,
 ) {
   await openFolderSidebarActions(page, folderName);
-  await page.getByRole("menuitem", { name: "Documents", exact: true }).click();
   await page.getByRole("menuitem", { name: itemName, exact: true }).click();
 }

@@ -32,7 +32,7 @@ interface SidebarNavLinkProps {
  * Active-aware navigation link for the left menu.
  *
  * @example
- * <SidebarNavLink href="/flashcards" label="Flashcards" icon={Layers} />
+ * <SidebarNavLink href="/flashcards" label="Flashcards" icon={CONCEPT_ICONS.flashcards} />
  */
 export function SidebarNavLink({
   href,

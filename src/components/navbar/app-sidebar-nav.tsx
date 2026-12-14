@@ -1,10 +1,11 @@
 "use client";
 
-import { Layers, Repeat, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import {
   SidebarNavLink,
   sidebarRowClassName,
 } from "@/components/navbar/sidebar-nav-row";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { getReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
 
 /**
@@ -15,14 +16,14 @@ export const sidebarSections = [
   {
     href: getReviewSessionHref(),
     label: "Review",
-    icon: Repeat,
+    icon: CONCEPT_ICONS.review,
     exact: true,
     review: true,
   },
   {
     href: "/flashcards",
     label: "Flashcards",
-    icon: Layers,
+    icon: CONCEPT_ICONS.flashcards,
     exact: false,
     review: false,
   },

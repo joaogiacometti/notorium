@@ -96,6 +96,7 @@ export function ReviewCardEditor({
           form={form}
           id={`${formId}-folder`}
           folders={folders}
+          foldersLoading={foldersLoading}
           onCreateFolder={handleCreateFolder}
           review={review}
           reviewDisabled={session.isSubmitting || isUploading}

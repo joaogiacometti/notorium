@@ -1,8 +1,9 @@
 "use client";
 
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Folder, Layers, type LucideIcon } from "lucide-react";
+import { Folder, type LucideIcon } from "lucide-react";
 import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { FolderDeletionSummary } from "@/features/folders/types";
@@ -12,7 +13,11 @@ const COUNT_ROWS = [
   { key: "noteCount", label: "Notes", icon: DOCUMENT_KIND_ICONS.note },
   { key: "fileCount", label: "Files", icon: DOCUMENT_KIND_ICONS.file },
   { key: "quizCount", label: "Quizzes", icon: DOCUMENT_KIND_ICONS.quiz },
-  { key: "flashcardCount", label: "Flashcards", icon: Layers },
+  {
+    key: "flashcardCount",
+    label: "Flashcards",
+    icon: CONCEPT_ICONS.flashcards,
+  },
 ] as const satisfies ReadonlyArray<{
   key: keyof FolderDeletionSummary;
   label: string;

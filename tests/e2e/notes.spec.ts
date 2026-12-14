@@ -22,7 +22,7 @@ import {
   setFlashcardSourceNote,
 } from "./support/flashcards";
 import {
-  clickFolderDocumentsMenuItem,
+  clickFolderMenuItem,
   expandFolderSidebarRow,
   openFolderInSidebar,
 } from "./support/folders";
@@ -70,7 +70,7 @@ async function openNoteActions(page: Page) {
 }
 
 async function clickFolderNewNote(page: Page, folderName: string) {
-  await clickFolderDocumentsMenuItem(page, folderName, "Create note");
+  await clickFolderMenuItem(page, folderName, "Create note");
 }
 
 async function createSidebarNote(

@@ -7,10 +7,7 @@ import {
   createNote,
 } from "./support/db";
 import { createStoredPdf } from "./support/files";
-import {
-  clickFolderDocumentsMenuItem,
-  openFolderInSidebar,
-} from "./support/folders";
+import { clickFolderMenuItem, openFolderInSidebar } from "./support/folders";
 import { buildTextPdf } from "./support/pdf-file";
 import { QuizGenerationFixture } from "./support/quiz-generation-fixture";
 import { QuizGradeFixture } from "./support/quiz-grade-fixture";
@@ -77,7 +74,7 @@ test("generates a quiz from a note and a PDF read in the browser, then takes it"
     await generation.install(page);
 
     await openFolderInSidebar(page, folderName);
-    await clickFolderDocumentsMenuItem(page, folderName, "Create quiz");
+    await clickFolderMenuItem(page, folderName, "Create quiz");
     const dialog = page.getByRole("dialog", { name: "Create quiz" });
     await expect(
       dialog.getByRole("checkbox", { name: noteTitle }),

@@ -73,15 +73,16 @@ export function AddFileDialog({
     resolver: zodResolver(addFileFormSchema),
     defaultValues: emptyValues,
   });
-  const { folders, handleCreateFolder } = useCreateInlineFolderPicker({
-    initialFolders,
-    open,
-    onFolderCreated: (createdFolderId) =>
-      form.setValue("folderId", createdFolderId, {
-        shouldDirty: true,
-        shouldValidate: true,
-      }),
-  });
+  const { folders, foldersLoading, handleCreateFolder } =
+    useCreateInlineFolderPicker({
+      initialFolders,
+      open,
+      onFolderCreated: (createdFolderId) =>
+        form.setValue("folderId", createdFolderId, {
+          shouldDirty: true,
+          shouldValidate: true,
+        }),
+    });
 
   // The search palette keeps this dialog mounted, so pick up the current
   // folder each time it opens.
@@ -169,6 +170,7 @@ export function AddFileDialog({
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <FolderSelect
+                    loading={foldersLoading}
                     value={field.value}
                     onChange={(value) => field.onChange(value ?? "")}
                     folders={folders}

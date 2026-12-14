@@ -1,14 +1,14 @@
-import { Folder, Layers, Layers3, type LucideIcon, Shield } from "lucide-react";
+import { Folder, type LucideIcon, Shield } from "lucide-react";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 
 /**
  * String identifiers for breadcrumb icons so Server Components can pass them
  * across the Client Component boundary without serializing Lucide functions.
  */
-export type BreadcrumbIcon = "folder" | "layers" | "layers-3" | "shield";
+export type BreadcrumbIcon = "folder" | "flashcards" | "shield";
 
 export const breadcrumbIconMap: Record<BreadcrumbIcon, LucideIcon> = {
   folder: Folder,
-  layers: Layers,
-  "layers-3": Layers3,
+  flashcards: CONCEPT_ICONS.flashcards,
   shield: Shield,
 };

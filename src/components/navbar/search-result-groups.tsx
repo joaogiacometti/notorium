@@ -1,6 +1,5 @@
 "use client";
 
-import { Layers } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ComponentProps, Fragment } from "react";
 import {
@@ -8,8 +7,10 @@ import {
   DocumentIcon,
   type DocumentIconTarget,
 } from "@/components/documents/document-kind-icons";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import type { KatexHtml as KatexHtmlType } from "@/components/shared/katex-html";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
+import { formatFolderPath } from "@/features/folders/paths";
 import type { SearchData } from "@/features/search/types";
 import { LIMITS } from "@/lib/config/limits";
 import type { RichTextDocument } from "@/lib/editor/document";
@@ -167,7 +168,7 @@ export function FlashcardResultGroup({
           className={RESULT_ITEM_CLASS}
         >
           <div className="flex w-full min-w-0 items-center gap-2">
-            <Layers className="!size-4 text-muted-foreground" />
+            <CONCEPT_ICONS.flashcards className="!size-4 text-muted-foreground" />
             <span className="min-w-0 flex-1 truncate">
               <ResultSnippet
                 value={fc.front}
@@ -178,7 +179,9 @@ export function FlashcardResultGroup({
             </span>
             <span className={FOLDER_LABEL_CLASS}>
               <span className="shrink-0">in</span>
-              <span className="block flex-1 truncate">{fc.folderPath}</span>
+              <span className="block flex-1 truncate">
+                {formatFolderPath(fc.folderPath)}
+              </span>
             </span>
           </div>
           {fc.back && (
@@ -247,7 +250,7 @@ function ResultSnippet({
   );
   const highlighted = (
     <>
-      {before && "..."}
+      {before && "…"}
       {segments.map((segment, index) =>
         segment.kind === "math" ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: segments are derived from the document and never reorder.
@@ -259,7 +262,7 @@ function ResultSnippet({
           </Fragment>
         ),
       )}
-      {after && "..."}
+      {after && "…"}
     </>
   );
   if (bare) {

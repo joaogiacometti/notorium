@@ -4,10 +4,7 @@ import { expect, test } from "./support/authenticated-test";
 import { getPrefixedValue } from "./support/data";
 import { clearUserFoldersByNames, createFolder } from "./support/db";
 import { getFileByTitle } from "./support/files";
-import {
-  clickFolderDocumentsMenuItem,
-  openFolderInSidebar,
-} from "./support/folders";
+import { clickFolderMenuItem, openFolderInSidebar } from "./support/folders";
 import { MediaStorageUploadFixture } from "./support/media-storage-fixture";
 import { buildBlankPdf } from "./support/pdf-file";
 
@@ -27,7 +24,7 @@ async function uploadFileFromSidebar(
   folderName: string,
   title: string,
 ) {
-  await clickFolderDocumentsMenuItem(page, folderName, "Add file");
+  await clickFolderMenuItem(page, folderName, "Add file");
   const dialog = page.getByRole("dialog", { name: "Add file" });
   await dialog.locator("#form-add-file-file").setInputFiles({
     name: "book.pdf",

@@ -3,7 +3,7 @@ import { FeaturePageShell } from "@/components/shared/feature-page-shell";
 
 export default function FlashcardsLoading() {
   return (
-    <FeaturePageShell title="Flashcards" icon="layers-3">
+    <FeaturePageShell title="Flashcards" icon="flashcards">
       <FlashcardsManageLoading />
     </FeaturePageShell>
   );

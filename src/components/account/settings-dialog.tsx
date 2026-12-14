@@ -138,7 +138,7 @@ function SettingsSidebar({
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
         onClear={() => onQueryChange("")}
-        placeholder="Search"
+        placeholder="Search settings…"
         aria-label="Search settings"
         className="px-1 sm:px-0"
       />

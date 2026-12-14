@@ -45,7 +45,7 @@ describe("PageTopBar", () => {
             parent: {
               label: "Flashcards",
               href: "/flashcards",
-              icon: "layers",
+              icon: "flashcards",
             },
             current: { label: "Biology::Cells" },
           }}

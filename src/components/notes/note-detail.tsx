@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Editor } from "@tiptap/core";
-import { Clipboard, MoreVertical, Trash2 } from "lucide-react";
+import { Copy, MoreVertical, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -178,11 +178,11 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => void copyNoteContent("rich")}>
-            <Clipboard className="size-4" />
+            <Copy className="size-4" />
             Copy as rich text
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => void copyNoteContent("plain")}>
-            <Clipboard className="size-4" />
+            <Copy className="size-4" />
             Copy as plain text
           </DropdownMenuItem>
           <DropdownMenuSeparator />

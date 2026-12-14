@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronsUpDown, Loader2, Plus } from "lucide-react";
+import { Check, Loader2, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   Command,
@@ -16,6 +16,13 @@ import {
   PopoverPortal,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { PickerChevron, pickerTriggerClass } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  folderPathMatchesQuery,
+  formatFolderPath,
+  typedFolderPath,
+} from "@/features/folders/paths";
 import type { FolderEntity, FolderOption } from "@/features/folders/types";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +39,8 @@ interface FolderSelectProps {
   onCreateFolder?: (name: string) => Promise<boolean>;
   /** A path the owner creates on save, shown while no folder is selected. */
   newFolderPath?: string;
+  /** While the list loads, a chosen folder shows a placeholder bar, not the empty prompt. */
+  loading?: boolean;
 }
 
 interface FolderSelectDropdownProps {
@@ -50,37 +59,10 @@ function getFolderLabel(folder: FolderEntity | FolderOption): string {
   return "path" in folder ? folder.path : folder.name;
 }
 
-function folderLabelMatchesQuery(label: string, query: string): boolean {
-  const normalizedLabel = label.toLowerCase();
-  const normalizedQuery = query.trim().toLowerCase();
-  if (!normalizedQuery.includes("::")) {
-    return normalizedLabel.includes(normalizedQuery);
-  }
-
-  const labelSegments = normalizedLabel.split("::");
-  const querySegments = normalizedQuery.split("::");
-  return querySegments.every(
-    (segment, index) =>
-      segment.length === 0 || labelSegments[index]?.includes(segment),
-  );
-}
-
-function filterFolders(
-  folders: Array<FolderEntity | FolderOption>,
-  query: string,
-): Array<FolderEntity | FolderOption> {
-  const normalized = query.trim().toLowerCase();
-  if (normalized.length === 0) return folders;
-  return folders.filter((folder) =>
-    folderLabelMatchesQuery(getFolderLabel(folder), normalized),
-  );
-}
-
 function canCreateFolder(
   folders: Array<FolderEntity | FolderOption>,
-  query: string,
+  name: string,
 ): boolean {
-  const name = query.trim();
   return (
     name.length > 0 &&
     !folders.some(
@@ -100,9 +82,12 @@ function FolderSelectDropdown({
   isCreatingFolder,
   inputRef,
 }: Readonly<FolderSelectDropdownProps>) {
-  const filtered = filterFolders(folders, searchQuery);
-  const createName = searchQuery.trim();
-  const showCreate = onCreateFolder && canCreateFolder(folders, searchQuery);
+  const filtered = folders.filter((folder) =>
+    folderPathMatchesQuery(getFolderLabel(folder), searchQuery),
+  );
+  // A typed path creates the folders along it, read the way it searches.
+  const createName = typedFolderPath(searchQuery);
+  const showCreate = onCreateFolder && canCreateFolder(folders, createName);
 
   function handleCreateSelect() {
     if (!onCreateFolder) {
@@ -144,7 +129,9 @@ function FolderSelectDropdown({
                       isSelected ? "opacity-100" : "opacity-0",
                     )}
                   />
-                  <span className="truncate">{folderLabel}</span>
+                  <span className="truncate">
+                    {formatFolderPath(folderLabel)}
+                  </span>
                 </CommandItem>
               );
             })}
@@ -160,7 +147,9 @@ function FolderSelectDropdown({
                 ) : (
                   <Plus className="size-4 shrink-0" />
                 )}
-                <span className="truncate">Create {createName}</span>
+                <span className="truncate">
+                  Create {formatFolderPath(createName).trim()}
+                </span>
               </CommandItem>
             ) : null}
           </CommandList>
@@ -182,6 +171,7 @@ export function FolderSelect({
   disabled,
   onCreateFolder,
   newFolderPath,
+  loading = false,
 }: Readonly<FolderSelectProps>) {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -190,6 +180,10 @@ export function FolderSelect({
   const listboxId = useId();
 
   const selectedFolder = folders.find((folder) => folder.id === value) ?? null;
+  const resolvingSelection = loading && value !== null && !selectedFolder;
+  const triggerPath = selectedFolder
+    ? getFolderLabel(selectedFolder)
+    : newFolderPath;
 
   useEffect(() => {
     if (!open) {
@@ -239,23 +233,31 @@ export function FolderSelect({
             data-invalid={ariaInvalid ? "true" : undefined}
             disabled={disabled}
             className={cn(
-              "border-input data-[placeholder=true]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring data-invalid:ring-destructive/20 data-invalid:border-destructive inline-flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm outline-none transition-[color,box-shadow] focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
+              pickerTriggerClass,
+              "data-[placeholder=true]:text-muted-foreground data-invalid:ring-destructive/20 data-invalid:border-destructive h-9 w-full",
             )}
             data-placeholder={
               selectedFolder || newFolderPath ? undefined : "true"
             }
+            aria-busy={resolvingSelection || undefined}
           >
-            <span className="min-w-0 flex-1 truncate text-left">
-              {selectedFolder
-                ? getFolderLabel(selectedFolder)
-                : (newFolderPath ?? placeholder)}
+            {resolvingSelection ? (
+              <Skeleton className="h-4 w-40 max-w-full" />
+            ) : null}
+            <span
+              className={cn(
+                "min-w-0 flex-1 truncate text-left",
+                resolvingSelection && "sr-only",
+              )}
+            >
+              {triggerPath ? formatFolderPath(triggerPath) : placeholder}
             </span>
             {!selectedFolder && newFolderPath ? (
               <span className="shrink-0 text-xs text-muted-foreground">
                 New folder
               </span>
             ) : null}
-            <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
+            <PickerChevron />
           </button>
         </PopoverTrigger>
         <FolderSelectDropdown

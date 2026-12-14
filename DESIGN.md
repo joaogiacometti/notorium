@@ -80,18 +80,26 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
   outer `Card`, no column header bar, and no shaded header/footer slabs.
   Toolbar controls share the `h-9` height; primary create actions use a short
   label such as "Create" below `sm`.
+- A filter set away from its default takes `clearableTriggerClass` (selected
+  fill and weight) and swaps its chevron for a `ClearFilterButton`, the same
+  clear `SearchInput` shows.
+  Changing one filter keeps the others and the search.
 - Row checkboxes reveal on row hover, focus, or active selection on fine
   pointers (staying subtly visible on touch devices). Selecting rows swaps the
   toolbar for select-all, "N selected", and icon actions with tooltips, ending
   with Clear selection; nothing else moves.
+- A note on one row that has its own actions (a triage suggestion, say) goes
+  on a `ManagerRowDetail` line under the row, across every column, with its
+  actions at the row's right edge, never inside the primary cell. The row and
+  its line hover and select as one.
 - The footer is one quiet hairline row: the count and page as muted
   `tabular-nums` text ("72 flashcards · Page 1 of 2"), then ghost previous/next
   icon buttons, with no page-size picker. With one page, only the count shows.
   The text is a `role="status"` so count changes are announced.
   `ManagerDataTable` owns row density and footer markup.
 - Below `sm`, secondary columns hide and their value moves under the primary
-  cell as muted `text-xs` metadata. Folder paths display with `/` separators
-  instead of raw `::`.
+  cell as muted `text-xs` metadata. Folder paths display with `›` separators
+  (`formatFolderPath`), matching the breadcrumb chevron, instead of raw `::`.
 
 ## Copy
 
@@ -133,6 +141,15 @@ grades map to tones once, in `gradeTones`.
 Metadata is text, not a badge or form control. Its links size to their text and
 open a new tab from dialogs/review sessions to preserve drafts and progress.
 Keep created/updated timestamps in lists, not detail headers.
+
+Icons are Lucide, one per concept everywhere it appears. App concepts come from
+[`CONCEPT_ICONS`](./src/components/shared/concept-icons.ts) and document kinds
+from `DOCUMENT_KIND_ICONS`; `Sparkles` opens the assistant only, so other AI
+actions pick an icon for what they do. Overflow menus use `MoreVertical` and
+copying uses `Copy`. Popover pickers share `pickerTriggerClass` and
+`PickerChevron` with `Select`. A create button shows `Plus`; create items in
+menus and search show the object's icon so the list stays scannable, and
+uploads show `FileUp`.
 
 Dashed borders distinguish three roles:
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Repeat, RotateCcw, Trash2 } from "lucide-react";
+import { ListRestart, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { AssistantRichReply } from "@/components/assistant/assistant-rich-reply";
 import {
@@ -135,7 +135,7 @@ export function QuizResults({
                   onPracticeMissed(missed.map(({ question }) => question.id))
                 }
               >
-                <Repeat className="size-4" />
+                <ListRestart className="size-4" />
                 Practice missed
               </Button>
             ) : null}

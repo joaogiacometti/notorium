@@ -1,14 +1,15 @@
 import {
+  FileUp,
   FolderPlus,
   Keyboard,
   LaptopMinimal,
-  Layers,
   type LucideIcon,
   Moon,
   Sun,
   UserCog,
 } from "lucide-react";
 import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { includesFoldedText } from "@/lib/search/fold";
 import type { AppTheme } from "@/lib/theme";
 
@@ -52,7 +53,7 @@ export const searchCommands: SearchCommand[] = [
     label: "Create flashcard",
     group: "Create",
     keywords: ["new", "add", "create", "flashcard", "card"],
-    icon: Layers,
+    icon: CONCEPT_ICONS.flashcards,
     action: { kind: "create", dialog: "flashcard" },
   },
   {
@@ -79,7 +80,7 @@ export const searchCommands: SearchCommand[] = [
       "book",
       "document",
     ],
-    icon: DOCUMENT_KIND_ICONS.file,
+    icon: FileUp,
     action: { kind: "create", dialog: "file" },
   },
   {
@@ -106,7 +107,7 @@ export const searchCommands: SearchCommand[] = [
     label: "Go to Flashcards",
     group: "Go to",
     keywords: ["flashcards", "review", "cards", "folders"],
-    icon: Layers,
+    icon: CONCEPT_ICONS.flashcards,
     action: { kind: "navigate", href: "/flashcards" },
   },
   {

@@ -1,8 +1,12 @@
 "use client";
 
-import { Check, ChevronsUpDown, Folder, Loader2 } from "lucide-react";
+import { Check, Folder, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  ClearFilterButton,
+  clearableTriggerClass,
+} from "@/components/shared/clear-filter-button";
 import {
   Command,
   CommandEmpty,
@@ -15,9 +19,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { formatFolderPath } from "@/features/folders/paths";
+import { PickerChevron, pickerTriggerClass } from "@/components/ui/select";
+import {
+  folderPathMatchesQuery,
+  formatFolderPath,
+} from "@/features/folders/paths";
 import type { FolderOption } from "@/features/folders/types";
-import { getFlashcardsHref } from "@/lib/navigation/detail-page-back-link";
+import { withSearchParams } from "@/lib/navigation/detail-page-back-link";
 import { useSmoothedLoadingState } from "@/lib/react/use-smoothed-loading-state";
 import { cn } from "@/lib/utils";
 
@@ -57,10 +65,15 @@ export function FolderScopeFilter({
   const selectedFolder = folders.find(
     (folder) => folder.id === selectedFolderId,
   );
-  const selectedLabel = selectedFolder
+  // The chip is narrow: show the folder picked, with its full path on hover.
+  const selectedLabel = selectedFolder?.name ?? "All folders";
+  const selectedPath = selectedFolder
     ? formatFolderPath(selectedFolder.path)
-    : "All folders";
-  const filteredFolders = getFilteredFolders(folders, searchQuery);
+    : undefined;
+  const filteredFolders = folders.filter((folder) =>
+    folderPathMatchesQuery(folder.path, searchQuery),
+  );
+  const showClear = Boolean(selectedFolder) && !isPendingVisible;
 
   useEffect(() => {
     if (pendingFolderId === null) {
@@ -99,14 +112,20 @@ export function FolderScopeFilter({
 
     setPendingFolderId(value);
 
+    // Keep the search and card filter; only the folder changes.
+    const current = Object.fromEntries(
+      new URLSearchParams(window.location.search),
+    );
     startTransition(() => {
-      router.replace(getFlashcardsHref(nextFolderId));
+      router.replace(
+        withSearchParams("/flashcards", { ...current, folderId: nextFolderId }),
+      );
     });
   }
 
   return (
     <div
-      className={cn("flex items-center gap-2", className)}
+      className={cn("relative flex items-center gap-2", className)}
       data-testid="folder-scope-filter"
     >
       <Popover open={open} onOpenChange={setOpen}>
@@ -117,19 +136,32 @@ export function FolderScopeFilter({
             aria-expanded={open}
             aria-label="Filter by folder"
             disabled={isPending}
-            className="inline-flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-sm outline-none transition-[color,box-shadow] hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 dark:bg-input/30 dark:hover:bg-input/50"
+            className={cn(
+              pickerTriggerClass,
+              "h-9 w-full",
+              showClear && clearableTriggerClass,
+            )}
           >
             <Folder className="size-3.5 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate text-left">
+            <span
+              className="min-w-0 flex-1 truncate text-left"
+              title={selectedPath}
+            >
               {selectedLabel}
             </span>
             {isPendingVisible ? (
               <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
             ) : (
-              <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground opacity-60" />
+              <PickerChevron />
             )}
           </button>
         </PopoverTrigger>
+        {showClear ? (
+          <ClearFilterButton
+            label="Show all folders"
+            onClear={() => handleSelect(allFoldersValue)}
+          />
+        ) : null}
         <PopoverContent
           align="start"
           className="w-64 max-w-[calc(100vw-2rem)] p-0"
@@ -191,19 +223,5 @@ function ScopeCommandItem({
       />
       <span className="truncate">{label}</span>
     </CommandItem>
-  );
-}
-
-function getFilteredFolders(folders: FolderOption[], query: string) {
-  const normalizedQuery = query.trim().toLowerCase();
-
-  if (normalizedQuery.length === 0) {
-    return folders;
-  }
-
-  return folders.filter(
-    (folder) =>
-      folder.path.toLowerCase().includes(normalizedQuery) ||
-      formatFolderPath(folder.path).toLowerCase().includes(normalizedQuery),
   );
 }

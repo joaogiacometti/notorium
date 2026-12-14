@@ -33,7 +33,11 @@ export default async function FlashcardDetailPage({
     <main>
       <FlashcardDetail
         breadcrumb={{
-          parent: { label: "Flashcards", href: backLink.href, icon: "layers" },
+          parent: {
+            label: "Flashcards",
+            href: backLink.href,
+            icon: "flashcards",
+          },
           current: { label: formatFolderPath(flashcard.folderPath) },
         }}
         returnHref={backLink.href}

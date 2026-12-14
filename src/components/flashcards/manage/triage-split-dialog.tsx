@@ -19,6 +19,7 @@ import {
 import type { TriageSuggestion } from "@/features/flashcard-triage/contract";
 import type { CreateFlashcardsResult } from "@/features/flashcards/types";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
+import { formatFolderPath } from "@/features/folders/paths";
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
 
 interface TriageSplitDialogProps {
@@ -76,7 +77,7 @@ export function TriageSplitDialog({
         <DialogHeader>
           <DialogTitle>{`Split into ${drafts.length} cards`}</DialogTitle>
           <DialogDescription>
-            {`Replaces “${rewrite.card.frontText}” in ${rewrite.card.folderPath}, which is archived when they're created.`}
+            {`Replaces “${rewrite.card.frontText}” in ${formatFolderPath(rewrite.card.folderPath)}, which is archived when they're created.`}
           </DialogDescription>
         </DialogHeader>
         {/* `contents` keeps the list and footer in the dialog's own layout. */}

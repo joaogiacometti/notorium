@@ -1,14 +1,11 @@
 "use client";
 
 import {
-  Files,
+  FileUp,
   FolderPlus,
-  GraduationCap,
-  Layers,
-  ListChecks,
-  MoreHorizontal,
+  MoreVertical,
   Pencil,
-  SquarePen,
+  Plus,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
@@ -18,6 +15,7 @@ import type {
   FolderDeleteTarget,
   FolderEditTarget,
 } from "@/components/folders/tree/folder-tree-types";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -81,7 +79,7 @@ export function FolderActionsMenu({
           className="size-6 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
           aria-label={`Actions for ${node.name}`}
         >
-          <MoreHorizontal className="size-4" />
+          <MoreVertical className="size-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -95,6 +93,24 @@ export function FolderActionsMenu({
           }
         }}
       >
+        {/* Flat like Drive's New menu or Obsidian's folder menu: items that
+            land in this folder's tree first, then the flashcards area. */}
+        <DropdownMenuItem
+          onClick={() => openDialog(() => onCreateNote(node.id))}
+        >
+          <DOCUMENT_KIND_ICONS.note className="size-4" />
+          Create note
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => openDialog(() => onAddFile(node.id))}>
+          <FileUp className="size-4" />
+          Add file
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => openDialog(() => onCreateQuiz(node.id))}
+        >
+          <DOCUMENT_KIND_ICONS.quiz className="size-4" />
+          Create quiz
+        </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => openDialog(() => onCreateChild(node.id))}
         >
@@ -102,56 +118,30 @@ export function FolderActionsMenu({
           Create subfolder
         </DropdownMenuItem>
 
+        <DropdownMenuSeparator />
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
-            <Files className="size-4" />
-            Documents
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <DropdownMenuItem
-              onClick={() => openDialog(() => onCreateNote(node.id))}
-            >
-              <DOCUMENT_KIND_ICONS.note className="size-4" />
-              Create note
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => openDialog(() => onAddFile(node.id))}
-            >
-              <DOCUMENT_KIND_ICONS.file className="size-4" />
-              Add file
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => openDialog(() => onCreateQuiz(node.id))}
-            >
-              <DOCUMENT_KIND_ICONS.quiz className="size-4" />
-              Create quiz
-            </DropdownMenuItem>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <Layers className="size-4" />
+            <CONCEPT_ICONS.flashcards className="size-4" />
             Flashcards
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             <DropdownMenuItem
               onClick={() => openDialog(() => onCreateFlashcard(node.id))}
             >
-              <SquarePen className="size-4" />
+              <Plus className="size-4" />
               Create flashcard
             </DropdownMenuItem>
             {node.dueFlashcardCount > 0 && (
               <DropdownMenuItem asChild>
                 <Link href={getReviewSessionHref(node.id)}>
-                  <GraduationCap className="size-4" />
+                  <CONCEPT_ICONS.review className="size-4" />
                   Review flashcards
                 </Link>
               </DropdownMenuItem>
             )}
             <DropdownMenuItem asChild>
               <Link href={getFlashcardsHref(node.id)}>
-                <ListChecks className="size-4" />
+                <CONCEPT_ICONS.flashcards className="size-4" />
                 Manage flashcards
               </Link>
             </DropdownMenuItem>

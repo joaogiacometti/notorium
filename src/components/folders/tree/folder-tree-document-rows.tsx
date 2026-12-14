@@ -13,6 +13,7 @@ import {
 import { INDENT_REM } from "@/components/folders/tree/folder-tree-constants";
 import type { DraggedDocument } from "@/components/folders/tree/use-folder-drag-and-drop";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { DocumentListItem } from "@/features/documents/types";
 import { getDocumentDetailHref } from "@/lib/navigation/detail-page-back-link";
 import { cn } from "@/lib/utils";
@@ -61,13 +62,21 @@ export function DocumentRows({
   }
 
   if (documents === "loading") {
+    // Faint rows shaped like documents, so the tree doesn't jump when they land.
     return (
-      <div
-        className="flex items-center gap-2 py-1.5 text-xs text-muted-foreground"
-        style={{ paddingLeft: `${depth * INDENT_REM + 1.5}rem` }}
-      >
-        <Loader2 className="size-3.5 animate-spin" aria-hidden />
-        Loading…
+      <div role="status">
+        <span className="sr-only">Loading documents…</span>
+        {["w-28", "w-20"].map((width) => (
+          <div
+            key={width}
+            aria-hidden
+            className="flex h-8 items-center gap-2"
+            style={{ paddingLeft: `${depth * INDENT_REM + 1.5}rem` }}
+          >
+            <Skeleton className="size-3.5 shrink-0" />
+            <Skeleton className={cn("h-3", width)} />
+          </div>
+        ))}
       </div>
     );
   }

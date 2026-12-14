@@ -2,13 +2,12 @@
 
 import {
   Archive,
+  BroomSparkles,
   CircleDot,
   Clock,
-  CopyPlus,
   Flame,
-  Layers,
   Loader2,
-  Sparkles,
+  Plus,
 } from "lucide-react";
 import type { JSX, ReactNode } from "react";
 import {
@@ -17,6 +16,11 @@ import {
 } from "@/components/flashcards/manage/flashcards-manager-toolbar-actions";
 import type { BulkCardMarks } from "@/components/flashcards/manage/use-bulk-card-marks";
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
+import {
+  ClearFilterButton,
+  clearableTriggerClass,
+} from "@/components/shared/clear-filter-button";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import type { SelectAllCheckedState } from "@/components/shared/manager-data-table-helpers";
 import {
   OptionSelect,
@@ -32,6 +36,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { FlashcardManageFilter } from "@/features/flashcards/validation";
+import { cn } from "@/lib/utils";
 
 interface FlashcardsManagerToolbarProps {
   searchQuery: string;
@@ -82,7 +87,7 @@ const manageFilterOptions: SelectOption<
   { value: "studyLater", label: "Study later", icon: Clock },
   { value: "struggling", label: "Struggling", icon: Flame },
   { value: "archived", label: "Archived", icon: Archive },
-  { value: "all", label: "All cards", icon: Layers },
+  { value: "all", label: "All cards", icon: CONCEPT_ICONS.flashcards },
 ];
 
 // One pick-one list choice; the default, Active, is what review draws from.
@@ -96,15 +101,23 @@ function ManageFilterSelect({
   className?: string;
 }>): JSX.Element {
   return (
-    <OptionSelect
-      aria-label="Show cards"
-      className={className}
-      value={filter ?? activeValue}
-      options={manageFilterOptions}
-      onValueChange={(value) =>
-        onFilterChange(value === activeValue ? undefined : value)
-      }
-    />
+    <div className={cn("relative", className)}>
+      <OptionSelect
+        aria-label="Show cards"
+        className={filter ? clearableTriggerClass : undefined}
+        value={filter ?? activeValue}
+        options={manageFilterOptions}
+        onValueChange={(value) =>
+          onFilterChange(value === activeValue ? undefined : value)
+        }
+      />
+      {filter ? (
+        <ClearFilterButton
+          label="Show active cards"
+          onClear={() => onFilterChange(undefined)}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -213,7 +226,8 @@ export function FlashcardsManagerToolbar({
         <SearchInput
           value={searchQuery}
           onChange={(event) => onSearchQueryChange(event.target.value)}
-          placeholder="Search front, back, or folder path…"
+          onClear={() => onSearchQueryChange("")}
+          placeholder="Search flashcards…"
           aria-label="Search flashcards"
           className="order-1 min-w-0 flex-1"
         />
@@ -224,7 +238,7 @@ export function FlashcardsManagerToolbar({
           aria-label="Create flashcard"
           className="order-2 shrink-0 md:order-5"
         >
-          <CopyPlus className="size-4" />
+          <Plus className="size-4" />
           <span className="sm:hidden">Create</span>
           <span className="max-sm:hidden">Create flashcard</span>
         </Button>
@@ -251,7 +265,7 @@ export function FlashcardsManagerToolbar({
                 {triage.analyzing ? (
                   <Loader2 className="size-4 animate-spin" />
                 ) : (
-                  <Sparkles className="size-4" />
+                  <BroomSparkles className="size-4" />
                 )}
                 <span className="max-lg:hidden">
                   {triage.analyzing ? "Analyzing…" : "Analyze"}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Clipboard, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { Copy, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { useRef } from "react";
 import { ROW_ACTION_TRIGGER_CLASS } from "@/components/shared/row-action-visibility";
 import { Button } from "@/components/ui/button";
@@ -111,11 +111,11 @@ function NoteRowMenuItems({
     <>
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={() => onCopyRequested(item, "rich")}>
-        <Clipboard className="size-4" />
+        <Copy className="size-4" />
         Copy as rich text
       </DropdownMenuItem>
       <DropdownMenuItem onClick={() => onCopyRequested(item, "plain")}>
-        <Clipboard className="size-4" />
+        <Copy className="size-4" />
         Copy as plain text
       </DropdownMenuItem>
       <DropdownMenuSeparator />

@@ -103,6 +103,7 @@ export function CreateFlashcardForm<TValues extends FlashcardFormValues>({
           form={form}
           id={`${formId}-folder`}
           folders={folders}
+          foldersLoading={foldersLoading}
           onCreateFolder={onCreateFolder}
           review={review}
           reviewDisabled={isSubmitting || isImageUploading}

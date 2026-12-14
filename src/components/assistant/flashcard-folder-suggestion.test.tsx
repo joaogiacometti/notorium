@@ -134,7 +134,7 @@ describe("assistant folder suggestions", () => {
       "New folder, created when you save",
     );
     await act(async () => button("Accept folder").click());
-    expect(container.textContent).toContain("CS::OOP");
+    expect(container.textContent).toContain("CS › OOP");
     await act(async () => button("Save").click());
 
     await vi.waitFor(() =>

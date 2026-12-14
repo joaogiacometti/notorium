@@ -8,6 +8,7 @@ import { ProgressBar } from "@/components/shared/progress-bar";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
+import { formatFolderPath } from "@/features/folders/paths";
 import type { QuizSources } from "@/features/quizzes/types";
 import { libraryKeys } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
@@ -362,7 +363,7 @@ function SourceRowItem({
         </span>
         {row.subPath ? (
           <span className="max-w-[40%] shrink-0 truncate text-xs text-muted-foreground">
-            {row.subPath.replaceAll("::", " / ")}
+            {formatFolderPath(row.subPath)}
           </span>
         ) : null}
       </label>

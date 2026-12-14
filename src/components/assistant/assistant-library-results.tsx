@@ -1,9 +1,11 @@
-import { Layers, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import type { LibraryHit } from "@/features/assistant/library-search-contract";
 import type { AssistantLibrarySearchPart } from "@/features/assistant/types";
 import { getLibraryHitHref } from "@/features/assistant/utils";
+import { formatFolderPath } from "@/features/folders/paths";
 
 interface AssistantLibraryResultsProps {
   search: AssistantLibrarySearchPart;
@@ -16,7 +18,7 @@ const LIBRARY_HIT_KIND_DISPLAY: Record<
   { icon: LucideIcon; label: string }
 > = {
   note: { icon: DOCUMENT_KIND_ICONS.note, label: "Note" },
-  flashcard: { icon: Layers, label: "Flashcard" },
+  flashcard: { icon: CONCEPT_ICONS.flashcards, label: "Flashcard" },
 };
 
 /**
@@ -82,7 +84,7 @@ function LibraryHitLink({
           {hit.title || "Untitled"}
         </span>
         <span className="block truncate text-xs text-muted-foreground">
-          {hit.folderPath}
+          {formatFolderPath(hit.folderPath)}
         </span>
         {hit.snippet ? (
           <span className="line-clamp-2 text-xs text-muted-foreground">

@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronsUpDown } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { updateTimeZone } from "@/app/actions/account";
@@ -20,8 +19,10 @@ import {
   PopoverPortal,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { PickerChevron, pickerTriggerClass } from "@/components/ui/select";
 import { invalidateAccountSettings } from "@/lib/client-cache/invalidation";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
+import { cn } from "@/lib/utils";
 
 function zoneLabel(zone: string): string {
   return zone.replaceAll("_", " ");
@@ -103,11 +104,11 @@ export function TimeZoneCard({
       control={
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <Button
-              variant="outline"
+            <button
+              type="button"
               aria-label={`Time zone: ${timeZone}`}
               disabled={saving}
-              className="w-64 justify-between"
+              className={cn(pickerTriggerClass, "h-9 w-64")}
             >
               <span className="truncate">
                 {saving ? "Saving…" : zoneLabel(timeZone)}
@@ -115,8 +116,8 @@ export function TimeZoneCard({
               <span className="ml-auto text-xs font-normal text-muted-foreground">
                 {utcOffset(timeZone, now)}
               </span>
-              <ChevronsUpDown aria-hidden />
-            </Button>
+              <PickerChevron />
+            </button>
           </PopoverTrigger>
           <PopoverPortal>
             <PopoverContent align="end">

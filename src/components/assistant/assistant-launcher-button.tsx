@@ -1,11 +1,11 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import {
   type AssistantWorkspace,
   useAssistantWorkspace,
 } from "@/components/assistant/assistant-workspace-context";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -56,7 +56,7 @@ function HeaderLauncher({
       aria-keyshortcuts="Control+J Meta+J"
       onClick={() => setOpen(!open)}
     >
-      <Sparkles className="size-4" />
+      <CONCEPT_ICONS.assistant className="size-4" />
     </Button>
   );
 }

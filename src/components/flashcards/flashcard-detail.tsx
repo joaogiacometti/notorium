@@ -197,6 +197,7 @@ export function FlashcardDetail({
           form={form}
           id="form-edit-flashcard-folder"
           folders={folders}
+          foldersLoading={foldersLoading}
           onCreateFolder={handleCreateFolder}
           review={review}
           reviewDisabled={autosave.isSaving || isImageUploading}

@@ -1,8 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Layers } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { type FieldPath, type UseFormReturn, useWatch } from "react-hook-form";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -11,6 +12,7 @@ import {
 } from "@/components/ui/popover";
 import { hasSubstantiveFrontForSimilarity } from "@/features/flashcards/similarity";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
+import { formatFolderPath } from "@/features/folders/paths";
 import { similarFlashcardsQuery } from "@/lib/client-cache/queries";
 import { documentText } from "@/lib/editor/document";
 import { getFlashcardDetailHref } from "@/lib/navigation/detail-page-back-link";
@@ -96,7 +98,7 @@ export function SimilarFlashcardsHint({
           size={size}
           className="text-muted-foreground hover:text-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
         >
-          <Layers className="size-4" aria-hidden="true" />
+          <CONCEPT_ICONS.flashcards className="size-4" aria-hidden="true" />
           {count}
         </Button>
       </PopoverTrigger>
@@ -119,14 +121,14 @@ export function SimilarFlashcardsHint({
                 target="_blank"
                 rel="noreferrer"
                 title={card.frontText}
-                aria-label={`${card.frontText}, in ${card.folderPath} (opens in a new tab)`}
+                aria-label={`${card.frontText}, in ${formatFolderPath(card.folderPath)} (opens in a new tab)`}
                 className="group flex min-h-8 min-w-0 items-center gap-3 rounded-md px-2 text-xs transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <span className="min-w-0 flex-1 truncate text-foreground/85 group-hover:text-foreground">
                   {card.frontText}
                 </span>
                 <span className="max-w-[40%] shrink-0 truncate text-muted-foreground">
-                  {card.folderPath}
+                  {formatFolderPath(card.folderPath)}
                 </span>
                 <ExternalLink
                   className="size-3 shrink-0 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100"

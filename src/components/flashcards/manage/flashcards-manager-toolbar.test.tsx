@@ -79,6 +79,46 @@ describe("FlashcardsManagerToolbar", () => {
     expect(baseProps.onOpenCreateDialog).toHaveBeenCalledOnce();
   });
 
+  it("clears a typed search", async () => {
+    await act(async () => {
+      root.render(
+        <FlashcardsManagerToolbar {...baseProps} searchQuery="b-tree" />,
+      );
+    });
+
+    const clear = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Clear search"]',
+    );
+    await act(async () => {
+      clear?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(baseProps.onSearchQueryChange).toHaveBeenCalledWith("");
+  });
+
+  it("clears a non-default card filter back to Active", async () => {
+    const clearButton = () =>
+      container.querySelector<HTMLButtonElement>(
+        'button[aria-label="Show active cards"]',
+      );
+
+    await act(async () => {
+      root.render(<FlashcardsManagerToolbar {...baseProps} />);
+    });
+    expect(clearButton()).toBeNull();
+
+    await act(async () => {
+      root.render(
+        <FlashcardsManagerToolbar {...baseProps} filter="archived" />,
+      );
+    });
+    await act(async () => {
+      clearButton()?.click();
+    });
+
+    expect(baseProps.onFilterChange).toHaveBeenCalledWith(undefined);
+  });
+
   // Regression: the select filled its label in only once mounted, so the
   // server-rendered page showed a blank filter until hydration.
   it.each([

@@ -20,6 +20,7 @@ import type {
 } from "@/components/folders/tree/folder-tree-types";
 import type { DraggedDocument } from "@/components/folders/tree/use-folder-drag-and-drop";
 import { Button } from "@/components/ui/button";
+import { formatFolderPath } from "@/features/folders/paths";
 import type { FolderTreeNode } from "@/features/folders/types";
 import { getReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
 import { cn } from "@/lib/utils";
@@ -222,7 +223,10 @@ function FolderNodeLabel({
           aria-hidden
         />
       )}
-      <span className="min-w-0 truncate font-medium" title={node.path}>
+      <span
+        className="min-w-0 truncate font-medium"
+        title={formatFolderPath(node.path)}
+      >
         {node.name}
       </span>
       {busyLabel ? <span className="sr-only">({busyLabel})</span> : null}

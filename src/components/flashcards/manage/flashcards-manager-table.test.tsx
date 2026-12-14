@@ -133,8 +133,8 @@ describe("FlashcardsManagerTable", () => {
       .querySelector('a[href="/flashcards/flashcard-1"]')
       ?.closest('[data-slot="table-cell"]');
 
-    expect(frontCell?.textContent).toContain("CS / AI / Search");
-    expect(container.textContent).toContain("CS / AI / Search");
+    expect(frontCell?.textContent).toContain("CS › AI › Search");
+    expect(container.textContent).toContain("CS › AI › Search");
     expect(container.textContent).not.toContain("CS::AI::Search");
   });
 

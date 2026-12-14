@@ -79,7 +79,7 @@ describe("AssistantLibraryResults", () => {
       "/flashcards/card-1",
     ]);
     expect(links[0]?.textContent).toContain("Note: Mitose");
-    expect(links[0]?.textContent).toContain("Biologia::Células");
+    expect(links[0]?.textContent).toContain("Biologia › Células");
     expect(links[0]?.textContent).toContain("duas células");
 
     act(() => links[1]?.click());

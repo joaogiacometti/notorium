@@ -39,7 +39,7 @@ export default async function FlashcardsPage({
   );
 
   return (
-    <FeaturePageShell title="Flashcards" icon="layers-3">
+    <FeaturePageShell title="Flashcards" icon="flashcards">
       <FlashcardsPageClient
         scopedFolderId={scopedFolderId}
         initialSearch={initialSearch}

@@ -293,6 +293,39 @@ describe("ManagerDataTable", () => {
     expect(container.querySelector('[role="combobox"]')).toBeNull();
   });
 
+  it("draws a row's detail line under it, across every column, without opening the row", async () => {
+    await act(async () => {
+      root.render(
+        <ManagerDataTable
+          data={selectionRows.slice(0, 2)}
+          columns={[...columns, { id: "id", cell: (row) => row.id }]}
+          emptyLabel="No rows"
+          getRowId={(row) => row.id}
+          getRowHref={(row) => `/rows/${row.id}`}
+          getRowDetail={(row) =>
+            row.id === "row-1" ? "Alpha needs a look" : null
+          }
+          onPageIndexChange={() => {}}
+          pageIndex={0}
+        />,
+      );
+    });
+
+    const rows = [...container.querySelectorAll("tbody tr")];
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Alpharow-1",
+      "Alpha needs a look",
+      "Betarow-2",
+    ]);
+
+    await act(async () => {
+      rows[1]
+        ?.querySelector("td")
+        ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it("marks the table when any row is selected so checkboxes stay visible during multi-select", async () => {
     await act(async () => {
       root.render(<SelectionHarness rows={selectionRows} />);

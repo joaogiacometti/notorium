@@ -14,8 +14,8 @@ import {
 import { getStatusToneClasses, type StatusTone } from "@/lib/ui/status-tones";
 import { cn } from "@/lib/utils";
 
-// Rows read triage through context rather than column props: a new column
-// cell function would remount every front cell and rerun its KaTeX.
+// The table reads triage through context, so the manager needn't thread it
+// through the table's props.
 const TriageContext = createContext<{
   triage: FlashcardTriage;
   blockPositions: Map<string, DuplicateBlockPosition>;
@@ -42,43 +42,61 @@ const tones: Record<TriageSuggestion["kind"], StatusTone> = {
   rewrite: "warning",
 };
 
+// Duplicate block rows share a tint and a left accent, with no rule between
+// them, so the group reads as one.
+const blockClassName =
+  "bg-muted/40 [&_td:first-child]:shadow-[inset_2px_0_0_var(--intent-info-fill)]";
+
 /**
- * Triage under a manage row's front: one line with the suggestion, why, and
- * the choice. Duplicate groups sit together as a block, and its last row
- * holds the decision, which opens the merged card drafted for it.
+ * Triage for manage rows: each duplicate block's rows grouped by class, and
+ * under a row, one line with the suggestion, why, and the choice. A
+ * duplicate block's last row holds its decision, which opens the merged card
+ * drafted for it.
  *
  * @example
- * <RowTriageSuggestion cardId={row.id} />
+ * const triageRow = useTriageRows();
+ * <ManagerDataTable getRowClassName={(row) => triageRow.className(row.id)} getRowDetail={(row) => triageRow.detail(row.id)} />
  */
-export function RowTriageSuggestion({ cardId }: Readonly<{ cardId: string }>) {
+export function useTriageRows(): {
+  className: (cardId: string) => string;
+  detail: (cardId: string) => ReactNode | null;
+} {
   const context = useContext(TriageContext);
-  const entry = context?.triage.suggestionFor(cardId);
-  if (!context || !entry) return null;
-  const { triage } = context;
-  const { suggestion } = entry;
 
-  // Only a duplicate block's last row holds the decision; the others just
-  // mark their row as part of the block.
-  const block =
-    suggestion.kind === "merge"
-      ? (context.blockPositions.get(cardId) ?? "last")
-      : undefined;
-  if (block === "inner") return <span data-triage-block="inner" hidden />;
+  // Where a card sits in a duplicate block, if it is in one. A duplicate
+  // whose group has no other row on the page is a block of one.
+  function blockPosition(cardId: string): DuplicateBlockPosition | undefined {
+    if (context?.triage.suggestionFor(cardId)?.suggestion.kind !== "merge") {
+      return undefined;
+    }
+    return context.blockPositions.get(cardId) ?? "last";
+  }
 
-  const line = decisionLine(suggestion);
-  return (
-    <DecisionLine
-      entry={entry}
-      block={block}
-      {...line}
-      onDismiss={() => triage.dismiss(entry)}
-      onAccept={() =>
-        suggestion.kind === "archive"
-          ? void triage.archive(entry)
-          : triage.openDraft(entry)
-      }
-    />
-  );
+  return {
+    className: (cardId) => {
+      const block = blockPosition(cardId);
+      if (!block) return "";
+      return cn(blockClassName, block === "inner" && "border-b-0");
+    },
+    detail: (cardId) => {
+      const entry = context?.triage.suggestionFor(cardId);
+      if (!context || !entry || blockPosition(cardId) === "inner") return null;
+      const { triage } = context;
+      const { suggestion } = entry;
+      return (
+        <DecisionLine
+          entry={entry}
+          {...decisionLine(suggestion)}
+          onDismiss={() => triage.dismiss(entry)}
+          onAccept={() =>
+            suggestion.kind === "archive"
+              ? void triage.archive(entry)
+              : triage.openDraft(entry)
+          }
+        />
+      );
+    },
+  };
 }
 
 // What the line says for each kind of suggestion. A rewrite shows the idea
@@ -121,7 +139,6 @@ function decisionLine(suggestion: TriageSuggestion): {
 
 function DecisionLine({
   entry,
-  block,
   label,
   detail,
   title,
@@ -130,7 +147,6 @@ function DecisionLine({
   onAccept,
 }: Readonly<{
   entry: TriageEntry;
-  block?: DuplicateBlockPosition;
   label: string;
   detail: string;
   title: string;
@@ -139,11 +155,7 @@ function DecisionLine({
   onAccept: () => void;
 }>) {
   return (
-    <div
-      data-triage-suggestion
-      data-triage-block={block}
-      className="mt-1 flex min-w-0 items-center gap-2 pr-6 text-xs"
-    >
+    <div className="flex min-w-0 items-center gap-2 text-xs">
       <span
         className={cn(
           "shrink-0 font-medium",

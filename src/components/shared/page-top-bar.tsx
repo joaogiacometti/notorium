@@ -48,8 +48,8 @@ interface PageTopBarProps {
  * @example
  * <PageTopBar
  *   breadcrumb={{
- *     parent: { label: "Flashcards", href: "/flashcards", icon: "layers" },
- *     current: { label: "Biology / Cells" },
+ *     parent: { label: "Flashcards", href: "/flashcards", icon: "flashcards" },
+ *     current: { label: "Biology › Cells" },
  *   }}
  *   actions={<ActionsMenu />}
  * />
