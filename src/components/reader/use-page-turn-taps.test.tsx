@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listenForReadingChromeGestures } from "@/components/reader/reading-chrome-gestures";
-import { usePageTurnInput } from "@/components/reader/use-page-turn-input";
+import { usePageTurnTaps } from "@/components/reader/use-page-turn-taps";
 
 // jsdom lays nothing out, so the reading area is given a size.
 function sized<T extends Element>(element: T, left: number, width: number): T {
@@ -22,11 +22,11 @@ function Harness({
   rtl?: boolean;
   onTurn: (direction: 1 | -1) => void;
 }>) {
-  usePageTurnInput({ area, frames, rtl, onTurn });
+  usePageTurnTaps({ area, frames, rtl, onTurn });
   return null;
 }
 
-describe("usePageTurnInput", () => {
+describe("usePageTurnTaps", () => {
   let root: Root;
   let area: HTMLDivElement;
   let turns: Array<1 | -1>;
@@ -43,7 +43,6 @@ describe("usePageTurnInput", () => {
   afterEach(() => {
     act(() => root.unmount());
     document.body.replaceChildren();
-    vi.unstubAllGlobals();
   });
 
   function mount(
@@ -79,22 +78,6 @@ describe("usePageTurnInput", () => {
       target.dispatchEvent(click);
     });
     return click;
-  }
-
-  function pressKey(key: string, target: EventTarget = document.body) {
-    act(() => {
-      target.dispatchEvent(
-        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
-      );
-    });
-  }
-
-  function touchFirstDevice() {
-    const matchMedia = window.matchMedia;
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      ...matchMedia(query),
-      matches: query === "(pointer: coarse)",
-    }));
   }
 
   it("reads on from a tap on the right side and back from the left", () => {
@@ -183,41 +166,5 @@ describe("usePageTurnInput", () => {
 
     expect(turns).toEqual([1]);
     expect(change).toHaveBeenCalledTimes(1);
-  });
-
-  it("turns with the volume keys on touch devices, down reading on", () => {
-    touchFirstDevice();
-    mount();
-
-    pressKey("AudioVolumeDown");
-    pressKey("AudioVolumeUp");
-
-    expect(turns).toEqual([1, -1]);
-  });
-
-  it("leaves the volume keys to an open dialog", () => {
-    touchFirstDevice();
-    mount();
-    const dialog = document.createElement("div");
-    dialog.setAttribute("role", "dialog");
-    document.body.append(dialog);
-
-    pressKey("AudioVolumeDown");
-
-    expect(turns).toEqual([]);
-  });
-
-  it("leaves the volume keys alone on computers and while typing", () => {
-    mount();
-    pressKey("AudioVolumeDown");
-    expect(turns).toEqual([]);
-
-    touchFirstDevice();
-    mount();
-    const field = document.createElement("input");
-    document.body.append(field);
-    pressKey("AudioVolumeDown", field);
-
-    expect(turns).toEqual([]);
   });
 });

@@ -346,16 +346,13 @@ describe("EPUB and PDF reader shortcuts", () => {
         id: "reader-tap-turn",
         keys: ["Tap right side", "Tap left side"],
       }),
-      expect.objectContaining({
-        id: "reader-volume-turn",
-        keys: ["audiovolumedown", "audiovolumeup"],
-      }),
     ]);
     expect(
       getActiveShortcutCategories("/folders/f/documents/files/e"),
     ).toContain(ShortcutCategory.BookReader);
-    expect(
-      formatShortcutKeys(["arrowright", "pagedown", "audiovolumedown"]),
-    ).toEqual(["→", "Page Down", "Volume Down"]);
+    expect(formatShortcutKeys(["arrowright", "pagedown"])).toEqual([
+      "→",
+      "Page Down",
+    ]);
   });
 });

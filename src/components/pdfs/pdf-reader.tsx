@@ -41,7 +41,7 @@ import {
 } from "@/components/reader/reader-chrome";
 import type { ReaderSurfaceProps } from "@/components/reader/reader-detail";
 import { ReaderLoadError } from "@/components/reader/reader-load-error";
-import { usePageTurnInput } from "@/components/reader/use-page-turn-input";
+import { usePageTurnTaps } from "@/components/reader/use-page-turn-taps";
 import { useReadingPositionSave } from "@/components/reader/use-reading-position-save";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -219,7 +219,7 @@ function PdfPageColumn({
     surface: scroller,
     paused: contentsOpen,
   });
-  usePageTurnInput({
+  usePageTurnTaps({
     area: scroller,
     onTurn: (direction) => layout.turnScreen(direction, { padding, chrome }),
   });

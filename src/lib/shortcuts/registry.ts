@@ -305,14 +305,6 @@ export const shortcutRegistry: Shortcut[] = [
     category: ShortcutCategory.BookReader,
   },
   {
-    id: "reader-volume-turn",
-    kind: "keys",
-    keys: ["audiovolumedown", "audiovolumeup"],
-    description:
-      "Next or previous page on phones and tablets, where the browser passes the keys on",
-    category: ShortcutCategory.BookReader,
-  },
-  {
     id: "quiz-choose-option",
     kind: "keys",
     keys: ["1", "2", "3", "4", "5"],
@@ -403,8 +395,6 @@ const SHORTCUT_KEY_LABELS: Record<string, string> = {
   arrowright: "→",
   pageup: "Page Up",
   pagedown: "Page Down",
-  audiovolumedown: "Volume Down",
-  audiovolumeup: "Volume Up",
 };
 
 /**

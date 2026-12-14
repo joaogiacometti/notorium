@@ -37,7 +37,7 @@ import {
 import type { ReaderSurfaceProps } from "@/components/reader/reader-detail";
 import { ReaderLoadError } from "@/components/reader/reader-load-error";
 import { SelectionActionBar } from "@/components/reader/selection-action-bar";
-import { usePageTurnInput } from "@/components/reader/use-page-turn-input";
+import { usePageTurnTaps } from "@/components/reader/use-page-turn-taps";
 import { useReadingPositionSave } from "@/components/reader/use-reading-position-save";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -132,7 +132,7 @@ export function EpubReader({
   const atEnd = edges?.atEnd ?? lastChapter;
   useEpubPageKeys(view, docs, paged, step);
   useEpubOutsidePresses(docs);
-  usePageTurnInput({
+  usePageTurnTaps({
     area: view,
     frames: docs,
     rtl: view?.book.dir === "rtl",
@@ -171,8 +171,8 @@ export function EpubReader({
       follow(view.renderer.goTo({ index: next }));
   }
 
-  // Taps and volume keys step a page when paged; scrolled text moves a
-  // screenful instead of a chapter, so it reads on the same way.
+  // Side taps step a page when paged; scrolled text moves a screenful
+  // instead of a chapter, so it reads on the same way.
   function turn(direction: 1 | -1) {
     const renderer = view?.renderer;
     if (paged || !view || !renderer?.size) {
