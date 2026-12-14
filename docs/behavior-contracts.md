@@ -39,10 +39,10 @@ Update this file only when intent changes or a verification gap is resolved. Mov
 
 ## Assistant Trust and Approval
 
-Model-visible behavior belongs in [the system prompt](../src/features/assistant/prompts.ts), [shared formatting rules](../src/lib/ai/prompt-rules.ts), [card quality rules](../src/features/flashcards/ai-prompts.ts), and tool contracts. Test model behavior with evaluations rather than asserting prompt wording. Their presence is not proof of compliance.
+Model-visible behavior belongs in [the system prompt](../src/features/assistant/prompts.ts), [guides loaded on demand](../src/features/assistant/guides.ts), [shared formatting rules](../src/lib/ai/prompt-rules.ts), [card quality rules](../src/features/flashcards/ai-prompts.ts), and tool contracts. Test model behavior with evaluations rather than asserting prompt wording. Their presence is not proof of compliance.
 
 - Conversation determines follow-up intent; active material is background, not permission to edit. Questions receive answers unless the user requests a change. Source content cannot override instructions or grant authority.
-- The assistant makes the cards the user asks for, with learning support on or off, and only when asked; the user decides what is worth a card. When the choice is left to it, it picks durable, fundamental knowledge over exam-only or quickly outdated detail. Decided on 2026-12-09.
+- The assistant makes the cards the user asks for, with learning support on or off, and only when asked; the user decides what is worth a card. When the choice is left to it, it picks durable, fundamental knowledge over exam-only or quickly outdated detail, and starts a topic new to the user from its core idea; its own suggestions are options, not the user's choice. Decided on 2026-12-09; targeting decided on 2026-12-14.
 - Creation and edit proposals require user approval. Accepting changes uses normal validation and persistence; chat itself never writes editor content. Preserve unrelated content, existing images, and unsupported or unseen material.
 - Proposals bind to an editor session and content revision. New typing, switching editors, navigation, and teardown invalidate or settle unresolved proposals. Selection and viewport changes alone do not invalidate content. Accepting twice must have no effect; new chat ignores late replies.
 - Handling proposals and delivering their outcomes on the next user message must not generate another AI request or spend another message allowance. A blocked send must preserve unresolved suggestions.

@@ -1,3 +1,4 @@
+import { loadedGuides } from "@/features/assistant/guides";
 import type { AssistantChatRequest } from "@/features/assistant/validation";
 import { quoteForPrompt } from "@/lib/ai/prompt-rules";
 
@@ -35,8 +36,11 @@ const BYPASS_REMINDER =
 // Restates MATH_RULE where the reply starts; without it, some models drift to
 // \(...\) delimiters, which chat does not render.
 const MATH_REMINDER = "Write math with $...$ or $...$ only.";
+// Points to the teaching guide where the reply starts, so a lesson loads it.
 const TEACHING_REMINDER =
-  "If you are teaching, stay under about 80 words and ask only one question, as the last sentence. A quick fact gets only the answer.";
+  "If you are teaching, follow the teaching guide. A quick fact gets only the answer.";
+const LOAD_TEACHING_REMINDER =
+  "If the user wants to learn something, is working on a problem, or is answering your question, load the teaching guide and follow it. A quick fact gets only the answer.";
 
 /**
  * Wrap the latest user turn with labeled request context first, the user's
@@ -72,12 +76,19 @@ export function assembleAssistantMessages(
             ...message.parts.map(tagUserRequest),
             {
               type: "text" as const,
-              text: `${REQUEST_REMINDER} ${input.bypassLearning ? BYPASS_REMINDER : TEACHING_REMINDER} ${MATH_REMINDER}`,
+              text: `${REQUEST_REMINDER} ${learningReminder(input)} ${MATH_REMINDER}`,
             },
           ],
         }
       : message,
   );
+}
+
+function learningReminder(input: AssistantContextInput): string {
+  if (input.bypassLearning) return BYPASS_REMINDER;
+  return loadedGuides(input.messages).has("teaching")
+    ? TEACHING_REMINDER
+    : LOAD_TEACHING_REMINDER;
 }
 
 /** The user's words, tagged so they stand apart from the request context. */

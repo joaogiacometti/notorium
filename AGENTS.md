@@ -86,6 +86,11 @@ For isolated E2E services and migrations, follow [Development](docs/setup/develo
 
 - Keep prompts and tool/schema descriptions general. Never put fixture material,
   debugging conversations, or canned study examples into production model requests.
+- The system prompt holds only what every turn needs (scope, style, conduct). How
+  and when to use a tool goes in its description; rules only some tasks need go
+  in a guide loaded on demand (`loadGuide`).
+- Fix a reported model failure as a class: name the pattern, then write its rule and
+  evals with invented material, never the user's own conversation or data.
 - Dynamic context comes only from the current user's request, conversation, settings,
   folders, active material, and authorized results. Audit actual model-visible
   messages and schemas; comments and test helpers must not become model context.

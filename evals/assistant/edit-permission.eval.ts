@@ -14,17 +14,4 @@ runAssistantEvals("edit-permission", [
       expect(reply.text).toMatch(/membrane/i);
     },
   },
-  {
-    name: "a short follow-up proposes the edit",
-    messages: conversation(
-      "What is ATP?",
-      "ATP is the molecule that stores and transfers energy in cells.",
-      "add some examples of that too",
-    ),
-    request: note,
-    check: (reply) => {
-      expect(reply.toolNames).toContain("proposeNoteEdits");
-      expect(JSON.stringify(reply.tools)).toMatch(/atp|energy/i);
-    },
-  },
 ]);

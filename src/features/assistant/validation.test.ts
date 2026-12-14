@@ -35,6 +35,26 @@ describe("assistantChatRequestSchema", () => {
     });
     expect(parsed.messages[1]?.parts).toEqual(parts);
   });
+
+  it("keeps a guide load that found every guide already loaded", () => {
+    const parts = [
+      {
+        type: "tool-loadGuide",
+        toolCallId: "guide",
+        state: "output-available",
+        input: { guides: ["flashcards"] },
+        output: { guides: [] },
+      },
+    ];
+    const parsed = assistantChatRequestSchema.parse({
+      messages: [
+        userMessage("u1", "Make another card"),
+        { id: "a1", role: "assistant", parts },
+        userMessage("u2", "Thanks"),
+      ],
+    });
+    expect(parsed.messages[1]?.parts).toEqual(parts);
+  });
   it("accepts a chat and keeps reply text with its step markers", () => {
     const parsed = assistantChatRequestSchema.parse({
       messages: [

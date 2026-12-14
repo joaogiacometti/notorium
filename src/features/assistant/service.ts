@@ -13,6 +13,7 @@ import {
   type ListFoldersFunction,
   selectAssistantActiveTools,
 } from "@/features/assistant/tools";
+import { ASSISTANT_READ_TOOLS } from "@/features/assistant/types";
 import type { AssistantChatRequest } from "@/features/assistant/validation";
 import { getFolderPathRowsForUser } from "@/features/folders/queries";
 import { searchLibraryForUser } from "@/features/search/library-queries";
@@ -38,11 +39,11 @@ async function listFolderPathsForUser(
   return { paths: folders.map((folder) => folder.path) };
 }
 
-// One step for each read (search, folders), one to answer, and one to correct
-// an edit proposal the draft guards rejected (a valid proposal ends the reply,
-// so that step runs only after a rejection). Keep tool definitions stable for history; completed
+// One step for each read, one to answer, and one to correct an edit proposal
+// the draft guards rejected (a valid proposal ends the reply, so that step runs
+// only after a rejection). Keep tool definitions stable for history; completed
 // one-shot actions are hidden.
-const ASSISTANT_MAX_MODEL_STEPS = 4;
+const ASSISTANT_MAX_MODEL_STEPS = ASSISTANT_READ_TOOLS.length + 2;
 
 interface StreamAssistantReplyForUserInput {
   userId: string;
@@ -113,7 +114,7 @@ export async function streamAssistantReplyForUser({
         searchLibrary: bindLibrarySearchToUser(searchLibrary, userId),
         listFolders: bindFolderListToUser(listFolders, userId),
       },
-      { draft, documentDraft, context },
+      { draft, documentDraft, context, messages, bypassLearning },
     ),
     activeTools: selectAssistantActiveTools({
       draft,
@@ -122,6 +123,8 @@ export async function streamAssistantReplyForUser({
     }),
     maxModelSteps: ASSISTANT_MAX_MODEL_STEPS,
     stopAfterTools: ["showAnswerChoices"],
+    // loadGuide stays callable: a reply that loaded one guide may need another
+    // before its cards pass the guard, and a repeat load adds no text.
     singleUseTools: ["searchLibrary", "listFolders"],
     abortSignal,
     sessionId: chatId,

@@ -20,6 +20,10 @@ import {
   listFoldersOutputSchema,
 } from "@/features/assistant/folder-list-contract";
 import {
+  guideSelectionSchema,
+  loadedGuidesSchema,
+} from "@/features/assistant/guides";
+import {
   librarySearchInputSchema,
   librarySearchOutputSchema,
 } from "@/features/assistant/library-search-contract";
@@ -98,6 +102,7 @@ const unansweredToolPartSchema = z.object({
     "tool-proposeNoteEdits",
     "tool-searchLibrary",
     "tool-listFolders",
+    "tool-loadGuide",
     "tool-showAnswerChoices",
   ]),
   state: z.enum(["input-streaming", "input-available", "output-error"]),
@@ -113,6 +118,11 @@ const replyPartSchema = z.union([
     "tool-listFolders",
     listFoldersInputSchema,
     listFoldersOutputSchema,
+  ),
+  answeredToolPartSchema(
+    "tool-loadGuide",
+    guideSelectionSchema,
+    loadedGuidesSchema,
   ),
   answeredToolPartSchema(
     "tool-showAnswerChoices",

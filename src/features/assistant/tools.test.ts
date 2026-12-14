@@ -1,11 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { formatFolderPathsForModel } from "@/features/assistant/folder-list-contract";
+import type { GuideName } from "@/features/assistant/guides";
 import {
   buildAssistantTools,
   selectAssistantActiveTools,
 } from "@/features/assistant/tools";
 import type { AssistantChatRequest } from "@/features/assistant/validation";
+
+// Card proposals wait for the flashcards guide, as in a chat that loaded it.
+const FLASHCARDS_GUIDE: AssistantChatRequest["messages"] = [
+  {
+    id: "guide",
+    role: "assistant",
+    parts: [
+      {
+        type: "tool-loadGuide",
+        toolCallId: "guide",
+        state: "output-available",
+        input: { guides: ["flashcards"] },
+        output: { guides: ["flashcards"] },
+      },
+    ],
+  },
+];
 
 class EmptyToolReads {
   searchLibrary = async (): Promise<{ hits: [] }> => ({ hits: [] });
@@ -45,25 +63,70 @@ describe("assistant tool availability", () => {
       "proposeFlashcards",
       "searchLibrary",
       "listFolders",
+      "loadGuide",
       "showAnswerChoices",
       ...(editor ? [editor] : []),
     ]);
+  });
+  it("accepts cards once a later guide load in the same reply adds the flashcards guide", async () => {
+    const tools = buildAssistantTools(new EmptyToolReads());
+    const load = (guides: GuideName[]) =>
+      tools.loadGuide.execute?.(
+        { guides },
+        { toolCallId: "g", messages: [], context: {} },
+      );
+    const cards = {
+      cards: [{ front: "What does ATP store?", back: "Energy" }],
+      folder: "Biology",
+    };
+    await load(["teaching"]);
+    expect(await load(["teaching", "flashcards"])).toEqual({
+      guides: ["flashcards"],
+    });
+    expect(
+      (tools.proposeFlashcards.inputSchema as z.ZodType).safeParse(cards)
+        .success,
+    ).toBe(true);
+  });
+  it("rejects card proposals until the flashcards guide is loaded", () => {
+    const cards = {
+      cards: [{ front: "What does ATP store?", back: "Energy" }],
+      folder: "Biology",
+    };
+    const without = buildAssistantTools(new EmptyToolReads());
+    expect(
+      (without.proposeFlashcards.inputSchema as z.ZodType).safeParse(cards)
+        .success,
+    ).toBe(false);
+    const withGuide = buildAssistantTools(new EmptyToolReads(), {
+      messages: FLASHCARDS_GUIDE,
+    });
+    expect(
+      (withGuide.proposeFlashcards.inputSchema as z.ZodType).safeParse(cards)
+        .success,
+    ).toBe(true);
   });
   it("hides answer choices while learning support is off", () => {
     expect(selectAssistantActiveTools({ bypassLearning: true })).toEqual([
       "proposeFlashcards",
       "searchLibrary",
       "listFolders",
+      "loadGuide",
     ]);
   });
   it("retains every tool definition for history without executing write proposals", () => {
     const tools = buildAssistantTools(new EmptyToolReads());
-    expect(Object.keys(tools)).toHaveLength(6);
+    expect(Object.keys(tools)).toHaveLength(7);
     expect(
       Object.entries(tools)
         .filter(([, value]) => value.execute)
         .map(([name]) => name),
-    ).toEqual(["searchLibrary", "listFolders", "showAnswerChoices"]);
+    ).toEqual([
+      "searchLibrary",
+      "listFolders",
+      "loadGuide",
+      "showAnswerChoices",
+    ]);
     for (const definition of Object.values(tools)) {
       expect(
         JSON.stringify(z.toJSONSchema(definition.inputSchema as z.ZodType)),
@@ -80,6 +143,7 @@ describe("assistant tool availability", () => {
       blocks: [{ id: "b0", markdown: "Text" }],
     };
     const tools = buildAssistantTools(new EmptyToolReads(), {
+      messages: FLASHCARDS_GUIDE,
       documentDraft: note,
     });
     const schema = tools.proposeNoteEdits.inputSchema as z.ZodType;
@@ -95,6 +159,7 @@ describe("assistant tool availability", () => {
   });
   it("rejects a folder proposal that keeps the card's folder", () => {
     const tools = buildAssistantTools(new EmptyToolReads(), {
+      messages: FLASHCARDS_GUIDE,
       draft: {
         sessionId: "card",
         revision: 0,
@@ -117,8 +182,9 @@ describe("assistant tool availability", () => {
     expect(schema.safeParse(move("A::B::C::D::E")).success).toBe(false);
   });
   it("checks proposed cards' folder path", () => {
-    const schema = buildAssistantTools(new EmptyToolReads()).proposeFlashcards
-      .inputSchema as z.ZodType;
+    const schema = buildAssistantTools(new EmptyToolReads(), {
+      messages: FLASHCARDS_GUIDE,
+    }).proposeFlashcards.inputSchema as z.ZodType;
     const propose = (folder: string) => ({
       folder,
       cards: [{ front: "What does ATP store?", back: "Chemical energy" }],
@@ -149,8 +215,9 @@ describe("assistant tool availability", () => {
       "![cell](https://example.com/cell.png) Which organelle is shown?",
     ],
   ])("rejects a proposed card that cites %s", (_name, front) => {
-    const schema = buildAssistantTools(new EmptyToolReads()).proposeFlashcards
-      .inputSchema as z.ZodType;
+    const schema = buildAssistantTools(new EmptyToolReads(), {
+      messages: FLASHCARDS_GUIDE,
+    }).proposeFlashcards.inputSchema as z.ZodType;
     const result = schema.safeParse({
       folder: "Biology",
       cards: [
@@ -164,8 +231,9 @@ describe("assistant tool availability", () => {
     "Which inputs does cellular respiration use?",
     "What interval separates the note C from G?",
   ])("accepts a self-contained card: %s", (front) => {
-    const schema = buildAssistantTools(new EmptyToolReads()).proposeFlashcards
-      .inputSchema as z.ZodType;
+    const schema = buildAssistantTools(new EmptyToolReads(), {
+      messages: FLASHCARDS_GUIDE,
+    }).proposeFlashcards.inputSchema as z.ZodType;
     expect(
       schema.safeParse({
         folder: "Biology",
@@ -175,6 +243,7 @@ describe("assistant tool availability", () => {
   });
   it("rejects a proposed card that copies the card open in the editor", () => {
     const tools = buildAssistantTools(new EmptyToolReads(), {
+      messages: FLASHCARDS_GUIDE,
       draft: {
         sessionId: "card",
         revision: 0,
@@ -200,6 +269,7 @@ describe("assistant tool availability", () => {
   });
   it("accepts any new card while the open card is still empty", () => {
     const tools = buildAssistantTools(new EmptyToolReads(), {
+      messages: FLASHCARDS_GUIDE,
       draft: { sessionId: "card", revision: 0, front: "", back: "" },
     });
     const schema = tools.proposeFlashcards.inputSchema as z.ZodType;
@@ -214,6 +284,7 @@ describe("assistant tool availability", () => {
   });
   it("rejects a proposed card that asks what the card under review asks", () => {
     const tools = buildAssistantTools(new EmptyToolReads(), {
+      messages: FLASHCARDS_GUIDE,
       context: {
         kind: "review",
         front: "What is the **function** of the mitochondria?",

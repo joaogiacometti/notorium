@@ -25,6 +25,13 @@ import {
   listFoldersOutputSchema,
 } from "@/features/assistant/folder-list-contract";
 import {
+  availableGuides,
+  guideSelectionSchema,
+  guideText,
+  loadedGuides,
+  loadedGuidesSchema,
+} from "@/features/assistant/guides";
+import {
   formatLibraryHitsForModel,
   type LibrarySearchInput,
   type LibrarySearchOutput,
@@ -52,8 +59,8 @@ export interface AssistantReads {
  * Study assistant tools. The proposal tools have no `execute`: the call ends
  * the reply and the chat or the open editor shows the cards or edits for the
  * user to accept, so nothing is written without the user's click and the
- * route stays write-free. `searchLibrary` and `listFolders` run on the
- * server and only read, through injected user-bound functions. Proposal tools
+ * route stays write-free. `searchLibrary`, `listFolders`, and `loadGuide` run
+ * on the server and only read, through injected user-bound functions. Proposal tools
  * check calls in code (see edit-guards.ts), so the model corrects a rejected
  * call itself.
  *
@@ -64,13 +71,23 @@ export function buildAssistantTools(
   reads: AssistantReads,
   drafts: EditableDrafts = {},
 ) {
-  const { draft, documentDraft, context } = drafts;
+  const { draft, documentDraft, context, messages, bypassLearning } = drafts;
+  const usable = availableGuides({ bypassLearning });
+  // Guides loaded earlier in the chat or by this reply; card proposals wait
+  // for the flashcards guide, so cards always follow its rules.
+  const loaded = loadedGuides(messages);
+  const flashcardsGuideLoaded: EditGuard<unknown> = () =>
+    loaded.has("flashcards")
+      ? []
+      : [
+          'The flashcards guide is not loaded; expected a loadGuide call with "flashcards" first, then this call again',
+        ];
   const note = documentDraft?.kind === "note" ? documentDraft : undefined;
   const review = context?.kind === "review" ? context : undefined;
   return {
     proposeNoteEdits: tool({
       description:
-        "Propose requested changes to the current note draft, including conversational follow-ups. Questions stay in chat. Target visible content only and preserve everything else. Send one concrete proposal for review in the document; acceptance enters normal autosave, while discarded, skipped, or stale proposals are unapplied. Block ids are internal; never mention them in chat.",
+        "Propose requested changes to the current note draft, including conversational follow-ups. Target visible content only and preserve everything else. Send one concrete proposal for review in the document; acceptance enters normal autosave, while discarded, skipped, or stale proposals are unapplied. Block ids are internal to this tool; chat refers to content by its text.",
       inputSchema: guardEditSchema(
         noteEditsInputSchema,
         guardsFor(note, findNoteEditProblems),
@@ -79,24 +96,25 @@ export function buildAssistantTools(
     }),
     proposeFlashcardEdits: tool({
       description:
-        "Propose requested front, back, or folder changes to the current flashcard draft, including conversational follow-ups. Target this draft only when the request refers to it. Questions stay in chat. Send only changed fields in one call for per-field review inside the editor. Acceptance changes the unsaved draft; discarded, skipped, or stale fields remain unapplied.",
-      inputSchema: guardEditSchema(
-        flashcardEditsInputSchema,
-        guardsFor(draft, findFlashcardEditProblems),
-      ),
+        "Propose requested front, back, or folder changes to the current flashcard draft, including conversational follow-ups. Target this draft only when the request refers to it. Follow the flashcards guide, loaded first with loadGuide. Send only changed fields in one call for per-field review inside the editor. Acceptance changes the unsaved draft; discarded, skipped, or stale fields remain unapplied.",
+      inputSchema: guardEditSchema(flashcardEditsInputSchema, [
+        flashcardsGuideLoaded,
+        ...guardsFor(draft, findFlashcardEditProblems),
+      ]),
       outputSchema: flashcardEditsOutputSchema,
     }),
     proposeFlashcards: tool({
       description:
-        "Propose new flashcards. They appear in chat, where the user keeps or leaves out each card, edits it, and creates the ones kept. Use it for every request for new cards, whether from the conversation, open material, or a topic, and to correct cards proposed earlier, whatever editor is open; proposeFlashcardEdits only changes the card open in the editor. Send every card in one call. With no count given, write one card per key idea of the request, adding a card on why or how it works, or one applying it, only for the most important ideas. Call listFolders first to choose the folder. Only created outcomes mean a card was saved; dismissed and skipped cards were not.",
+        "Propose new flashcards. They appear in chat, where the user keeps or leaves out each card, edits it, and creates the ones kept. Use it for every request for new cards, whether from the conversation, open material, or a topic, and to correct cards proposed earlier, whatever editor is open; proposeFlashcardEdits changes only the card open in the editor. Write the cards by the flashcards guide, loaded first with loadGuide. Send every card in one call, with a folder chosen from listFolders. Only created outcomes mean a card was saved; dismissed and skipped cards were not.",
       inputSchema: guardEditSchema(flashcardProposalInputSchema, [
+        flashcardsGuideLoaded,
         (input) => findFlashcardProposalProblems(input, { review, draft }),
       ]),
       outputSchema: flashcardProposalOutputSchema,
     }),
     searchLibrary: tool({
       description:
-        "Search the user's library only when asked to find their own material, at most once per reply. Keyword matching ignores case and accents and tolerates small typos; it does not match by meaning. Returns short excerpts, already linked in chat. Summarize them briefly without repeating links or claiming to read full documents. No hits means these terms did not match, not proof the topic is absent. Read-only; no review is needed.",
+        "Search the user's library only when asked to find their own material, at most once per reply. Keyword matching ignores case and accents and tolerates small typos; it matches words, not meaning. Returns short excerpts, already linked in chat: summarize them briefly as excerpts of longer documents, leaving the links to the chat. No hits means these terms did not match, not proof the topic is absent. Read-only; no review is needed.",
       inputSchema: librarySearchInputSchema,
       outputSchema: librarySearchOutputSchema,
       execute: (input) => reads.searchLibrary(input),
@@ -107,7 +125,7 @@ export function buildAssistantTools(
     }),
     listFolders: tool({
       description:
-        "List the user's folder paths. Call it before saying which folder material belongs in or proposing a card's folder; never guess folder names. At most once per reply. Read-only; no review is needed.",
+        "List the user's folder paths. Call it before saying which folder material belongs in or proposing a card's folder: folder names come only from this list, and the current folder is not automatically the best fit. At most once per reply. Read-only; no review is needed.",
       inputSchema: listFoldersInputSchema,
       outputSchema: listFoldersOutputSchema,
       execute: () => reads.listFolders(),
@@ -116,9 +134,29 @@ export function buildAssistantTools(
         value: formatFolderPathsForModel(output),
       }),
     }),
+    loadGuide: tool({
+      description:
+        'Load guides with the rules for a kind of task, before acting on it: "teaching" whenever the user wants to learn or understand something, is working on a problem, or answers a question you asked, for explaining, checking understanding, and giving hints; "flashcards" for writing, editing, or giving feedback on cards; "learning summary" for summarizing what the user studied. Load every guide the reply needs in one call; loaded guides stay in the conversation. Direct requests such as quick facts, finding material, and note edits need none. Read-only; no review is needed.',
+      inputSchema: guideSelectionSchema,
+      outputSchema: loadedGuidesSchema,
+      execute: ({ guides: requested }) => {
+        const guides = [...new Set(requested)].filter(
+          (name) => usable.includes(name) && !loaded.has(name),
+        );
+        for (const name of guides) loaded.add(name);
+        return { guides };
+      },
+      // The text comes from the server on every turn, never from the stored
+      // output a client sends back with the history, and only for guides this
+      // chat can still use (teaching drops out once learning support is off).
+      toModelOutput: ({ output }) => ({
+        type: "text",
+        value: guideText(output.guides.filter((name) => usable.includes(name))),
+      }),
+    }),
     showAnswerChoices: tool({
       description:
-        "Show a question with clickable answers. The question goes here and is shown to the user, so write no chat text with this call, unless a prerequisite must be explained first; chat text must never ask or restate the question. Use it only when the user asks for options or has already been unable to answer a free-text question on the idea. Never use it for a first check of an idea: producing an answer teaches more than recognizing one, so those are free-text questions in chat. Call once as the end of the reply. Do not reveal the correct option. The selected option arrives as the next user message; evaluate it before moving on.",
+        "Show a question with clickable answers. Use it only when the user asks for options or has already been unable to answer a free-text question on the idea; first checks of an idea are free-text questions in chat, because producing an answer teaches more than recognizing one. The question goes here and is shown to the user, so send it without chat text unless a prerequisite must be explained first, and keep the question itself out of chat. Call once as the end of the reply, keeping the correct option hidden. The selected option arrives as the next user message; evaluate it before moving on.",
       inputSchema: answerChoicesSchema,
       outputSchema: answerChoicesSchema,
       execute: (input) => input,
@@ -131,10 +169,9 @@ export function buildAssistantTools(
   };
 }
 
-type EditableDrafts = Pick<
-  AssistantChatRequest,
-  "draft" | "documentDraft" | "context"
->;
+type EditableDrafts = Partial<
+  Pick<AssistantChatRequest, "draft" | "documentDraft" | "context" | "messages">
+> & { bypassLearning?: boolean };
 
 // Without the material a rule checks against, the tool needs no guard.
 function guardsFor<Input, Draft>(
@@ -149,20 +186,19 @@ export type AssistantTools = InferUITools<
 >;
 
 /**
- * Expose card proposals, search, folders, answer choices unless learning
- * support is off, and only the editor supported by current context.
- * Completed one-shot tools are hidden by the streaming layer.
- * @example selectAssistantActiveTools({}); // proposals, search, folders, answer choices
+ * Expose card proposals, search, folders, guides, answer choices unless
+ * learning support is off, and only the editor supported by
+ * current context. Completed one-shot tools are hidden by the streaming layer.
+ * @example selectAssistantActiveTools({}); // proposals, search, folders, guides, answer choices
  */
 export function selectAssistantActiveTools(
-  context: Pick<AssistantChatRequest, "draft" | "documentDraft"> & {
-    bypassLearning?: boolean;
-  },
+  context: EditableDrafts,
 ): Array<keyof ReturnType<typeof buildAssistantTools>> {
   const base: Array<keyof ReturnType<typeof buildAssistantTools>> = [
     "proposeFlashcards",
     "searchLibrary",
     "listFolders",
+    "loadGuide",
   ];
   if (!context.bypassLearning) base.push("showAnswerChoices");
   if (context.draft) return [...base, "proposeFlashcardEdits"];

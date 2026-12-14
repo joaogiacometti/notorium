@@ -8,6 +8,15 @@ import type { AssistantTools } from "@/features/assistant/tools";
  */
 export type AssistantUIMessage = UIMessage<unknown, never, AssistantTools>;
 
+/**
+ * Server-run reads: the model takes another step to answer from each result.
+ */
+export const ASSISTANT_READ_TOOLS = [
+  "searchLibrary",
+  "listFolders",
+  "loadGuide",
+] as const satisfies readonly (keyof AssistantTools)[];
+
 /** A `proposeFlashcards` tool call as stored in an assistant message. */
 export type AssistantFlashcardProposalPart = Extract<
   AssistantUIMessage["parts"][number],

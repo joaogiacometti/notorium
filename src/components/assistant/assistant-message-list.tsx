@@ -15,7 +15,10 @@ import {
   preloadAssistantRichReply,
 } from "@/components/assistant/assistant-rich-reply";
 import type { FlashcardProposalControls } from "@/components/assistant/use-flashcard-proposals";
-import type { AssistantUIMessage } from "@/features/assistant/types";
+import {
+  ASSISTANT_READ_TOOLS,
+  type AssistantUIMessage,
+} from "@/features/assistant/types";
 import {
   isAssistantReplyInFlight,
   readFlashcardProposalParts,
@@ -165,6 +168,10 @@ function AssistantMessageBubble({
   );
 }
 
+const READ_TOOL_PART_TYPES = new Set<string>(
+  ASSISTANT_READ_TOOLS.map((name) => `tool-${name}`),
+);
+
 // A server-run tool finished (or a new step began) and no text followed yet.
 function awaitsNextStep(message: AssistantUIMessage): boolean {
   const last = message.parts.at(-1);
@@ -172,7 +179,8 @@ function awaitsNextStep(message: AssistantUIMessage): boolean {
   if (last.type === "step-start") return true;
   if (last.type === "text") return last.text.trim() === "";
   return (
-    (last.type === "tool-searchLibrary" || last.type === "tool-listFolders") &&
+    READ_TOOL_PART_TYPES.has(last.type) &&
+    "state" in last &&
     last.state === "output-available"
   );
 }

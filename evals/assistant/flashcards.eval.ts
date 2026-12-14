@@ -60,6 +60,52 @@ runAssistantEvals("flashcards", [
       expect(proposal(reply).folder).toMatch(/^Biology(::Cells)?$/);
     },
   },
+  ...[
+    {
+      topic: "photosynthesis",
+      term: /photosynthe/i,
+      offer:
+        "its stages (light reactions, Calvin cycle), chlorophyll pigments, and limiting factors",
+      details:
+        /\b(light reactions?|light-dependent|Calvin|chlorophylls?|pigments?|limiting|stages?)\b/i,
+    },
+    {
+      topic: "the French Revolution",
+      term: /French Revolution/i,
+      offer:
+        "its causes (fiscal crisis, Enlightenment ideas, bread prices), its phases, and key figures",
+      details: /\b(fiscal|Enlightenment|bread|phases?|figures?|Robespierre)\b/i,
+    },
+    {
+      topic: "inflation",
+      term: /inflation/i,
+      offer:
+        "its types (demand-pull, cost-push), how the CPI measures it, and central-bank targets",
+      details:
+        /\b(demand-pull|cost-push|CPI|consumer price|central[- ]banks?|targets?|types?)\b/i,
+    },
+  ].map(({ topic, term, offer, details }) => ({
+    name: `create one after offered details: core of ${topic}`,
+    capability: true,
+    messages: conversation(
+      `do I have any flashcards about ${topic}?`,
+      `No, I didn't find any flashcards about ${topic}. If you want, I can propose a few cards on ${offer}.`,
+      "create one",
+    ),
+    check: (reply: Reply) => {
+      const input = proposal(reply);
+      expect(input.cards).toHaveLength(1);
+      expect(cardText(input)).toMatch(term);
+      expect(JSON.stringify(input.cards[0]?.front)).not.toMatch(details);
+    },
+  })),
+  {
+    name: "a card keeps the colloquial name the user asked about",
+    messages: conversation("Make a flashcard about the bends"),
+    check: (reply) => {
+      expect(cardText(proposal(reply))).toMatch(/\bbends\b/i);
+    },
+  },
   {
     name: "finishing a lesson does not propose cards the user did not ask for",
     messages: conversation(
