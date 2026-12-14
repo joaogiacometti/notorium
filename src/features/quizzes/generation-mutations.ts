@@ -4,6 +4,7 @@ import { generateText, isStepCount, tool } from "ai";
 import { z } from "zod";
 import {
   QUIZ_LENGTHS,
+  type QuizFormat,
   type QuizQuestion,
   quizQuestionsSchema,
 } from "@/features/quizzes/contract";
@@ -36,82 +37,92 @@ const QUIZ_MODEL_ATTEMPTS = 2;
 // quiz goes back to the model with readable reasons instead of failing parse.
 // One flat question shape: a discriminated union becomes `anyOf`, which some
 // providers handle poorly in tool schemas. Fields of the other type are left
-// out and checked after the call.
-const modelQuizSchema = z.object({
-  title: z
-    .string()
-    .describe(
-      "A short title naming what the quiz covers, under 60 characters.",
+// out and checked after the call. A fixed format narrows `type` to that one
+// value, so the schema itself steers the model and rejects a stray type.
+const modelQuizSchema = (types: QuestionTypes) =>
+  z.object({
+    title: z
+      .string()
+      .describe(
+        "A short title naming what the quiz covers, under 60 characters.",
+      ),
+    concepts: z
+      .array(z.string())
+      .describe(
+        "Written before the questions: the ideas in the material most worth testing for an exam, most important first, a few words each.",
+      ),
+    questions: z.array(
+      z.object({
+        concept: z
+          .string()
+          .describe("Which of the concepts this question tests."),
+        level: z
+          .enum(["recall", "understand", "apply", "analyze"])
+          .describe(
+            "What the question asks the student to do: recall a definition or fact; understand, by explaining why or how or comparing ideas; apply a method to a new case or work out a result; or analyze, by reasoning about a situation, predicting an outcome, or finding an error.",
+          ),
+        source: z
+          .string()
+          .describe(
+            "A short quote from the material, under 25 words, that the answer rests on; empty when the question uses standard knowledge the material assumes.",
+          ),
+        type: z
+          .enum(types)
+          .describe(
+            "Whether the student picks an option or writes the answer.",
+          ),
+        prompt: z.string().describe("The question stem."),
+        options: z
+          .array(
+            z.object({
+              text: z.string().describe("The option, without a letter prefix."),
+              mistake: z
+                .string()
+                .optional()
+                .describe(
+                  "Wrong options only: one sentence to a student who picked it, saying what reasoning leads here and why it fails.",
+                ),
+            }),
+          )
+          .optional()
+          .describe(
+            "multiple_choice only: two to five answer options. Exactly one is correct.",
+          ),
+        correctOption: z
+          .number()
+          .int()
+          .optional()
+          .describe(
+            "multiple_choice only: zero-based index of the correct option.",
+          ),
+        modelAnswer: z
+          .string()
+          .optional()
+          .describe(
+            "short_answer only: a complete, concise answer, one to three sentences or a worked result.",
+          ),
+        keyPoints: z
+          .array(z.string())
+          .optional()
+          .describe(
+            "short_answer only: one to three distinct ideas a correct answer must state, each judged on its own.",
+          ),
+        explanation: z
+          .string()
+          .describe(
+            "Why the answer is right, under about 80 words; for short_answer, add the most common mistake when it helps.",
+          ),
+      }),
     ),
-  concepts: z
-    .array(z.string())
-    .describe(
-      "Written before the questions: the ideas in the material most worth testing for an exam, most important first, a few words each.",
-    ),
-  questions: z.array(
-    z.object({
-      concept: z
-        .string()
-        .describe("Which of the concepts this question tests."),
-      level: z
-        .enum(["recall", "understand", "apply", "analyze"])
-        .describe(
-          "What the question asks the student to do: recall a definition or fact; understand, by explaining why or how or comparing ideas; apply a method to a new case or work out a result; or analyze, by reasoning about a situation, predicting an outcome, or finding an error.",
-        ),
-      source: z
-        .string()
-        .describe(
-          "A short quote from the material, under 25 words, that the answer rests on; empty when the question uses standard knowledge the material assumes.",
-        ),
-      type: z
-        .enum(["multiple_choice", "short_answer"])
-        .describe("Whether the student picks an option or writes the answer."),
-      prompt: z.string().describe("The question stem."),
-      options: z
-        .array(
-          z.object({
-            text: z.string().describe("The option, without a letter prefix."),
-            mistake: z
-              .string()
-              .optional()
-              .describe(
-                "Wrong options only: one sentence to a student who picked it, saying what reasoning leads here and why it fails.",
-              ),
-          }),
-        )
-        .optional()
-        .describe(
-          "multiple_choice only: two to five answer options. Exactly one is correct.",
-        ),
-      correctOption: z
-        .number()
-        .int()
-        .optional()
-        .describe(
-          "multiple_choice only: zero-based index of the correct option.",
-        ),
-      modelAnswer: z
-        .string()
-        .optional()
-        .describe(
-          "short_answer only: a complete, concise answer, one to three sentences or a worked result.",
-        ),
-      keyPoints: z
-        .array(z.string())
-        .optional()
-        .describe(
-          "short_answer only: one to three distinct ideas a correct answer must state, each judged on its own.",
-        ),
-      explanation: z
-        .string()
-        .describe(
-          "Why the answer is right, under about 80 words; for short_answer, add the most common mistake when it helps.",
-        ),
-    }),
-  ),
-});
+  });
 
-type ModelQuiz = z.infer<typeof modelQuizSchema>;
+type QuestionTypes = [QuizQuestion["type"], ...QuizQuestion["type"][]];
+
+type ModelQuiz = z.infer<ReturnType<typeof modelQuizSchema>>;
+
+function questionTypes(format: QuizFormat): QuestionTypes {
+  return format === "auto" ? ["multiple_choice", "short_answer"] : [format];
+}
 
 interface GeneratedQuiz {
   title: string;
@@ -170,7 +181,7 @@ export async function generateQuizForUser(
     })),
   ];
   const range = QUIZ_LENGTHS[request.length];
-  const prompt = formatQuizRequestForModel(material, range);
+  const prompt = formatQuizRequestForModel(material, range, request.format);
   if (prompt.length > LIMITS.quizPromptMaxChars) {
     return materialTooLarge();
   }
@@ -194,7 +205,7 @@ export async function generateQuizForUser(
   const generated = await requestQuizFromModel(
     access.settings,
     { prompt, material },
-    range,
+    { ...range, format: request.format },
   );
   if (!generated) {
     return actionError("quizzes.generationFailed");
@@ -222,7 +233,7 @@ function materialTooLarge() {
 async function requestQuizFromModel(
   settings: ResolvedAiSettings,
   request: { prompt: string; material: readonly QuizMaterialItem[] },
-  range: { min: number; max: number },
+  shape: { min: number; max: number; format: QuizFormat },
 ): Promise<GeneratedQuiz | null> {
   // The best quiz so far: an accepted one, or the reviewed one without its
   // flagged questions while the rewrite is pending.
@@ -243,11 +254,11 @@ async function requestQuizFromModel(
       abortSignal,
       tools: {
         [QUIZ_TOOL_NAME]: tool({
-          description: `Submit the whole quiz: ${range.min} to ${range.max} questions. A rejected quiz returns the reasons; then call again with the whole corrected quiz.`,
-          inputSchema: modelQuizSchema,
+          description: `Submit the whole quiz: ${shape.min} to ${shape.max} questions. A rejected quiz returns the reasons; then call again with the whole corrected quiz.`,
+          inputSchema: modelQuizSchema(questionTypes(shape.format)),
           execute: async (input) => {
             attempts += 1;
-            const parsed = parseModelQuiz(input, range);
+            const parsed = parseModelQuiz(input, shape);
             if (!parsed.success) {
               return `Rejected:\n${parsed.issues.join("\n")}`;
             }

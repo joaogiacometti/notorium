@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { QUIZ_LENGTH_OPTIONS } from "@/features/quizzes/contract";
+import {
+  DEFAULT_QUIZ_FORMAT,
+  QUIZ_FORMAT_OPTIONS,
+  QUIZ_LENGTH_OPTIONS,
+} from "@/features/quizzes/contract";
 import { LIMITS } from "@/lib/config/limits";
 import { idSchema, uniqueIdsSchema } from "@/lib/validations/schemas";
 
@@ -14,10 +18,10 @@ const quizTitleSchema = z
 
 /**
  * One quiz generation: the notes and PDFs it reads, from the folder's subtree,
- * and its length. PDF text comes from the browser, which reads the file. An
- * empty title lets the model name the quiz.
+ * its length, and its question format. PDF text comes from the browser, which
+ * reads the file. An empty title lets the model name the quiz.
  *
- * @example generateQuizRequestSchema.parse({ folderId, noteIds, pdfs: [], length: "medium" });
+ * @example generateQuizRequestSchema.parse({ folderId, noteIds, pdfs: [], length: "medium", format: "auto" });
  */
 export const generateQuizRequestSchema = z
   .strictObject({
@@ -44,6 +48,8 @@ export const generateQuizRequestSchema = z
         "PDF text is too long.",
       ),
     length: z.enum(QUIZ_LENGTH_OPTIONS),
+    // Defaulted so a tab loaded before the picker existed still generates.
+    format: z.enum(QUIZ_FORMAT_OPTIONS).default(DEFAULT_QUIZ_FORMAT),
     title: z.string().trim().max(LIMITS.quizTitleMax).optional(),
   })
   .refine(

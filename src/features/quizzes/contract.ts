@@ -20,6 +20,20 @@ export const DEFAULT_QUIZ_LENGTH: QuizLength = "medium";
 
 const QUIZ_MAX_QUESTIONS = QUIZ_LENGTHS.long.max;
 
+/**
+ * Which question types a quiz uses: `auto` lets the model pick each
+ * question's type from what it asks; the others fix every question to one.
+ */
+export const QUIZ_FORMAT_OPTIONS = [
+  "auto",
+  "multiple_choice",
+  "short_answer",
+] as const;
+
+export type QuizFormat = (typeof QUIZ_FORMAT_OPTIONS)[number];
+
+export const DEFAULT_QUIZ_FORMAT: QuizFormat = "auto";
+
 /** Answer options per multiple-choice question; letters are added on screen. */
 export const QUIZ_OPTIONS_MIN = 2;
 export const QUIZ_OPTIONS_MAX = 5;

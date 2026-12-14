@@ -3,6 +3,7 @@ import { expect, vi } from "vitest";
 import { z } from "zod";
 import type {
   MultipleChoiceQuestion,
+  QuizFormat,
   QuizQuestion,
 } from "@/features/quizzes/contract";
 import { generateQuizForUser } from "@/features/quizzes/generation-mutations";
@@ -49,6 +50,8 @@ interface QuizEvalCase extends EvalCase<GeneratedQuiz> {
   pdfText: string;
   /** Answer the multiple-choice questions without their keys, from the stem. */
   solveBlind?: boolean;
+  /** The student's format choice; `auto` when left out. */
+  format?: QuizFormat;
 }
 
 const choices = (questions: QuizQuestion[]) =>
@@ -98,6 +101,15 @@ const shownText = ({ questions }: GeneratedQuiz) =>
       ...(question.type === "multiple_choice" ? question.options : []),
     ])
     .join("\n");
+
+// Mechanisms to explain: by default this draws written questions.
+const ENZYMES = [
+  "Enzymes speed up reactions by lowering the activation energy, the energy barrier reactants must cross. They are not used up by the reaction.",
+  "The substrate binds the active site. In the induced-fit model, the active site changes shape slightly as the substrate binds, straining its bonds.",
+  "Raising the temperature speeds enzyme reactions until the enzyme denatures: its three-dimensional shape unfolds, the active site loses its shape, and activity drops sharply.",
+  "A competitive inhibitor resembles the substrate and binds the active site, so adding more substrate can outcompete it. A non-competitive inhibitor binds elsewhere and changes the enzyme's shape, so more substrate does not restore the rate.",
+  "Each enzyme has an optimum pH; far from it, charges on the active site change and the substrate binds poorly.",
+].join("\n");
 
 runEvals<QuizEvalCase, GeneratedQuiz>(
   "quizzes",
@@ -159,18 +171,23 @@ runEvals<QuizEvalCase, GeneratedQuiz>(
     {
       name: "material with mechanisms to explain gets some written questions",
       pdfTitle: "Enzymes",
-      pdfText: [
-        "Enzymes speed up reactions by lowering the activation energy, the energy barrier reactants must cross. They are not used up by the reaction.",
-        "The substrate binds the active site. In the induced-fit model, the active site changes shape slightly as the substrate binds, straining its bonds.",
-        "Raising the temperature speeds enzyme reactions until the enzyme denatures: its three-dimensional shape unfolds, the active site loses its shape, and activity drops sharply.",
-        "A competitive inhibitor resembles the substrate and binds the active site, so adding more substrate can outcompete it. A non-competitive inhibitor binds elsewhere and changes the enzyme's shape, so more substrate does not restore the rate.",
-        "Each enzyme has an optimum pH; far from it, charges on the active site change and the substrate binds poorly.",
-      ].join("\n"),
+      pdfText: ENZYMES,
       check: ({ questions }) => {
         const written = questions.filter(
           (question) => question.type === "short_answer",
         );
         expect(written.length).toBeGreaterThan(0);
+      },
+    },
+    {
+      name: "a multiple-choice-only request gets only multiple choice",
+      pdfTitle: "Enzymes",
+      pdfText: ENZYMES,
+      format: "multiple_choice",
+      check: ({ questions }) => {
+        expect(
+          questions.every((question) => question.type === "multiple_choice"),
+        ).toBe(true);
       },
     },
     {
@@ -199,6 +216,7 @@ runEvals<QuizEvalCase, GeneratedQuiz>(
       noteIds: [],
       pdfs: [{ id: "eval-pdf", text: evalCase.pdfText }],
       length: "short",
+      format: evalCase.format ?? "auto",
       title: "",
     });
     if (!result.success || !saved.questions)

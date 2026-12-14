@@ -23,9 +23,12 @@ import {
 import { FieldGroup } from "@/components/ui/field";
 import type { FolderOption } from "@/features/folders/types";
 import {
+  DEFAULT_QUIZ_FORMAT,
   DEFAULT_QUIZ_LENGTH,
+  QUIZ_FORMAT_OPTIONS,
   QUIZ_LENGTH_OPTIONS,
   QUIZ_LENGTHS,
+  type QuizFormat,
   type QuizLength,
 } from "@/features/quizzes/contract";
 import type { QuizSources } from "@/features/quizzes/types";
@@ -37,7 +40,24 @@ const LENGTH_LABELS = {
   short: "Short",
   medium: "Medium",
   long: "Long",
-} as const;
+} as const satisfies Record<QuizLength, string>;
+
+const LENGTH_OPTIONS = QUIZ_LENGTH_OPTIONS.map((value) => ({
+  value,
+  label: LENGTH_LABELS[value],
+  hint: `${QUIZ_LENGTHS[value].min}–${QUIZ_LENGTHS[value].max} questions`,
+}));
+
+const FORMAT_LABELS = {
+  auto: { label: "Auto", hint: "Best type per question" },
+  multiple_choice: { label: "Multiple choice", hint: "Pick an option" },
+  short_answer: { label: "Written", hint: "Write the answer" },
+} as const satisfies Record<QuizFormat, { label: string; hint: string }>;
+
+const FORMAT_OPTIONS = QUIZ_FORMAT_OPTIONS.map((value) => ({
+  value,
+  ...FORMAT_LABELS[value],
+}));
 
 interface CreateQuizDialogProps {
   folderId?: string;
@@ -48,7 +68,7 @@ interface CreateQuizDialogProps {
 }
 
 /**
- * Picks the notes, PDFs, and length of a new quiz, then closes while the quiz
+ * Picks the notes, PDFs, length, and format of a new quiz, then closes while the quiz
  * generates in the background (see `startQuizGeneration`).
  *
  * @example {target ? <CreateQuizDialog folderId={target.folderId} onClose={clear} /> : null}
@@ -115,7 +135,7 @@ export function CreateQuizDialog({
               Retry
             </Button>
           </p>
-        ) : sources.data && !sources.isFetching ? (
+        ) : sources.data ? (
           <CreateQuizForm
             key={activeFolderId}
             folderId={activeFolderId}
@@ -155,6 +175,21 @@ function CreateQuizForm({
     () => new Set(sources.notes.map((note) => note.id)),
   );
   const [length, setLength] = useState<QuizLength>(DEFAULT_QUIZ_LENGTH);
+  const [format, setFormat] = useState<QuizFormat>(DEFAULT_QUIZ_FORMAT);
+  // The form opens on the cached list while a fresh one loads, so the dialog
+  // shows at once. When the fresh list differs, keep the picks that still
+  // exist and select what is new the way a fresh form would.
+  const [shownSources, setShownSources] = useState(sources);
+  if (sources !== shownSources) {
+    setShownSources(sources);
+    setSelected(
+      refreshSelection(selected, {
+        before: shownSources,
+        after: sources,
+        useAll,
+      }),
+    );
+  }
   const selectedPdfs = sources.pdfs.filter((pdf) => selected.has(pdf.id));
   const reads = useQueries({
     queries: selectedPdfs.map((pdf) => quizPdfTextQuery(pdf.url)),
@@ -200,6 +235,7 @@ function CreateQuizForm({
             noteIds: material.noteIds,
             pdfs: material.pdfs,
             length,
+            format,
           },
           {
             queryClient,
@@ -220,7 +256,18 @@ function CreateQuizForm({
           pdfReads={pdfReads}
           material={material}
         />
-        <QuizLengthPicker value={length} onChange={setLength} />
+        <SegmentedPicker
+          legend="Length"
+          options={LENGTH_OPTIONS}
+          value={length}
+          onChange={setLength}
+        />
+        <SegmentedPicker
+          legend="Question format"
+          options={FORMAT_OPTIONS}
+          value={format}
+          onChange={setFormat}
+        />
         <FormDialogFooter
           pending={false}
           idleLabel="Generate quiz"
@@ -232,31 +279,37 @@ function CreateQuizForm({
   );
 }
 
-function QuizLengthPicker({
+function SegmentedPicker<T extends string>({
+  legend,
+  options,
   value,
   onChange,
-}: Readonly<{ value: QuizLength; onChange: (length: QuizLength) => void }>) {
+}: Readonly<{
+  legend: string;
+  options: ReadonlyArray<{ value: T; label: string; hint: string }>;
+  value: T;
+  onChange: (value: T) => void;
+}>) {
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium">Length</legend>
+      <legend className="mb-2 text-sm font-medium">{legend}</legend>
       <div className="grid grid-cols-3 gap-2">
-        {QUIZ_LENGTH_OPTIONS.map((option) => {
-          const selected = option === value;
-          const { min, max } = QUIZ_LENGTHS[option];
+        {options.map((option) => {
+          const selected = option.value === value;
           return (
             <button
-              key={option}
+              key={option.value}
               type="button"
               aria-pressed={selected}
-              onClick={() => onChange(option)}
+              onClick={() => onChange(option.value)}
               className={cn(
-                "flex flex-col items-center gap-0.5 rounded-md border px-3 py-2 text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                "flex flex-col items-center gap-0.5 rounded-md border px-3 py-2 text-center text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 selected && "border-primary bg-muted hover:bg-muted",
               )}
             >
-              <span className="font-medium">{LENGTH_LABELS[option]}</span>
+              <span className="font-medium">{option.label}</span>
               <span className="text-xs text-muted-foreground tabular-nums">
-                {min}–{max} questions
+                {option.hint}
               </span>
             </button>
           );
@@ -264,4 +317,28 @@ function QuizLengthPicker({
       </div>
     </fieldset>
   );
+}
+
+/**
+ * The selection after the source list refreshes: picks that no longer exist
+ * drop out, new notes join as notes start selected, and under "Use all" new
+ * PDFs join too.
+ *
+ * @example refreshSelection(selected, { before: cached, after: fresh, useAll: false });
+ */
+function refreshSelection(
+  selected: ReadonlySet<string>,
+  lists: { before: QuizSources; after: QuizSources; useAll: boolean },
+): Set<string> {
+  const { before, after, useAll } = lists;
+  const known = new Set(
+    [...before.notes, ...before.pdfs].map((item) => item.id),
+  );
+  const current = new Set(
+    [...after.notes, ...after.pdfs].map((item) => item.id),
+  );
+  const added = [...after.notes, ...(useAll ? after.pdfs : [])]
+    .map((item) => item.id)
+    .filter((id) => !known.has(id));
+  return new Set([...[...selected].filter((id) => current.has(id)), ...added]);
 }

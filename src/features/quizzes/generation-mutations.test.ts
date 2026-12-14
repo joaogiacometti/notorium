@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { QuizQuestion } from "@/features/quizzes/contract";
+import type { QuizFormat, QuizQuestion } from "@/features/quizzes/contract";
 import { LIMITS } from "@/lib/config/limits";
 import { FakeDailyRateLimiter } from "@/test/fake-daily-rate-limiter";
 import { createFakeGeneratedToolCallsModel } from "@/test/fake-streaming-model";
@@ -143,6 +143,7 @@ function useModels(
 async function generate(
   noteIds = ["note-1"],
   pdfs: Array<{ id: string; text: string }> = [],
+  format: QuizFormat = "auto",
 ) {
   const { generateQuizForUser } = await import(
     "@/features/quizzes/generation-mutations"
@@ -152,6 +153,7 @@ async function generate(
     noteIds,
     pdfs,
     length: "short",
+    format,
   });
 }
 
@@ -362,6 +364,34 @@ describe("generateQuizForUser", () => {
     expect(saved.quizzes[0]?.questions[1]).toMatchObject({
       type: "multiple_choice",
     });
+  });
+
+  it("holds a fixed format: a question of the other type goes back to the model", async () => {
+    const written = {
+      ...modelQuestion(0),
+      type: "short_answer",
+      options: undefined,
+      correctOption: undefined,
+      modelAnswer: "$2x$",
+      keyPoints: ["The derivative is $2x$"],
+    };
+    const mixed = modelQuiz(5);
+    mixed.questions[2] = written as never;
+    const model = createFakeGeneratedToolCallsModel("submitQuiz", [
+      mixed,
+      modelQuiz(5),
+    ]);
+    useModels(model);
+
+    const result = await generate(["note-1"], [], "multiple_choice");
+
+    expect(result).toMatchObject({ success: true });
+    expect(model.doGenerateCalls).toHaveLength(2);
+    expect(
+      saved.quizzes[0]?.questions.every(
+        (question) => question.type === "multiple_choice",
+      ),
+    ).toBe(true);
   });
 
   it("saves nothing when the retry is still invalid", async () => {

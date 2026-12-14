@@ -89,7 +89,11 @@ describe("POST /api/quizzes/generate", () => {
       quizId: "quiz-1",
       folderId: "folder-1",
     });
-    expect(generateQuizForUserMock).toHaveBeenCalledWith("user-1", validBody);
+    // A request from before the format picker gets the model-picked format.
+    expect(generateQuizForUserMock).toHaveBeenCalledWith("user-1", {
+      ...validBody,
+      format: "auto",
+    });
     expect(afterMock).toHaveBeenCalledWith(expect.any(Promise));
     expect(revalidateAppShellMock).toHaveBeenCalledOnce();
   });

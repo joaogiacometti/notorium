@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useFolderBusyLabel } from "@/components/folders/tree/folder-busy-store";
 import { CreateQuizDialog } from "@/components/quizzes/create-quiz-dialog";
 import type { GenerateQuizResult } from "@/features/quizzes/types";
+import { quizSourcesQuery } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
 
 const generation = vi.hoisted(() => ({
@@ -27,6 +28,9 @@ const sourcesFixture = vi.hoisted(() => ({
     pdfs: [{ id: "p1", title: "Lecture 3", subPath: "", url: "/files/p1" }],
   },
   requestedFolders: [] as string[],
+  /** When set, a read waits until the test calls `release`. */
+  hold: false,
+  release: null as (() => void) | null,
 }));
 
 vi.mock("sonner", () => ({ toast }));
@@ -34,6 +38,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/read-api/quizzes", () => ({
   fetchQuizSources: async (folderId: string) => {
     sourcesFixture.requestedFolders.push(folderId);
+    if (sourcesFixture.hold) {
+      await new Promise<void>((resolve) => {
+        sourcesFixture.release = resolve;
+      });
+    }
     return sourcesFixture.current;
   },
 }));
@@ -61,6 +70,16 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
 
 function GeneratingProbe() {
   return <span data-probe>{useFolderBusyLabel("f1") ? "busy" : "idle"}</span>;
+}
+
+/** A picker toggle, found by its label above the hint. */
+function toggle(label: string) {
+  const match = Array.from(
+    document.querySelectorAll("button[aria-pressed]"),
+  ).find((element) => element.firstElementChild?.textContent === label);
+  if (!(match instanceof HTMLButtonElement))
+    throw new Error(`No "${label}" toggle`);
+  return match;
 }
 
 function button(label: string) {
@@ -103,6 +122,8 @@ describe("CreateQuizDialog", () => {
       pdfs: [{ id: "p1", title: "Lecture 3", subPath: "", url: "/files/p1" }],
     };
     sourcesFixture.requestedFolders = [];
+    sourcesFixture.hold = false;
+    sourcesFixture.release = null;
     generation.requests = [];
     pdfReads.urls = [];
     pdfReads.resolve = null;
@@ -131,6 +152,24 @@ describe("CreateQuizDialog", () => {
     return container.querySelector("[data-probe]")?.textContent;
   }
 
+  it("sends the question format the student picks", async () => {
+    const choice = toggle("Multiple choice");
+    expect(toggle("Auto").getAttribute("aria-pressed")).toBe("true");
+
+    await act(async () => choice.click());
+    expect(choice.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle("Auto").getAttribute("aria-pressed")).toBe("false");
+    await act(async () => button("Generate quiz").click());
+
+    expect(generation.requests[0]).toMatchObject({
+      format: "multiple_choice",
+    });
+    await act(async () =>
+      generation.resolve?.({ success: true, quizId: "q1", folderId: "f1" }),
+    );
+    await settle();
+  });
+
   it("closes on generate and shows the folder busy until the quiz is saved", async () => {
     expect(document.body.textContent).toContain("Series");
     expect(document.body.textContent).toContain("P1");
@@ -144,6 +183,7 @@ describe("CreateQuizDialog", () => {
         noteIds: ["n1", "n2"],
         pdfs: [],
         length: "medium",
+        format: "auto",
       },
     ]);
     expect(probe()).toBe("busy");
@@ -249,6 +289,55 @@ describe("CreateQuizDialog", () => {
     expect(options.action).toBeUndefined();
     expect(router.refresh).toHaveBeenCalled();
     expect(generation.requests).toHaveLength(1);
+  });
+
+  it("opens on the cached material and folds in the fresh list when it arrives", async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(quizSourcesQuery("f2").queryKey, {
+      notes: [
+        { id: "n1", title: "Limits", subPath: "", chars: 100 },
+        { id: "n2", title: "Series", subPath: "", chars: 200 },
+      ],
+      pdfs: [],
+    });
+    sourcesFixture.current = {
+      notes: [
+        { id: "n2", title: "Series", subPath: "", chars: 200 },
+        { id: "n3", title: "Vectors", subPath: "", chars: 300 },
+        { id: "n4", title: "Matrices", subPath: "", chars: 400 },
+      ],
+      pdfs: [],
+    };
+    sourcesFixture.hold = true;
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <CreateQuizDialog folderId="f2" onClose={onClose} />
+        </QueryClientProvider>,
+      );
+    });
+
+    // Usable before the fresh read lands.
+    expect(sourcesFixture.requestedFolders).toContain("f2");
+    expect(button("Generate quiz").disabled).toBe(false);
+
+    expect(document.body.textContent).toContain("All 2 notes selected");
+
+    await act(async () => sourcesFixture.release?.());
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain("All 3 notes selected"),
+    );
+    await act(async () => button("Generate quiz").click());
+
+    // The deleted note drops out and the new ones join, as in a fresh form.
+    expect(generation.requests.at(-1)).toMatchObject({
+      folderId: "f2",
+      noteIds: ["n2", "n3", "n4"],
+    });
+    await act(async () =>
+      generation.resolve?.({ success: true, quizId: "q1", folderId: "f2" }),
+    );
+    await settle();
   });
 
   it("blocks generation and explains when only blank notes are selected", async () => {
@@ -373,6 +462,7 @@ describe("CreateQuizDialog", () => {
       noteIds: ["n1", "n2"],
       pdfs: [{ id: "p1", text: "The chain rule." }],
       length: "medium",
+      format: "auto",
     });
     await act(async () =>
       generation.resolve?.({ success: true, quizId: "q1", folderId: "f1" }),

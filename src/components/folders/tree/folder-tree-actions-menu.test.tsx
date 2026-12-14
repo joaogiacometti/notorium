@@ -1,9 +1,19 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FolderActionsMenu } from "@/components/folders/tree/folder-tree-actions-menu";
 import type { FolderTreeNode } from "@/features/folders/types";
+
+const sourceReads = vi.hoisted(() => ({ folderIds: [] as string[] }));
+
+vi.mock("@/lib/read-api/quizzes", () => ({
+  fetchQuizSources: async (folderId: string) => {
+    sourceReads.folderIds.push(folderId);
+    return { notes: [], pdfs: [] };
+  },
+}));
 
 vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenu: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -30,11 +40,13 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenuItem: ({
     children,
     onClick,
+    onFocus,
   }: {
     children: ReactNode;
     onClick?: () => void;
+    onFocus?: () => void;
   }) => (
-    <button type="button" onClick={onClick}>
+    <button type="button" onClick={onClick} onFocus={onFocus}>
       {children}
     </button>
   ),
@@ -59,7 +71,16 @@ describe("FolderActionsMenu", () => {
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
+    sourceReads.folderIds = [];
   });
+
+  function withQueries(menu: ReactNode) {
+    return (
+      <QueryClientProvider client={new QueryClient()}>
+        {menu}
+      </QueryClientProvider>
+    );
+  }
 
   afterEach(() => {
     act(() => root.unmount());
@@ -76,16 +97,18 @@ describe("FolderActionsMenu", () => {
     } as FolderTreeNode;
     act(() =>
       root.render(
-        <FolderActionsMenu
-          node={node}
-          onCreateChild={vi.fn()}
-          onCreateNote={onCreateNote}
-          onAddFile={vi.fn()}
-          onCreateQuiz={vi.fn()}
-          onCreateFlashcard={vi.fn()}
-          onEdit={vi.fn()}
-          onDelete={vi.fn()}
-        />,
+        withQueries(
+          <FolderActionsMenu
+            node={node}
+            onCreateChild={vi.fn()}
+            onCreateNote={onCreateNote}
+            onAddFile={vi.fn()}
+            onCreateQuiz={vi.fn()}
+            onCreateFlashcard={vi.fn()}
+            onEdit={vi.fn()}
+            onDelete={vi.fn()}
+          />,
+        ),
       ),
     );
 
@@ -112,16 +135,18 @@ describe("FolderActionsMenu", () => {
     } as FolderTreeNode;
     act(() =>
       root.render(
-        <FolderActionsMenu
-          node={node}
-          onCreateChild={vi.fn()}
-          onCreateNote={vi.fn()}
-          onAddFile={onAddFile}
-          onCreateQuiz={vi.fn()}
-          onCreateFlashcard={vi.fn()}
-          onEdit={vi.fn()}
-          onDelete={vi.fn()}
-        />,
+        withQueries(
+          <FolderActionsMenu
+            node={node}
+            onCreateChild={vi.fn()}
+            onCreateNote={vi.fn()}
+            onAddFile={onAddFile}
+            onCreateQuiz={vi.fn()}
+            onCreateFlashcard={vi.fn()}
+            onEdit={vi.fn()}
+            onDelete={vi.fn()}
+          />,
+        ),
       ),
     );
 
@@ -133,5 +158,37 @@ describe("FolderActionsMenu", () => {
       named("Finish menu close")?.click();
     });
     expect(onAddFile).toHaveBeenCalledWith("biology");
+  });
+
+  it("starts loading the quiz material when Create quiz is highlighted", async () => {
+    const node = {
+      id: "biology",
+      name: "Biology",
+      path: "Biology",
+      dueFlashcardCount: 0,
+    } as FolderTreeNode;
+    act(() =>
+      root.render(
+        withQueries(
+          <FolderActionsMenu
+            node={node}
+            onCreateChild={vi.fn()}
+            onCreateNote={vi.fn()}
+            onAddFile={vi.fn()}
+            onCreateQuiz={vi.fn()}
+            onCreateFlashcard={vi.fn()}
+            onEdit={vi.fn()}
+            onDelete={vi.fn()}
+          />,
+        ),
+      ),
+    );
+
+    const createQuiz = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent?.trim() === "Create quiz",
+    );
+    await act(async () => createQuiz?.focus());
+
+    expect(sourceReads.folderIds).toEqual(["biology"]);
   });
 });

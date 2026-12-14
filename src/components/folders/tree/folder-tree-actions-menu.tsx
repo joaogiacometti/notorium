@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import {
   FileUp,
   FolderPlus,
@@ -28,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { FolderTreeNode } from "@/features/folders/types";
+import { quizSourcesQuery } from "@/lib/client-cache/queries";
 import {
   getFlashcardsHref,
   getReviewSessionHref,
@@ -68,6 +70,7 @@ export function FolderActionsMenu({
   function openDialog(action: () => void) {
     pendingActionRef.current = action;
   }
+  const queryClient = useQueryClient();
 
   return (
     <DropdownMenu>
@@ -106,6 +109,11 @@ export function FolderActionsMenu({
           Add file
         </DropdownMenuItem>
         <DropdownMenuItem
+          // Highlighting the item starts loading the material the quiz
+          // dialog lists, so it is usually ready by the time it opens.
+          onFocus={() =>
+            void queryClient.prefetchQuery(quizSourcesQuery(node.id))
+          }
           onClick={() => openDialog(() => onCreateQuiz(node.id))}
         >
           <DOCUMENT_KIND_ICONS.quiz className="size-4" />
