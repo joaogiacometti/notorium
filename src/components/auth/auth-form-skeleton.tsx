@@ -69,12 +69,23 @@ export function AuthFormSkeleton({
 function FieldSkeleton({ field }: Readonly<{ field: AuthFieldSkeleton }>) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex h-5 items-center justify-between gap-2">
+      {/* The trailing link is a taller inline button than a bare label. */}
+      <div
+        className={cn(
+          "flex items-center justify-between gap-2",
+          field.trailingLink ? "h-6" : "h-5",
+        )}
+      >
         <Skeleton className={cn("h-4", field.label)} />
         {field.trailingLink ? <Skeleton className="h-4 w-28" /> : null}
       </div>
       <Skeleton className="h-9 w-full" />
-      {field.description ? <SkeletonLine className="w-40" /> : null}
+      {/* Helper text is left-aligned, unlike the centered heading lines. */}
+      {field.description ? (
+        <div className="flex h-5 items-center">
+          <Skeleton className="h-3.5 w-40" />
+        </div>
+      ) : null}
     </div>
   );
 }

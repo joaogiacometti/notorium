@@ -62,13 +62,21 @@ export function FolderDeletionCounts({
 
   if (!summary.data) {
     return (
+      // Shaped like the count rows: icon, label, number.
       <div
-        className="space-y-2"
+        className="divide-y divide-border/60"
         role="status"
         aria-label="Counting folder contents"
       >
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-9 w-full" />
+        {["w-24", "w-16"].map((width) => (
+          <div key={width} className="flex items-center gap-2 py-2">
+            <Skeleton className="size-4" />
+            <div className="flex h-5 flex-1 items-center">
+              <Skeleton className={`h-3.5 ${width}`} />
+            </div>
+            <Skeleton className="h-3.5 w-6" />
+          </div>
+        ))}
       </div>
     );
   }

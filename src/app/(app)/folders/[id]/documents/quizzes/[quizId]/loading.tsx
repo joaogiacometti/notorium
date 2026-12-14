@@ -7,23 +7,34 @@ export default function QuizDetailLoading() {
     <main>
       <PageTopBarSkeleton actionCount={1} />
       <AppPageContainer maxWidth="3xl" className="py-4 sm:py-5">
-        {/* Mirrors one question: progress, stem, options, and navigation. */}
+        {/* Mirrors the player: progress, stem, options, actions, question list. */}
         <div className="space-y-4">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-1.5 flex-1 rounded-full" />
+            <Skeleton className="h-4 w-8" />
+          </div>
           <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <Skeleton className="h-1.5 flex-1 rounded-full" />
-              <Skeleton className="h-4 w-8" />
+            <div className="flex h-14 flex-col justify-center gap-2">
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-2/3" />
             </div>
-            <Skeleton className="h-12 w-full" />
             <div className="space-y-2">
               {[0, 1, 2, 3].map((option) => (
-                <Skeleton key={option} className="h-10 w-full rounded-lg" />
+                <Skeleton key={option} className="h-11.5 w-full rounded-lg" />
               ))}
             </div>
           </div>
-          <div className="flex justify-between border-t pt-3">
-            <Skeleton className="h-9 w-28" />
-            <Skeleton className="h-9 w-24" />
+          <div className="flex items-center justify-between gap-2 border-t pt-3">
+            <Skeleton className="h-9 w-26" />
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-9 w-15" />
+              <Skeleton className="h-9 w-22" />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((question) => (
+              <Skeleton key={question} className="size-6" />
+            ))}
           </div>
         </div>
       </AppPageContainer>

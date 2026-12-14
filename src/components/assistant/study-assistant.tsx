@@ -116,7 +116,7 @@ function AssistantPanelPlaceholder() {
     <AssistantPanelFrame busy>
       <div className="flex-1" />
       <div className="shrink-0 border-t p-3">
-        <Skeleton className="h-11 rounded-lg" />
+        <Skeleton className="h-11.5 rounded-lg" />
       </div>
     </AssistantPanelFrame>
   );

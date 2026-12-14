@@ -287,17 +287,17 @@ export function FlashcardsManagerTableSkeleton({
   return (
     <TableSkeleton
       className={cn("flex h-full flex-col", className)}
-      // Matches the hidden checkbox spacer, front, desktop folder, and actions column.
+      // Matches the hidden checkbox spacer, front, desktop folder, and actions
+      // column; the actions cell holds the row menu's height.
       columnsClassName="grid-cols-[2.25rem_minmax(0,1fr)_2.75rem] sm:grid-cols-[2.25rem_minmax(0,1fr)_10rem_2.75rem]"
       rows={[
         [
           { content: <div /> },
           { className: "h-4 w-3/4" },
           { className: "h-3.5 w-24 justify-self-end max-sm:hidden" },
-          { content: <div /> },
+          { content: <div className="h-7" /> },
         ],
       ]}
-      rowClassName="py-2.5"
       rowCount={8}
       footer={[
         { className: "mr-auto h-3.5 w-36" },

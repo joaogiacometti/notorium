@@ -14,7 +14,6 @@ interface TableSkeletonProps {
   rows: TableSkeletonCell[] | TableSkeletonCell[][];
   footer?: TableSkeletonCell[];
   className?: string;
-  rowClassName?: string;
   footerClassName?: string;
 }
 
@@ -66,7 +65,6 @@ export function TableSkeleton({
   rows,
   footer,
   className,
-  rowClassName,
   footerClassName,
 }: Readonly<TableSkeletonProps>) {
   const normalizedRows = normalizeRows(rows, rowCount);
@@ -75,13 +73,7 @@ export function TableSkeleton({
     <div className={className}>
       <div className="border-t border-border/70">
         {normalizedRows.map((row) => (
-          <div
-            key={row.key}
-            className={cn(
-              "border-b border-border/60 px-2 py-2.5",
-              rowClassName,
-            )}
-          >
+          <div key={row.key} className="border-b border-border/60 p-2">
             <div className={cn("grid items-center gap-3", columnsClassName)}>
               {row.cells.map((cell, columnIndex) =>
                 renderCell(

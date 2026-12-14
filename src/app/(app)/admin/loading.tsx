@@ -25,11 +25,11 @@ export default function AdminLoading() {
               [
                 { className: "h-4 w-3/4" },
                 { className: "h-3.5 w-4/5 max-sm:hidden" },
-                { className: "h-5 w-16" },
-                { content: <div /> },
+                { className: "h-5.5 w-17" },
+                // The row menu sets the row height.
+                { content: <div className="h-7" /> },
               ],
             ]}
-            rowClassName="py-2.5"
             rowCount={5}
             footer={[
               { className: "mr-auto h-3.5 w-32" },

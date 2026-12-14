@@ -217,7 +217,12 @@ export function ReaderDetail({
             </div>
           ) : null}
           {floating ? null : (
-            <div ref={setToolbarSlot} className="shrink-0 px-4 sm:px-0" />
+            // Hidden while empty, so the reader's own loading skeleton
+            // sits where the toolbar will, not one gap below it.
+            <div
+              ref={setToolbarSlot}
+              className="shrink-0 px-4 empty:hidden sm:px-0"
+            />
           )}
           {renderReader({ fileUrl, chrome })}
           {floating ? (
