@@ -1,6 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import type { UIMessageChunk } from "ai";
 import { assistantChatRequestSchema } from "@/features/assistant/validation";
+import { fulfillUIMessageStream } from "./ui-message-stream";
 
 /** Provider-free document edit proposals, retaining the real client and save flow.
  * @example await new DocumentChatFixture().install(page);
@@ -40,11 +41,6 @@ export class DocumentChatFixture {
       },
       { type: "finish" },
     ];
-    await route.fulfill({
-      status: 200,
-      contentType: "text/event-stream",
-      headers: { "x-vercel-ai-ui-message-stream": "v1" },
-      body: `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("")}data: [DONE]\n\n`,
-    });
+    await fulfillUIMessageStream(route, chunks);
   }
 }

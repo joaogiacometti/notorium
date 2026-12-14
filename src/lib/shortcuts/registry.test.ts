@@ -265,6 +265,14 @@ describe("shortcutRegistry", () => {
       description: "Check answer (Enter) or move to the next question",
     });
   });
+
+  it("checks a written quiz answer with Ctrl/⌘ + Enter, since Enter adds a line", () => {
+    expect(getShortcutById("quiz-check-written")).toMatchObject({
+      kind: "keys",
+      keys: ["cmd+enter", "ctrl+enter"],
+      category: ShortcutCategory.Quiz,
+    });
+  });
 });
 
 describe("getShortcutById", () => {

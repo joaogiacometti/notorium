@@ -85,7 +85,7 @@ export function CreateQuizDialog({
         <DialogHeader>
           <DialogTitle>Create quiz</DialogTitle>
           <DialogDescription>
-            Multiple-choice questions from your material.
+            Multiple-choice and written questions from your material.
           </DialogDescription>
         </DialogHeader>
         {folders ? (

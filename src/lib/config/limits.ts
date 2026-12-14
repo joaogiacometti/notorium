@@ -44,7 +44,14 @@ export const LIMITS = {
   quizSourcePdfsMax: 20,
   quizQuestionMaxChars: 2000,
   quizOptionMaxChars: 500,
+  quizOptionFeedbackMaxChars: 500,
   quizExplanationMaxChars: 2000,
+  quizModelAnswerMaxChars: 2000,
+  quizKeyPointMaxChars: 300,
+  // A written answer to one short-answer question: a few sentences or a
+  // worked result, not an essay.
+  quizWrittenAnswerMaxChars: 3000,
+  quizGradeFeedbackMaxChars: 1500,
   quizGenerationRateLimitPrefix: "ratelimit:ai:quiz",
   // A stop for a looping client or retry bug, not a quota anyone should reach;
   // each generation also takes one unit of the shared assistant budget.
@@ -160,7 +167,15 @@ export const AI_LIMITS = {
   // The longest quiz (25 questions with explanations and LaTeX) plus the
   // thinking quiz generation always uses, per model step.
   quizMaxOutputTokens: 32000,
-  // Both model attempts together, under the generate route's 300 s
-  // maxDuration, so a slow run fails cleanly instead of being cut off.
+  // Both model attempts and the review together, under the generate route's
+  // 300 s maxDuration, so a slow run fails cleanly instead of being cut off.
   quizGenerationTimeoutMs: 270_000,
+  // A review of the longest quiz: a short worked answer per question plus
+  // the thinking it uses to solve them.
+  quizReviewMaxOutputTokens: 16000,
+  // The review's share of the generation time; a slow review is skipped
+  // rather than failing a quiz that already passed its checks.
+  quizReviewTimeoutMs: 100_000,
+  // One grade with the low-effort thinking grading always uses.
+  quizGradeMaxOutputTokens: 3000,
 } as const;

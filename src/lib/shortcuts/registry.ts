@@ -312,6 +312,13 @@ export const shortcutRegistry: Shortcut[] = [
     category: ShortcutCategory.Quiz,
   },
   {
+    id: "quiz-check-written",
+    kind: "keys",
+    keys: ["cmd+enter", "ctrl+enter"],
+    description: "Check a written answer while typing it",
+    category: ShortcutCategory.Quiz,
+  },
+  {
     id: "quiz-next-anywhere",
     kind: "keys",
     keys: ["cmd+.", "ctrl+."],

@@ -148,6 +148,7 @@ const ERROR_MESSAGES = {
   "quizzes.materialTooLarge": (params) =>
     `The selected material is too long. Select at most ${params?.max} characters.`,
   "quizzes.generationFailed": "Couldn't generate a quiz. Please try again.",
+  "quizzes.gradeUnavailable": "Couldn't check this answer. Please try again.",
   "documents.invalidData": "Invalid document data.",
   "folders.invalidData": "Invalid folder data.",
   "folders.notFound": "Folder not found.",

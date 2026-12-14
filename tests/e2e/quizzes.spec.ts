@@ -13,6 +13,7 @@ import {
 } from "./support/folders";
 import { buildTextPdf } from "./support/pdf-file";
 import { QuizGenerationFixture } from "./support/quiz-generation-fixture";
+import { QuizGradeFixture } from "./support/quiz-grade-fixture";
 import { createQuiz, listQuizzes } from "./support/quizzes";
 
 const PDF_PAGES = [
@@ -152,5 +153,95 @@ test("generates a quiz from a note and a PDF read in the browser, then takes it"
           ?.questions.map((question) => question.id),
       )
       .toEqual([saved.questions[0].id]);
+  });
+});
+
+test("a written answer keeps getting hints until the user shows the answer, and scores its first try", async ({
+  page,
+  e2eUser,
+}) => {
+  const folderName = getPrefixedValue("quiz-folder", "written-answer");
+  await runWithCleanup(async (registerCleanup) => {
+    registerCleanup(() =>
+      clearUserFoldersByNames(e2eUser.userId, [folderName]),
+    );
+    const folder = await createFolder(e2eUser.userId, folderName);
+    const saved = await createQuiz(e2eUser.userId, folder.id, "Water", [
+      {
+        prompt: "Why does ice float on liquid water?",
+        modelAnswer: "Ice is less dense than liquid water.",
+        keyPoints: ["Ice is less dense", "Hydrogen bonds form an open lattice"],
+        explanation: "Freezing locks molecules into an open lattice.",
+      },
+      {
+        prompt: "At what temperature does pure water freeze at sea level?",
+        options: ["0 °C", "4 °C"],
+        correctIndex: 0,
+        explanation: "Water freezes at 0 °C.",
+      },
+    ]);
+    const grader = new QuizGradeFixture([
+      { verdict: "partial", feedback: "What holds its molecules apart?" },
+      {
+        verdict: "partial",
+        feedback: "Think about how the molecules are arranged.",
+      },
+    ]);
+    await grader.install(page);
+
+    await page.goto(`/folders/${folder.id}/documents/quizzes/${saved.id}`);
+    const answer = page.getByRole("textbox", { name: "Your answer" });
+    await answer.fill("It is lighter than water.");
+    await answer.press("Control+Enter");
+
+    await expect(page.getByText("Partly correct, try again")).toBeVisible();
+    await expect(
+      page.getByText("What holds its molecules apart?"),
+    ).toBeVisible();
+    await expect(page.getByText("Model answer")).toHaveCount(0);
+
+    await answer.fill("It is less dense than water.");
+    await page.getByRole("button", { name: "Check again" }).click();
+
+    await expect(
+      page.getByText("Think about how the molecules are arranged."),
+    ).toBeVisible();
+    await expect(page.getByText("Model answer")).toHaveCount(0);
+    await expect(answer).toBeEditable();
+
+    await page.getByRole("button", { name: "Show answer" }).click();
+    await expect(
+      page.getByText("Ice is less dense than liquid water."),
+    ).toBeVisible();
+    await expect(answer).not.toBeEditable();
+    // The browser sends only what the student wrote; the server owns the rubric.
+    expect(grader.requests).toEqual([
+      {
+        intent: "grade-quiz-answer",
+        quizId: saved.id,
+        questionId: saved.questions[0].id,
+        answer: "It is lighter than water.",
+        attempt: 1,
+      },
+      {
+        intent: "grade-quiz-answer",
+        quizId: saved.id,
+        questionId: saved.questions[0].id,
+        answer: "It is less dense than water.",
+        attempt: 2,
+      },
+    ]);
+
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "0 °C", exact: true }).click();
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await page.getByRole("button", { name: "Finish", exact: true }).click();
+
+    await expect(
+      page.getByRole("heading", { name: "1.5 of 2 correct" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: "Partly correct" }),
+    ).toBeVisible();
   });
 });

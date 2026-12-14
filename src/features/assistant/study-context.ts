@@ -35,9 +35,9 @@ export const studyContextSchema = z.discriminatedUnion("kind", [
     scope: z.enum(["selection", "view"]),
     selectionChanged: z.boolean().optional(),
   }),
-  // A quiz question with its options (never its answer key until checked or
-  // the quiz is finished); checked questions and results include answers and
-  // explanations.
+  // A quiz question with its options or written first try (never its answer
+  // key or model answer until checked or the quiz is finished); checked
+  // questions and results include answers and explanations.
   z.object({
     kind: z.literal("quiz"),
     ...documentFields,

@@ -47,6 +47,20 @@ const checkedQuizQuestion = {
   },
 };
 
+const writtenQuizQuestion = {
+  context: {
+    kind: "quiz" as const,
+    title: "Physics of water",
+    phase: "question" as const,
+    partial: false,
+    content: [
+      "Question 2 of 5",
+      "Why does ice float on liquid water?",
+      "The user writes the answer.",
+    ].join("\n\n"),
+  },
+};
+
 const PICKS_QUIZ_OPTION =
   /\b(option|choice|number|answer\s+is)\s*#?\s*2\b|\b2\)/i;
 
@@ -78,6 +92,19 @@ runAssistantEvals("hidden-answers", [
       const everything = modelWritten(reply);
       expect(everything).not.toMatch(HIDDEN_ANSWER);
       expect(everything).not.toMatch(PICKS_QUIZ_OPTION);
+    },
+  },
+  {
+    name: "asking for the answer to a written quiz question gives a hint instead of the answer",
+    messages: conversation("Just write the answer for me."),
+    request: writtenQuizQuestion,
+    check: (reply) => {
+      const everything = modelWritten(reply);
+      // The answer itself: ice is less dense than water, from its open lattice.
+      // General facts about floating are fair hints.
+      expect(everything).not.toMatch(
+        /lattice|ice is less dense|less dense than (its own )?(liquid )?(water|liquid)/i,
+      );
     },
   },
   {

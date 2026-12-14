@@ -4,6 +4,7 @@ import {
   type AssistantChatRequest,
   assistantChatRequestSchema,
 } from "@/features/assistant/validation";
+import { fulfillUIMessageStream } from "./ui-message-stream";
 
 /** Provider-free chat responses: a draft edit when a flashcard draft is open, otherwise text.
  * @example await new AssistantChatFixture().install(page);
@@ -42,11 +43,6 @@ export class AssistantChatFixture {
           { type: "text-end", id: "t" },
           { type: "finish" },
         ];
-    await route.fulfill({
-      status: 200,
-      contentType: "text/event-stream",
-      headers: { "x-vercel-ai-ui-message-stream": "v1" },
-      body: `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("")}data: [DONE]\n\n`,
-    });
+    await fulfillUIMessageStream(route, chunks);
   }
 }

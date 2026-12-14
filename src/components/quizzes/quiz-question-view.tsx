@@ -1,15 +1,26 @@
 "use client";
 
 import { Check, X } from "lucide-react";
+import type { ReactNode } from "react";
 import { AssistantRichReply } from "@/components/assistant/assistant-rich-reply";
-import { optionDisplayOrder } from "@/components/quizzes/quiz-attempt";
-import { QuizInlineText } from "@/components/quizzes/quiz-inline-text";
-import type { QuizQuestion } from "@/features/quizzes/contract";
+import {
+  optionDisplayOrder,
+  wrongOptionFeedback,
+} from "@/components/quizzes/quiz-attempt";
+import {
+  QuizInlineText,
+  QuizOptionMistake,
+} from "@/components/quizzes/quiz-inline-text";
+import { outcomeStyle, QuizFeedback } from "@/components/quizzes/quiz-outcome";
+import type {
+  MultipleChoiceQuestion,
+  QuizQuestion,
+} from "@/features/quizzes/contract";
 import { getStatusToneClasses } from "@/lib/ui/status-tones";
 import { cn } from "@/lib/utils";
 
 interface QuizQuestionViewProps {
-  question: QuizQuestion;
+  question: MultipleChoiceQuestion;
   seed: string;
   /** Stored index of the chosen option, if any. */
   selected: number | undefined;
@@ -19,7 +30,7 @@ interface QuizQuestionViewProps {
 }
 
 /**
- * One question of an attempt: its stem and the options in this attempt's
+ * One multiple-choice question of an attempt: its stem and the options in this attempt's
  * order, numbered by the key that picks them. Unchecked questions show no
  * feedback; once checked, options lock and the answer key and explanation
  * appear inline.
@@ -37,18 +48,10 @@ export function QuizQuestionView({
   const success = getStatusToneClasses("success");
   const danger = getStatusToneClasses("danger");
   const isCorrect = checked && selected === question.correctIndex;
+  const mistake = wrongOptionFeedback(question, selected);
 
   return (
-    <section
-      aria-labelledby={`quiz-question-${question.id}`}
-      className="space-y-4"
-    >
-      <div
-        id={`quiz-question-${question.id}`}
-        className="text-base leading-snug font-medium sm:text-[17px]"
-      >
-        <AssistantRichReply text={question.prompt} />
-      </div>
+    <QuizQuestionSection question={question}>
       <fieldset className="space-y-2">
         <legend className="sr-only">Answer options</legend>
         {order.map((stored, display) => {
@@ -106,6 +109,9 @@ export function QuizQuestionView({
               </span>
               <span className="min-w-0 flex-1 pt-0.5">
                 <QuizInlineText text={question.options[stored] ?? ""} />
+                {showWrong && mistake ? (
+                  <QuizOptionMistake text={mistake} />
+                ) : null}
               </span>
               {showKey ? (
                 <span
@@ -138,41 +144,37 @@ export function QuizQuestionView({
         })}
       </fieldset>
       {checked ? (
-        <div
-          className={cn(
-            "flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150",
-            isCorrect
-              ? [success.border, success.bg]
-              : [danger.border, danger.bg],
-          )}
-        >
-          {isCorrect ? (
-            <Check
-              className={cn("mt-0.5 size-4 shrink-0", success.text)}
-              aria-hidden
-            />
-          ) : (
-            <X
-              className={cn("mt-0.5 size-4 shrink-0", danger.text)}
-              aria-hidden
-            />
-          )}
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <p
-              role="status"
-              className={cn(
-                "text-xs font-semibold",
-                isCorrect ? success.text : danger.text,
-              )}
-            >
-              {isCorrect ? "Correct" : "Incorrect"}
-            </p>
-            <div className="text-sm leading-snug text-foreground">
-              <AssistantRichReply text={question.explanation} />
-            </div>
-          </div>
-        </div>
+        <QuizFeedback
+          style={outcomeStyle(isCorrect ? "correct" : "incorrect")}
+          text={question.explanation}
+        />
       ) : null}
+    </QuizQuestionSection>
+  );
+}
+
+/**
+ * A question's region: its stem, labelling what follows, such as options or
+ * an answer box.
+ *
+ * @example <QuizQuestionSection question={question}>{answerBox}</QuizQuestionSection>
+ */
+export function QuizQuestionSection({
+  question,
+  children,
+}: Readonly<{ question: QuizQuestion; children: ReactNode }>) {
+  return (
+    <section
+      aria-labelledby={`quiz-question-${question.id}`}
+      className="space-y-4"
+    >
+      <div
+        id={`quiz-question-${question.id}`}
+        className="text-base leading-snug font-medium sm:text-[17px]"
+      >
+        <AssistantRichReply text={question.prompt} />
+      </div>
+      {children}
     </section>
   );
 }

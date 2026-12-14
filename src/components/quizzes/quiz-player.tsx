@@ -6,11 +6,16 @@ import { toast } from "sonner";
 import { removeQuizQuestion } from "@/app/actions/quizzes";
 import { useStudyContext } from "@/components/assistant/use-study-context";
 import {
-  isAnsweredCorrectly,
+  chosenOption,
+  hasInput,
+  isQuestionClosed,
   optionDisplayOrder,
   type QuizAnswers,
   type QuizChecked,
+  type QuizGrades,
+  questionOutcome,
 } from "@/components/quizzes/quiz-attempt";
+import { outcomeStyle } from "@/components/quizzes/quiz-outcome";
 import { QuizQuestionView } from "@/components/quizzes/quiz-question-view";
 import { QuizResults } from "@/components/quizzes/quiz-results";
 import {
@@ -18,14 +23,16 @@ import {
   buildQuizQuestionContext,
   buildQuizResultsContext,
 } from "@/components/quizzes/quiz-study-context";
+import { QuizWrittenQuestionView } from "@/components/quizzes/quiz-written-question";
+import { useQuizGrading } from "@/components/quizzes/use-quiz-grading";
 import { useQuizShortcuts } from "@/components/quizzes/use-quiz-shortcuts";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
+import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { Button } from "@/components/ui/button";
 import type { QuizQuestion } from "@/features/quizzes/contract";
 import { useLeaveGuard } from "@/lib/navigation/use-leave-guard";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
-import { getStatusToneClasses } from "@/lib/ui/status-tones";
 import { cn } from "@/lib/utils";
 
 interface QuizPlayerProps {
@@ -37,8 +44,12 @@ interface QuizPlayerProps {
 
 /**
  * Takes a quiz one question at a time, checking each answer inline with its
- * explanation, then shows a summary at the end. Attempts are stateless:
- * answers live only here, so leaving mid-quiz asks to confirm.
+ * explanation, then shows a summary at the end. Written answers are graded by
+ * the model; a try that misses gets a hint, and tries go on until one is
+ * correct or the user shows the answer; the first try scores. The results can
+ * start a practice round of just the missed questions, so they are retrieved
+ * again after a delay. Attempts are stateless: answers and grades live only
+ * here, so leaving mid-quiz asks to confirm.
  *
  * @example <QuizPlayer quiz={quiz} folderPath="Calculus::Exam 1" initialSeed={seed} />
  */
@@ -47,47 +58,94 @@ export function QuizPlayer({
   folderPath,
   initialSeed,
 }: Readonly<QuizPlayerProps>) {
-  const [questions, setQuestions] = useState(quiz.questions);
+  const [allQuestions, setAllQuestions] = useState(quiz.questions);
+  // The ids a practice round is limited to; null plays the whole quiz.
+  const [practiceIds, setPracticeIds] = useState<readonly string[] | null>(
+    null,
+  );
+  const questions = practiceIds
+    ? allQuestions.filter((candidate) => practiceIds.includes(candidate.id))
+    : allQuestions;
   const [seed, setSeed] = useState(initialSeed);
   const [phase, setPhase] = useState<"question" | "results">("question");
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<QuizAnswers>({});
   const [checked, setChecked] = useState<QuizChecked>({});
+  const grading = useQuizGrading(quiz.id);
+  const { grades } = grading;
   const [confirmingFinish, setConfirmingFinish] = useState(false);
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
   useLeaveGuard(
-    phase === "question" && Object.keys(answers).length > 0,
+    phase === "question" && Object.values(answers).some(hasInput),
     (proceed) => setPendingLeave(() => proceed),
   );
 
   const question = questions[index];
-  const isCurrentChecked = Boolean(question && checked[question.id]);
-  const hasCurrentAnswer =
-    question !== undefined && answers[question.id] !== undefined;
+  const isCurrentChecked =
+    question !== undefined && isQuestionClosed(question, checked, grades);
+  const currentAnswer = question ? answers[question.id] : undefined;
+  const currentText =
+    typeof currentAnswer === "string" ? currentAnswer.trim() : "";
+  const currentGrade = question ? grades[question.id] : undefined;
+  const isGradingCurrent =
+    question !== undefined && Boolean(grading.grading[question.id]);
+  // A retry needs a changed answer: grading the same text again would only
+  // spend the budget.
+  const canCheck =
+    question?.type === "short_answer"
+      ? currentText !== "" &&
+        currentText !== currentGrade?.answer &&
+        !isGradingCurrent
+      : currentAnswer !== undefined;
 
   const source = { title: quiz.title, folderPath, questions, seed };
   useStudyContext(
     phase === "results"
-      ? buildQuizResultsContext(source, answers)
-      : isCurrentChecked && question
-        ? buildQuizCheckedQuestionContext(source, index, answers[question.id])
-        : buildQuizQuestionContext(source, index),
+      ? buildQuizResultsContext(source, answers, grades)
+      : isCurrentChecked
+        ? buildQuizCheckedQuestionContext(source, index, answers, grades)
+        : buildQuizQuestionContext(source, index, grades),
   );
 
   const isLast = index === questions.length - 1;
   const unansweredIndices = questions.flatMap((candidate, candidateIndex) =>
-    answers[candidate.id] === undefined ? [candidateIndex] : [],
+    questionOutcome(candidate, answers, grades) === "unanswered"
+      ? [candidateIndex]
+      : [],
   );
   const firstUnansweredIndex = unansweredIndices[0];
   const unanswered = unansweredIndices.length;
+  // Written answers count only once graded; typed but unchecked ones are named.
+  const hasUncheckedWriting = questions.some(
+    (candidate) =>
+      candidate.type === "short_answer" &&
+      hasInput(answers[candidate.id]) &&
+      grades[candidate.id] === undefined,
+  );
 
   function choose(storedIndex: number) {
-    if (!question || checked[question.id]) return;
+    if (!question || isCurrentChecked) return;
     setAnswers({ ...answers, [question.id]: storedIndex });
   }
 
+  function write(text: string) {
+    if (!question || isCurrentChecked) return;
+    setAnswers({ ...answers, [question.id]: text });
+  }
+
   function checkCurrent() {
-    if (!question || answers[question.id] === undefined) return;
+    if (!question || !canCheck) return;
+    if (question.type === "short_answer") {
+      void grading.grade(question.id, currentText);
+      return;
+    }
+    setChecked({ ...checked, [question.id]: true });
+  }
+
+  // The box returns to the graded text, which the results show.
+  function revealWritten() {
+    if (!question || !currentGrade) return;
+    setAnswers({ ...answers, [question.id]: currentGrade.answer });
     setChecked({ ...checked, [question.id]: true });
   }
 
@@ -97,11 +155,8 @@ export function QuizPlayer({
   }
 
   function confirmOrNext() {
-    if (!isCurrentChecked) {
-      if (hasCurrentAnswer) checkCurrent();
-      return;
-    }
-    next();
+    if (isCurrentChecked) next();
+    else checkCurrent();
   }
 
   function requestFinish() {
@@ -109,16 +164,20 @@ export function QuizPlayer({
     else finish();
   }
 
+  // A grade still in flight would change the results after they show.
   function finish() {
+    grading.cancel();
     setConfirmingFinish(false);
     setPhase("results");
     window.scrollTo?.({ top: 0 });
   }
 
-  function retake() {
+  function startRound(ids: readonly string[] | null) {
+    grading.reset();
     setSeed(crypto.randomUUID());
     setAnswers({});
     setChecked({});
+    setPracticeIds(ids);
     setIndex(0);
     setPhase("question");
     window.scrollTo?.({ top: 0 });
@@ -130,17 +189,19 @@ export function QuizPlayer({
       toast.error(resolveActionErrorMessage(result));
       return false;
     }
-    setQuestions(questions.filter((candidate) => candidate.id !== questionId));
+    setAllQuestions(
+      allQuestions.filter((candidate) => candidate.id !== questionId),
+    );
     toast.success("Question removed.");
     return true;
   }
 
   useQuizShortcuts(
     phase === "question" && !confirmingFinish && pendingLeave === null,
-    question?.options.length ?? 0,
+    question?.type === "multiple_choice" ? question.options.length : 0,
     {
       onChoose: (displayIndex) => {
-        if (!question) return;
+        if (question?.type !== "multiple_choice") return;
         const stored = optionDisplayOrder(
           question.id,
           question.options.length,
@@ -159,8 +220,11 @@ export function QuizPlayer({
       <QuizResults
         questions={questions}
         answers={answers}
+        grades={grades}
         seed={seed}
-        onRetake={retake}
+        practice={practiceIds !== null}
+        onRetake={() => startRound(null)}
+        onPracticeMissed={startRound}
         onRemoveQuestion={removeQuestion}
       />
     );
@@ -177,21 +241,35 @@ export function QuizPlayer({
         />
         <p className="shrink-0 text-xs text-muted-foreground tabular-nums">
           <span aria-hidden>
+            {practiceIds ? "Practice · " : null}
             {index + 1}/{questions.length}
           </span>
           <span className="sr-only">
-            Question {index + 1} of {questions.length}
+            {practiceIds ? "Practice round, question" : "Question"} {index + 1}{" "}
+            of {questions.length}
           </span>
         </p>
       </div>
-      <QuizQuestionView
-        key={`${seed}:${question.id}`}
-        question={question}
-        seed={seed}
-        selected={answers[question.id]}
-        checked={isCurrentChecked}
-        onSelect={choose}
-      />
+      {question.type === "multiple_choice" ? (
+        <QuizQuestionView
+          key={`${seed}:${question.id}`}
+          question={question}
+          seed={seed}
+          selected={chosenOption(question, answers)}
+          checked={isCurrentChecked}
+          onSelect={choose}
+        />
+      ) : (
+        <QuizWrittenQuestionView
+          key={`${seed}:${question.id}`}
+          question={question}
+          answer={typeof currentAnswer === "string" ? currentAnswer : ""}
+          grade={currentGrade}
+          closed={isCurrentChecked}
+          grading={isGradingCurrent}
+          onChange={write}
+        />
+      )}
       <div className="flex items-center justify-between gap-2 border-t pt-3">
         <Button
           type="button"
@@ -216,21 +294,34 @@ export function QuizPlayer({
           )
         ) : (
           <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-muted-foreground hover:text-foreground"
-              onClick={next}
-            >
-              {isLast ? "Finish" : "Skip"}
-            </Button>
-            <Button
-              type="button"
-              disabled={!hasCurrentAnswer}
-              onClick={checkCurrent}
-            >
-              <Check className="size-4" />
-              Check
+            {currentGrade ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-muted-foreground hover:text-foreground"
+                disabled={isGradingCurrent}
+                onClick={revealWritten}
+              >
+                Show answer
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-muted-foreground hover:text-foreground"
+                disabled={isGradingCurrent}
+                onClick={next}
+              >
+                {isLast ? "Finish" : "Skip"}
+              </Button>
+            )}
+            <Button type="button" disabled={!canCheck} onClick={checkCurrent}>
+              <AsyncButtonContent
+                pending={isGradingCurrent}
+                pendingLabel="Checking…"
+                idleLabel={currentGrade ? "Check again" : "Check"}
+                idleIcon={<Check className="size-4" />}
+              />
             </Button>
           </div>
         )}
@@ -239,6 +330,7 @@ export function QuizPlayer({
         questions={questions}
         currentIndex={index}
         answers={answers}
+        grades={grades}
         checked={checked}
         onSelect={setIndex}
       />
@@ -249,14 +341,14 @@ export function QuizPlayer({
           if (
             !open &&
             question &&
-            answers[question.id] !== undefined &&
+            questionOutcome(question, answers, grades) !== "unanswered" &&
             firstUnansweredIndex !== undefined
           ) {
             setIndex(firstUnansweredIndex);
           }
         }}
         title="Finish quiz"
-        description={`${unanswered} ${unanswered === 1 ? "question is" : "questions are"} unanswered and will count as wrong.`}
+        description={`${unanswered} ${unanswered === 1 ? "question is" : "questions are"} ${hasUncheckedWriting ? "unanswered or unchecked" : "unanswered"} and will count as wrong.`}
         confirmLabel="Finish"
         pendingLabel="Finishing…"
         confirmVariant="default"
@@ -290,6 +382,7 @@ interface QuizQuestionNavProps {
   questions: readonly QuizQuestion[];
   currentIndex: number;
   answers: QuizAnswers;
+  grades: QuizGrades;
   checked: QuizChecked;
   onSelect: (index: number) => void;
 }
@@ -302,25 +395,25 @@ function QuizQuestionNav({
   questions,
   currentIndex,
   answers,
+  grades,
   checked,
   onSelect,
 }: Readonly<QuizQuestionNavProps>) {
   if (questions.length <= 1) return null;
 
-  const success = getStatusToneClasses("success");
-  const danger = getStatusToneClasses("danger");
-
   return (
     <nav aria-label="Questions" className="flex flex-wrap gap-1">
       {questions.map((question, candidateIndex) => {
         const isCurrent = candidateIndex === currentIndex;
-        const isAnswered = answers[question.id] !== undefined;
-        const isChecked = Boolean(checked[question.id]);
-        const isCorrect = isChecked && isAnsweredCorrectly(question, answers);
-        const statusLabel = isChecked
-          ? isCorrect
-            ? "correct"
-            : "wrong"
+        // A graded first try already counts, so it shows its verdict.
+        const isScored =
+          Boolean(checked[question.id]) || grades[question.id] !== undefined;
+        const isAnswered = hasInput(answers[question.id]);
+        const outcome = outcomeStyle(
+          questionOutcome(question, answers, grades),
+        );
+        const statusLabel = isScored
+          ? outcome.status.toLowerCase()
           : isAnswered
             ? "answered"
             : "unanswered";
@@ -334,16 +427,12 @@ function QuizQuestionNav({
             onClick={() => onSelect(candidateIndex)}
             className={cn(
               "flex size-6 items-center justify-center rounded-md border text-[11px] tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-              isChecked
+              isScored
                 ? [
-                    isCorrect
-                      ? [
-                          success.border,
-                          success.bg,
-                          success.text,
-                          success.hover,
-                        ]
-                      : [danger.border, danger.bg, danger.text, danger.hover],
+                    outcome.classes.border,
+                    outcome.classes.bg,
+                    outcome.classes.text,
+                    outcome.classes.hover,
                     isCurrent
                       ? "font-semibold ring-2 ring-primary ring-offset-1 ring-offset-background"
                       : "font-medium",

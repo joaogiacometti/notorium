@@ -100,6 +100,21 @@ test("quiz sources, generation and quiz pages refuse another user's folder, note
         errorCode: "quizzes.materialChanged",
       });
     }
+    // Grading reads the question from the user's own quiz, before the model.
+    const grade = await request.post("/api/assistant/chat", {
+      data: {
+        intent: "grade-quiz-answer",
+        quizId: foreignQuiz.id,
+        questionId: foreignQuiz.questions[0].id,
+        answer: "A guess.",
+        attempt: 1,
+      },
+    });
+    expect(grade.status()).toBe(409);
+    expect(await grade.json()).toMatchObject({
+      success: false,
+      errorCode: "quizzes.notFound",
+    });
     expect(await snapshotBothUsers(isolation)).toEqual(before);
 
     // Check foreign redirects before opening the own quiz, which records a

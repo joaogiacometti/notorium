@@ -4,8 +4,8 @@ import type {
   TriageDraftRequest,
   TriageDraftResult,
 } from "@/features/flashcard-triage/contract";
-import { clipModelText } from "@/features/flashcard-triage/text";
 import { modelMarkdownToDocument } from "@/lib/ai/model-markdown";
+import { clipModelText } from "@/lib/ai/model-text";
 import { LIMITS } from "@/lib/config/limits";
 
 // Lenient on purpose, like the report: long faces are clipped and incomplete

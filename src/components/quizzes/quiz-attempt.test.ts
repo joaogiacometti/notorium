@@ -39,9 +39,53 @@ describe("scoreQuizAttempt", () => {
   it("counts unanswered questions as wrong", () => {
     const questions = [question("q1", 2), question("q2", 0), question("q3", 1)];
 
-    expect(scoreQuizAttempt(questions, { q1: 2, q2: 3 })).toEqual({
-      correct: 1,
+    expect(scoreQuizAttempt(questions, { q1: 2, q2: 3 }, {})).toEqual({
+      points: 1,
       total: 3,
     });
   });
+
+  it("gives half a point for a partly correct written answer and none for an ungraded one", () => {
+    const questions = [
+      written("w1"),
+      written("w2"),
+      written("w3"),
+      question("q1", 0),
+    ];
+
+    expect(
+      scoreQuizAttempt(
+        questions,
+        { w1: "Because…", w2: "Since…", w3: "Not checked yet", q1: 0 },
+        {
+          w1: {
+            verdict: "correct",
+            feedback: "",
+            answer: "Because…",
+            firstVerdict: "correct",
+            tries: 1,
+          },
+          // Corrected after a hint: the first try is what scores.
+          w2: {
+            verdict: "correct",
+            feedback: "",
+            answer: "Since…",
+            firstVerdict: "partial",
+            tries: 2,
+          },
+        },
+      ),
+    ).toEqual({ points: 2.5, total: 4 });
+  });
 });
+
+function written(id: string): QuizQuestion {
+  return {
+    id,
+    type: "short_answer",
+    prompt: `Why ${id}?`,
+    modelAnswer: "Because.",
+    keyPoints: ["The reason"],
+    explanation: "Because.",
+  };
+}

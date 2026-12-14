@@ -11,6 +11,8 @@ import {
   streamFlashcardTriageForUser,
   streamTriageDraftsForUser,
 } from "@/features/flashcard-triage/service";
+import { streamQuizGradeForUser } from "@/features/quizzes/grading";
+import { quizGradeRequestSchema } from "@/features/quizzes/grading-contract";
 import { getOptionalSession } from "@/lib/auth/auth";
 import { logServerFailure } from "@/lib/server/log-failure";
 import { actionError, type ErrorCode } from "@/lib/server/server-action-errors";
@@ -20,7 +22,7 @@ import { actionError, type ErrorCode } from "@/lib/server/server-action-errors";
 // queue every other write behind it) and cannot stream a response body. It is
 // the one sanctioned streaming AI endpoint; see AGENTS.md and
 // docs/architecture.md. Besides chat it serves one-shot intents (selection
-// explanations, flashcard triage and its drafts). It writes nothing:
+// explanations, flashcard triage and its drafts, quiz answer grades). It writes nothing:
 // authenticate, validate, delegate.
 export async function POST(request: Request): Promise<Response> {
   const session = await getOptionalSession();
@@ -69,6 +71,7 @@ const intentRequestSchema = z.discriminatedUnion("intent", [
   selectionExplanationRequestSchema,
   flashcardTriageRequestSchema,
   triageDraftRequestSchema,
+  quizGradeRequestSchema,
 ]);
 
 function parseRequest(body: unknown) {
@@ -93,6 +96,12 @@ function streamIntent(
       return streamTriageDraftsForUser({
         userId,
         suggestion: input.suggestion,
+        abortSignal,
+      });
+    case "grade-quiz-answer":
+      return streamQuizGradeForUser({
+        userId,
+        request: input,
         abortSignal,
       });
     case "explain-selection":

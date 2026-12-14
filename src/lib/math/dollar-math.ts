@@ -87,3 +87,19 @@ export function normalizeOverEscapedLatex(value: string): string {
       );
   });
 }
+
+const BACKSLASH_BLOCK_MATH = /\\\[([\s\S]+?)\\\]/g;
+const BACKSLASH_INLINE_MATH = /\\\(([\s\S]+?)\\\)/g;
+
+/**
+ * Model text with `\(…\)` and `\[…\]` math rewritten to the `$…$` and
+ * `$$…$$` delimiters the app renders. Models are told to use dollars but
+ * sometimes slip, and in Markdown a backslash paren is a literal paren.
+ *
+ * @example dollarMath("so \\(x^2\\) grows"); // "so $x^2$ grows"
+ */
+export function dollarMath(text: string): string {
+  return text
+    .replace(BACKSLASH_BLOCK_MATH, (_, math: string) => `$$${math.trim()}$$`)
+    .replace(BACKSLASH_INLINE_MATH, (_, math: string) => `$${math.trim()}$`);
+}

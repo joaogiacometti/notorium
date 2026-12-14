@@ -5,7 +5,7 @@ import type {
   TriageSuggestion,
 } from "@/features/flashcard-triage/contract";
 import type { FlashcardTriageBatch } from "@/features/flashcard-triage/queries";
-import { clipModelText } from "@/features/flashcard-triage/text";
+import { clipModelText } from "@/lib/ai/model-text";
 import { LIMITS } from "@/lib/config/limits";
 import { uniqueItems } from "@/lib/utils";
 

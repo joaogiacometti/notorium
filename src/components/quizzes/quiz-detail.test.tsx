@@ -20,6 +20,7 @@ vi.mock("@/app/actions/quizzes", () => ({
 vi.mock("@/app/actions/files", () => ({}));
 vi.mock("@/app/actions/notes", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/lib/read-api/quiz-grade", () => ({ fetchQuizGrade: vi.fn() }));
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;

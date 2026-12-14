@@ -32,6 +32,8 @@ For isolated E2E services and migrations, follow [Development](docs/setup/develo
   follow. Describing what the feature does is not a reason, in DESIGN.md included.
 - When a change removes or replaces one of those (say, folders or how they work),
   update its owning doc in the same change and delete what is no longer true.
+- Research and search findings live outside the repo (chat or `/tmp`), never as
+  project files.
 
 ## Server Boundaries
 

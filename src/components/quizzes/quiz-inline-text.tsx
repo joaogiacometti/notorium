@@ -27,3 +27,16 @@ export function QuizInlineText({ text }: Readonly<{ text: string }>) {
     </span>
   );
 }
+
+/**
+ * Why a chosen wrong option is wrong, under that option's text.
+ *
+ * @example <QuizOptionMistake text="Adds the rates instead of multiplying." />
+ */
+export function QuizOptionMistake({ text }: Readonly<{ text: string }>) {
+  return (
+    <span className="mt-1 block text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
+      <QuizInlineText text={text} />
+    </span>
+  );
+}

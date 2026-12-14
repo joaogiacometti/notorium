@@ -2,12 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { isOverlayActive, isOverlayOpen } from "@/lib/shortcuts/overlays";
-import { isEditableTarget } from "@/lib/shortcuts/registry";
+import { closestFromTarget, isEditableTarget } from "@/lib/shortcuts/registry";
 
 interface QuizShortcutHandlers {
   /** Choose the option shown at this position (0 for the first). */
   onChoose: (displayIndex: number) => void;
-  /** Confirm the current answer, or move on once checked. */
+  /** Check the current answer, or move on once checked. */
   onConfirm: () => void;
   onNext: () => void;
   onPrevious: () => void;
@@ -17,8 +17,9 @@ interface QuizShortcutHandlers {
  * Quiz keys from the shortcut registry: 1–5 choose an answer, Enter checks the
  * selected answer or moves on once checked (finishing on the last question),
  * → moves on, ← goes back. Those are ignored while typing, with a modifier
- * held, or from the assistant; Ctrl/⌘ + . moves on from anywhere, the
- * assistant's composer included. Nothing runs while a dialog or menu is open,
+ * held, or from the assistant; Ctrl/⌘ + Enter checks from a written answer's
+ * box, and Ctrl/⌘ + . moves on from anywhere, the assistant's composer
+ * included. Nothing runs while a dialog or menu is open,
  * or with `enabled` off.
  *
  * @example useQuizShortcuts(phase === "question", 4, { onChoose, onConfirm, onNext, onPrevious });
@@ -38,6 +39,11 @@ export function useQuizShortcuts(
       if (isNextAnywhere(event)) {
         event.preventDefault();
         latest.current.onNext();
+        return;
+      }
+      if (isCheckWritten(event)) {
+        event.preventDefault();
+        latest.current.onConfirm();
         return;
       }
       if (
@@ -77,6 +83,18 @@ function isNextAnywhere(event: KeyboardEvent): boolean {
     (event.ctrlKey || event.metaKey) &&
     !event.altKey &&
     !event.shiftKey
+  );
+}
+
+// Enter adds a line in a written answer, so checking it takes Ctrl/⌘.
+function isCheckWritten(event: KeyboardEvent): boolean {
+  return (
+    !event.defaultPrevented &&
+    event.key === "Enter" &&
+    (event.ctrlKey || event.metaKey) &&
+    !event.altKey &&
+    !event.shiftKey &&
+    closestFromTarget(event.target, "[data-quiz-answer]") !== null
   );
 }
 

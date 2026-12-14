@@ -5,11 +5,28 @@ import { AssistantWorkspaceContext } from "@/components/assistant/assistant-work
 import { QuizPlayer } from "@/components/quizzes/quiz-player";
 import type { StudyContext } from "@/features/assistant/study-context";
 import type { QuizQuestion } from "@/features/quizzes/contract";
+import type {
+  QuizGrade,
+  QuizGradeInput,
+} from "@/features/quizzes/grading-contract";
 import { guardLeave } from "@/lib/navigation/use-leave-guard";
 
 const removeQuizQuestion = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({ push: vi.fn() }));
+// Answers the grading endpoint with queued grades, recording each request.
+const grader = vi.hoisted(() => ({
+  requests: [] as Array<QuizGradeInput>,
+  grades: [] as QuizGrade[],
+}));
 vi.mock("@/app/actions/quizzes", () => ({ removeQuizQuestion }));
+vi.mock("@/lib/read-api/quiz-grade", () => ({
+  fetchQuizGrade: async (request: QuizGradeInput) => {
+    grader.requests.push(request);
+    const grade = grader.grades.shift();
+    if (!grade) throw new Error("No grade queued");
+    return grade;
+  },
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
@@ -32,6 +49,7 @@ const questions: QuizQuestion[] = [
     options: ["epsilon", "delta"],
     correctIndex: 1,
     explanation: "Delta was asked for.",
+    optionFeedback: ["Epsilon is the letter after delta.", ""],
   },
 ];
 
@@ -79,6 +97,8 @@ describe("QuizPlayer", () => {
     readContext = () => null;
     removeQuizQuestion.mockReset();
     router.push.mockReset();
+    grader.requests = [];
+    grader.grades = [];
   });
 
   afterEach(() => {
@@ -86,7 +106,7 @@ describe("QuizPlayer", () => {
     container.remove();
   });
 
-  async function renderPlayer() {
+  async function renderPlayer(quizQuestions: QuizQuestion[] = questions) {
     const workspace = {
       registerContext: (get: () => StudyContext | null) => {
         readContext = get;
@@ -98,7 +118,11 @@ describe("QuizPlayer", () => {
       root.render(
         <AssistantWorkspaceContext.Provider value={workspace}>
           <QuizPlayer
-            quiz={{ id: "quiz-1", title: "Greek letters", questions }}
+            quiz={{
+              id: "quiz-1",
+              title: "Greek letters",
+              questions: quizQuestions,
+            }}
             folderPath="Letters"
             initialSeed="seed-1"
           />
@@ -140,9 +164,14 @@ describe("QuizPlayer", () => {
     await act(async () => button("Next").click());
     expect(container.textContent).toContain("Question 2 of 2");
     await act(async () => optionButton(container, "epsilon").click());
+    expect(container.textContent).not.toContain("letter after delta");
     await act(async () => button("Check").click());
     expect(container.textContent).toContain("Incorrect");
     expect(container.textContent).toContain("Delta was asked for.");
+    // A wrong pick says what reasoning led there.
+    expect(container.textContent).toContain(
+      "Epsilon is the letter after delta.",
+    );
     expect(
       container.querySelector('button[aria-label="Question 2, wrong"]'),
     ).not.toBeNull();
@@ -150,6 +179,9 @@ describe("QuizPlayer", () => {
     await act(async () => button("Finish").click());
     expect(container.textContent).toContain("1 of 2 correct");
     expect(container.textContent).toContain("Delta was asked for.");
+    expect(container.textContent).toContain(
+      "Epsilon is the letter after delta.",
+    );
 
     // Results can filter down to missed questions while keeping question numbers.
     await act(async () => button("Missed (1)").click());
@@ -310,6 +342,33 @@ describe("QuizPlayer", () => {
     expect(container.textContent).not.toContain("Alpha is first.");
   });
 
+  it("practices only the missed questions, then can retake them all", async () => {
+    await renderPlayer();
+    await act(async () => optionButton(container, "alpha").click());
+    await act(async () => button("Check").click());
+    await act(async () => button("Next").click());
+    await act(async () => optionButton(container, "epsilon").click());
+    await act(async () => button("Check").click());
+    await act(async () => button("Finish").click());
+    expect(container.textContent).toContain("1 of 2 correct");
+
+    await act(async () => button("Practice missed").click());
+    expect(container.textContent).toContain("Practice round, question 1 of 1");
+    expect(container.textContent).toContain("Pick delta");
+    await act(async () => optionButton(container, "delta").click());
+    await act(async () => button("Check").click());
+    await act(async () => button("Finish").click());
+
+    expect(container.textContent).toContain("1 of 1 correct");
+    expect(container.textContent).toContain(
+      "Practice round of missed questions",
+    );
+    expect(() => button("Practice missed")).toThrow();
+
+    await act(async () => button("Retake all").click());
+    expect(container.textContent).toContain("Question 1 of 2");
+  });
+
   it("removes a question from the results once the server confirms", async () => {
     removeQuizQuestion.mockResolvedValue({ success: true, folderId: "f1" });
     await renderPlayer();
@@ -379,5 +438,121 @@ describe("QuizPlayer", () => {
     await act(async () => guardLeave(moveAction));
     await act(async () => dialogButton("Leave").click());
     expect(moveAction).toHaveBeenCalledTimes(2);
+  });
+
+  describe("written answers", () => {
+    const written: QuizQuestion = {
+      id: "w1",
+      type: "short_answer",
+      prompt: "Why is alpha first?",
+      modelAnswer: "MODEL-ANSWER: it begins the alphabet.",
+      keyPoints: ["It begins the alphabet"],
+      explanation: "Alpha is the first Greek letter.",
+    };
+
+    function answerBox() {
+      const box = container.querySelector("textarea");
+      if (!box) throw new Error("No answer box");
+      return box;
+    }
+
+    async function write(text: string) {
+      await act(async () => {
+        const setValue = Object.getOwnPropertyDescriptor(
+          HTMLTextAreaElement.prototype,
+          "value",
+        )?.set;
+        setValue?.call(answerBox(), text);
+        answerBox().dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    }
+
+    it("keeps hinting until a try is correct, then scores the first try", async () => {
+      await renderPlayer([written]);
+      grader.grades = [
+        { verdict: "incorrect", feedback: "Think about the alphabet." },
+        { verdict: "partial", feedback: "Where does it sit in the alphabet?" },
+        { verdict: "correct", feedback: "Right: it comes first." },
+      ];
+
+      expect(button("Check").disabled).toBe(true);
+      await write("It is a number.");
+      await act(async () => {
+        answerBox().dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Enter",
+            ctrlKey: true,
+            bubbles: true,
+          }),
+        );
+      });
+
+      expect(container.textContent).toContain("Think about the alphabet.");
+      // The same text again would only spend another grade.
+      expect(button("Check again").disabled).toBe(true);
+
+      await write("It is a letter.");
+      await act(async () => button("Check again").click());
+
+      expect(container.textContent).toContain("try again");
+      expect(container.textContent).toContain(
+        "Where does it sit in the alphabet?",
+      );
+      expect(container.textContent).not.toContain("MODEL-ANSWER");
+      expect(JSON.stringify(readContext())).not.toContain("MODEL-ANSWER");
+      expect(answerBox().readOnly).toBe(false);
+
+      await write("It begins the alphabet.");
+      await act(async () => button("Check again").click());
+
+      expect(
+        grader.requests.map(({ answer, attempt }) => [answer, attempt]),
+      ).toEqual([
+        ["It is a number.", 1],
+        ["It is a letter.", 2],
+        ["It begins the alphabet.", 3],
+      ]);
+      expect(container.textContent).toContain("MODEL-ANSWER");
+      expect(container.textContent).toContain("Right: it comes first.");
+      expect(answerBox().readOnly).toBe(true);
+
+      await act(async () => button("Finish").click());
+
+      expect(container.textContent).toContain("0 of 1 correct");
+      expect(container.textContent).toContain(
+        "Scored on your first try: incorrect",
+      );
+    });
+
+    it("counts a partly correct answer as half a point when the user shows the answer", async () => {
+      await renderPlayer([written]);
+      grader.grades = [{ verdict: "partial", feedback: "Almost." }];
+
+      await write("It is early.");
+      await act(async () => button("Check").click());
+      await write("It is early, I think.");
+      await act(async () => button("Show answer").click());
+
+      expect(container.textContent).toContain("MODEL-ANSWER");
+      // The locked box shows the graded text, which the feedback is about.
+      expect(answerBox().value).toBe("It is early.");
+      expect(grader.requests).toHaveLength(1);
+
+      await act(async () => button("Finish").click());
+
+      expect(container.textContent).toContain("0.5 of 1 correct");
+      expect(container.textContent).toContain("It is early.");
+    });
+
+    it("keeps the answer when grading fails so the user can check again", async () => {
+      await renderPlayer([written]);
+
+      await write("It is first.");
+      await act(async () => button("Check").click());
+
+      expect(answerBox().value).toBe("It is first.");
+      expect(answerBox().readOnly).toBe(false);
+      expect(button("Check").disabled).toBe(false);
+    });
   });
 });

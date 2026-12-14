@@ -364,9 +364,5 @@ function staleEntries(
 }
 
 function toastAssistantError(error: unknown) {
-  toast.error(
-    readAssistantErrorMessage(
-      error instanceof Error ? error : new Error(String(error)),
-    ),
-  );
+  toast.error(readAssistantErrorMessage(error));
 }

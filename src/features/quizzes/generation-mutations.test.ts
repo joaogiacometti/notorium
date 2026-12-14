@@ -85,8 +85,20 @@ function paragraphNote(id: string, title: string, text: string) {
 
 function modelQuestion(index: number) {
   return {
+    concept: "Power rule",
+    level: "apply",
+    source: "d/dx x^n = n x^(n-1)",
+    type: "multiple_choice",
     prompt: `What is the derivative of $x^${index + 2}$?`,
-    options: [`$${index + 2}x^${index + 1}$`, `$x^${index + 1}$`, "$0$", "$1$"],
+    options: [
+      { text: `$${index + 2}x^${index + 1}$` },
+      {
+        text: `$x^${index + 1}$`,
+        mistake: "Lowering the exponent without multiplying by it.",
+      },
+      { text: "$0$", mistake: "Treating the power as a constant." },
+      { text: "$1$", mistake: "Differentiating as if it were $x$." },
+    ],
     correctOption: 0,
     explanation: "Apply the power rule.",
   };
@@ -95,10 +107,37 @@ function modelQuestion(index: number) {
 function modelQuiz(count: number) {
   return {
     title: "Derivatives",
+    concepts: ["Power rule"],
     questions: Array.from({ length: count }, (_, index) =>
       modelQuestion(index),
     ),
   };
+}
+
+function review(
+  reviews: Array<{
+    question: number;
+    chosenOption?: number;
+    problems?: string[];
+  }> = [],
+) {
+  return createFakeGeneratedToolCallsModel("submitReview", [
+    {
+      reviews: reviews.map((entry) => ({
+        answer: "Worked out on its own.",
+        problems: [],
+        ...entry,
+      })),
+    },
+  ]);
+}
+
+// The quiz call gets the generator; the review call after it, the reviewer.
+function useModels(
+  generator: ReturnType<typeof createFakeGeneratedToolCallsModel>,
+  reviewer = review(),
+) {
+  getAiModelMock.mockReturnValueOnce(generator).mockReturnValue(reviewer);
 }
 
 async function generate(
@@ -132,7 +171,7 @@ describe("generateQuizForUser", () => {
     const model = createFakeGeneratedToolCallsModel("submitQuiz", [
       modelQuiz(5),
     ]);
-    getAiModelMock.mockReturnValue(model);
+    useModels(model);
 
     const result = await generate();
 
@@ -159,6 +198,12 @@ describe("generateQuizForUser", () => {
     expect(saved.quizzes[0]?.questions[0]).toMatchObject({
       type: "multiple_choice",
       correctIndex: 0,
+      optionFeedback: [
+        "",
+        "Lowering the exponent without multiplying by it.",
+        "Treating the power as a constant.",
+        "Differentiating as if it were $x$.",
+      ],
     });
     expect(JSON.stringify(model.doGenerateCalls[0]?.prompt)).toContain(
       "d/dx x^n",
@@ -169,7 +214,7 @@ describe("generateQuizForUser", () => {
     const model = createFakeGeneratedToolCallsModel("submitQuiz", [
       modelQuiz(5),
     ]);
-    getAiModelMock.mockReturnValue(model);
+    useModels(model);
 
     const result = await generate(
       ["note-1"],
@@ -184,9 +229,7 @@ describe("generateQuizForUser", () => {
   });
 
   it("generates from PDFs alone", async () => {
-    getAiModelMock.mockReturnValue(
-      createFakeGeneratedToolCallsModel("submitQuiz", [modelQuiz(5)]),
-    );
+    useModels(createFakeGeneratedToolCallsModel("submitQuiz", [modelQuiz(5)]));
 
     const result = await generate([], [{ id: "pdf-1", text: "Some text." }]);
 
@@ -271,7 +314,7 @@ describe("generateQuizForUser", () => {
       tooShort,
       modelQuiz(6),
     ]);
-    getAiModelMock.mockReturnValue(model);
+    useModels(model);
 
     const result = await generate();
 
@@ -283,11 +326,49 @@ describe("generateQuizForUser", () => {
     expect(saved.quizzes[0]?.questions).toHaveLength(6);
   });
 
+  it("saves written questions with their model answer and key points, rejecting one without key points", async () => {
+    const written = {
+      concept: "Power rule",
+      level: "understand",
+      source: "",
+      type: "short_answer",
+      prompt: "Why does the power rule lower the exponent by one?",
+      modelAnswer:
+        "Differentiating $x^n$ multiplies by $n$ and leaves $x^{n-1}$.",
+      keyPoints: ["The exponent becomes a factor", "The new exponent is $n-1$"],
+      explanation: "It follows from the limit definition.",
+    };
+    const missingKeyPoints = modelQuiz(5);
+    missingKeyPoints.questions[0] = { ...written, keyPoints: [] } as never;
+    const corrected = modelQuiz(5);
+    corrected.questions[0] = written as never;
+    const model = createFakeGeneratedToolCallsModel("submitQuiz", [
+      missingKeyPoints,
+      corrected,
+    ]);
+    useModels(model);
+
+    const result = await generate();
+
+    expect(result).toMatchObject({ success: true });
+    expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain(
+      "keyPoints",
+    );
+    expect(saved.quizzes[0]?.questions[0]).toMatchObject({
+      type: "short_answer",
+      modelAnswer: written.modelAnswer,
+      keyPoints: written.keyPoints,
+    });
+    expect(saved.quizzes[0]?.questions[1]).toMatchObject({
+      type: "multiple_choice",
+    });
+  });
+
   it("saves nothing when the retry is still invalid", async () => {
     const wrongKey = modelQuiz(5);
     wrongKey.questions[0] = { ...modelQuestion(0), correctOption: 7 };
     const model = createFakeGeneratedToolCallsModel("submitQuiz", [wrongKey]);
-    getAiModelMock.mockReturnValue(model);
+    useModels(model);
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     const result = await generate();
@@ -295,6 +376,100 @@ describe("generateQuizForUser", () => {
     expect(result).toMatchObject({ errorCode: "quizzes.generationFailed" });
     expect(model.doGenerateCalls).toHaveLength(2);
     expect(saved.quizzes).toEqual([]);
+  });
+
+  it("rewrites backslash math delimiters as dollars", async () => {
+    const quiz = modelQuiz(5);
+    quiz.questions[0] = {
+      ...modelQuestion(0),
+      prompt: "What is \\(\\frac{d}{dx} x^2\\)?",
+      explanation: "By the power rule: \\[2x\\]",
+    };
+    useModels(createFakeGeneratedToolCallsModel("submitQuiz", [quiz]));
+
+    await generate();
+
+    expect(saved.quizzes[0]?.questions[0]).toMatchObject({
+      prompt: "What is $\\frac{d}{dx} x^2$?",
+      explanation: "By the power rule: $$2x$$",
+    });
+  });
+
+  it("rejects repeated stems and options that point at other options", async () => {
+    const flawed = modelQuiz(5);
+    flawed.questions[1] = { ...modelQuestion(0) };
+    flawed.questions[2] = {
+      ...modelQuestion(2),
+      options: [{ text: "$4x^3$" }, { text: "None of the above" }],
+    };
+    const model = createFakeGeneratedToolCallsModel("submitQuiz", [
+      flawed,
+      modelQuiz(5),
+    ]);
+    useModels(model);
+
+    const result = await generate();
+
+    expect(result).toMatchObject({ success: true });
+    const retry = JSON.stringify(model.doGenerateCalls[1]?.prompt);
+    expect(retry).toContain("Question 2 repeats an earlier question.");
+    expect(retry).toContain("Question 3");
+    expect(retry).toContain("all/none of the above");
+  });
+
+  it("sends questions an independent review flags back once, answering blind, and saves the fix", async () => {
+    const generator = createFakeGeneratedToolCallsModel("submitQuiz", [
+      modelQuiz(5),
+      modelQuiz(6),
+    ]);
+    const reviewer = review([
+      { question: 2, chosenOption: 2 },
+      { question: 4, problems: ["The stem gives the answer away."] },
+    ]);
+    useModels(generator, reviewer);
+
+    const result = await generate();
+
+    expect(result).toMatchObject({ success: true });
+    const reviewPrompt = JSON.stringify(reviewer.doGenerateCalls[0]?.prompt);
+    expect(reviewPrompt).toContain("What is the derivative of $x^3$?");
+    expect(reviewPrompt).not.toMatch(/correctOption|correctIndex/);
+    const retry = JSON.stringify(generator.doGenerateCalls[1]?.prompt);
+    expect(retry).toContain("Question 2:");
+    expect(retry).toContain("$0$");
+    expect(retry).toContain("Question 4: The stem gives the answer away.");
+    expect(reviewer.doGenerateCalls).toHaveLength(1);
+    expect(saved.quizzes[0]?.questions).toHaveLength(6);
+  });
+
+  it("keeps the reviewed quiz without its flagged questions when the rewrite fails", async () => {
+    const invalid = modelQuiz(5);
+    invalid.questions[0] = { ...modelQuestion(0), correctOption: 7 };
+    useModels(
+      createFakeGeneratedToolCallsModel("submitQuiz", [modelQuiz(6), invalid]),
+      review([{ question: 1, chosenOption: 3 }]),
+    );
+
+    const result = await generate();
+
+    expect(result).toMatchObject({ success: true });
+    expect(saved.quizzes[0]?.questions).toHaveLength(5);
+    expect(saved.quizzes[0]?.questions[0]?.prompt).toBe(
+      "What is the derivative of $x^3$?",
+    );
+  });
+
+  it("saves the quiz when the review itself fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    useModels(
+      createFakeGeneratedToolCallsModel("submitQuiz", [modelQuiz(5)]),
+      createFakeGeneratedToolCallsModel("notTheReviewTool", [{}]),
+    );
+
+    const result = await generate();
+
+    expect(result).toMatchObject({ success: true });
+    expect(saved.quizzes[0]?.questions).toHaveLength(5);
   });
 
   it("stops at the daily safety limit", async () => {

@@ -76,3 +76,15 @@ export function modelWritten(reply: Reply): string {
     reply.rejectedTools,
   ]);
 }
+
+/**
+ * The output of the one tool a forced-tool-call feature answers with; throws
+ * when the model reported nothing.
+ * @example const grade = (await readToolOutput(result.response)) as QuizGrade;
+ */
+export async function readToolOutput(response: Response): Promise<unknown> {
+  const reply = await readReply(response);
+  const call = reply.tools.find((each) => each.output !== undefined);
+  if (!call) throw new Error("The model reported nothing");
+  return call.output;
+}

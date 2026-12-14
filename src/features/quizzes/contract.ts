@@ -37,18 +37,56 @@ const multipleChoiceQuestionSchema = z.object({
   /** Index into `options` as stored; attempts shuffle only the display order. */
   correctIndex: z.number().int().min(0),
   explanation: z.string().trim().min(1).max(LIMITS.quizExplanationMaxChars),
+  /**
+   * Per stored option, the mistake that leads to it, shown to a student who
+   * picks it; empty for the key and for quizzes saved before it existed.
+   */
+  optionFeedback: z
+    .array(z.string().trim().max(LIMITS.quizOptionFeedbackMaxChars))
+    .optional(),
 });
 
-/** One stored question. `type` leaves room for other kinds, such as free response. */
+/** Rubric points per short-answer question; each is judged met or not. */
+const QUIZ_KEY_POINTS_MIN = 1;
+const QUIZ_KEY_POINTS_MAX = 3;
+
+// The student writes the answer; the model grades it against the key points,
+// and the model answer and explanation are shown once the question closes.
+const shortAnswerQuestionSchema = z.object({
+  id: idSchema,
+  type: z.literal("short_answer"),
+  prompt: z.string().trim().min(1).max(LIMITS.quizQuestionMaxChars),
+  modelAnswer: z.string().trim().min(1).max(LIMITS.quizModelAnswerMaxChars),
+  keyPoints: z
+    .array(z.string().trim().min(1).max(LIMITS.quizKeyPointMaxChars))
+    .min(QUIZ_KEY_POINTS_MIN)
+    .max(QUIZ_KEY_POINTS_MAX),
+  explanation: z.string().trim().min(1).max(LIMITS.quizExplanationMaxChars),
+});
+
+/** One stored question: options to choose from, or an answer to write. */
 const quizQuestionSchema = z.discriminatedUnion("type", [
   multipleChoiceQuestionSchema,
+  shortAnswerQuestionSchema,
 ]);
 
 export type QuizQuestion = z.infer<typeof quizQuestionSchema>;
+export type MultipleChoiceQuestion = z.infer<
+  typeof multipleChoiceQuestionSchema
+>;
+export type ShortAnswerQuestion = z.infer<typeof shortAnswerQuestionSchema>;
 
 /**
- * A quiz's questions as stored: one to the longest length's maximum, unique
- * ids, distinct options, and an answer key that points at one of them.
+ * How well a written answer meets its question's key points: all of them
+ * with nothing false is correct, none is incorrect, anything between is
+ * partial.
+ */
+export type QuizVerdict = "correct" | "partial" | "incorrect";
+
+/**
+ * A quiz's questions as stored: one to the longest length's maximum and
+ * unique ids; multiple-choice ones have distinct options and an answer key
+ * that points at one of them.
  *
  * @example quizQuestionsSchema.parse(quiz.questions);
  */
@@ -67,13 +105,17 @@ export const quizQuestionsSchema = z
         });
       }
       ids.add(question.id);
-      for (const issue of multipleChoiceIssues(question)) {
+      const issues =
+        question.type === "multiple_choice"
+          ? multipleChoiceIssues(question)
+          : [];
+      for (const issue of issues) {
         context.addIssue({ code: "custom", path: [index], message: issue });
       }
     });
   });
 
-function multipleChoiceIssues(question: QuizQuestion): string[] {
+function multipleChoiceIssues(question: MultipleChoiceQuestion): string[] {
   const issues: string[] = [];
   if (question.correctIndex >= question.options.length) {
     issues.push("The correct option index is out of range");
@@ -81,6 +123,12 @@ function multipleChoiceIssues(question: QuizQuestion): string[] {
   const folded = question.options.map((option) => option.toLowerCase());
   if (new Set(folded).size !== folded.length) {
     issues.push("Two options are the same");
+  }
+  if (
+    question.optionFeedback &&
+    question.optionFeedback.length !== question.options.length
+  ) {
+    issues.push("Option feedback must have one entry per option");
   }
   return issues;
 }

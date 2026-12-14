@@ -1,10 +1,39 @@
-import type { QuizQuestion } from "@/features/quizzes/contract";
+import type {
+  MultipleChoiceQuestion,
+  QuizQuestion,
+  QuizVerdict,
+} from "@/features/quizzes/contract";
+import type { QuizGrade } from "@/features/quizzes/grading-contract";
 
-/** Stored option index chosen per question id; unanswered ids are absent. */
-export type QuizAnswers = Readonly<Record<string, number>>;
+/**
+ * Per question id: the stored option index chosen, or the text written so
+ * far; unanswered ids are absent.
+ */
+export type QuizAnswers = Readonly<Record<string, number | string>>;
 
-/** Question ids whose answer and explanation have been revealed. */
+/**
+ * A written answer's latest grade with the text it judged. Tries go on until
+ * one is correct or the user shows the answer; the first try's verdict is
+ * what scores.
+ */
+export interface QuizAnswerGrade extends QuizGrade {
+  answer: string;
+  firstVerdict: QuizVerdict;
+  tries: number;
+}
+
+/** The latest grade of each written answer, by question id. */
+export type QuizGrades = Readonly<Record<string, QuizAnswerGrade>>;
+
+/**
+ * Question ids whose answer was revealed on request: a checked option, or a
+ * written answer the user gave up on. A correct written try also closes its
+ * question.
+ */
 export type QuizChecked = Readonly<Record<string, true>>;
+
+/** Where a question stands: its verdict, or unanswered until scored. */
+export type QuizOutcome = QuizVerdict | "unanswered";
 
 /**
  * The order an attempt shows a question's options in, as stored indexes.
@@ -27,26 +56,103 @@ export function optionDisplayOrder(
   return order;
 }
 
-export function isAnsweredCorrectly(
+/** The stored option index chosen for a multiple-choice question, if any. */
+export function chosenOption(
   question: QuizQuestion,
   answers: QuizAnswers,
-): boolean {
-  return answers[question.id] === question.correctIndex;
+): number | undefined {
+  const answer = answers[question.id];
+  return question.type === "multiple_choice" && typeof answer === "number"
+    ? answer
+    : undefined;
 }
 
 /**
- * Correct answers out of every question; unanswered ones count as wrong.
+ * Why a chosen wrong option is wrong, when the quiz has it; nothing for the
+ * key or an unanswered question.
  *
- * @example scoreQuizAttempt(questions, { q1: 2 }); // { correct: 1, total: 10 }
+ * @example wrongOptionFeedback(question, 2); // "Adding the rates instead of…"
+ */
+export function wrongOptionFeedback(
+  question: MultipleChoiceQuestion,
+  stored: number | undefined,
+): string | undefined {
+  if (stored === undefined || stored === question.correctIndex) return;
+  return question.optionFeedback?.[stored] || undefined;
+}
+
+/** Whether an answer has content: a chosen option or non-blank text. */
+export function hasInput(answer: number | string | undefined): boolean {
+  return typeof answer === "string"
+    ? answer.trim() !== ""
+    : answer !== undefined;
+}
+
+/** Whether a question's answer key or model answer is revealed. */
+export function isQuestionClosed(
+  question: QuizQuestion,
+  checked: QuizChecked,
+  grades: QuizGrades,
+): boolean {
+  return (
+    Boolean(checked[question.id]) ||
+    (question.type === "short_answer" &&
+      grades[question.id]?.verdict === "correct")
+  );
+}
+
+/**
+ * How a question scores: a chosen option against the key, or a written
+ * answer by its first try, since later tries follow hints. Ungraded writing
+ * is unanswered.
+ *
+ * @example questionOutcome(question, answers, grades); // "partial"
+ */
+export function questionOutcome(
+  question: QuizQuestion,
+  answers: QuizAnswers,
+  grades: QuizGrades,
+): QuizOutcome {
+  if (question.type === "short_answer") {
+    return grades[question.id]?.firstVerdict ?? "unanswered";
+  }
+  const chosen = chosenOption(question, answers);
+  if (chosen === undefined) return "unanswered";
+  return chosen === question.correctIndex ? "correct" : "incorrect";
+}
+
+const OUTCOME_CREDIT: Record<QuizOutcome, number> = {
+  correct: 1,
+  partial: 0.5,
+  incorrect: 0,
+  unanswered: 0,
+};
+
+export function isAnsweredCorrectly(
+  question: QuizQuestion,
+  answers: QuizAnswers,
+  grades: QuizGrades,
+): boolean {
+  return questionOutcome(question, answers, grades) === "correct";
+}
+
+/**
+ * Points earned out of every question: 1 for a correct answer, half for a
+ * partly correct written one; unanswered ones count as wrong.
+ *
+ * @example scoreQuizAttempt(questions, { q1: 2 }, {}); // { points: 1, total: 10 }
  */
 export function scoreQuizAttempt(
   questions: readonly QuizQuestion[],
   answers: QuizAnswers,
-): { correct: number; total: number } {
+  grades: QuizGrades,
+): { points: number; total: number } {
   return {
-    correct: questions.filter((question) =>
-      isAnsweredCorrectly(question, answers),
-    ).length,
+    points: questions.reduce(
+      (total, question) =>
+        total + OUTCOME_CREDIT[questionOutcome(question, answers, grades)],
+      0,
+    ),
     total: questions.length,
   };
 }

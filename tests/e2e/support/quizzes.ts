@@ -3,19 +3,19 @@ import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { quiz } from "@/db/schema";
 import {
+  type MultipleChoiceQuestion,
   type QuizQuestion,
   quizQuestionsSchema,
+  type ShortAnswerQuestion,
 } from "@/features/quizzes/contract";
 
-interface SeedQuestion {
-  prompt: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
+type SeedQuestion =
+  | Omit<MultipleChoiceQuestion, "id" | "type">
+  | Omit<ShortAnswerQuestion, "id" | "type">;
 
 /**
- * Saves a quiz as a finished generation would, with the questions in order.
+ * Saves a quiz as a finished generation would, with the questions in order:
+ * multiple choice when it has options, written otherwise.
  *
  * @example const saved = await createQuiz(userId, folderId, "Cells", [{ prompt, options, correctIndex: 0, explanation }]);
  */
@@ -28,7 +28,7 @@ export async function createQuiz(
   const stored: QuizQuestion[] = quizQuestionsSchema.parse(
     questions.map((question) => ({
       id: randomUUID(),
-      type: "multiple_choice",
+      type: "options" in question ? "multiple_choice" : "short_answer",
       ...question,
     })),
   );

@@ -1,6 +1,7 @@
 /**
  * Model text trimmed and cut to `max` characters, ending in an ellipsis when
- * cut. Triage clips rather than rejects, so one long field never loses a run.
+ * cut. Clipping rather than rejecting keeps one long field from failing a
+ * whole model run.
  *
  * @example
  * clipModelText(item.reason, LIMITS.flashcardTriageReasonMaxChars);

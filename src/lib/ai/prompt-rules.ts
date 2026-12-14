@@ -12,3 +12,15 @@ export const EDITOR_MARKDOWN_RULE =
   "Write Markdown: paragraphs, #, ##, or ### headings, **bold**, *italic*, - or 1. lists, `code`, language-tagged code fences, and tables. Write math as $...$ inline and $$...$$ on its own line for block equations. In table cells, escape | as \\|. " +
   DIAGRAM_RULE +
   " Never write HTML or images.";
+
+/**
+ * A value as JSON for a tagged prompt section, with `<` and `>` escaped so
+ * quoted text cannot close the tag or pose as another section.
+ *
+ * @example `<material>\n${quoteForPrompt(items)}\n</material>`
+ */
+export function quoteForPrompt(value: unknown): string {
+  return JSON.stringify(value)
+    .replaceAll("<", "\\u003c")
+    .replaceAll(">", "\\u003e");
+}

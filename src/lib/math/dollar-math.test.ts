@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  dollarMath,
   normalizeOverEscapedLatex,
   splitDollarMath,
 } from "@/lib/math/dollar-math";
@@ -49,5 +50,19 @@ describe("normalizeOverEscapedLatex", () => {
         "Tab\there $5\times 2$ and $\frac{1}{2} + \beta$",
       ),
     ).toBe("Tab\there $5\\times 2$ and $\\frac{1}{2} + \\beta$");
+  });
+});
+
+describe("dollarMath", () => {
+  it("rewrites backslash math delimiters as the dollars the app renders", () => {
+    expect(dollarMath("so \\( x^2 \\) grows, and \\[\\int f\\] too")).toBe(
+      "so $x^2$ grows, and $$\\int f$$ too",
+    );
+  });
+
+  it("leaves dollar math and lone backslash parens alone", () => {
+    expect(dollarMath("$f(x)$ and a stray \\( paren")).toBe(
+      "$f(x)$ and a stray \\( paren",
+    );
   });
 });

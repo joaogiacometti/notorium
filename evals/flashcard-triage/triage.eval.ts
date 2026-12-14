@@ -7,7 +7,7 @@ import {
 } from "@/features/flashcard-triage/contract";
 import type { FlashcardTriageBatch } from "@/features/flashcard-triage/queries";
 import { streamFlashcardTriageForUser } from "@/features/flashcard-triage/service";
-import { readReply } from "../read-reply";
+import { readToolOutput } from "../read-reply";
 import { type EvalCase, runEvals } from "../run-evals";
 
 const batches = vi.hoisted(() => ({ current: null as unknown }));
@@ -69,9 +69,6 @@ runEvals<TriageEvalCase, FlashcardTriageResult>(
       request: { cardIds: evalCase.batch.cards.map((each) => each.id) },
     });
     if (!result.success) throw new Error(result.errorCode);
-    const reply = await readReply(result.response);
-    const report = reply.tools.find((call) => call.output !== undefined);
-    if (!report) throw new Error("Triage reported nothing");
-    return report.output as FlashcardTriageResult;
+    return (await readToolOutput(result.response)) as FlashcardTriageResult;
   },
 );
