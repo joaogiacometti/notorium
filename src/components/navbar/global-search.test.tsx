@@ -113,11 +113,15 @@ describe("GlobalSearch", () => {
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
+    // Timers, including the search debounce, run on fake time so tests don't
+    // sleep through them.
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    vi.useRealTimers();
   });
 
   // Each act() flushes React updates only when it exits, so the debounce
@@ -125,7 +129,7 @@ describe("GlobalSearch", () => {
   async function settle(rounds = 8) {
     for (let round = 0; round < rounds; round += 1) {
       await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 40));
+        await vi.advanceTimersByTimeAsync(40);
       });
     }
   }
