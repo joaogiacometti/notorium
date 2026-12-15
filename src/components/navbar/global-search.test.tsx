@@ -298,6 +298,13 @@ describe("GlobalSearch", () => {
     expect(document.body.textContent).toContain(
       "No matching commands, notes, files, quizzes, or flashcards.",
     );
+    const clear = Array.from(document.querySelectorAll("button")).find(
+      (button) => button.textContent === "Clear search",
+    );
+    await act(async () => clear?.click());
+    const input = document.querySelector<HTMLInputElement>('[role="combobox"]');
+    expect(input?.value).toBe("");
+    expect(document.activeElement).toBe(input);
   });
 
   it("reports a failed search with a retry instead of claiming nothing matches", async () => {

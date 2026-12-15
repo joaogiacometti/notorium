@@ -9,6 +9,27 @@ The test for a line: would the next UI change on a different surface go wrong
 without it? What one surface does (its gestures, menu contents, option names)
 belongs to its component and tests, even under a feature heading below.
 
+## What makes studying pleasant
+
+Make the next action easy to find and give feedback close to the action.
+When feedback appears below the fold on a phone, scroll it into view.
+An empty collection needs a way to start. A filtered list needs a way to
+broaden the search. A failed read needs a retry. Reserve completion messages
+for confirmed outcomes. Describe effort and progress accurately, without
+pressure to keep a streak or claims about what someone has mastered.
+
+Keep common actions at the same menu level. A touch user must be able to
+discover them without hovering. Keep inactive controls visually quiet and
+reserve persistent emphasis for the current selection or an open panel.
+During hover and focus, keep icons sharp, preserve hit areas and fit the
+highlight to the surrounding shape. Keep hints clear of the material.
+Make data and actions revealed on hover available by keyboard and touch.
+
+Check the whole interaction on a narrow phone and desktop in light and dark
+themes. Include keyboard focus, pointer hover, repeated actions, reduced motion
+and recovery after a failed request. A learner should always know what changed
+and be able to continue without waiting for decoration.
+
 ## Primitives first
 
 Reuse existing components rather than rebuilding their appearance or behavior.
@@ -114,26 +135,38 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
 
 ## Surfaces, color, and type
 
-Keep the UI flat: no decorative gradients, shadows, or nested bordered panels.
+Use a playful welcome and a quiet study surface. Keep the study buddy and
+occasional jokes at entry, empty states, and completion. Leave them out of
+questions, study material, corrections, and errors. Give feedback about the
+work the learner completed. Keep position, progress, and accuracy distinct.
+
+Use `bg-scene` for illustrated surfaces, `bg-sidebar` for navigation, and
+`bg-card` for paper and controls. Reserve illustration colors for artwork and
+decorative icon backgrounds. Use the theme foreground for text on those tints.
+A heavier lower edge can distinguish a card or an answer choice. Avoid
+decorative shadows and nested bordered panels.
+
 Settings are divided rows, not cards: title and description on the left, the
 control on the right, richer content below. They save on change (fields on
 Enter or blur) without Save buttons or success toasts; failures toast and keep
 the edit. Ordinary actions there use outline buttons, the destructive one
-outline with destructive text.
+outline with destructive text, in a last group with `tone="danger"`.
 Use `Card` for panels, plain `border-border`, and theme radius defaults: controls
-and badges use `rounded-md`, panels/dialogs `rounded-lg`. Reserve `rounded-full`
-for avatars, status dots, and progress bars. Floating surfaces may use `shadow-md`
-and above.
+and badges use `rounded-md`, panels/dialogs `rounded-lg`, illustrated surfaces
+`rounded-2xl` or `rounded-3xl`. Reserve `rounded-full` for avatars, status dots,
+and progress bars. Floating surfaces may use `shadow-md` and above.
 
 Use semantic theme colors, not hardcoded palette classes or per-component hex
-values. Hover fill is `bg-muted/50`; selected fill is `bg-muted` plus a second
-cue (text color, weight, or a mark). Primary marks the main action and selection; `ring` marks focus. Intent colors communicate status through
-[status tones](./src/lib/ui/status-tones.ts), not bespoke per-status maps; review
+values. Use `bg-muted/50` for neutral row hover and `bg-muted` for selection
+with a second cue such as text color, weight or a mark. Navigation uses
+the corresponding sidebar tokens. Buttons keep their variant’s hover treatment.
+Primary marks the main action and selection. Use `ring` for focus. Intent colors
+communicate status through [status tones](./src/lib/ui/status-tones.ts), not bespoke per-status maps; review
 grades map to tones once, in `gradeTones`.
 
 | Text role               | Convention                                                          |
 | ----------------------- | ------------------------------------------------------------------- |
-| Page/detail title       | `text-xl font-semibold tracking-tight`                              |
+| Page/detail title       | `text-2xl font-bold tracking-tight`                                 |
 | Section heading         | `text-base font-semibold tracking-tight`                            |
 | Read-only section label | `text-xs font-medium uppercase tracking-wide text-muted-foreground` |
 | Record metadata         | Muted `text-xs`, beside or beneath the title                        |
@@ -187,8 +220,9 @@ These hold in every theme, Halloween included; WCAG 2.2 AA is the floor.
   every width.
 - Every keyboard shortcut uses a modifier (Ctrl/⌘ or Alt/⌥) or a non-character
   key (Enter, Esc, arrows, Tab); never a lone letter, digit, or symbol. The
-  exceptions run on every item: in review, Space reveals and 1–4 grade; in a
-  quiz, 1–5 choose an answer. Other review actions are Alt plus the letter they name. Match the typed `event.key` so
+  exceptions run on every item. In review, press Enter or Space to reveal
+  the answer and again to grade it Good. Keys 1–4 select a grade. In a quiz,
+  1–5 choose an answer. Match the typed `event.key` so
   every layout matches its labels, and fall back to `event.code` only when Alt
   changes the character (macOS Option). Register every shortcut in
   [the registry](./src/lib/shortcuts/registry.ts).
@@ -268,6 +302,15 @@ not this visual guide.
 ## Motion
 
 Use narrow transitions: colors for hover/focus, opacity/transform for motion.
-Reserve `transition-all` for width-animated progress bars and unmodified primitives.
-Gate entrance animations with `motion-safe:`; repeated interactions should take
-200ms or less. Reduced-motion users get instant changes.
+Animate progress with `transition-[width]`. Keep `transition-all` out of custom controls.
+Gate entrance animations with `motion-safe:`. Repeated interactions never wait
+on motion: keep their transitions at 200ms or less, or run them as a view
+motion. Reduced-motion users get instant changes.
+
+Swap a whole surface (the review card, a quiz question) with
+[`runViewMotion`](./src/lib/ui/view-motion.ts) and key its CSS on the `data-*`
+attributes it sets. Only the named element is captured, so the rest of the page
+stays live and the next action cuts the motion short. A surface can be as tall
+as the screen: move it a fixed distance, never a share of its own size, skip
+rotation, and fade the old view out before the new one appears so two texts
+never overlap.

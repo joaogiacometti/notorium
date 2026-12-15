@@ -67,7 +67,7 @@ export function PageTopBar({ breadcrumb, actions }: Readonly<PageTopBarProps>) {
   );
 
   return (
-    <div className="sticky top-0 z-chrome flex h-14 shrink-0 items-center gap-1 border-b bg-background/80 px-3 backdrop-blur sm:gap-2 sm:px-6">
+    <div className="sticky top-0 z-chrome flex h-14 shrink-0 items-center gap-1 border-b bg-card px-3 sm:gap-2 sm:px-6">
       <MobileMenuButton />
       {hasBreadcrumb && breadcrumb ? (
         <nav
@@ -126,9 +126,9 @@ export function PageTopBarSkeleton({
 }: Readonly<PageTopBarSkeletonProps> = {}) {
   const slots = ACTION_SKELETON_KEYS.slice(0, actionCount);
   return (
-    <div className="flex h-14 shrink-0 items-center gap-1 border-b px-3 sm:gap-2 sm:px-6">
+    <div className="flex h-14 shrink-0 items-center gap-1 border-b bg-card px-3 sm:gap-2 sm:px-6">
       <MobileMenuButton />
-      <Skeleton className="h-4 w-40" />
+      <Skeleton className="h-5 w-40" />
       <div className="ml-auto flex shrink-0 items-center gap-1">
         {slots.map((key) => (
           <Skeleton key={key} className="size-9 rounded-md" />

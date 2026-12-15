@@ -7,6 +7,12 @@ import {
 } from "@/components/assistant/assistant-workspace-context";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 interface AssistantLauncherButtonProps {
@@ -39,24 +45,32 @@ function HeaderLauncher({
     if (buttonRef.current) return attach(buttonRef.current);
   }, []);
 
+  const label = open ? "Hide assistant" : "Open assistant";
   return (
-    <Button
-      ref={buttonRef}
-      type="button"
-      variant="ghost"
-      size="icon"
-      className={cn(
-        "size-9 text-muted-foreground hover:text-foreground",
-        open && "bg-muted text-foreground",
-        className,
-      )}
-      aria-label="Open assistant"
-      aria-expanded={open}
-      aria-controls="study-assistant-panel"
-      aria-keyshortcuts="Control+J Meta+J"
-      onClick={() => setOpen(!open)}
-    >
-      <CONCEPT_ICONS.assistant className="size-4" />
-    </Button>
+    <TooltipProvider delayDuration={500}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            ref={buttonRef}
+            type="button"
+            variant={open ? "secondary" : "ghost"}
+            size="icon"
+            className={cn(
+              "size-9",
+              !open && "text-muted-foreground hover:text-foreground",
+              className,
+            )}
+            aria-label={label}
+            aria-expanded={open}
+            aria-controls="study-assistant-panel"
+            aria-keyshortcuts="Control+J Meta+J"
+            onClick={() => setOpen(!open)}
+          >
+            <CONCEPT_ICONS.assistant className="size-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

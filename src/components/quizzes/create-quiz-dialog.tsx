@@ -12,6 +12,8 @@ import {
 } from "@/components/quizzes/quiz-source-list";
 import { FolderSelect } from "@/components/shared/folder-select";
 import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
+import { useGlobalSearch } from "@/components/shared/global-search-context";
+import { NotoriumMark } from "@/components/shared/study-buddy";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -94,6 +96,53 @@ export function CreateQuizDialog({
     enabled: open && activeFolderId.length > 0,
   });
 
+  function renderBody() {
+    if (!activeFolderId) {
+      return folders?.length ? (
+        <p className="text-sm text-muted-foreground">
+          Choose a folder to pick material from.
+        </p>
+      ) : (
+        <QuizNeedsMaterial onClose={onClose} />
+      );
+    }
+    if (sources.isError) {
+      return (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          Couldn't load material.
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto p-0"
+            onClick={() => void sources.refetch()}
+          >
+            Retry
+          </Button>
+        </p>
+      );
+    }
+    if (!sources.data) {
+      return (
+        <div role="status" className="flex justify-center py-8">
+          <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          <span className="sr-only">Loading material…</span>
+        </div>
+      );
+    }
+    if (!sources.data.notes.length && !sources.data.pdfs.length) {
+      return <QuizNeedsMaterial folderId={activeFolderId} onClose={onClose} />;
+    }
+    return (
+      <CreateQuizForm
+        key={activeFolderId}
+        folderId={activeFolderId}
+        sources={sources.data}
+        onStarted={onClose}
+      />
+    );
+  }
+
   return (
     <Dialog
       open={open}
@@ -108,7 +157,7 @@ export function CreateQuizDialog({
             Multiple-choice and written questions from your material.
           </DialogDescription>
         </DialogHeader>
-        {folders ? (
+        {folders?.length ? (
           <FolderSelect
             value={pickedFolderId || null}
             onChange={(value) => setPickedFolderId(value ?? "")}
@@ -116,40 +165,39 @@ export function CreateQuizDialog({
             id="quiz-folder"
           />
         ) : null}
-        {!activeFolderId ? (
-          <p className="rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
-            {folders && folders.length === 0
-              ? "Create a folder and add material first."
-              : "Choose a folder to pick material from."}
-          </p>
-        ) : sources.isError ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            Couldn't load material.
-            <Button
-              type="button"
-              variant="link"
-              size="sm"
-              className="h-auto p-0"
-              onClick={() => void sources.refetch()}
-            >
-              Retry
-            </Button>
-          </p>
-        ) : sources.data ? (
-          <CreateQuizForm
-            key={activeFolderId}
-            folderId={activeFolderId}
-            sources={sources.data}
-            onStarted={onClose}
-          />
-        ) : (
-          <div role="status" className="flex justify-center py-8">
-            <Loader2 className="size-5 animate-spin text-muted-foreground" />
-            <span className="sr-only">Loading material…</span>
-          </div>
-        )}
+        {renderBody()}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function QuizNeedsMaterial({
+  folderId,
+  onClose,
+}: Readonly<{ folderId?: string; onClose: () => void }>) {
+  const { openCreate } = useGlobalSearch();
+  function start(dialog: "note" | "file") {
+    onClose();
+    openCreate(dialog, folderId);
+  }
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-lg bg-scene p-5 text-center">
+      <NotoriumMark className="size-14" />
+      <h3 className="text-lg font-bold">What should we quiz you on?</h3>
+      <p className="max-w-xs text-sm text-muted-foreground">
+        {folderId
+          ? "Add a note or PDF to this folder, then come back to make your quiz."
+          : "Start with a note or a PDF. You can create your first folder as you go."}
+      </p>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button type="button" onClick={() => start("note")}>
+          Create note
+        </Button>
+        <Button type="button" variant="outline" onClick={() => start("file")}>
+          Add file
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -212,14 +260,6 @@ function CreateQuizForm({
         ]),
       );
     }
-  }
-
-  if (sources.notes.length === 0 && sources.pdfs.length === 0) {
-    return (
-      <p className="rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
-        No material here yet. Add notes or PDFs first, then generate a quiz.
-      </p>
-    );
   }
 
   const material = summarizeQuizMaterial(sources, selected, pdfReads);

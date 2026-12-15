@@ -79,13 +79,14 @@
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 10px);
+  --radius-md: calc(var(--radius) - 6px);
   --radius-lg: var(--radius);
   --radius-xl: var(--radius);
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
+  --color-scene: var(--scene);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -116,45 +117,54 @@
 
 :root {
   color-scheme: light;
-  --radius: 0.5rem;
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.965 0 0);
-  --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.93 0 0);
-  --input: oklch(0.9 0 0);
-  --ring: oklch(0.556 0 0);
+  --radius: 1rem;
+  --scene: #eae5ff;
+  --paper-ink: #352747;
+  --sunshine: #ffda59;
+  --honey: #ffac3d;
+  --petal: #ff937f;
+  --leaf: #72d6ac;
+  --iris: #9675ff;
+  --paper: #fff9e9;
+  --sky: #9b88eb;
+  --background: #fcfbff;
+  --foreground: #27213d;
+  --card: #ffffff;
+  --card-foreground: #27213d;
+  --popover: #ffffff;
+  --popover-foreground: #27213d;
+  --primary: #6342d4;
+  --primary-foreground: #ffffff;
+  --secondary: #ece6ff;
+  --secondary-foreground: #4f339f;
+  --muted: #eeeaf7;
+  --muted-foreground: #625b76;
+  --accent: #e8e2fc;
+  --accent-foreground: #472895;
+  --destructive: #b62643;
+  --border: #e1ddef;
+  --input: #c7bfdc;
+  --ring: #6945d3;
   --syntax-comment: var(--muted-foreground);
   --syntax-keyword: oklch(0.5 0.13 264);
   --syntax-string: oklch(0.48 0.11 160);
   --syntax-type: oklch(0.5 0.12 42);
   --syntax-function: oklch(0.46 0.1 286);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.93 0 0);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #f4f1ff;
+  --sidebar-foreground: #30284d;
+  --sidebar-primary: #6342d4;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e3dbff;
+  --sidebar-accent-foreground: #4e30aa;
+  --sidebar-border: #e2ddf4;
+  --sidebar-ring: #6945d3;
   --intent-success-border: oklch(0.68 0.14 155 / 35%);
   --intent-success-bg: oklch(0.68 0.14 155 / 10%);
-  --intent-success-text: oklch(0.52 0.11 156);
+  --intent-success-text: #146747;
   --intent-success-fill: oklch(0.61 0.13 156);
   --intent-warning-border: oklch(0.73 0.14 74 / 35%);
   --intent-warning-bg: oklch(0.73 0.14 74 / 10%);
-  --intent-warning-text: oklch(0.55 0.12 71);
+  --intent-warning-text: #85500b;
   --intent-warning-fill: oklch(0.63 0.13 73);
   --intent-danger-border: color-mix(
     in oklab,
@@ -216,37 +226,39 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.185 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.185 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.25 0 0);
-  --muted-foreground: oklch(0.72 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.708 0 0);
+  --scene: #362b57;
+  --sky: #b7a6fc;
+  --background: #191627;
+  --foreground: #f3efff;
+  --card: #231f35;
+  --card-foreground: #f3efff;
+  --popover: #29243c;
+  --popover-foreground: #f3efff;
+  --primary: #c3acff;
+  --primary-foreground: #23173c;
+  --secondary: #382e57;
+  --secondary-foreground: #e8ddff;
+  --muted: #322c47;
+  --muted-foreground: #c0b8d5;
+  --accent: #40345d;
+  --accent-foreground: #f3eaff;
+  --destructive: #ff93a4;
+  --border: #403855;
+  --input: #574f6f;
+  --ring: #c3acff;
   --syntax-comment: color-mix(in oklab, var(--muted-foreground) 86%, black);
   --syntax-keyword: oklch(0.8 0.11 278);
   --syntax-string: oklch(0.78 0.1 154);
   --syntax-type: oklch(0.8 0.11 76);
   --syntax-function: oklch(0.77 0.11 226);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.922 0 0);
-  --sidebar-primary-foreground: oklch(0.205 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: #211c34;
+  --sidebar-foreground: #f3efff;
+  --sidebar-primary: #c3acff;
+  --sidebar-primary-foreground: #23173c;
+  --sidebar-accent: #463669;
+  --sidebar-accent-foreground: #e1d2ff;
+  --sidebar-border: #403855;
+  --sidebar-ring: #c3acff;
   --intent-success-border: oklch(0.75 0.14 155 / 35%);
   --intent-success-bg: oklch(0.75 0.14 155 / 10%);
   --intent-success-text: oklch(0.8 0.1 158);
@@ -270,6 +282,8 @@
 }
 
 .halloween {
+  --scene: #38243f;
+  --sky: #f3aa72;
   --background: oklch(0.17 0.028 314);
   --foreground: oklch(0.95 0.02 85);
   --card: oklch(0.22 0.03 312);
@@ -323,6 +337,290 @@
   --intent-info-fill: oklch(0.73 0.12 296);
 }
 
+/* Grading exit (see flashcard-review-session.tsx). The stamp and pressed button
+   exist only in the snapshot of the card that leaves; each carries its grade's
+   color as --grade-fill. */
+html:is([data-review-exit="again"], [data-review-exit="hard"]) {
+  --review-exit-x: -1;
+}
+html:is([data-review-exit="good"], [data-review-exit="easy"]) {
+  --review-exit-x: 1;
+}
+
+.review-grade-stamp {
+  display: none;
+  /* The card's inner corners, so its rounded clip never cuts the ring: the
+     card has a 1px border, 4px at the bottom. */
+  --inner: calc(var(--radius) - 1px);
+  border-radius:
+    var(--inner) / var(--inner) var(--inner) calc(var(--radius) - 4px)
+    calc(var(--radius) - 4px);
+}
+
+html[data-review-exit="again"] [data-grade="again"],
+html[data-review-exit="hard"] [data-grade="hard"],
+html[data-review-exit="good"] [data-grade="good"],
+html[data-review-exit="easy"] [data-grade="easy"] {
+  &.review-grade-stamp {
+    display: flex;
+    color: var(--grade-fill);
+    background: color-mix(in oklab, var(--grade-fill) 14%, transparent);
+    box-shadow: inset 0 0 0 2px var(--grade-fill);
+
+    /* Its own layer, so the label can land on the card and linger after
+       the card has gone. */
+    & > span {
+      view-transition-name: review-stamp;
+    }
+  }
+
+  &:not(.review-grade-stamp) {
+    border-color: transparent;
+    background: var(--grade-fill);
+    color: var(--background);
+    /* The old view is captured within a frame; a color fade would miss it. */
+    transition: none;
+
+    & svg {
+      color: inherit;
+    }
+  }
+}
+
+html[data-review-exit] [data-review-card] {
+  view-transition-name: review-card;
+}
+
+html[data-quiz-step] [data-quiz-question] {
+  view-transition-name: quiz-question;
+}
+
+/* View motions (see view-motion.ts) capture only their named element: the
+   rest of the page stays live, and taps land on the new view meanwhile. */
+html[data-view-motion] {
+  view-transition-name: none;
+}
+
+html[data-view-motion]::view-transition {
+  pointer-events: none;
+}
+
+/* Each card keeps its own place instead of morphing between their heights:
+   the next one appears in its box, and the leaving one stays centered where
+   it was (both are centered in the session area). */
+html[data-review-exit]::view-transition-group(review-card) {
+  animation: none;
+}
+
+/* Browsers blend the old and new card (plus-lighter) for a cross-fade; the
+   leaving card must cover the next one instead. */
+html[data-review-exit]::view-transition-old(review-card) {
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  mix-blend-mode: normal;
+  animation: view-fade-out 320ms ease-out both;
+}
+
+html[data-review-exit]::view-transition-new(review-card) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+html[data-review-exit]::view-transition-old(review-stamp) {
+  animation: view-fade-out 320ms ease-out both;
+}
+
+/* The page has already moved to the new question, so the old one stays
+   inside the new one's box instead of spilling over the controls below. */
+html[data-quiz-step]::view-transition-group(quiz-question) {
+  animation: none;
+  overflow: clip;
+}
+
+html[data-quiz-step]::view-transition-old(quiz-question) {
+  animation: view-fade-out 160ms ease-out both;
+}
+
+html[data-quiz-step]::view-transition-new(quiz-question) {
+  animation: quiz-question-fade 200ms ease-out both;
+}
+
+@keyframes quiz-question-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes view-fade-out {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .review-card-arrival {
+    animation: review-card-rise 280ms cubic-bezier(0.2, 0.75, 0.24, 1);
+  }
+
+  /* The grade is stamped on the card, which then drops back toward its side
+     and is gone before the next card rises in its place (a fade-through):
+     two cards of text never overlap, and the fixed distances keep a tall
+     card from sweeping the screen. */
+  html[data-review-exit]::view-transition-old(review-stamp) {
+    animation: review-stamp-land 480ms both;
+  }
+
+  html[data-review-exit]::view-transition-old(review-card) {
+    animation: review-card-leave 480ms both;
+  }
+
+  html[data-review-exit]::view-transition-new(review-card) {
+    animation: review-card-rise 300ms cubic-bezier(0.2, 0.75, 0.24, 1) 460ms
+      both;
+  }
+
+  html[data-quiz-step]::view-transition-old(quiz-question) {
+    animation: quiz-question-leave 150ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  html[data-quiz-step]::view-transition-new(quiz-question) {
+    animation: quiz-question-enter 260ms cubic-bezier(0.2, 0.75, 0.24, 1) 120ms
+      both;
+  }
+
+  html[data-quiz-step="back"] {
+    --quiz-step-x: -1;
+  }
+
+  html[data-quiz-step="forward"] {
+    --quiz-step-x: 1;
+  }
+
+  @keyframes quiz-question-leave {
+    to {
+      opacity: 0;
+      transform: translateX(calc(var(--quiz-step-x) * -48px));
+    }
+  }
+
+  @keyframes quiz-question-enter {
+    from {
+      opacity: 0;
+      transform: translateX(calc(var(--quiz-step-x) * 48px));
+    }
+  }
+
+  /* Checking an answer: the right pick pops, a wrong one shakes. */
+  .quiz-option-correct {
+    animation: quiz-option-pop 320ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  .quiz-option-wrong {
+    animation: quiz-option-shake 360ms ease-in-out;
+  }
+
+  @keyframes quiz-option-pop {
+    40% {
+      transform: scale(1.025);
+    }
+  }
+
+  @keyframes quiz-option-shake {
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
+  }
+
+  @keyframes review-stamp-land {
+    0% {
+      opacity: 0;
+      transform: scale(1.8);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+    }
+    19% {
+      opacity: 1;
+      transform: scale(0.92);
+      animation-timing-function: ease-out;
+    }
+    27%,
+    62% {
+      opacity: 1;
+      transform: none;
+      animation-timing-function: ease-in;
+    }
+    /* Leaves with the card. */
+    100% {
+      opacity: 0;
+      transform: translateX(calc(var(--review-exit-x) * 56px)) scale(0.9);
+    }
+  }
+
+  /* No tilt or long slide: a tall card would swing its corners and read as a
+     toppling slab. */
+  @keyframes review-card-leave {
+    0%,
+    62% {
+      transform: none;
+      animation-timing-function: ease-in;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(calc(var(--review-exit-x) * 56px)) scale(0.9);
+    }
+  }
+
+  @keyframes review-card-rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.95);
+    }
+  }
+
+  .buddy-cheer,
+  .buddy-stars {
+    transform-origin: center;
+    animation: buddy-hop 470ms ease-out;
+  }
+
+  .buddy-stars {
+    animation-name: buddy-sparkle;
+  }
+
+  @keyframes buddy-hop {
+    20% {
+      transform: translateY(4px) scale(1.03, 0.96);
+    }
+    52% {
+      transform: translateY(-15px) rotate(-5deg);
+    }
+    85% {
+      transform: translateY(2px) scale(1.02, 0.98);
+    }
+  }
+
+  @keyframes buddy-sparkle {
+    0%,
+    20% {
+      opacity: 0;
+      transform: scale(0.65);
+    }
+    72% {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+  }
+}
+
 @layer base {
   html,
   body {
@@ -331,9 +629,23 @@
 
   * {
     @apply border-border outline-ring;
+    scrollbar-width: thin;
+  }
+
+  html {
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--muted-foreground) 40%,
+        transparent
+      )
+      transparent;
   }
   body {
     @apply bg-background text-foreground;
+  }
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
   }
   /* Browsers default fieldset to min-inline-size: min-content, so a Field
      holding a wide scroller (editor toolbar, truncated select label) refused
@@ -765,7 +1077,8 @@
 }
 
 .tiptap-wrapper .tiptap {
-  @apply grow px-3 py-2 outline-none;
+  @apply grow py-2 outline-none;
+  padding-inline: var(--editor-gutter, 0.75rem);
 }
 
 /* Bare editors sit inside a surface that already pads them (flashcard faces). */
@@ -791,7 +1104,7 @@
 }
 
 .tiptap-wrapper .tiptap p.is-editor-empty:first-child::before {
-  @apply pointer-events-none float-left h-0 text-muted-foreground/50;
+  @apply pointer-events-none float-left h-0 text-muted-foreground;
   content: attr(data-placeholder);
 }
 

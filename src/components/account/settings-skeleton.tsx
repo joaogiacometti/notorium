@@ -1,4 +1,8 @@
 import type { ReactNode } from "react";
+import {
+  SETTINGS_GROUP_CARD,
+  SETTINGS_GROUP_LABEL,
+} from "@/components/account/settings-section";
 import type { SettingsSectionId } from "@/components/account/settings-sections";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -14,9 +18,9 @@ function RowSkeleton({
 }: Readonly<{ title: string; descriptions?: string[]; control: string }>) {
   return (
     <div className="py-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         {/* Line boxes match the row's title and description text. */}
-        <div className="min-w-0 flex-[1_1_14rem] space-y-1">
+        <div className="min-w-0 flex-[1_1_12rem] space-y-1">
           <div className="flex h-4.75 items-center">
             <Skeleton className={cn("h-4", title)} />
           </div>
@@ -42,8 +46,12 @@ function GroupSkeleton({
 }: Readonly<{ heading?: string; children: ReactNode }>) {
   return (
     <div>
-      {heading ? <Skeleton className={cn("mb-1 h-4", heading)} /> : null}
-      <div className="divide-y">{children}</div>
+      {heading ? (
+        <div className={cn(SETTINGS_GROUP_LABEL, "flex h-4 items-center")}>
+          <Skeleton className={cn("h-3", heading)} />
+        </div>
+      ) : null}
+      <div className={SETTINGS_GROUP_CARD}>{children}</div>
     </div>
   );
 }

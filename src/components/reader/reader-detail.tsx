@@ -51,7 +51,7 @@ export interface ReaderSurfaceProps {
 // A bar over the text: translucent, so the page reads as continuing under it,
 // and sliding off its edge rather than collapsing.
 const FLOATING_BAR =
-  "absolute inset-x-0 z-raised border-border/60 bg-background/85 backdrop-blur-md transition-transform duration-200 ease-out motion-reduce:transition-none";
+  "absolute inset-x-0 z-raised border-border/60 bg-card/90 backdrop-blur-md transition-transform duration-200 ease-out motion-reduce:transition-none";
 
 interface ReaderDetailProps {
   file: ReaderDetailRecord;
@@ -157,12 +157,13 @@ export function ReaderDetail({
         maxWidth="7xl"
         className={cn(
           "flex flex-col overflow-hidden px-0",
-          isZenMode && assistantWorkspace?.open && "lg:pr-96",
           isZenMode
-            ? "fixed inset-0 z-immersive h-dvh max-w-none bg-background"
+            ? "fixed inset-0 z-immersive h-dvh max-w-none bg-background sm:px-0 lg:px-0"
             : floating
               ? "h-dvh"
               : "h-[calc(100dvh-3.5rem)]",
+          // After the zen padding reset, which would otherwise drop it.
+          isZenMode && assistantWorkspace?.open && "lg:pr-96",
           floating ? "py-0" : "pt-2 pb-0 sm:pt-3 sm:pb-4 lg:pb-6",
         )}
       >
@@ -280,7 +281,7 @@ export function ReaderDetail({
         }
         onSuccess={() => {
           setDeleteOpen(false);
-          startNavTransition(() => router.push("/"));
+          startNavTransition(() => router.push("/home"));
         }}
       />
     </>

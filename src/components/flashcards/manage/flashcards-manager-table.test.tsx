@@ -152,12 +152,22 @@ describe("FlashcardsManagerTable", () => {
     ).toBe("6");
   });
 
+  it("distinguishes an empty collection from an empty filter result", async () => {
+    await renderTable([]);
+    expect(container.textContent).toContain("Create a flashcard");
+    await renderTable([], { filtered: true });
+    expect(container.textContent).toContain(
+      "No flashcards match your filters.",
+    );
+  });
+
   async function renderTable(
     flashcards: FlashcardManageItem[],
     {
+      filtered = false,
       showLapseCount = false,
       total = flashcards.length,
-    }: { showLapseCount?: boolean; total?: number } = {},
+    }: { filtered?: boolean; showLapseCount?: boolean; total?: number } = {},
   ) {
     await act(async () => {
       root.render(
@@ -168,6 +178,8 @@ describe("FlashcardsManagerTable", () => {
           pageIndex={0}
           pageSize={25}
           isLoading={false}
+          onEmptyAction={() => {}}
+          filtered={filtered}
           showLapseCount={showLapseCount}
           onCopyRequested={() => {}}
           onMoveRequested={() => {}}

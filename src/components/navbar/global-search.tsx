@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { SearchCommandGroups } from "@/components/navbar/search-command-groups";
 import {
   type ContextFreeDialog,
@@ -69,6 +69,7 @@ export function GlobalSearch({
   const searchParams = useSearchParams();
   const [, startNavTransition] = useTransition();
   const [query, setQuery] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
   const [activeDialog, setActiveDialog] = useState<ActiveCreateDialog | null>(
     null,
   );
@@ -118,8 +119,10 @@ export function GlobalSearch({
     startNavTransition(() => router.push(href));
   }
 
-  function openCreate(dialog: ContextFreeDialog) {
-    setCreateFolderId(getFolderIdFromPathname(pathname) ?? null);
+  function openCreate(dialog: ContextFreeDialog, targetFolderId?: string) {
+    setCreateFolderId(
+      targetFolderId ?? getFolderIdFromPathname(pathname) ?? null,
+    );
     setCreateDialogsMounted(true);
     setActiveDialog(dialog);
   }
@@ -155,6 +158,7 @@ export function GlobalSearch({
         commandProps={{ shouldFilter: false }}
       >
         <CommandInput
+          ref={searchInput}
           value={query}
           onValueChange={setQuery}
           maxLength={LIMITS.searchQueryMax}
@@ -166,7 +170,19 @@ export function GlobalSearch({
             commands.length === 0 &&
             !hasResults && (
               <CommandEmpty>
-                No matching commands, notes, files, quizzes, or flashcards.
+                <p>
+                  No matching commands, notes, files, quizzes, or flashcards.
+                </p>
+                <Button
+                  size="sm"
+                  variant="link"
+                  onClick={() => {
+                    setQuery("");
+                    searchInput.current?.focus();
+                  }}
+                >
+                  Clear search
+                </Button>
               </CommandEmpty>
             )}
           <SearchCommandGroups commands={commands} onRun={runAction} />

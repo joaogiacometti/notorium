@@ -52,7 +52,7 @@ export const test = authenticatedTest.extend<{ isolation: IsolationFixture }>({
       await otherPage.locator("#form-login-email").fill(otherUser.email);
       await otherPage.locator("#form-login-password").fill(otherUser.password);
       await otherPage.getByRole("button", { name: "Sign in" }).click();
-      await otherPage.waitForURL((url) => url.pathname === "/");
+      await otherPage.waitForURL((url) => url.pathname === "/home");
 
       const accounts: IsolationAccount[] = [];
       for (const [index, account] of [e2eUser, otherUser].entries()) {

@@ -1,12 +1,7 @@
 "use client";
 
-import {
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { ReactNode } from "react";
+import { ProgressBar } from "@/components/shared/progress-bar";
 import { cn } from "@/lib/utils";
 
 interface ReviewSessionFrameProps {
@@ -18,9 +13,10 @@ interface ReviewSessionFrameProps {
   progress?: number;
   children: ReactNode;
   footer: ReactNode;
+  editing?: boolean;
 }
 
-const progressTrackClassName = "h-0.5 w-full shrink-0 bg-border";
+const progressTrackClassName = "h-1 w-full shrink-0 bg-border";
 
 /**
  * The review page layout, shared by the live session and its loading state so
@@ -35,95 +31,54 @@ export function ReviewSessionFrame({
   progress,
   children,
   footer,
+  editing = false,
 }: Readonly<ReviewSessionFrameProps>) {
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const footerRef = useRef<HTMLDivElement>(null);
-  const hasOverflowBelow = useHasOverflowBelow(
-    scrollerRef,
-    contentRef,
-    footerRef,
-  );
-
   return (
     <div className="flex h-svh flex-col overflow-hidden bg-background">
-      <div className="flex items-center gap-2 px-4 py-2 sm:px-6">
+      <div className="flex items-center gap-2 bg-card px-4 py-2 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center">{headerStart}</div>
         <div className="flex shrink-0 items-center gap-1">{headerActions}</div>
       </div>
       {progress === undefined ? (
         <div className={progressTrackClassName} />
       ) : (
-        <progress
-          className={`${progressTrackClassName} appearance-none [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:bg-primary`}
-          value={Math.round(progress * 100)}
-          max={100}
-          aria-label="Review progress"
+        <ProgressBar
+          className={`${progressTrackClassName} rounded-none`}
+          fillClassName="rounded-none bg-primary"
+          value={progress}
+          label="Review progress"
         />
       )}
 
-      {/* Phones pin the footer to the bottom, in thumb reach. Wider screens
-          center card and footer as one group so the eye doesn't travel
-          between them; a long card still keeps the footer stuck in view
-          behind a solid bar so scrolled content never shows through. */}
-      <div
-        ref={scrollerRef}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:justify-center-safe"
-      >
+      {/* Only the material scrolls. The controls keep their place even when
+          images load or an answer is longer than the viewport. */}
+      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col justify-center p-3 sm:p-6">
         <div
-          ref={contentRef}
-          className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-4 py-4 sm:flex-none sm:px-6 sm:pt-4 sm:pb-2"
-        >
-          {children}
-        </div>
-        <div
-          ref={footerRef}
+          data-review-card={editing ? undefined : ""}
           className={cn(
-            "sticky bottom-0 z-raised shrink-0 border-t bg-background py-3 sm:py-4",
-            !hasOverflowBelow && "sm:border-transparent",
+            "relative flex min-h-0 flex-col",
+            !editing &&
+              "flex-auto overflow-hidden rounded-lg border border-b-4 bg-card sm:flex-initial",
           )}
         >
-          <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">{footer}</div>
+          <div
+            className={cn(
+              "min-h-0 overflow-x-hidden overflow-y-auto",
+              editing ? "p-1" : "flex-auto",
+            )}
+          >
+            {children}
+          </div>
+          <div
+            className={cn(
+              "@container shrink-0",
+              editing ? "pt-4" : "border-t px-4 py-3 sm:px-6 sm:py-5",
+            )}
+          >
+            {footer}
+          </div>
         </div>
       </div>
     </div>
   );
-}
-
-function useHasOverflowBelow(
-  scrollerRef: RefObject<HTMLDivElement | null>,
-  contentRef: RefObject<HTMLDivElement | null>,
-  footerRef: RefObject<HTMLDivElement | null>,
-) {
-  const [hasOverflowBelow, setHasOverflowBelow] = useState(false);
-
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    const content = contentRef.current;
-    const footer = footerRef.current;
-    if (!scroller || !content || !footer) return;
-
-    const update = () => {
-      const remaining =
-        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
-      setHasOverflowBelow(remaining > 1);
-    };
-
-    update();
-    scroller.addEventListener("scroll", update, { passive: true });
-    if (typeof ResizeObserver === "undefined") {
-      return () => scroller.removeEventListener("scroll", update);
-    }
-
-    const observer = new ResizeObserver(update);
-    observer.observe(scroller);
-    observer.observe(content);
-    observer.observe(footer);
-    return () => {
-      scroller.removeEventListener("scroll", update);
-      observer.disconnect();
-    };
-  }, [scrollerRef, contentRef, footerRef]);
-
-  return hasOverflowBelow;
 }

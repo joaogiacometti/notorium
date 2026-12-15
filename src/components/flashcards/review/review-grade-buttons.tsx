@@ -1,9 +1,23 @@
 "use client";
 
-import { CheckCircle2, CircleAlert, Feather, Gauge } from "lucide-react";
-import { gradeTones } from "@/components/flashcards/shared/grade-tones";
+import { type CSSProperties, Fragment, useEffect, useState } from "react";
+import {
+  gradeIcons,
+  gradeTones,
+} from "@/components/flashcards/shared/grade-tones";
 import { Button } from "@/components/ui/button";
-import { gradeLabels, type ReviewGrade } from "@/features/flashcards/fsrs";
+import { Kbd } from "@/components/ui/kbd";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  gradeLabels,
+  type ReviewGrade,
+  reviewGradeValues,
+} from "@/features/flashcards/fsrs";
 import { getStatusToneClasses } from "@/lib/ui/status-tones";
 import { cn } from "@/lib/utils";
 
@@ -12,57 +26,92 @@ interface ReviewGradeButtonsProps {
   onGrade: (grade: ReviewGrade) => void;
 }
 
-const reviewGrades: ReviewGrade[] = ["again", "hard", "good", "easy"];
-const gradeShortcuts: Record<ReviewGrade, string> = {
-  again: "1",
-  hard: "2",
-  good: "3",
-  easy: "4",
-};
-const gradeIcons: Record<ReviewGrade, typeof CircleAlert> = {
-  again: CircleAlert,
-  hard: Gauge,
-  good: CheckCircle2,
-  easy: Feather,
+const gradeHints: Record<ReviewGrade, string> = {
+  again: "I couldn’t recall it",
+  hard: "I remembered with effort",
+  good: "I remembered it",
+  easy: "It came to mind right away",
 };
 
-// Sparkles stays reserved for AI; grades carry plain recall icons. The
-// buttons show no next intervals so the user rates recall from memory alone
-// (see docs/behavior-contracts.md).
+// Keep hints off the study surface and never preview scheduling intervals.
 export function ReviewGradeButtons({
   isPending,
   onGrade,
 }: Readonly<ReviewGradeButtonsProps>) {
   return (
-    <>
-      {reviewGrades.map((grade) => {
-        const Icon = gradeIcons[grade];
-        const tone = getStatusToneClasses(gradeTones[grade]);
-        return (
-          <Button
-            key={grade}
-            variant="outline"
-            size="lg"
-            onClick={() => onGrade(grade)}
-            disabled={isPending}
-            aria-keyshortcuts={gradeShortcuts[grade]}
-            className={cn(
-              "h-12 w-full min-w-0 border px-1.5 py-0 text-xs font-semibold leading-tight sm:h-auto sm:min-h-16 sm:px-4 sm:py-2 sm:text-sm",
-              tone.border,
-              tone.bg,
-              tone.text,
-              tone.hover,
-            )}
-          >
-            <span className="flex min-w-0 flex-col items-center justify-center text-center sm:gap-1">
-              <span className="flex min-w-0 items-center gap-1.5">
-                <Icon className="hidden size-4 sm:inline-flex" />
-                <span className="truncate">{gradeLabels[grade]}</span>
+    <TooltipProvider delayDuration={550}>
+      <fieldset
+        aria-label="Rate your recall"
+        className="grid min-w-0 grid-cols-4 gap-2 @lg:gap-3"
+      >
+        {reviewGradeValues.map((grade, index) => {
+          const Icon = gradeIcons[grade];
+          const tone = gradeTones[grade];
+          // The exit styles in globals.css paint the pressed button and stamp with it.
+          const fill = {
+            "--grade-fill": `var(--intent-${tone}-fill)`,
+          } as CSSProperties;
+          return (
+            <Fragment key={grade}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="outline"
+                    data-grade={grade}
+                    style={fill}
+                    onClick={() => onGrade(grade)}
+                    disabled={isPending}
+                    aria-keyshortcuts={String(index + 1)}
+                    className="h-16 min-w-0 flex-col gap-1 px-1 shadow-none hover:border-primary/60 hover:bg-muted/50 has-[>svg]:px-1 @lg:h-14 @lg:flex-row @lg:gap-2 @lg:text-base motion-safe:transition-[background-color,border-color,translate] motion-safe:active:translate-y-px"
+                  >
+                    <Icon
+                      aria-hidden
+                      className={cn("size-5", getStatusToneClasses(tone).text)}
+                    />
+                    {gradeLabels[grade]}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent
+                  side="bottom"
+                  sideOffset={32}
+                  collisionPadding={8}
+                  className="flex items-center gap-2"
+                >
+                  {gradeHints[grade]}
+                  <Kbd>{index + 1}</Kbd>
+                </TooltipContent>
+              </Tooltip>
+              {/* Shown only in the snapshot of the card leaving after a grade. */}
+              <span
+                aria-hidden
+                data-grade={grade}
+                style={fill}
+                className="review-grade-stamp pointer-events-none absolute inset-0 z-raised items-center justify-center"
+              >
+                <span className="flex -rotate-6 items-center gap-2 rounded-lg border-2 border-current bg-card px-5 py-2.5 text-2xl font-extrabold tracking-wide uppercase">
+                  <Icon aria-hidden className="size-7" />
+                  {gradeLabels[grade]}
+                </span>
               </span>
-            </span>
-          </Button>
-        );
-      })}
-    </>
+            </Fragment>
+          );
+        })}
+      </fieldset>
+    </TooltipProvider>
+  );
+}
+
+/** Announces the grade; the card's exit is what shows it. */
+export function RatingFeedback({ grade }: Readonly<{ grade: ReviewGrade }>) {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(false), 1000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!visible) return null;
+  return (
+    <span role="status" className="sr-only">
+      Rated {gradeLabels[grade]}
+    </span>
   );
 }

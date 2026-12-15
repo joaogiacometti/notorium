@@ -10,6 +10,7 @@ interface FlashcardFaceProps {
   /** A control beside the face label, e.g. reading the front aloud. */
   action?: ReactNode;
   children: ReactNode;
+  className?: string;
 }
 
 const faceLabels: Record<FlashcardSide, string> = {
@@ -28,18 +29,20 @@ export function FlashcardFace({
   side,
   htmlFor,
   action,
+  className,
   children,
 }: Readonly<FlashcardFaceProps>) {
   const labelClassName = cn(
-    "text-xs font-medium tracking-wide uppercase",
-    side === "back" ? "text-primary/80" : "text-muted-foreground",
+    "text-xs font-bold tracking-wider uppercase",
+    side === "back" ? "text-primary" : "text-muted-foreground",
   );
 
   return (
     <section
       className={cn(
         "flex min-w-0 flex-col gap-2 p-4 sm:p-6",
-        side === "back" && "border-t bg-muted/50",
+        side === "back" && "border-t bg-secondary/50",
+        className,
       )}
     >
       <div className="flex items-center justify-between gap-2">

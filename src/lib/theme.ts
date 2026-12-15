@@ -6,8 +6,8 @@ export type AppTheme = (typeof validThemes)[number];
 export type ResolvedAppTheme = Exclude<AppTheme, "system">;
 
 export const themeChromeColorById: Record<ResolvedAppTheme, string> = {
-  light: "#fafafa",
-  dark: "#0a0a0a",
+  light: "#fcfbff",
+  dark: "#191627",
   halloween: "#140c18",
 };
 

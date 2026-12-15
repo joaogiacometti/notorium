@@ -31,7 +31,7 @@ export interface ManagerColumn<TRow> {
 interface ManagerDataTableProps<TRow> {
   data: TRow[];
   columns: readonly ManagerColumn<TRow>[];
-  emptyLabel: string;
+  emptyLabel: ReactNode;
   getRowId: (row: TRow) => string;
   /** Classes for a row together with its detail line. */
   getRowClassName?: (row: TRow) => string;
@@ -199,7 +199,7 @@ export function ManagerDataTable<TRow>({
                       colSpan={columns.length + (hasSelection ? 1 : 0)}
                       className="h-full p-0"
                     >
-                      <div className="flex min-h-36 h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
+                      <div className="flex min-h-36 h-full items-center justify-center px-6 text-center text-sm whitespace-normal text-muted-foreground">
                         {emptyLabel}
                       </div>
                     </TableCell>

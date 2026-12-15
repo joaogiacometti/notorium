@@ -1,6 +1,7 @@
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+import { appDescription } from "@/app/app-description";
 import { ThemeProvider } from "@/components/navbar/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { getUserPreferredTheme } from "@/features/user/queries";
@@ -14,8 +15,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Notorium",
-  description:
-    "A private knowledge editor for notes, PDFs, flashcards, and AI assistance",
+  description: appDescription,
   applicationName: "Notorium",
   manifest: "/manifest.webmanifest",
   icons: {

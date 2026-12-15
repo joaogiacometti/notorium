@@ -125,7 +125,7 @@ test("quiz sources, generation and quiz pages refuse another user's folder, note
       expect(await response.text()).not.toContain(foreignTerm);
       await current.page.goto(url);
       await expect(current.page).toHaveURL(
-        (location) => location.pathname === "/",
+        (location) => location.pathname === "/home",
       );
     }
     await current.page.goto(

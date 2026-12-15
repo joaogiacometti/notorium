@@ -63,10 +63,16 @@ test("server-rendered detail pages do not disclose another user's documents or c
     const foreign = isolation.accounts[1 - index].data;
     const own = current.data;
     // Check foreign redirects before opening own documents, which record a
-    // last-document cookie that `/` would reopen after the redirect.
+    // last-document cookie that `/` would reopen instead of going Home.
     for (const [url, destination] of [
-      [`/folders/${foreign.folderId}/documents/notes/${foreign.noteId}`, "/"],
-      [`/folders/${foreign.folderId}/documents/files/${foreign.fileId}`, "/"],
+      [
+        `/folders/${foreign.folderId}/documents/notes/${foreign.noteId}`,
+        "/home",
+      ],
+      [
+        `/folders/${foreign.folderId}/documents/files/${foreign.fileId}`,
+        "/home",
+      ],
       [`/flashcards/${foreign.cardId}`, "/flashcards"],
     ]) {
       // A streamed Next.js redirect can have status 200. Assert the result and

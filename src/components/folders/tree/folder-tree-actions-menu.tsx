@@ -1,14 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  FileUp,
-  FolderPlus,
-  MoreVertical,
-  Pencil,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { FileUp, FolderPlus, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
 import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
@@ -17,23 +10,18 @@ import type {
   FolderEditTarget,
 } from "@/components/folders/tree/folder-tree-types";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
+import { ROW_ACTION_TRIGGER_CLASS } from "@/components/shared/row-action-visibility";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { FolderTreeNode } from "@/features/folders/types";
 import { quizSourcesQuery } from "@/lib/client-cache/queries";
-import {
-  getFlashcardsHref,
-  getReviewSessionHref,
-} from "@/lib/navigation/detail-page-back-link";
+import { getFlashcardsHref } from "@/lib/navigation/detail-page-back-link";
 
 interface FolderActionsMenuProps {
   node: FolderTreeNode;
@@ -46,10 +34,7 @@ interface FolderActionsMenuProps {
   onDelete: (folder: FolderDeleteTarget) => void;
 }
 
-/**
- * The per-folder kebab menu in the tree row. "Create subfolder" is a direct action;
- * document and flashcard actions each share a submenu.
- */
+/** All actions stay in one menu so keyboard and touch users can reach them directly. */
 export function FolderActionsMenu({
   node,
   onCreateChild,
@@ -79,7 +64,7 @@ export function FolderActionsMenu({
           type="button"
           variant="ghost"
           size="icon"
-          className="size-6 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+          className={`${ROW_ACTION_TRIGGER_CLASS} size-7 shrink-0 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground`}
           aria-label={`Actions for ${node.name}`}
         >
           <MoreVertical className="size-4" />
@@ -87,6 +72,7 @@ export function FolderActionsMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
+        className="w-56 p-1.5 [&_[role=menuitem]]:min-h-9"
         onCloseAutoFocus={(event) => {
           const action = pendingActionRef.current;
           if (action) {
@@ -96,8 +82,6 @@ export function FolderActionsMenu({
           }
         }}
       >
-        {/* Flat like Drive's New menu or Obsidian's folder menu: items that
-            land in this folder's tree first, then the flashcards area. */}
         <DropdownMenuItem
           onClick={() => openDialog(() => onCreateNote(node.id))}
         >
@@ -120,41 +104,23 @@ export function FolderActionsMenu({
           Create quiz
         </DropdownMenuItem>
         <DropdownMenuItem
+          onClick={() => openDialog(() => onCreateFlashcard(node.id))}
+        >
+          <CONCEPT_ICONS.flashcards className="size-4" />
+          Create flashcard
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={getFlashcardsHref(node.id)}>
+            <CONCEPT_ICONS.flashcards className="size-4" />
+            Manage flashcards
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem
           onClick={() => openDialog(() => onCreateChild(node.id))}
         >
           <FolderPlus className="size-4" />
           Create subfolder
         </DropdownMenuItem>
-
-        <DropdownMenuSeparator />
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <CONCEPT_ICONS.flashcards className="size-4" />
-            Flashcards
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <DropdownMenuItem
-              onClick={() => openDialog(() => onCreateFlashcard(node.id))}
-            >
-              <Plus className="size-4" />
-              Create flashcard
-            </DropdownMenuItem>
-            {node.dueFlashcardCount > 0 && (
-              <DropdownMenuItem asChild>
-                <Link href={getReviewSessionHref(node.id)}>
-                  <CONCEPT_ICONS.review className="size-4" />
-                  Review flashcards
-                </Link>
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem asChild>
-              <Link href={getFlashcardsHref(node.id)}>
-                <CONCEPT_ICONS.flashcards className="size-4" />
-                Manage flashcards
-              </Link>
-            </DropdownMenuItem>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
 
         <DropdownMenuSeparator />
         <DropdownMenuItem

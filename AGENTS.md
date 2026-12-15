@@ -20,7 +20,9 @@ For isolated E2E services and migrations, follow [Development](docs/setup/develo
 ## Read When Relevant
 
 - Before structural or cross-boundary changes: [Architecture](docs/architecture.md).
-- Before UI changes: [DESIGN.md](DESIGN.md); reuse its primitives and semantic tokens.
+- Before UI changes, read [DESIGN.md](DESIGN.md). Reuse its primitives and
+  semantic tokens. Apply [what makes studying pleasant](DESIGN.md#what-makes-studying-pleasant)
+  when reviewing the affected flow, including empty and recovery states.
 - Before auth, scheduling, deletion, or proposal-lifecycle changes: [Behavior Contracts](docs/behavior-contracts.md).
 
 ## Documentation
@@ -70,6 +72,8 @@ For isolated E2E services and migrations, follow [Development](docs/setup/develo
 - React Compiler is enabled. Avoid manual memoization unless correctness requires it;
   explain the exception.
 - Shortcut changes must update `src/lib/shortcuts/registry.ts` and its tests.
+- Overriding a primitive's or container's class needs its variants too:
+  `bg-transparent` leaves Input's `dark:bg-input/30`, `px-0` leaves `sm:px-6`.
 
 ## Database and Release Safety
 

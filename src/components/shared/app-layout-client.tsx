@@ -10,6 +10,11 @@ import { StudyAssistant } from "@/components/assistant/study-assistant";
 import { AppSidebar } from "@/components/navbar/app-sidebar";
 import { sidebarSections } from "@/components/navbar/app-sidebar-nav";
 import { GlobalSearch } from "@/components/navbar/global-search";
+import {
+  isSectionActive,
+  sidebarRowTone,
+} from "@/components/navbar/sidebar-nav-row";
+import { DueCountContext } from "@/components/shared/due-count-context";
 import { MobileSidebarSheet } from "@/components/shared/mobile-sidebar-sheet";
 import { ReviewReturnProvider } from "@/components/shared/review-return-context";
 import { SidebarCollapseProvider } from "@/components/shared/sidebar-collapse-context";
@@ -44,34 +49,37 @@ function CollapsedSidebar({
   const pathname = usePathname();
 
   return (
-    <aside className="hidden w-12 shrink-0 border-r lg:block">
-      <div className="sticky top-0 flex h-svh flex-col items-center gap-0.5 pt-3">
-        <SidebarCollapseToggle />
+    <aside className="hidden w-12 shrink-0 border-r border-sidebar-border bg-sidebar lg:block">
+      <div className="sticky top-0 flex h-svh flex-col items-center gap-0.5">
+        <div className="mb-2.5 flex h-14 w-full shrink-0 items-center justify-center border-b border-sidebar-border">
+          <SidebarCollapseToggle />
+        </div>
 
         <button
           type="button"
           onClick={onOpenSearch}
           aria-label="Search"
-          className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+          className={cn(
+            "flex size-9 items-center justify-center rounded-md",
+            sidebarRowTone(false),
+          )}
         >
           <Search className="size-4" />
         </button>
 
         {sidebarSections.map((link) => {
-          const exact = link.exact;
           const due = link.review ? dueFlashcardCount : 0;
-          const active = exact
-            ? pathname === link.href
-            : pathname === link.href || pathname.startsWith(`${link.href}/`);
+          const active = isSectionActive(pathname, link.href, link.exact);
           const Icon = link.icon;
           return (
             <Link
               key={link.href}
               href={link.href}
+              aria-current={active ? "page" : undefined}
               aria-label={due > 0 ? `${link.label} ${due} due` : link.label}
               className={cn(
-                "relative flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-foreground",
-                active && "bg-muted text-foreground",
+                "relative flex size-9 items-center justify-center rounded-md",
+                sidebarRowTone(active),
               )}
             >
               <Icon className="size-4" />
@@ -142,7 +150,7 @@ export function AppLayoutClient({
             dueFlashcardCount={tree?.dueFlashcardCount ?? 0}
           />
         ) : (
-          <aside className="hidden w-72 shrink-0 border-r lg:block">
+          <aside className="hidden w-72 shrink-0 border-r border-sidebar-border bg-sidebar lg:block">
             <div className="sticky top-0 flex h-svh flex-col px-2 pb-3">
               {sidebar}
             </div>
@@ -171,7 +179,9 @@ export function AppLayoutClient({
           open={searchOpen}
           onOpenChange={setSearchOpen}
         >
-          {shell}
+          <DueCountContext.Provider value={tree?.dueFlashcardCount ?? 0}>
+            {shell}
+          </DueCountContext.Provider>
           <StudyAssistant />
         </GlobalSearch>
       ) : (

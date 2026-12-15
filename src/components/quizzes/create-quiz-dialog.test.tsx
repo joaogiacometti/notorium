@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useFolderBusyLabel } from "@/components/folders/tree/folder-busy-store";
 import { CreateQuizDialog } from "@/components/quizzes/create-quiz-dialog";
+import { GlobalSearchProvider } from "@/components/shared/global-search-context";
 import type { GenerateQuizResult } from "@/features/quizzes/types";
 import { quizSourcesQuery } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
@@ -338,6 +339,26 @@ describe("CreateQuizDialog", () => {
       generation.resolve?.({ success: true, quizId: "q1", folderId: "f2" }),
     );
     await settle();
+  });
+
+  it("can start a note in an empty quiz folder without losing its scope", async () => {
+    sourcesFixture.current = { notes: [], pdfs: [] };
+    const openCreate = vi.fn();
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <GlobalSearchProvider value={{ openCreate, openSearch: vi.fn() }}>
+            <CreateQuizDialog folderId="empty" onClose={onClose} />
+          </GlobalSearchProvider>
+        </QueryClientProvider>,
+      ),
+    );
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain("Create note"),
+    );
+    await act(async () => button("Create note").click());
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(openCreate).toHaveBeenCalledWith("note", "empty");
   });
 
   it("blocks generation and explains when only blank notes are selected", async () => {

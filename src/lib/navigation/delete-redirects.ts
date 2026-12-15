@@ -5,7 +5,8 @@ import { getFolderIdFromPathname } from "@/lib/navigation/folder-path";
 import { isFolderDescendant } from "@/lib/trees/folder-tree";
 
 /**
- * Returns `/` when deleting the document currently shown by the active route.
+ * Returns Home when deleting the document currently shown by the active
+ * route; `/` would only try to reopen it.
  *
  * @example getDocumentDeleteRedirectHref("/folders/s1/documents/notes/n1", item)
  */
@@ -13,7 +14,7 @@ export function getDocumentDeleteRedirectHref(
   pathname: string,
   item: DocumentListItem,
 ): string | null {
-  return pathname === getDocumentDetailHref(item) ? "/" : null;
+  return pathname === getDocumentDetailHref(item) ? "/home" : null;
 }
 
 /**

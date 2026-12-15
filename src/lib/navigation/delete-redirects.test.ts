@@ -26,7 +26,7 @@ describe("getDocumentDeleteRedirectHref", () => {
         "/folders/folder-1/documents/notes/note-1",
         noteItem,
       ),
-    ).toBe("/");
+    ).toBe("/home");
   });
 
   it("returns null for another document", () => {

@@ -7,7 +7,7 @@ interface GlobalSearchControls {
   /** Opens the search dialog, the same one Cmd/Ctrl+K opens. */
   openSearch: () => void;
   /** Opens one of the search dialog's create dialogs. */
-  openCreate: (dialog: ContextFreeDialog) => void;
+  openCreate: (dialog: ContextFreeDialog, folderId?: string) => void;
 }
 
 const noop = () => {};

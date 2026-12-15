@@ -4,6 +4,7 @@ import { FolderTreeSidebar } from "@/components/folders/tree/folder-tree-sidebar
 import { AccountMenu } from "@/components/navbar/account-menu";
 import { AppSidebarNav } from "@/components/navbar/app-sidebar-nav";
 import { SidebarCollapseToggle } from "@/components/shared/sidebar-collapse-toggle";
+import { NotoriumMark } from "@/components/shared/study-buddy";
 import type { FolderTree } from "@/features/folders/types";
 
 interface AppSidebarProps {
@@ -14,12 +15,6 @@ interface AppSidebarProps {
   onOpenSearch: () => void;
 }
 
-/**
- * The full left menu: the account button at the top (aligned with the page top
- * bar), then Search and the global section links, then the scrollable folder
- * tree filling the remaining height. The collapse toggle sits at the top-right
- * of the sidebar (RemNote style).
- */
 export function AppSidebar({
   tree,
   accountName,
@@ -29,13 +24,12 @@ export function AppSidebar({
 }: Readonly<AppSidebarProps>) {
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-14 shrink-0 items-center px-1">
-        <AccountMenu
-          accountName={accountName}
-          email={email}
-          isAdmin={isAdmin}
-          variant="sidebar"
-        />
+      {/* Same height and rule as the page top bar, so the two read as one line. */}
+      <div className="-mx-2 flex h-14 shrink-0 items-center border-b border-sidebar-border px-4">
+        <NotoriumMark className="size-8" />
+        <span className="ml-2 text-lg font-extrabold tracking-tight">
+          Notorium
+        </span>
         <div className="ml-auto">
           <SidebarCollapseToggle />
         </div>
@@ -46,8 +40,16 @@ export function AppSidebar({
         dueFlashcardCount={tree.dueFlashcardCount}
       />
 
-      <div className="mt-3 min-h-0 flex-1">
+      <div className="mt-6 min-h-0 flex-1">
         <FolderTreeSidebar tree={tree.roots} />
+      </div>
+      <div className="mx-1 flex items-center border-t border-sidebar-border pt-2">
+        <AccountMenu
+          accountName={accountName}
+          email={email}
+          isAdmin={isAdmin}
+          variant="sidebar"
+        />
       </div>
     </div>
   );

@@ -39,7 +39,7 @@ test("first signup becomes approved admin immediately", async ({ page }) => {
   await page.locator("#form-signup-confirm-password").fill(firstUser.password);
   await page.getByRole("button", { name: "Create Account" }).click();
 
-  await page.waitForURL((url) => url.pathname === "/");
+  await page.waitForURL((url) => url.pathname === "/home");
   await expectNoDocumentOpen(page);
   await expect(page.getByTestId("account-menu-trigger")).toBeVisible();
 

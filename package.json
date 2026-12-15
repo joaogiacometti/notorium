@@ -1,7 +1,7 @@
 {
   "name": "notorium",
   "version": "0.1.0",
-  "description": "A knowledge editor for writing notes, reading PDFs, and remembering what matters with spaced repetition",
+  "description": "A self-hosted study app for notes, PDFs, EPUBs, flashcards and quizzes.",
   "license": "MIT",
   "engines": {
     "node": "26.x"

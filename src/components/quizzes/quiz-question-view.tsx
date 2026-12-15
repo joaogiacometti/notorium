@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { AssistantRichReply } from "@/components/assistant/assistant-rich-reply";
 import {
   optionDisplayOrder,
@@ -49,6 +49,9 @@ export function QuizQuestionView({
   const danger = getStatusToneClasses("danger");
   const isCorrect = checked && selected === question.correctIndex;
   const mistake = wrongOptionFeedback(question, selected);
+  // Only the check itself animates, not a revisit of a checked question.
+  const [checkedOnArrival] = useState(checked);
+  const justChecked = checked && !checkedOnArrival;
 
   return (
     <QuizQuestionSection question={question}>
@@ -70,13 +73,23 @@ export function QuizQuestionView({
               disabled={checked}
               onClick={() => onSelect(stored)}
               className={cn(
-                "flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default sm:text-[15px]",
-                !checked && "hover:bg-muted/50",
+                "flex w-full items-start gap-3 rounded-lg border border-b-[3px] bg-card px-4 py-3.5 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default sm:text-[15px]",
+                !checked && "hover:border-primary/50 hover:bg-muted/50",
                 !checked &&
                   isSelected &&
-                  "border-primary bg-muted hover:bg-muted",
-                showKey && [success.border, success.bg, "text-foreground"],
-                showWrong && [danger.border, danger.bg, "text-foreground"],
+                  "border-primary bg-secondary hover:border-primary hover:bg-secondary",
+                showKey && [
+                  success.border,
+                  success.bg,
+                  "text-foreground",
+                  isSelected && justChecked && "quiz-option-correct",
+                ],
+                showWrong && [
+                  danger.border,
+                  danger.bg,
+                  "text-foreground",
+                  justChecked && "quiz-option-wrong",
+                ],
                 showQuiet && "border-border/50 text-muted-foreground",
               )}
             >
@@ -166,11 +179,12 @@ export function QuizQuestionSection({
   return (
     <section
       aria-labelledby={`quiz-question-${question.id}`}
+      data-quiz-question
       className="space-y-4"
     >
       <div
         id={`quiz-question-${question.id}`}
-        className="text-base leading-snug font-medium sm:text-[17px]"
+        className="text-lg leading-snug font-semibold sm:text-xl"
       >
         <AssistantRichReply text={question.prompt} />
       </div>

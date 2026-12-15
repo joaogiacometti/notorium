@@ -73,6 +73,8 @@ vi.mock("@/components/flashcards/review/review-session-screen", () => ({
   ReviewSessionScreen: ({
     currentCard,
     headerText,
+    savedReviews,
+    onRetry,
     progress,
     isLoadingMoreCards,
     canUndoReview,
@@ -85,6 +87,8 @@ vi.mock("@/components/flashcards/review/review-session-screen", () => ({
   }: {
     currentCard?: { id: string; folderId: string | null } | null;
     headerText: string;
+    savedReviews: number;
+    onRetry?: () => void;
     progress: number;
     isLoadingMoreCards?: boolean;
     canUndoReview: boolean;
@@ -98,10 +102,16 @@ vi.mock("@/components/flashcards/review/review-session-screen", () => ({
     <div
       data-current-card-id={currentCard?.id}
       data-header-text={headerText}
+      data-saved={savedReviews}
       data-progress={progress}
       data-loading-more-cards={isLoadingMoreCards ? "true" : "false"}
       data-testid="review-session"
     >
+      {onRetry && (
+        <button type="button" onClick={onRetry}>
+          Retry
+        </button>
+      )}
       <button type="button" onClick={() => onGrade("good")}>
         Grade good
       </button>
@@ -286,6 +296,14 @@ describe("FlashcardReviewSession", () => {
       );
     });
     expect(toast.error).toHaveBeenCalledTimes(1);
+    getFlashcardReviewStateMock.mockResolvedValue(
+      makeReviewState(2, [makeCard("card-2"), makeCard("card-3")]),
+    );
+    await act(async () => clickButton("Retry"));
+    expect(
+      document.body.querySelector('[data-current-card-id="card-2"]'),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toContain("Retry");
   });
 
   it("drops a card moved out of scope when the refresh after editing fails", async () => {
@@ -479,6 +497,13 @@ describe("FlashcardReviewSession", () => {
       document.dispatchEvent(altKeyDown("KeyU"));
     });
     expect(undoFlashcardReviewMock).not.toHaveBeenCalled();
+    const savedCount = () =>
+      container.querySelector<HTMLElement>('[data-testid="review-session"]')
+        ?.dataset.saved;
+    getFlashcardReviewStateMock.mockResolvedValueOnce(
+      makeReviewState(2, [makeReviewCard("card-1"), makeReviewCard("card-2")]),
+    );
+    expect(savedCount()).toBe("0");
 
     await act(async () => {
       clickButton("Grade good");
@@ -486,9 +511,11 @@ describe("FlashcardReviewSession", () => {
     await vi.waitFor(() => {
       expect(document.body.textContent).toContain("Undo last review");
     });
+    expect(savedCount()).toBe("1");
     await act(async () => {
       document.dispatchEvent(altKeyDown("KeyU"));
     });
+    expect(savedCount()).toBe("0");
 
     expect(undoFlashcardReviewMock).toHaveBeenCalledWith({
       id: "card-1",

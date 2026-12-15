@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Check, Flag } from "lucide-react";
-import { useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { removeQuizQuestion } from "@/app/actions/quizzes";
 import { useStudyContext } from "@/components/assistant/use-study-context";
@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import type { QuizQuestion } from "@/features/quizzes/contract";
 import { useLeaveGuard } from "@/lib/navigation/use-leave-guard";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
+import { runViewMotion } from "@/lib/ui/view-motion";
 import { cn } from "@/lib/utils";
 
 interface QuizPlayerProps {
@@ -75,6 +76,7 @@ export function QuizPlayer({
   const { grades } = grading;
   const [confirmingFinish, setConfirmingFinish] = useState(false);
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
   useLeaveGuard(
     phase === "question" && Object.values(answers).some(hasInput),
     (proceed) => setPendingLeave(() => proceed),
@@ -89,6 +91,12 @@ export function QuizPlayer({
   const currentGrade = question ? grades[question.id] : undefined;
   const isGradingCurrent =
     question !== undefined && Boolean(grading.grading[question.id]);
+  useFeedbackInView(
+    actionsRef,
+    // A new round restarts the same questions with their checks cleared.
+    `${seed}:${question?.id}`,
+    `${isCurrentChecked}:${currentGrade?.tries ?? 0}`,
+  );
   // A retry needs a changed answer: grading the same text again would only
   // spend the budget.
   const canCheck =
@@ -149,9 +157,17 @@ export function QuizPlayer({
     setChecked({ ...checked, [question.id]: true });
   }
 
+  // Questions slide like pages: forward to the left, back to the right.
+  function goTo(target: number) {
+    if (target === index) return;
+    runViewMotion("quiz-step", target > index ? "forward" : "back", () =>
+      setIndex(target),
+    );
+  }
+
   function next() {
     if (isLast) requestFinish();
-    else setIndex(index + 1);
+    else goTo(index + 1);
   }
 
   function confirmOrNext() {
@@ -211,7 +227,7 @@ export function QuizPlayer({
       },
       onConfirm: confirmOrNext,
       onNext: next,
-      onPrevious: () => setIndex(Math.max(0, index - 1)),
+      onPrevious: () => goTo(Math.max(0, index - 1)),
     },
   );
 
@@ -232,23 +248,22 @@ export function QuizPlayer({
 
   if (!question) return null;
 
+  const completed = questions.filter((candidate) =>
+    isQuestionClosed(candidate, checked, grades),
+  ).length;
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <ProgressBar
-          value={(index + 1) / questions.length}
-          className="flex-1"
-        />
-        <p className="shrink-0 text-xs text-muted-foreground tabular-nums">
-          <span aria-hidden>
-            {practiceIds ? "Practice · " : null}
-            {index + 1}/{questions.length}
-          </span>
-          <span className="sr-only">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-1 text-sm tabular-nums">
+          <p className="font-bold text-primary">
             {practiceIds ? "Practice round, question" : "Question"} {index + 1}{" "}
             of {questions.length}
-          </span>
-        </p>
+          </p>
+          <p role="status" className="text-muted-foreground">
+            {completed} complete
+          </p>
+        </div>
+        <ProgressBar value={completed / questions.length} />
       </div>
       {question.type === "multiple_choice" ? (
         <QuizQuestionView
@@ -270,12 +285,15 @@ export function QuizPlayer({
           onChange={write}
         />
       )}
-      <div className="flex items-center justify-between gap-2 border-t pt-3">
+      <div
+        ref={actionsRef}
+        className="flex scroll-mb-4 flex-wrap items-center justify-between gap-2 border-t pt-3"
+      >
         <Button
           type="button"
           variant="outline"
           disabled={index === 0}
-          onClick={() => setIndex(index - 1)}
+          onClick={() => goTo(index - 1)}
         >
           <ArrowLeft className="size-4" />
           Previous
@@ -332,7 +350,7 @@ export function QuizPlayer({
         answers={answers}
         grades={grades}
         checked={checked}
-        onSelect={setIndex}
+        onSelect={goTo}
       />
       <ActionConfirmationDialog
         open={confirmingFinish}
@@ -376,6 +394,26 @@ export function QuizPlayer({
       />
     </div>
   );
+}
+
+/**
+ * Scrolls the answer's controls into view when a check changes what shows on
+ * the same question (feedback, a hint, the model answer): on a phone they land
+ * below the fold. Moving to another question leaves the scroll alone.
+ */
+function useFeedbackInView(
+  ref: RefObject<HTMLElement | null>,
+  questionId: string,
+  feedback: string,
+) {
+  const shown = useRef({ questionId, feedback });
+  useEffect(() => {
+    const last = shown.current;
+    shown.current = { questionId, feedback };
+    if (last.questionId === questionId && last.feedback !== feedback) {
+      ref.current?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [ref, questionId, feedback]);
 }
 
 interface QuizQuestionNavProps {
@@ -426,7 +464,7 @@ function QuizQuestionNav({
             aria-label={`Question ${candidateIndex + 1}, ${statusLabel}`}
             onClick={() => onSelect(candidateIndex)}
             className={cn(
-              "flex size-6 items-center justify-center rounded-md border text-[11px] tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+              "flex size-8 items-center justify-center rounded-md border text-sm tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
               isScored
                 ? [
                     outcome.classes.border,

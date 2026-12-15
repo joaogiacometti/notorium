@@ -6,13 +6,13 @@ behavior. Update it when those boundaries or decisions change.
 
 ## System Context
 
-Notorium is a knowledge editor built as a Next.js application with server-rendered
-pages and interactive client editors. Folders organize notes, files, quizzes, and flashcards
-in a user-owned hierarchy. PostgreSQL stores user records and material
-through Drizzle; Redis
-or Upstash supplies rate limiting. Required integrations are OpenRouter for AI,
-Vercel Blob for private media, and Resend for email. AI requests send conversation
-and active material text to OpenRouter and the selected provider. Scheduled HTTP
+Notorium is a self-hosted study app built with Next.js. It uses server-rendered
+pages and interactive client editors. Folders organize notes, files, quizzes,
+and flashcards in a user-owned hierarchy. PostgreSQL stores user records and
+material through Drizzle. Redis or Upstash supplies rate limiting. AI features
+use OpenRouter, private media uses Vercel Blob, and email uses Resend.
+AI requests send conversation and active material text to OpenRouter and the
+selected provider. Scheduled HTTP
 jobs, triggered by [GitHub workflows](../.github/workflows), perform FSRS
 optimization and orphan-file cleanup.
 

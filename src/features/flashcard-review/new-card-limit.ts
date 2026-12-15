@@ -1,6 +1,7 @@
-import { and, count, eq, gte, type SQL, sql } from "drizzle-orm";
+import { and, count, eq, gte, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { flashcardReviewLog } from "@/db/schema";
+import { localReviewDay } from "@/features/flashcard-review/local-review-day";
 import { readFsrsSettings } from "@/features/flashcards/fsrs/settings-queries";
 import { calendarDay } from "@/lib/dates/format";
 
@@ -8,14 +9,6 @@ import { calendarDay } from "@/lib/dates/format";
 // the offset or DST shift, so this bound lets the (userId, reviewedAt) index
 // narrow the scan before the exact local-day match.
 const localDayScanMs = 2 * 24 * 60 * 60 * 1000;
-
-/**
- * A review log's local calendar day (YYYY-MM-DD) in the account time zone.
- * `reviewed_at` stores UTC wall time, so it is read as UTC first.
- */
-function localReviewDay(timeZone: string): SQL<string> {
-  return sql<string>`to_char(${flashcardReviewLog.reviewedAt} at time zone 'UTC' at time zone ${timeZone}, 'YYYY-MM-DD')`;
-}
 
 /**
  * How many more new cards the user may start today. A card counts once its

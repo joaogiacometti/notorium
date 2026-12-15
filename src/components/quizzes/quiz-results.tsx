@@ -22,6 +22,7 @@ import { outcomeStyle } from "@/components/quizzes/quiz-outcome";
 import { WrittenAnswerKey } from "@/components/quizzes/quiz-written-question";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
 import { ProgressBar } from "@/components/shared/progress-bar";
+import { StudyBuddy } from "@/components/shared/study-buddy";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -84,6 +85,7 @@ export function QuizResults({
     ({ question }) => !isAnsweredCorrectly(question, answers, grades),
   );
   const missedCount = missed.length;
+  const corrected = practice ? total - missedCount : 0;
   const showFilter = missedCount > 0 && missedCount < total;
   const visibleQuestions =
     showFilter && filter === "missed" ? missed : numbered;
@@ -100,51 +102,63 @@ export function QuizResults({
   return (
     <section aria-labelledby="quiz-results-heading" className="space-y-6">
       {/* The score and one next step; the filter belongs to the list below. */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
+      <div className="space-y-4 rounded-2xl bg-scene p-4 sm:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
             <h2
               id="quiz-results-heading"
-              className="text-xl font-semibold tracking-tight"
+              className="text-2xl font-extrabold tracking-tight sm:text-3xl"
             >
-              {points} of {total} correct
+              {formatPoints(points)} of {total} correct
             </h2>
+            {Number.isInteger(points) ? null : (
+              <p className="text-xs text-muted-foreground">
+                Partly correct answers count as half.
+              </p>
+            )}
             {practice ? (
               <p className="text-xs text-muted-foreground">
                 Practice round of missed questions
               </p>
             ) : null}
+            <p className="mt-1 text-sm text-muted-foreground">
+              {resultMessage(corrected, missedCount)}
+            </p>
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant={missedCount > 0 ? "ghost" : "outline"}
-              className={cn(
-                missedCount > 0 &&
-                  "text-muted-foreground hover:text-foreground",
-              )}
-              onClick={onRetake}
-            >
-              <RotateCcw className="size-4" />
-              {practice ? "Retake all" : "Retake"}
-            </Button>
-            {missedCount > 0 ? (
-              <Button
-                type="button"
-                onClick={() =>
-                  onPracticeMissed(missed.map(({ question }) => question.id))
-                }
-              >
-                <ListRestart className="size-4" />
-                Practice missed
-              </Button>
-            ) : null}
-          </div>
+          <StudyBuddy
+            celebrate={!missedCount || corrected > 0}
+            className="w-1/4 max-w-32 shrink-0"
+          />
         </div>
         <ProgressBar
+          className="bg-card"
           value={points / Math.max(total, 1)}
           fillClassName={success.fill}
         />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant={missedCount > 0 ? "ghost" : "outline"}
+            className={cn(
+              missedCount > 0 && "text-muted-foreground hover:text-foreground",
+            )}
+            onClick={onRetake}
+          >
+            <RotateCcw className="size-4" />
+            {practice ? "Retake all" : "Retake"}
+          </Button>
+          {missedCount > 0 ? (
+            <Button
+              type="button"
+              onClick={() =>
+                onPracticeMissed(missed.map(({ question }) => question.id))
+              }
+            >
+              <ListRestart className="size-4" />
+              Practice missed
+            </Button>
+          ) : null}
+        </div>
       </div>
       <div className="space-y-2">
         <div className="flex min-h-9 items-center justify-between gap-3">
@@ -297,6 +311,9 @@ function ChoiceResult({
   const mistake = wrongOptionFeedback(question, chosen);
   return (
     <>
+      {chosen === undefined ? (
+        <p className="text-xs text-muted-foreground">Not answered</p>
+      ) : null}
       <ul className="space-y-1.5">
         {order.map((stored, display) => {
           const isKey = stored === question.correctIndex;
@@ -353,9 +370,6 @@ function ChoiceResult({
           );
         })}
       </ul>
-      {chosen === undefined ? (
-        <p className="text-xs text-muted-foreground">Not answered</p>
-      ) : null}
       <div className="text-sm leading-relaxed text-foreground/90">
         <AssistantRichReply text={question.explanation} />
       </div>
@@ -407,4 +421,24 @@ function WrittenResult({
       <WrittenAnswerKey question={question} />
     </>
   );
+}
+
+// Half credit reads as a fraction, not a decimal: "7½ of 10".
+function formatPoints(points: number) {
+  const whole = Math.floor(points);
+  if (points === whole) return String(whole);
+  return `${whole || ""}½`;
+}
+
+function resultMessage(corrected: number, missed: number) {
+  if (corrected > 0) {
+    const right =
+      corrected === 1 ? "one tricky question" : `${corrected} tricky questions`;
+    return missed
+      ? `You got ${right} right this time. Try the remaining ones when you’re ready.`
+      : `You got ${right} right this time.`;
+  }
+  return missed
+    ? "Read the explanations below, then try the tricky ones again."
+    : "Every answer was right.";
 }

@@ -97,6 +97,7 @@ function FolderSelectDropdown({
     void onCreateFolder(createName);
   }
 
+  const firstFolder = onCreateFolder && !folders.length;
   return (
     <PopoverPortal>
       <PopoverContent
@@ -108,10 +109,16 @@ function FolderSelectDropdown({
             ref={inputRef}
             value={searchQuery}
             onValueChange={onSearchChange}
-            placeholder="Search folders by path"
+            placeholder={
+              firstFolder ? "Name your first folder" : "Search folders by path"
+            }
           />
           <CommandList id={listboxId}>
-            <CommandEmpty>No folders found.</CommandEmpty>
+            <CommandEmpty>
+              {firstFolder
+                ? "Type a name above, then choose Create."
+                : "No folders found."}
+            </CommandEmpty>
             {filtered.map((folder) => {
               const folderLabel = getFolderLabel(folder);
               const isSelected = folder.id === value;
@@ -250,7 +257,11 @@ export function FolderSelect({
                 resolvingSelection && "sr-only",
               )}
             >
-              {triggerPath ? formatFolderPath(triggerPath) : placeholder}
+              {triggerPath
+                ? formatFolderPath(triggerPath)
+                : !loading && onCreateFolder && !folders.length
+                  ? "Create your first folder"
+                  : placeholder}
             </span>
             {!selectedFolder && newFolderPath ? (
               <span className="shrink-0 text-xs text-muted-foreground">

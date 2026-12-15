@@ -69,7 +69,7 @@ test("approved user can reset password through app email flow", async ({
   await expect(page.getByText("Login failed.")).toBeVisible();
 
   await loginWithPassword(page, credentials.email, newPassword);
-  await page.waitForURL((url) => url.pathname === "/");
+  await page.waitForURL((url) => url.pathname === "/home");
   await expectNoDocumentOpen(page);
 });
 

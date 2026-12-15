@@ -31,10 +31,10 @@ export function AuthFormSkeleton({
   subheadingLines = 1,
 }: Readonly<AuthFormSkeletonProps>) {
   return (
-    <Card className="overflow-hidden p-0">
-      <CardContent className="p-4 sm:p-6 md:p-8">
+    <Card className="overflow-hidden rounded-3xl p-0">
+      <CardContent className="p-6 sm:p-8 md:p-10">
         <div className="mb-4 flex flex-col items-center gap-2 md:mb-6">
-          <div className="flex h-7 w-full items-center justify-center">
+          <div className="flex h-8 w-full items-center justify-center">
             <Skeleton className="h-6 w-3/5" />
           </div>
           <div className="flex w-full flex-col items-center">
@@ -56,7 +56,7 @@ export function AuthFormSkeleton({
               ))}
             </div>
           ))}
-          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-11 w-full" />
         </div>
         <div className="mt-5 flex h-5.75 items-center justify-center">
           <Skeleton className="h-4 w-48" />
@@ -79,7 +79,7 @@ function FieldSkeleton({ field }: Readonly<{ field: AuthFieldSkeleton }>) {
         <Skeleton className={cn("h-4", field.label)} />
         {field.trailingLink ? <Skeleton className="h-4 w-28" /> : null}
       </div>
-      <Skeleton className="h-9 w-full" />
+      <Skeleton className="h-11 w-full" />
       {/* Helper text is left-aligned, unlike the centered heading lines. */}
       {field.description ? (
         <div className="flex h-5 items-center">
@@ -92,7 +92,7 @@ function FieldSkeleton({ field }: Readonly<{ field: AuthFieldSkeleton }>) {
 
 function SkeletonLine({ className }: Readonly<{ className: string }>) {
   return (
-    <div className="flex h-5 w-full items-center justify-center">
+    <div className="flex h-6 w-full items-center justify-center">
       <Skeleton className={cn("h-3.5", className)} />
     </div>
   );

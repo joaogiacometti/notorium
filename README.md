@@ -1,10 +1,28 @@
 # Notorium
 
-Notorium is a self-hosted knowledge editor. Write notes, read PDFs and EPUBs, and keep what matters in memory with spaced repetition.
+Notorium is a self-hosted study app. Keep notes, PDFs and EPUBs together by
+subject, turn the ideas you want to remember into flashcards, and practice
+with quizzes based on your own material.
 
-Organize notes, PDFs, EPUBs, and flashcards in nested folders. Each account has its own workspace. You can ask the assistant about your material and review its suggested edits and cards before applying them.
+## How studying works
 
-The first person to sign up becomes the admin and can approve later users from **Account → Admin Panel**.
+- **Collect.** Each account has a private workspace with nested folders.
+  Open the app to resume your last document or visit Home to start something new.
+- **Practice.** Try to recall a card before revealing its answer. Spaced
+  repetition schedules the next review. Home shows your review activity
+  for the past 7 days or 4 weeks. Quiz attempts are temporary, so practice
+  missed questions before leaving the results.
+- **Ask for help.** The optional assistant can explain material and propose
+  edits or flashcards. You decide what to apply. AI requests send relevant
+  content to the configured provider. See [architecture](./docs/architecture.md)
+  for details.
+
+## Design approach
+
+Studying should feel pleasant from the first note to the last review.
+Give people a clear next step, room to concentrate and feedback about work
+they actually did. Keep playful touches at natural pauses. See the
+[design guide](./DESIGN.md) for how this applies across the app.
 
 ## Run locally
 
@@ -15,13 +33,15 @@ npm install
 cp .env.example .env
 ```
 
-Generate an auth secret:
+Generate an auth secret.
 
 ```bash
 openssl rand -hex 32
 ```
 
-Paste the result into `BETTER_AUTH_SECRET` in `.env`. The placeholders let the app start. Replace them with real credentials for the features you want to use: AI, uploads, and email. Then start the services and app:
+Set `BETTER_AUTH_SECRET` in `.env` to the result. The other placeholders
+let the app start. Set real credentials for AI, uploads or email if you plan
+to use those features. Start the database, Redis and the app.
 
 ```bash
 docker compose -f compose.dev.yml up -d
@@ -29,9 +49,12 @@ npm run db:migrate
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000).
+Open [localhost:3000](http://localhost:3000) and sign up. The first account
+becomes the administrator and can approve later users from **Account →
+Admin panel**.
 
-Docker runs PostgreSQL and Redis; the app runs through npm. Stop the services with `docker compose -f compose.dev.yml down`.
+Stop the app with Ctrl+C. To stop PostgreSQL and Redis, run
+`docker compose -f compose.dev.yml down`.
 
 ## Documentation
 

@@ -144,7 +144,9 @@ describe("document row copy", () => {
     ).find((button) => button.textContent?.trim() === "Delete");
     await act(async () => confirm?.click());
 
-    await vi.waitFor(() => expect(routerPushMock).toHaveBeenCalledWith("/"));
+    await vi.waitFor(() =>
+      expect(routerPushMock).toHaveBeenCalledWith("/home"),
+    );
     expect(onGuardBlocked).not.toHaveBeenCalled();
   });
 });

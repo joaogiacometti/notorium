@@ -363,6 +363,9 @@ describe("QuizPlayer", () => {
     expect(container.textContent).toContain(
       "Practice round of missed questions",
     );
+    expect(container.textContent).toContain(
+      "one tricky question right this time",
+    );
     expect(() => button("Practice missed")).toThrow();
 
     await act(async () => button("Retake all").click());
@@ -399,6 +402,7 @@ describe("QuizPlayer", () => {
     expect(q2Nav).not.toBeNull();
     await act(async () => q2Nav?.click());
     expect(container.textContent).toContain("Question 2 of 2");
+    expect(container.textContent).toContain("0 complete");
 
     await act(async () => optionButton(container, "delta").click());
     expect(
@@ -409,6 +413,7 @@ describe("QuizPlayer", () => {
       container.querySelector('button[aria-label="Question 2, correct"]'),
     ).not.toBeNull();
 
+    expect(container.textContent).toContain("1 complete");
     // Finishing with Q1 still blank asks, and "Keep answering" jumps straight to Q1.
     await act(async () => button("Finish").click());
     await act(async () => dialogButton("Keep answering").click());
@@ -540,7 +545,7 @@ describe("QuizPlayer", () => {
 
       await act(async () => button("Finish").click());
 
-      expect(container.textContent).toContain("0.5 of 1 correct");
+      expect(container.textContent).toContain("½ of 1 correct");
       expect(container.textContent).toContain("It is early.");
     });
 

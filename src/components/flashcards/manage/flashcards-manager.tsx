@@ -98,6 +98,7 @@ export function FlashcardsManager({
     onSaved: clearSelection,
   });
   const [drafting, setDrafting] = useState<TriageDrafting | null>(null);
+  const filtered = Boolean(filter || searchQuery.trim());
   const triage = useFlashcardTriage({
     onDraft: (suggestion) =>
       // Drafts that finish during another review wait for the user.
@@ -162,6 +163,15 @@ export function FlashcardsManager({
             pageIndex={pageIndex}
             pageSize={pageSize}
             isLoading={isManageScopeLoading}
+            filtered={filtered}
+            onEmptyAction={() => {
+              if (filtered) {
+                setFilter(undefined);
+                setSearchQuery("");
+              } else {
+                setDialog({ kind: "create" });
+              }
+            }}
             showLapseCount={filter === "struggling"}
             onCopyRequested={(flashcardId) =>
               void copyFlashcardsById([flashcardId])

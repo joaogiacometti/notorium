@@ -84,7 +84,7 @@ export function PageTopBarTitle({
 
   const labelContent = (
     <>
-      {Icon ? <Icon className="size-4 shrink-0" /> : null}
+      {Icon ? <Icon className="size-4 shrink-0 text-primary" /> : null}
       <span ref={setTextEl} className="truncate">
         {label}
       </span>
@@ -97,7 +97,7 @@ export function PageTopBarTitle({
         aria-current={isBreadcrumbCurrent ? "page" : undefined}
         title={label}
         className={cn(
-          "flex min-w-0 items-center gap-1.5 font-medium text-foreground",
+          "flex min-w-0 items-center gap-1.5 text-base font-bold tracking-tight text-foreground",
           className,
         )}
       >
@@ -111,7 +111,7 @@ export function PageTopBarTitle({
       <h1
         aria-current={isBreadcrumbCurrent ? "page" : undefined}
         className={cn(
-          "flex min-w-0 items-center font-medium text-foreground",
+          "flex min-w-0 items-center text-base font-bold tracking-tight text-foreground",
           className,
         )}
       >

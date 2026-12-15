@@ -10,7 +10,7 @@ test("approved user can log in", async ({ page }) => {
   await page.locator("#form-login-password").fill(user.password);
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  await page.waitForURL((url) => url.pathname === "/");
+  await page.waitForURL((url) => url.pathname === "/home");
   await expectNoDocumentOpen(page);
   await expect(page.getByTestId("account-menu-trigger")).toBeVisible();
 });

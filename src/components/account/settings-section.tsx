@@ -2,6 +2,7 @@
 
 import { createContext, type ReactNode, useContext } from "react";
 import { FieldLabel, FieldTitle } from "@/components/ui/field";
+import { cn } from "@/lib/utils";
 
 /**
  * Active settings search query (already lowercased), shared so pages and rows
@@ -57,24 +58,43 @@ export function SettingsPage({
   );
 }
 
+/** Small caps label over a group, like the sidebar's "Folders". */
+export const SETTINGS_GROUP_LABEL =
+  "mb-2 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase";
+
+/** The card a group's rows sit in. */
+export const SETTINGS_GROUP_CARD = "divide-y rounded-xl border bg-card px-4";
+
 /**
- * Rows separated by dividers, under an optional muted label. The group
- * hides itself when search filters out every row.
+ * Rows on one card, under an optional label. A danger group tints its card
+ * so destructive actions never pass for routine ones. The group hides itself
+ * when search filters out every row.
  */
 export function SettingsGroup({
   title,
+  tone,
   children,
-}: Readonly<{ title?: string; children: ReactNode }>) {
+}: Readonly<{ title?: string; tone?: "danger"; children: ReactNode }>) {
   const query = useSettingsSearch();
+  const danger = tone === "danger";
   return (
     <div
       data-filtering={query ? "" : undefined}
       className={HIDE_EMPTY_WHEN_FILTERING}
     >
       {title ? (
-        <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
+        <h3 className={cn(SETTINGS_GROUP_LABEL, danger && "text-destructive")}>
+          {title}
+        </h3>
       ) : null}
-      <div className="divide-y">{children}</div>
+      <div
+        className={cn(
+          SETTINGS_GROUP_CARD,
+          danger && "border-destructive/30 bg-destructive/5",
+        )}
+      >
+        {children}
+      </div>
     </div>
   );
 }
@@ -116,8 +136,8 @@ export function SettingsRow({
 
   return (
     <div data-slot="settings-row" className="py-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0 flex-[1_1_14rem] space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-[1_1_12rem] space-y-1">
           {htmlFor ? (
             <FieldLabel htmlFor={htmlFor}>{title}</FieldLabel>
           ) : (

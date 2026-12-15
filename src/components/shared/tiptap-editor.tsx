@@ -285,7 +285,7 @@ export function TiptapEditor({
       className={cn(
         "w-full min-w-0",
         !bare &&
-          "rounded-md border border-input transition-colors focus-within:border-ring focus-within:ring-ring focus-within:ring-2",
+          "rounded-lg border border-input bg-card transition-colors focus-within:border-ring focus-within:ring-ring focus-within:ring-2",
         !bare &&
           ariaInvalid &&
           "border-destructive focus-within:border-destructive focus-within:ring-destructive/20",

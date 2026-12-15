@@ -15,6 +15,7 @@ import {
   preloadAssistantRichReply,
 } from "@/components/assistant/assistant-rich-reply";
 import type { FlashcardProposalControls } from "@/components/assistant/use-flashcard-proposals";
+import { NotoriumMark } from "@/components/shared/study-buddy";
 import {
   ASSISTANT_READ_TOOLS,
   type AssistantUIMessage,
@@ -64,10 +65,17 @@ export function AssistantMessageList({
 
   if (messages.length === 0) {
     return (
-      <p className="flex flex-1 items-center px-6 text-center text-sm text-muted-foreground">
-        Ask about anything you want to learn. Type /bypass to skip learning
-        support.
-      </p>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-2 overflow-y-auto px-6 py-4 text-center text-sm text-muted-foreground">
+        <NotoriumMark className="size-16 shrink-0" />
+        <h3 className="text-lg font-bold tracking-tight text-foreground">
+          What’s on your mind?
+        </h3>
+        <p className="max-w-60">
+          Ask for a hint, talk through a tricky idea, or try a practice
+          question.
+        </p>
+        <p className="text-xs">Type /bypass to skip learning support.</p>
+      </div>
     );
   }
 

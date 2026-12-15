@@ -113,7 +113,7 @@ export function QuizDetail({
         }
         onSuccess={() => {
           setDeleteOpen(false);
-          startNavTransition(() => router.push("/"));
+          startNavTransition(() => router.push("/home"));
         }}
       />
     </>

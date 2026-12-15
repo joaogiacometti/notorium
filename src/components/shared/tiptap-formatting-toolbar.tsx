@@ -180,7 +180,7 @@ export function TiptapFormattingToolbar({
         aria-label="Text formatting"
         aria-orientation="horizontal"
         onKeyDown={moveToolbarFocus}
-        className="flex shrink-0 flex-nowrap items-center gap-y-1 overflow-x-auto border-b px-2 py-1 sm:flex-wrap sm:overflow-visible"
+        className="flex shrink-0 flex-nowrap items-center gap-y-1 overflow-x-auto border-b px-2 py-1 bg-muted/50 sm:flex-wrap sm:overflow-visible"
       >
         {actions.map((action, index) => (
           <Fragment key={action.label}>

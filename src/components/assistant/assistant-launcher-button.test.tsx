@@ -10,8 +10,6 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
 };
 
-const LAUNCHER_LABEL = "Open assistant";
-
 describe("assistant launcher button", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -44,7 +42,7 @@ describe("assistant launcher button", () => {
   function launchers(): HTMLButtonElement[] {
     return [
       ...document.querySelectorAll<HTMLButtonElement>(
-        `[aria-label="${LAUNCHER_LABEL}"]`,
+        'button[aria-label="Open assistant"], button[aria-label="Hide assistant"]',
       ),
     ];
   }
@@ -95,6 +93,9 @@ describe("assistant launcher button", () => {
     const panel = document.querySelector("#study-assistant-panel");
     expect(panel?.classList.contains("hidden")).toBe(false);
     expect(launchers()[0]?.getAttribute("aria-expanded")).toBe("true");
+    expect(launchers()[0]?.getAttribute("aria-label")).toBe("Hide assistant");
+    await act(async () => launchers()[0]?.click());
+    expect(launchers()[0]?.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("returns focus to the header launcher after minimizing", async () => {

@@ -56,8 +56,8 @@ export function SignupForm({
 
   return (
     <AuthFormShell
-      heading="Create your Notorium account"
-      subheading="A knowledge editor: write notes, read PDFs, and remember what matters with spaced repetition."
+      heading="Create your account"
+      subheading="Study from your own notes and books."
       footer={
         <>
           Already have an account? <Link href="/login">Sign in</Link>

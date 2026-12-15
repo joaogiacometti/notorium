@@ -19,16 +19,16 @@ const themePreviewPaletteById: Record<
   { background: string; muted: string; card: string; primary: string }
 > = {
   light: {
-    background: "#fafafa",
-    muted: "#e5e5e5",
+    background: "#fcfbff",
+    muted: "#ece6ff",
     card: "#ffffff",
-    primary: "#171717",
+    primary: "#6342d4",
   },
   dark: {
-    background: "#0a0a0a",
-    muted: "#222222",
-    card: "#131313",
-    primary: "#e5e5e5",
+    background: "#191627",
+    muted: "#322c47",
+    card: "#231f35",
+    primary: "#c3acff",
   },
   halloween: {
     background: "#140c18",

@@ -235,7 +235,7 @@ test("a written answer keeps getting hints until the user shows the answer, and 
     await page.getByRole("button", { name: "Finish", exact: true }).click();
 
     await expect(
-      page.getByRole("heading", { name: "1.5 of 2 correct" }),
+      page.getByRole("heading", { name: "1½ of 2 correct" }),
     ).toBeVisible();
     await expect(
       page.getByRole("img", { name: "Partly correct" }),

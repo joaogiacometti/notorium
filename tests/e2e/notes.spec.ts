@@ -148,6 +148,11 @@ test("reopens the last opened note from the root route", async ({
       )
       .toBe(true);
 
+    await page.getByRole("link", { name: "Home", exact: true }).click();
+    await expect(page).toHaveURL(/\/home$/);
+    await page.getByRole("link", { name: "Reopen document" }).click();
+    await expect(page.locator("#form-edit-note-title")).toHaveValue(noteTitle);
+
     await page.goto("/");
     await expect(page).toHaveURL(
       new RegExp(

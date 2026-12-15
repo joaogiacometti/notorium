@@ -21,6 +21,7 @@ import {
   type SettingsSkeletonSection,
 } from "@/components/account/settings-skeleton";
 import { TimeZoneCard } from "@/components/account/time-zone-card";
+import { sidebarRowTone } from "@/components/navbar/sidebar-nav-row";
 import { SearchInput } from "@/components/shared/search-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -129,7 +130,7 @@ function SettingsSidebar({
 }: Readonly<SettingsSidebarProps>) {
   const searching = query.trim().length > 0;
   return (
-    <nav className="flex shrink-0 flex-col border-b bg-muted/50 p-2 sm:w-56 sm:border-r sm:border-b-0 sm:p-3">
+    <nav className="flex shrink-0 flex-col border-b bg-sidebar p-2 sm:w-56 sm:border-r sm:border-b-0 sm:p-3">
       {/* h-9 lines the title up with the close button beside it. */}
       <DialogTitle className="mb-2 flex h-9 items-center px-2">
         Settings
@@ -143,7 +144,7 @@ function SettingsSidebar({
         className="px-1 sm:px-0"
       />
       {searching ? null : (
-        <div className="mt-2 flex gap-1 overflow-x-auto sm:mt-3 sm:grid sm:gap-0.5 sm:overflow-visible">
+        <div className="mt-2 flex gap-1 sm:mt-3 sm:grid sm:gap-0.5">
           {sections.map((section) => {
             const Icon = section.icon;
             const active = section.id === activeSection;
@@ -154,8 +155,8 @@ function SettingsSidebar({
                 onClick={() => onSelectSection(section.id)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground",
-                  active && "bg-muted font-medium text-foreground",
+                  "flex h-9 flex-1 items-center justify-center gap-2 rounded-md px-2 text-left text-sm font-medium transition-colors sm:flex-none sm:justify-start sm:gap-2.5 sm:px-2.5",
+                  sidebarRowTone(active),
                 )}
               >
                 <Icon className="size-4 shrink-0" />
@@ -227,7 +228,7 @@ function SettingsSectionContent({
               options={settings.timeZoneOptions}
             />
           </SettingsGroup>
-          <SettingsGroup title="Danger zone">
+          <SettingsGroup title="Danger zone" tone="danger">
             <DangerZoneCard />
           </SettingsGroup>
         </SectionPage>

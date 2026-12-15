@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Lightbulb } from "lucide-react";
+import { Clock, Folder, Lightbulb } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
 import { buildReviewContext } from "@/components/assistant/study-context-content";
@@ -26,12 +26,12 @@ interface ReviewSessionCardContentProps {
   frontSpeech: FrontSpeech;
 }
 
+// Tiptap allows horizontal scrolling for wide tables, which also makes
+// overflow-y auto by default. Let each face grow to its full content height
+// so a list never captures vertical scrolling inside the session scroller.
 const reviewRichTextClassName =
-  "flashcard-review-tiptap-content min-w-0 max-w-full wrap-break-word hyphens-auto";
+  "min-w-0 max-w-full shrink-0 overflow-y-hidden wrap-break-word hyphens-auto";
 
-// Kept short so rapid keyboard grading never waits on the animation.
-const cardEnterClassName =
-  "motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150";
 const answerEnterClassName =
   "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200";
 
@@ -71,12 +71,15 @@ function ReviewSessionCardAttempt({
   }, [revealed]);
   useAnswerScrollAnchor(answerRef, revealed);
   return (
-    <div ref={cardRef} className={cn("scroll-mt-4", cardEnterClassName)}>
-      <div className="mb-3 flex min-w-0 items-center justify-between gap-3 empty:hidden">
+    <div ref={cardRef} className="review-card-arrival flex min-h-full flex-col">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3 empty:hidden sm:px-6 sm:py-4">
         {folderLabel ? (
-          <p className="truncate text-xs font-semibold tracking-wide text-primary/80 uppercase">
-            {folderLabel}
-          </p>
+          <div className="flex min-w-0 flex-1 basis-24 items-center gap-2 text-sm font-medium text-primary">
+            <Folder aria-hidden className="size-4 shrink-0" />
+            <p className="truncate" title={folderLabel}>
+              {folderLabel}
+            </p>
+          </div>
         ) : null}
         {card.studyLaterAt ? <StudyLaterLabel /> : null}
         {/* Hidden until reveal: the source title can give the answer away. */}
@@ -84,30 +87,28 @@ function ReviewSessionCardAttempt({
           <FlashcardSourceReference
             source={card.source}
             newTab
-            className="ml-auto max-w-[50%]"
+            className="ml-auto min-h-6 sm:max-w-[50%]"
           />
         ) : null}
       </div>
-      <div className="relative flex flex-col overflow-hidden rounded-lg border bg-card">
-        <div className="flex flex-col">
-          <CardFace
-            side="front"
-            content={card.front}
-            action={
-              frontSpeech.status !== "off" ? (
-                <SpeakFrontButton speech={frontSpeech} />
-              ) : null
-            }
-          />
-          {revealed ? (
-            <div
-              ref={answerRef}
-              className={cn("scroll-mt-4", answerEnterClassName)}
-            >
-              <CardFace side="back" content={card.back} />
-            </div>
-          ) : null}
-        </div>
+      <div className="flex flex-auto flex-col sm:min-h-72">
+        <CardFace
+          side="front"
+          content={card.front}
+          action={
+            frontSpeech.status !== "off" ? (
+              <SpeakFrontButton speech={frontSpeech} />
+            ) : null
+          }
+        />
+        {revealed ? (
+          <div
+            ref={answerRef}
+            className={cn("flex flex-auto flex-col", answerEnterClassName)}
+          >
+            <CardFace side="back" content={card.back} />
+          </div>
+        ) : null}
       </div>
       {revealed && assistedRecall ? <AssistedRecallNote /> : null}
     </div>
@@ -127,7 +128,7 @@ function StudyLaterLabel() {
 // would schedule the card too far out. Advice only; the user still decides.
 function AssistedRecallNote() {
   return (
-    <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+    <p className="flex items-center gap-2 px-4 py-3 sm:px-6 text-sm text-muted-foreground">
       <Lightbulb className="size-4 shrink-0" />
       You asked the assistant before revealing. If it helped you recall, grade
       Hard or Again.
@@ -144,10 +145,20 @@ interface CardFaceProps {
 function CardFace({ side, content, action }: Readonly<CardFaceProps>) {
   return (
     // No scroller of its own: the session's card area is the one scroll region.
-    <FlashcardFace side={side} action={action}>
+    <FlashcardFace
+      side={side}
+      action={action}
+      className="flex-auto justify-center gap-3"
+    >
       <TiptapRenderer
         content={content}
-        className={`${reviewRichTextClassName} text-lg leading-relaxed`}
+        className={cn(
+          reviewRichTextClassName,
+          "leading-relaxed",
+          side === "front"
+            ? "text-xl font-medium sm:text-2xl"
+            : "text-lg sm:text-xl",
+        )}
       />
     </FlashcardFace>
   );

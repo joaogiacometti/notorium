@@ -51,13 +51,6 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
     </button>
   ),
   DropdownMenuSeparator: () => <hr />,
-  DropdownMenuSub: ({ children }: { children: ReactNode }) => <>{children}</>,
-  DropdownMenuSubContent: ({ children }: { children: ReactNode }) => (
-    <>{children}</>
-  ),
-  DropdownMenuSubTrigger: ({ children }: { children: ReactNode }) => (
-    <>{children}</>
-  ),
 }));
 
 describe("FolderActionsMenu", () => {
@@ -93,7 +86,7 @@ describe("FolderActionsMenu", () => {
       id: "biology",
       name: "Biology",
       path: "Biology",
-      dueFlashcardCount: 0,
+      dueFlashcardCount: 2,
     } as FolderTreeNode;
     act(() =>
       root.render(
@@ -117,7 +110,9 @@ describe("FolderActionsMenu", () => {
       buttons.find((button) => button.textContent?.trim() === label);
     expect(named("Create subfolder")).toBeDefined();
     expect(named("Create note")).toBeDefined();
-    expect(named("Document")).toBeUndefined();
+    expect(named("Create flashcard")).toBeDefined();
+    expect(named("Manage flashcards")).toBeDefined();
+    expect(container.textContent).not.toContain("Review flashcards");
     act(() => {
       named("Create note")?.click();
       named("Finish menu close")?.click();

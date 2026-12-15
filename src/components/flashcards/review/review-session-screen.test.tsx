@@ -80,6 +80,7 @@ describe("ReviewSessionScreen", () => {
     document.body.replaceChildren();
     clipboard?.uninstall();
     clipboard = null;
+    vi.useRealTimers();
     vi.clearAllMocks();
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
   });
@@ -177,15 +178,74 @@ describe("ReviewSessionScreen", () => {
     expect(baseHandlers.onUndoReview).toHaveBeenCalledOnce();
   });
 
+  it("clears the rating while the learner reads the next card", async () => {
+    vi.useFakeTimers();
+    await renderReviewSessionScreen({
+      lastRating: { id: "turn-1", grade: "hard" },
+    });
+    expect(container.textContent).toContain("Rated Hard");
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(container.textContent).not.toContain("Rated Hard");
+  });
+
+  it("acknowledges the chosen grade without exposing it during the next answer", async () => {
+    const lastRating = { id: "turn-1", grade: "easy" } as const;
+    await renderReviewSessionScreen({ lastRating });
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(
+      "Rated Easy",
+    );
+    await renderReviewSessionScreen({ lastRating, revealed: true });
+    expect(container.textContent).not.toContain("Rated Easy");
+  });
+
+  it("waits for pending saves before celebrating a finished session", async () => {
+    await renderReviewSessionScreen({ currentCard: null, saving: true });
+    expect(container.textContent).not.toContain("All caught up");
+    await renderReviewSessionScreen({
+      currentCard: null,
+      savedReviews: 2,
+      gradeCounts: { again: 1, hard: 0, good: 1, easy: 0 },
+    });
+    expect(container.textContent).toContain("2 reviews saved");
+    expect(
+      container.querySelector('[aria-label="Your ratings"]')?.textContent,
+    ).toContain("1Again");
+  });
+
   it("keeps undo available after the last due card is graded", async () => {
     await renderReviewSessionScreen({
       currentCard: null,
       canUndoReview: true,
     });
 
-    await clickMenuItem("Undo last review");
+    await act(async () =>
+      Array.from(container.querySelectorAll("button"))
+        .find((b) => b.textContent === "Undo last review")
+        ?.click(),
+    );
 
     expect(baseHandlers.onUndoReview).toHaveBeenCalledOnce();
+  });
+
+  it("offers to retry an incomplete queue without claiming completion", async () => {
+    const retry = vi.fn();
+    await renderReviewSessionScreen({
+      currentCard: null,
+      savedReviews: 1,
+      onRetry: retry,
+    });
+    expect(container.textContent).not.toContain("All caught up");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      "more cards",
+    );
+    await act(async () =>
+      Array.from(container.querySelectorAll("button"))
+        .find((b) => b.textContent === "Retry")
+        ?.click(),
+    );
+    expect(retry).toHaveBeenCalledOnce();
   });
 
   it("shows loading instead of caught up while more due cards are loading", async () => {
@@ -250,6 +310,9 @@ describe("ReviewSessionScreen", () => {
       "Good",
       "Easy",
     ]);
+    expect(
+      gradeButtons.map((button) => button.getAttribute("aria-keyshortcuts")),
+    ).toEqual(["1", "2", "3", "4"]);
   });
 
   async function clickMenuItem(label: string) {
@@ -298,6 +361,9 @@ describe("ReviewSessionScreen", () => {
           isPending={false}
           canUndoReview={false}
           editing={false}
+          savedReviews={0}
+          recoveredCards={0}
+          saving={false}
           {...baseHandlers}
           {...overrides}
         />,

@@ -7,6 +7,11 @@ import {
   undoFlashcardReview,
 } from "@/app/actions/flashcard-review";
 import { setFlashcardsArchivedInReview } from "@/app/actions/flashcards";
+import {
+  countGrades,
+  countRecoveredCards,
+  type SavedReview,
+} from "@/components/flashcards/review/session-highlights";
 import { useAppShellRefreshAfterReview } from "@/components/flashcards/review/use-app-shell-refresh-after-review";
 import { useReviewStudyLater } from "@/components/flashcards/review/use-review-study-later";
 import { useUnsavedReviewWrites } from "@/components/flashcards/review/use-unsaved-review-writes";
@@ -57,6 +62,11 @@ export function useFlashcardReviewController({
 }: UseFlashcardReviewControllerParams) {
   const [reviewState, setReviewState] = useState(initialState);
   const reviewStateRef = useRef(initialState);
+  const [history, setHistory] = useState<SavedReview[]>([]);
+  const [lastRating, setLastRating] = useState<{
+    id: string;
+    grade: ReviewGrade;
+  } | null>(null);
   const [isUndoPending, setIsUndoPending] = useState(false);
   const isPending = isUndoPending;
   const unsavedWrites = useUnsavedReviewWrites({
@@ -318,6 +328,7 @@ export function useFlashcardReviewController({
     grade: ReviewGrade,
   ) {
     const clientReviewId = crypto.randomUUID();
+    setLastRating({ id: clientReviewId, grade });
     latestReviewIdByCardRef.current.set(gradedCard.id, clientReviewId);
 
     // Server Actions run one at a time per client, so background saves still
@@ -329,9 +340,9 @@ export function useFlashcardReviewController({
           grade,
           clientReviewId,
         });
-        applySavedGrade(gradedCard, clientReviewId, result);
+        applySavedGrade(gradedCard, clientReviewId, grade, result);
       } catch {
-        applySavedGrade(gradedCard, clientReviewId, null);
+        applySavedGrade(gradedCard, clientReviewId, grade, null);
       }
     });
   }
@@ -348,14 +359,25 @@ export function useFlashcardReviewController({
   function applySavedGrade(
     gradedCard: FlashcardReviewEntity,
     clientReviewId: string,
+    grade: ReviewGrade,
     result: ReviewFlashcardResult | null,
   ) {
+    if (result?.success) {
+      const review = {
+        logId: result.reviewLogId,
+        cardId: gradedCard.id,
+        grade,
+        relearning: gradedCard.state === "relearning",
+      };
+      setHistory((saved) => [...saved, review]);
+    }
     // A later grade of the same card supersedes this one's outcome.
     if (latestReviewIdByCardRef.current.get(gradedCard.id) !== clientReviewId) {
       return;
     }
 
     if (!result?.success) {
+      setLastRating(null);
       toast.error(
         result
           ? resolveActionErrorMessage(result)
@@ -405,11 +427,22 @@ export function useFlashcardReviewController({
         return;
       }
 
+      setHistory((saved) =>
+        saved.filter((review) => review.logId !== reviewLogId),
+      );
+      setLastRating(null);
+      setUndoableReview(null);
       refillRequestIdRef.current += 1;
-      const nextState = await unsavedWrites.fetchReviewState();
+      // Undo has already succeeded, even if refreshing the queue fails.
+      const nextState = await unsavedWrites.fetchReviewState().catch(() => {
+        toast.error("Review counts could not be refreshed.");
+        return restoreFlashcardToFront(
+          reviewStateRef.current,
+          result.flashcard,
+        );
+      });
       commitReviewState(nextState);
       resetCardViewState();
-      setUndoableReview(null);
     } catch {
       toast.error("Could not undo the review. Please try again.");
     } finally {
@@ -423,6 +456,14 @@ export function useFlashcardReviewController({
     currentCard,
     nextCard,
     isPending,
+    savedReviews: history.length,
+    recoveredCards: currentCard ? 0 : countRecoveredCards(history),
+    gradeCounts: currentCard ? undefined : countGrades(history),
+    lastRating,
+    retryRefill:
+      !currentCard && reviewState.summary.dueCount > 0 && !isRefilling
+        ? () => void refillReviewState()
+        : undefined,
     hasPendingWrites:
       unsavedWrites.pendingCount > 0 ||
       pendingStudyLaterCount > 0 ||

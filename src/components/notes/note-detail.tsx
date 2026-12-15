@@ -211,7 +211,7 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
         />
       ) : null}
       <AppPageContainer
-        maxWidth="7xl"
+        maxWidth="5xl"
         className={cn(
           "lg:flex lg:flex-col lg:overflow-hidden",
           isZenMode && assistantWorkspace?.open && "lg:pr-96",
@@ -251,7 +251,7 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
                       aria-label="Note title"
                       aria-invalid={fieldState.invalid}
                       className={cn(
-                        "h-10 w-full min-w-0 rounded-md border-0 bg-transparent px-3 py-0 text-xl leading-10 font-semibold tracking-tight hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring",
+                        "h-10 w-full min-w-0 rounded-md border-0 bg-transparent px-3 shadow-none dark:bg-transparent py-0 text-2xl md:text-2xl leading-10 font-bold tracking-tight hover:bg-muted/50 dark:hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring",
                         documentReview &&
                           documentReview.baseline.draft.title !==
                             documentReview.prepared.title &&
@@ -299,7 +299,7 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
                     onEditorReady={setAssistantEditor}
                     value={field.value ?? emptyDocument()}
                     onChange={field.onChange}
-                    placeholder="Write your notes here…"
+                    placeholder="What do you want to remember?"
                     id="form-edit-note-content"
                     aria-invalid={fieldState.invalid}
                     imageUploadContext="notes"
@@ -317,7 +317,7 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
                       documentReview && "hidden lg:hidden",
                     )}
                     contentClassName={cn(
-                      "w-full min-w-0 overflow-x-hidden",
+                      "w-full min-w-0 overflow-x-hidden sm:[--editor-gutter:1.5rem]",
                       isZenMode
                         ? "min-h-0 max-h-none flex-1 overflow-y-auto"
                         : "min-h-[60svh] lg:min-h-0 lg:max-h-none lg:flex-1 lg:overflow-y-auto",
@@ -347,7 +347,7 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
           onOpenChange={setDeleteOpen}
           onSuccess={() => {
             setDeleteOpen(false);
-            startNavTransition(() => router.push("/"));
+            startNavTransition(() => router.push("/home"));
           }}
         />
       </AppPageContainer>

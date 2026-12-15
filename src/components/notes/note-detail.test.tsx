@@ -426,7 +426,7 @@ describe("NoteDetail", () => {
       findButton(container, "Confirm mocked delete")?.click();
     });
 
-    expect(pushMock).toHaveBeenCalledWith("/");
+    expect(pushMock).toHaveBeenCalledWith("/home");
   });
 
   it("enters zen mode, hiding the breadcrumb bar", async () => {

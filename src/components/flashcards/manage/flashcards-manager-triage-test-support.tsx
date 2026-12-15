@@ -240,6 +240,8 @@ function TriageHarness({
           pageIndex={0}
           pageSize={25}
           isLoading={false}
+          onEmptyAction={() => {}}
+          filtered={false}
           showLapseCount={false}
           onCopyRequested={() => {}}
           onMoveRequested={() => {}}

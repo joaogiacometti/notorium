@@ -12,7 +12,9 @@ import { useReviewExitTarget } from "@/components/shared/review-return-context";
 import { useShortcutsDialogOpen } from "@/components/shortcuts/shortcuts-suspension-context";
 import { useFlashcardReviewShortcuts } from "@/features/flashcard-review/shortcuts";
 import type { FlashcardReviewState } from "@/features/flashcard-review/types";
+import type { ReviewGrade } from "@/features/flashcards/fsrs";
 import type { FolderEntity, FolderOption } from "@/features/folders/types";
+import { runViewMotion } from "@/lib/ui/view-motion";
 
 interface FlashcardReviewSessionProps {
   initialState: FlashcardReviewState;
@@ -85,6 +87,10 @@ export function FlashcardReviewSession({
 
   const isPending = controller.isPending || exitRequested;
   const frontSpeech = useFrontSpeech(currentCard);
+  // The graded card is stamped with its grade and drops back toward its side
+  // (Again/Hard left, Good/Easy right) before the next one rises.
+  const handleGrade = (grade: ReviewGrade) =>
+    runViewMotion("review-exit", grade, () => controller.handleGrade(grade));
   useFlashcardReviewShortcuts({
     shortcutsSuspended,
     revealed,
@@ -100,7 +106,7 @@ export function FlashcardReviewSession({
     onToggleStudyLater: controller.handleToggleStudyLater,
     onArchive: controller.handleArchive,
     onSpeak: frontSpeech.status === "ready" ? frontSpeech.speak : undefined,
-    onGrade: controller.handleGrade,
+    onGrade: handleGrade,
     onExit: () => setExitRequested(true),
   });
 
@@ -115,8 +121,14 @@ export function FlashcardReviewSession({
         frontSpeech={frontSpeech}
         isPending={isPending}
         onReveal={() => setRevealed(true)}
-        onGrade={controller.handleGrade}
+        onGrade={handleGrade}
         canUndoReview={controller.canUndoReview}
+        savedReviews={controller.savedReviews}
+        recoveredCards={controller.recoveredCards}
+        gradeCounts={controller.gradeCounts}
+        lastRating={controller.lastRating}
+        onRetry={controller.retryRefill}
+        saving={hasPendingWrites}
         isLoadingMoreCards={controller.isLoadingMoreCards}
         onUndoReview={controller.handleUndoReview}
         onExit={() => setExitRequested(true)}

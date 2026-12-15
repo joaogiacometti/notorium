@@ -31,7 +31,7 @@ const triggerClassNameByVariant: Record<AccountMenuVariant, string> = {
   navbar:
     "size-9 justify-center px-0 text-muted-foreground hover:text-foreground sm:h-9 sm:w-auto sm:max-w-36 sm:gap-1.5 sm:px-3 lg:max-w-40",
   sidebar:
-    "h-9 min-w-0 flex-1 justify-start gap-2 px-2 text-muted-foreground hover:text-foreground",
+    "h-11 min-w-0 flex-1 justify-start gap-2 px-2 text-sm text-sidebar-foreground hover:text-foreground",
 };
 
 function AccountMenuTrigger({
@@ -55,7 +55,16 @@ function AccountMenuTrigger({
       disabled={disabled}
       {...rest}
     >
-      <User className="size-4 shrink-0" />
+      {isSidebar ? (
+        <span
+          aria-hidden
+          className="grid size-8 shrink-0 place-items-center rounded-full bg-sidebar-accent font-bold text-sidebar-accent-foreground"
+        >
+          {Array.from(accountName)[0]?.toUpperCase()}
+        </span>
+      ) : (
+        <User className="size-4 shrink-0" />
+      )}
       <span
         className={cn(
           "truncate",

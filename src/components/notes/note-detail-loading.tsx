@@ -11,17 +11,17 @@ export function NoteDetailLoading() {
     <main>
       <PageTopBarSkeleton actionCount={2} />
       <AppPageContainer
-        maxWidth="7xl"
+        maxWidth="5xl"
         className="lg:flex lg:h-[calc(100svh-3.5rem)] lg:flex-col lg:overflow-hidden lg:pb-6"
       >
         <div className="min-w-0 space-y-4 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
           <div className="flex h-10 min-w-0 items-center px-3">
-            <Skeleton className="h-6 w-full max-w-sm" />
+            <Skeleton className="h-7 w-full max-w-sm" />
           </div>
 
-          <div className="min-w-0 overflow-hidden rounded-md border border-input lg:min-h-0 lg:flex-1">
-            <div className="h-10.25 border-b" />
-            <div className="min-h-[60svh] space-y-4 px-3 py-2 lg:min-h-0">
+          <div className="min-w-0 overflow-hidden rounded-lg border border-input bg-card lg:min-h-0 lg:flex-1">
+            <div className="h-10.25 border-b bg-muted/50" />
+            <div className="min-h-[60svh] space-y-4 px-3 py-2 sm:px-6 lg:min-h-0">
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-5/6" />

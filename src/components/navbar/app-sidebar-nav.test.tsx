@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AppSidebarNav } from "@/components/navbar/app-sidebar-nav";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/",
+  usePathname: () => "/home",
 }));
 
 function render(dueFlashcardCount: number) {
@@ -24,6 +24,12 @@ function reviewLink(container: HTMLElement) {
 }
 
 describe("AppSidebarNav", () => {
+  it("marks Home current on the study home", () => {
+    const link = render(0).querySelector('a[aria-current="page"]');
+    expect(link?.textContent).toBe("Home");
+    expect(link?.getAttribute("href")).toBe("/home");
+  });
+
   it("starts a full review from the Review section with its due count", () => {
     const link = reviewLink(render(10));
 

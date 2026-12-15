@@ -37,9 +37,7 @@ export async function expandFolderSidebarRow(page: Page, folderName: string) {
 }
 
 /**
- * Opens a folder's context menu from the left-menu folder tree. The kebab
- * button only reveals on row hover (`sm:group-hover`), so hover the enclosing
- * row first, then open the actions menu.
+ * Reveal the folder's actions on devices with a fine pointer.
  */
 export async function openFolderSidebarActions(page: Page, folderName: string) {
   const row = getFolderSidebarRow(page, folderName);

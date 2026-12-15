@@ -170,7 +170,7 @@ describe("QuizDetail", () => {
     await vi.waitFor(() =>
       expect(deleteQuizMock).toHaveBeenCalledWith({ id: "quiz-1" }),
     );
-    await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
+    await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/home"));
     expect(document.body.textContent).not.toContain("Leave quiz");
   });
 });

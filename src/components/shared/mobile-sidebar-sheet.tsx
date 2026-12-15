@@ -40,10 +40,10 @@ export function MobileSidebarSheet({
     <MobileSidebarContext.Provider value={{ open: () => setOpen(true) }}>
       {children}
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left">
+        <SheetContent side="left" className="bg-sidebar px-2 pt-0 pb-3">
           <SheetTitle className="sr-only">Menu</SheetTitle>
-          {/* Clears the sheet's close button. */}
-          <div className="mt-9 min-h-0 flex-1">{sidebar}</div>
+          {/* The close button sits in the header row, where desktop has the collapse toggle. */}
+          <div className="min-h-0 flex-1">{sidebar}</div>
         </SheetContent>
       </Sheet>
     </MobileSidebarContext.Provider>

@@ -1,101 +1,223 @@
 "use client";
 
-import { type LucideIcon, Search } from "lucide-react";
+import { ArrowRight, type LucideIcon, Search } from "lucide-react";
+import Link from "next/link";
+import { useContext } from "react";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
-import { searchCommands } from "@/components/navbar/search-commands";
+import { ReviewActivity } from "@/components/documents/review-activity";
+import {
+  type ContextFreeDialog,
+  searchCommands,
+} from "@/components/navbar/search-commands";
+import { AppPageContainer } from "@/components/shared/app-page-container";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
+import { DueCountContext } from "@/components/shared/due-count-context";
 import { useGlobalSearch } from "@/components/shared/global-search-context";
+import { NotoriumMark, StudyBuddy } from "@/components/shared/study-buddy";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
+import type { ReviewDay } from "@/features/flashcard-review/activity";
+import { getReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
 import {
   getShortcutById,
   resolvePlatformShortcutKeys,
 } from "@/lib/shortcuts/registry";
 import { useIsMac } from "@/lib/shortcuts/use-is-mac";
+import { cn } from "@/lib/utils";
 
-/** Search commands offered here, in display order. */
-const CREATE_COMMAND_IDS = ["create-note", "add-file", "create-folder"];
+const secondaryAction =
+  "group hover:border-primary hover:bg-card hover:text-foreground motion-safe:active:translate-y-px";
+const actionArrow =
+  "motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1";
 
-interface EmptyStateAction {
+const createDetails = {
+  note: ["Write down an idea", "bg-(--iris)/20"],
+  file: ["Read a PDF or EPUB", "bg-(--petal)/25"],
+  flashcard: ["Remember a key fact", "bg-(--sunshine)/35"],
+  quiz: ["Test yourself on notes or PDFs", "bg-(--leaf)/30"],
+  folder: ["Organize a subject", "bg-(--honey)/25"],
+} satisfies Record<ContextFreeDialog, [string, string]>;
+
+interface StartAction {
   label: string;
   icon: LucideIcon;
-  shortcutId?: string;
+  detail: string;
+  tint: string;
+  keys?: string[];
   run: () => void;
 }
 
-/**
- * What `/` shows when there is no document to reopen: the actions that get
- * the user into one, each with its shortcut, like an editor's empty pane.
- */
-export function NoDocumentOpen() {
+export function NoDocumentOpen({
+  resumeHref,
+  days = [],
+}: Readonly<{ resumeHref?: string; days?: readonly ReviewDay[] }>) {
+  const due = useContext(DueCountContext);
   const isMac = useIsMac();
   const { openSearch, openCreate } = useGlobalSearch();
   const assistant = useAssistantWorkspace();
-
-  const createActions = CREATE_COMMAND_IDS.flatMap((id) => {
+  const shortcut = getShortcutById("global-search");
+  const assistantShortcut = getShortcutById("global-toggle-assistant");
+  const hasHistory = days.some((day) => day.reviews);
+  const startFresh = !due && !resumeHref;
+  const [title, body] = due
+    ? [
+        `${due} ${due === 1 ? "card" : "cards"} ready for review`,
+        "Try to recall each answer before you flip the card. Stop whenever you like.",
+      ]
+    : resumeHref
+      ? ["Welcome back!", "Pick up your last document or try something new."]
+      : hasHistory
+        ? ["All caught up", "No cards are due right now."]
+        : [
+            "What are you curious about?",
+            "Start with a note or a book. Turn the tricky bits into questions for later.",
+          ];
+  const actions: StartAction[] = [];
+  for (const id of [
+    "create-note",
+    "add-file",
+    "create-flashcard",
+    "create-quiz",
+    "create-folder",
+  ]) {
     const command = searchCommands.find((candidate) => candidate.id === id);
     const action = command?.action;
-    if (!command || action?.kind !== "create") return [];
-    return [
-      {
-        label: command.label,
-        icon: command.icon,
-        run: () => openCreate(action.dialog),
-      },
-    ];
+    if (!command || action?.kind !== "create") continue;
+    const { dialog } = action;
+    if (startFresh && (dialog === "note" || dialog === "file")) continue;
+    const [detail, tint] = createDetails[dialog];
+    actions.push({
+      label: command.label,
+      icon: command.icon,
+      detail,
+      tint,
+      run: () => openCreate(dialog),
+    });
+  }
+  actions.push({
+    label: "Open assistant",
+    keys: assistantShortcut
+      ? resolvePlatformShortcutKeys(assistantShortcut, isMac)
+      : [],
+    icon: CONCEPT_ICONS.assistant,
+    detail: "Ask for a hint or explanation",
+    tint: "bg-(--iris)/20",
+    run: () => assistant?.openComposer(),
   });
 
-  const actions: EmptyStateAction[] = [
-    {
-      label: "Search",
-      icon: Search,
-      shortcutId: "global-search",
-      run: openSearch,
-    },
-    ...createActions,
-    {
-      label: "Open assistant",
-      icon: CONCEPT_ICONS.assistant,
-      shortcutId: "global-toggle-assistant",
-      run: () => assistant?.setOpen(true),
-    },
-  ];
-
   return (
-    <main className="flex h-[calc(100dvh-3.5rem)] items-center justify-center px-6">
-      <div className="w-full max-w-xs">
-        <h1 className="mb-2 px-3 text-sm font-medium">No document open</h1>
-        <ul aria-label="Get started" className="space-y-0.5">
-          {actions.map((action) => {
-            const shortcut = action.shortcutId
-              ? getShortcutById(action.shortcutId)
-              : undefined;
-            return (
-              <li key={action.label}>
+    <main className="@container">
+      <AppPageContainer className="space-y-7 @3xl:pt-10">
+        <section className="flex items-center justify-between gap-2 rounded-3xl bg-scene px-5 py-6 @xl:px-9 @3xl:px-12">
+          <div className="min-w-0">
+            <NotoriumMark className="mb-2 size-12 @lg:hidden" />
+            <h2 className="text-balance text-2xl font-extrabold leading-tight tracking-tight @xl:text-3xl @3xl:text-4xl">
+              {title}
+            </h2>
+            <p className="mt-2 max-w-sm text-pretty text-sm text-muted-foreground @xl:text-base">
+              {body}
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-2 @max-lg:[&>*]:grow">
+              {due > 0 && (
+                <Button size="lg" className="group" asChild>
+                  <Link href={getReviewSessionHref()}>
+                    Start review <ArrowRight className={actionArrow} />
+                  </Link>
+                </Button>
+              )}
+              {resumeHref && (
                 <Button
-                  type="button"
-                  variant="ghost"
-                  className="w-full justify-start gap-3 text-muted-foreground hover:text-foreground"
-                  onClick={action.run}
+                  size="lg"
+                  variant={due ? "outline" : "default"}
+                  className={due ? secondaryAction : "group"}
+                  asChild
                 >
-                  <action.icon className="size-4 shrink-0" />
-                  <span className="flex-1 text-left">{action.label}</span>
-                  {shortcut
-                    ? resolvePlatformShortcutKeys(shortcut, isMac).map(
-                        (key) => (
-                          // Phones have no keyboard to press it with.
-                          <Kbd key={key} className="hidden sm:inline-flex">
-                            {key}
-                          </Kbd>
-                        ),
-                      )
-                    : null}
+                  <Link href={resumeHref}>
+                    Reopen document <ArrowRight className={actionArrow} />
+                  </Link>
+                </Button>
+              )}
+              {startFresh && (
+                <>
+                  <Button
+                    size="lg"
+                    className="group"
+                    onClick={() => openCreate("note")}
+                  >
+                    Create note <ArrowRight className={actionArrow} />
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className={secondaryAction}
+                    onClick={() => openCreate("file")}
+                  >
+                    Add file
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+          <StudyBuddy className="hidden w-2/5 max-w-80 shrink-0 @lg:block" />
+        </section>
+        <ReviewActivity days={days} />
+        <section>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="text-xl font-bold tracking-tight">Quick start</h2>
+            <Button
+              variant="ghost"
+              className="text-muted-foreground"
+              onClick={openSearch}
+            >
+              <Search /> Search
+              {shortcut &&
+                resolvePlatformShortcutKeys(shortcut, isMac).map((key) => (
+                  <Kbd key={key} className="hidden sm:inline-flex">
+                    {key}
+                  </Kbd>
+                ))}
+            </Button>
+          </div>
+          <ul
+            className={cn(
+              "grid gap-3 @lg:grid-cols-2 @3xl:gap-4",
+              !startFresh && "@3xl:grid-cols-3",
+            )}
+          >
+            {actions.map(({ label, detail, icon: Icon, tint, run, keys }) => (
+              <li key={label}>
+                <Button
+                  variant="outline"
+                  className="h-full w-full justify-start gap-3 whitespace-normal rounded-lg p-4 text-left hover:border-primary/50 hover:bg-card @3xl:gap-4 @3xl:p-5"
+                  onClick={run}
+                >
+                  <span
+                    className={cn(
+                      "grid size-11 shrink-0 place-items-center rounded-lg text-foreground",
+                      tint,
+                    )}
+                  >
+                    <Icon className="size-5" />
+                  </span>
+                  <span>
+                    <span className="flex flex-wrap items-center gap-2 text-base font-bold">
+                      {label}
+                      {keys?.map((key) => (
+                        <Kbd key={key} className="hidden @4xl:inline-flex">
+                          {key}
+                        </Kbd>
+                      ))}
+                    </span>
+                    <span className="block text-sm font-normal text-muted-foreground">
+                      {detail}
+                    </span>
+                  </span>
                 </Button>
               </li>
-            );
-          })}
-        </ul>
-      </div>
+            ))}
+          </ul>
+        </section>
+      </AppPageContainer>
     </main>
   );
 }

@@ -67,7 +67,7 @@ describe("AppSidebar", () => {
     vi.clearAllMocks();
   });
 
-  it("renders account and search, with no brand link or Home row", async () => {
+  it("identifies the workspace and keeps account and search available", async () => {
     await act(async () => {
       root.render(
         <AppSidebar
@@ -84,10 +84,7 @@ describe("AppSidebar", () => {
       container.querySelector('[data-testid="account-menu"]')?.textContent,
     ).toBe("João");
     expect(findByText(container, "Search")).toBeTruthy();
-    // The brand link to "/" was removed; the account button sits at the top.
-    expect(findByText(container, "Notorium")).toBeFalsy();
-    // There is no Home section: `/` reopens the last document.
-    expect(findByText(container, "Home")).toBeFalsy();
+    expect(findByText(container, "Notorium")).toBeTruthy();
   });
 
   it("fires onOpenSearch when the search row is clicked", async () => {

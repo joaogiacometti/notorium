@@ -14,6 +14,10 @@ import {
   setNewCardsPerDay,
 } from "./support/db";
 import { createFlashcardForFolder } from "./support/flashcards";
+import {
+  getFolderSidebarRow,
+  openFolderSidebarActions,
+} from "./support/folders";
 import { breadcrumbCurrent } from "./support/page-chrome";
 
 function getUniqueFolderName(testTitle: string) {
@@ -347,6 +351,46 @@ test("can enter, reload, and exit a review session", async ({
   }
 });
 
+test("a long list scrolls with the card and keeps the grades in reach", async ({
+  page,
+  e2eUser,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const folderName = getUniqueFolderName("phone-review");
+  const folder = await createFolder(e2eUser.userId, folderName);
+  try {
+    await createFlashcardForFolder(
+      e2eUser.userId,
+      folder.id,
+      getUniqueFlashcardFront("phone-review"),
+      `<ul>${"<li>One observation per line</li>".repeat(35)}<li>Final observation</li></ul>`,
+    );
+    await openReviewSession(page, folder.id);
+    const reveal = page.getByRole("button", { name: "Show answer" });
+    await expect(reveal).toBeInViewport({ ratio: 1 });
+    await reveal.click();
+    await expect(
+      page.getByRole("heading", { name: "Back", exact: true }),
+    ).toBeInViewport({ ratio: 1 });
+    const end = page.getByText("Final observation");
+    await expect(end).not.toBeInViewport();
+    const first = page.getByRole("listitem").first();
+    await first.hover();
+    await page.mouse.wheel(0, 3000);
+    await expect(end).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole("heading", { name: "Back", exact: true }),
+    ).not.toBeInViewport();
+    for (const name of ["Again", "Hard", "Good", "Easy"]) {
+      await expect(
+        page.getByRole("button", { name, exact: true }),
+      ).toBeInViewport({ ratio: 1 });
+    }
+  } finally {
+    await clearUserFoldersByNames(e2eUser.userId, [folderName]);
+  }
+});
+
 test("can complete a review session", async ({ page, e2eUser }) => {
   const folderName = getUniqueFolderName("focus-review");
   const flashcardFront = getUniqueFlashcardFront("focus-review");
@@ -363,7 +407,18 @@ test("can complete a review session", async ({ page, e2eUser }) => {
       flashcardBack,
     );
 
-    await openReviewSession(page, folder.id);
+    await page.goto("/home");
+    await openFolderSidebarActions(page, folderName);
+    await expect(
+      page.getByRole("menuitem", { name: "Manage flashcards" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await getFolderSidebarRow(page, folderName)
+      .getByRole("link", { name: "Review 1 due card in this folder" })
+      .click();
+    await expect(page).toHaveURL(
+      new RegExp(`${escapeRegex(getReviewSessionHref(folder.id))}$`),
+    );
 
     await expect(page.getByText(flashcardFront)).toBeVisible();
     await page.getByRole("button", { name: "Show answer" }).click();
@@ -371,9 +426,26 @@ test("can complete a review session", async ({ page, e2eUser }) => {
     await page.getByRole("button", { name: /Easy/i }).click();
 
     await expect(page.getByText("All caught up")).toBeVisible();
-    await expect(
-      page.getByText("No due flashcards in this scope right now."),
-    ).toBeVisible();
+    await expect(page.getByText(/1 review saved/)).toBeVisible();
+    await page.getByRole("button", { name: "Exit review" }).click();
+    const activity = page.getByRole("region", { name: "Flashcard activity" });
+    const days = activity
+      .getByRole("list", { name: "Reviews by day" })
+      .getByRole("button");
+    const tooltip = page.getByRole("tooltip");
+    await days.last().focus();
+    await expect(tooltip).toHaveText(/, [1-9]\d* reviews?$/);
+    await page.keyboard.press("Escape");
+    await expect(tooltip).toBeHidden();
+
+    // Moving straight to the next bar must replace the previous date. The
+    // old tooltip may still be fading out, so look for the new one by name.
+    for (const day of [days.first(), days.nth(1)]) {
+      const date = (await day.getAttribute("aria-label")) ?? "";
+      await day.hover();
+      await expect(page.getByRole("tooltip", { name: date })).toBeVisible();
+    }
+    await expect(tooltip).toHaveCount(1);
   } finally {
     await clearUserFoldersByNames(e2eUser.userId, [folderName]);
   }

@@ -6,16 +6,32 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 /**
+ * The idle, hover, and current colors of a navigation item, shared by the
+ * sidebar, its collapsed rail, and the settings sections.
+ */
+export function sidebarRowTone(active: boolean): string {
+  return active
+    ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+    : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground";
+}
+
+/**
  * Shared row styling for the left menu so links and the search button stay
  * visually consistent (Review, Flashcards, Search).
  */
 export function sidebarRowClassName(active: boolean): string {
   return cn(
-    "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors",
-    active
-      ? "bg-muted text-foreground"
-      : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+    "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+    sidebarRowTone(active),
   );
+}
+
+export function isSectionActive(
+  pathname: string,
+  href: string,
+  exact: boolean,
+) {
+  return pathname === href || (!exact && pathname.startsWith(`${href}/`));
 }
 
 interface SidebarNavLinkProps {
@@ -42,9 +58,7 @@ export function SidebarNavLink({
   dueCount = 0,
 }: Readonly<SidebarNavLinkProps>) {
   const pathname = usePathname();
-  const active = exact
-    ? pathname === href
-    : pathname === href || pathname.startsWith(`${href}/`);
+  const active = isSectionActive(pathname, href, exact);
 
   return (
     <Link
@@ -55,7 +69,7 @@ export function SidebarNavLink({
       <Icon className="size-4 shrink-0" />
       {label}
       {dueCount > 0 ? (
-        <span className="ml-auto rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium tabular-nums text-foreground">
+        <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold tabular-nums text-primary-foreground">
           {dueCount}
           <span className="sr-only"> due</span>
         </span>

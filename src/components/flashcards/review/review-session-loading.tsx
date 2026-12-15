@@ -9,7 +9,7 @@ export function ReviewSessionLoading() {
   return (
     <div className="contents" data-testid="review-session-loading">
       <ReviewSessionFrame
-        headerStart={<Skeleton className="h-4 w-40" />}
+        headerStart={<Skeleton className="h-7 w-16 sm:w-40" />}
         headerActions={
           <>
             <Skeleton className="size-9" />
@@ -17,17 +17,19 @@ export function ReviewSessionLoading() {
             <Skeleton className="size-9" />
           </>
         }
-        footer={<Skeleton className="h-12 w-full sm:h-14" />}
+        footer={<Skeleton className="h-16 w-full @lg:h-14" />}
       >
-        <div className="mb-3 flex h-4 items-center">
-          <Skeleton className="h-3 w-24" />
-        </div>
-        <div className="flex flex-col gap-2 rounded-lg border bg-card p-4 sm:p-6">
-          <div className="flex h-4 items-center">
-            <Skeleton className="h-3 w-10" />
+        <div className="flex min-h-full flex-col">
+          <div className="flex items-center border-b px-4 py-3 sm:px-6 sm:py-4">
+            <Skeleton className="h-5 w-24" />
           </div>
-          <div className="flex h-7.5 items-center">
-            <Skeleton className="h-6 w-3/4" />
+          <div className="flex flex-auto flex-col justify-center gap-3 p-4 sm:min-h-72 sm:p-6">
+            <div className="flex h-4 items-center">
+              <Skeleton className="h-3 w-10" />
+            </div>
+            <div className="flex h-8 sm:h-9 items-center">
+              <Skeleton className="h-6 w-3/4" />
+            </div>
           </div>
         </div>
       </ReviewSessionFrame>

@@ -18,9 +18,12 @@ export function FolderTreeEmptyState({
 }: Readonly<FolderTreeEmptyStateProps>) {
   return (
     <div className="mt-2 rounded-lg border border-dashed border-border bg-muted/20 p-4 text-center">
-      <p className="text-sm text-muted-foreground">No folders yet.</p>
+      <p className="text-sm text-muted-foreground">
+        Keep notes, files and quizzes together by subject.
+      </p>
       <Button
         type="button"
+        variant="outline"
         size="sm"
         className="mt-3 gap-1.5"
         onClick={onCreateFolder}

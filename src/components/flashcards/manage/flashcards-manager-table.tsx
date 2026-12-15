@@ -10,7 +10,9 @@ import {
   type ManagerColumn,
   ManagerDataTable,
 } from "@/components/shared/manager-data-table";
+import { StudyBuddy } from "@/components/shared/study-buddy";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
+import { Button } from "@/components/ui/button";
 import type { FlashcardManageItem } from "@/features/flashcards/types";
 import { formatFolderPath } from "@/features/folders/paths";
 import type { RichTextDocument } from "@/lib/editor/document";
@@ -25,6 +27,8 @@ interface FlashcardsManagerTableProps {
   isLoading: boolean;
   /** Shows each row's lapse count, which orders the struggling filter. */
   showLapseCount: boolean;
+  filtered: boolean;
+  onEmptyAction: () => void;
   onCopyRequested: (flashcardId: string) => void;
   onMoveRequested: (flashcard: FlashcardTarget) => void;
   onPageIndexChange: (pageIndex: number) => void;
@@ -209,6 +213,8 @@ function getColumns(
 }
 
 export function FlashcardsManagerTable({
+  filtered,
+  onEmptyAction,
   flashcards,
   total,
   selectedFlashcardIds,
@@ -268,7 +274,30 @@ export function FlashcardsManagerTable({
           ? `Suggestions for page ${pageIndex + 1} of ${pageCount}`
           : `${total} ${total === 1 ? "flashcard" : "flashcards"}`
       }
-      emptyLabel="No flashcards match your filters."
+      emptyLabel={
+        filtered ? (
+          <div className="space-y-3">
+            <p>No flashcards match your filters.</p>
+            <Button variant="outline" onClick={onEmptyAction}>
+              Clear search and filters
+            </Button>
+          </div>
+        ) : (
+          <div className="max-w-xs py-6">
+            <StudyBuddy className="mx-auto mb-3 w-40" />
+            <h2 className="mb-1 text-lg font-bold text-foreground">
+              What would you like to remember?
+            </h2>
+            <p>
+              Create a flashcard with one question on the front and a short
+              answer on the back.
+            </p>
+            <Button className="mt-4" onClick={onEmptyAction}>
+              Create a card
+            </Button>
+          </div>
+        )
+      }
       getRowId={(row) => row.id}
       getRowClassName={(row) => triageRow.className(row.id)}
       getRowDetail={(row) => triageRow.detail(row.id)}

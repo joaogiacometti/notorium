@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
+import { appDescription } from "@/app/app-description";
 import { defaultThemeChromeColor } from "@/lib/theme";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Notorium",
     short_name: "Notorium",
-    description:
-      "A private knowledge editor for notes, PDFs, flashcards, and AI assistance",
+    description: appDescription,
     start_url: "/",
     scope: "/",
     display: "standalone",
