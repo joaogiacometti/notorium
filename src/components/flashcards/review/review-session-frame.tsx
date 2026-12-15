@@ -1,4 +1,13 @@
-import type { ReactNode } from "react";
+"use client";
+
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { cn } from "@/lib/utils";
 
 interface ReviewSessionFrameProps {
   /** Left side of the header: the session status text. */
@@ -27,6 +36,15 @@ export function ReviewSessionFrame({
   children,
   footer,
 }: Readonly<ReviewSessionFrameProps>) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const hasOverflowBelow = useHasOverflowBelow(
+    scrollerRef,
+    contentRef,
+    footerRef,
+  );
+
   return (
     <div className="flex h-svh flex-col overflow-hidden bg-background">
       <div className="flex items-center gap-2 px-4 py-2 sm:px-6">
@@ -46,15 +64,66 @@ export function ReviewSessionFrame({
 
       {/* Phones pin the footer to the bottom, in thumb reach. Wider screens
           center card and footer as one group so the eye doesn't travel
-          between them; a long card still keeps the footer stuck in view. */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:justify-center-safe">
-        <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-4 py-4 sm:flex-none sm:px-6 sm:py-6">
+          between them; a long card still keeps the footer stuck in view
+          behind a solid bar so scrolled content never shows through. */}
+      <div
+        ref={scrollerRef}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:justify-center-safe"
+      >
+        <div
+          ref={contentRef}
+          className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-4 py-4 sm:flex-none sm:px-6 sm:pt-4 sm:pb-2"
+        >
           {children}
         </div>
-        <div className="sticky bottom-0 shrink-0 border-t bg-background/95 py-3 sm:border-t-0 sm:pt-0 sm:pb-6">
+        <div
+          ref={footerRef}
+          className={cn(
+            "sticky bottom-0 z-raised shrink-0 border-t bg-background py-3 sm:py-4",
+            !hasOverflowBelow && "sm:border-transparent",
+          )}
+        >
           <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">{footer}</div>
         </div>
       </div>
     </div>
   );
+}
+
+function useHasOverflowBelow(
+  scrollerRef: RefObject<HTMLDivElement | null>,
+  contentRef: RefObject<HTMLDivElement | null>,
+  footerRef: RefObject<HTMLDivElement | null>,
+) {
+  const [hasOverflowBelow, setHasOverflowBelow] = useState(false);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const content = contentRef.current;
+    const footer = footerRef.current;
+    if (!scroller || !content || !footer) return;
+
+    const update = () => {
+      const remaining =
+        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+      setHasOverflowBelow(remaining > 1);
+    };
+
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    if (typeof ResizeObserver === "undefined") {
+      return () => scroller.removeEventListener("scroll", update);
+    }
+
+    const observer = new ResizeObserver(update);
+    observer.observe(scroller);
+    observer.observe(content);
+    observer.observe(footer);
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
+  }, [scrollerRef, contentRef, footerRef]);
+
+  return hasOverflowBelow;
 }
