@@ -19,11 +19,11 @@ export function ReviewSessionLoading() {
         }
         footer={<Skeleton className="h-16 w-full @lg:h-14" />}
       >
-        <div className="flex min-h-full flex-col">
+        <div className="flex flex-col sm:min-h-full">
           <div className="flex items-center border-b px-4 py-3 sm:px-6 sm:py-4">
             <Skeleton className="h-5 w-24" />
           </div>
-          <div className="flex flex-auto flex-col justify-center gap-3 p-4 sm:min-h-72 sm:p-6">
+          <div className="flex min-h-48 flex-auto flex-col justify-center gap-3 p-4 sm:min-h-72 sm:p-6">
             <div className="flex h-4 items-center">
               <Skeleton className="h-3 w-10" />
             </div>

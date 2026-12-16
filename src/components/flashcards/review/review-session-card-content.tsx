@@ -71,7 +71,10 @@ function ReviewSessionCardAttempt({
   }, [revealed]);
   useAnswerScrollAnchor(answerRef, revealed);
   return (
-    <div ref={cardRef} className="review-card-arrival flex min-h-full flex-col">
+    <div
+      ref={cardRef}
+      className="review-card-arrival flex flex-col sm:min-h-full"
+    >
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3 empty:hidden sm:px-6 sm:py-4">
         {folderLabel ? (
           <div className="flex min-w-0 flex-1 basis-24 items-center gap-2 text-sm font-medium text-primary">
@@ -91,7 +94,7 @@ function ReviewSessionCardAttempt({
           />
         ) : null}
       </div>
-      <div className="flex flex-auto flex-col sm:min-h-72">
+      <div className="flex min-h-48 flex-auto flex-col sm:min-h-72">
         <CardFace
           side="front"
           content={card.front}
@@ -148,7 +151,7 @@ function CardFace({ side, content, action }: Readonly<CardFaceProps>) {
     <FlashcardFace
       side={side}
       action={action}
-      className="flex-auto justify-center gap-3"
+      className="flex-auto justify-center gap-3 max-sm:py-6"
     >
       <TiptapRenderer
         content={content}

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { ReviewGradeStamps } from "@/components/flashcards/review/review-grade-buttons";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ interface ReviewSessionFrameProps {
 }
 
 const progressTrackClassName = "h-1 w-full shrink-0 bg-border";
+const scrollerClassName = "min-h-0 overflow-x-hidden overflow-y-auto";
 
 /**
  * The review page layout, shared by the live session and its loading state so
@@ -57,22 +59,27 @@ export function ReviewSessionFrame({
           data-review-card={editing ? undefined : ""}
           className={cn(
             "relative flex min-h-0 flex-col",
+            // Opaque on phones too: the leaving snapshot must hide the next card.
             !editing &&
-              "flex-auto overflow-hidden rounded-lg border border-b-4 bg-card sm:flex-initial",
+              "max-sm:flex-1 max-sm:gap-4 max-sm:bg-background sm:overflow-hidden sm:rounded-lg sm:border sm:border-b-4 sm:bg-card",
           )}
         >
-          <div
-            className={cn(
-              "min-h-0 overflow-x-hidden overflow-y-auto",
-              editing ? "p-1" : "flex-auto",
-            )}
-          >
-            {children}
-          </div>
+          {editing ? (
+            <div className={cn(scrollerClassName, "p-1")}>{children}</div>
+          ) : (
+            // On phones the card holds only the material, so the grade stamp
+            // covers it here; from `sm` it covers the card with its controls.
+            <div className="flex min-h-0 flex-col max-sm:relative max-sm:my-auto max-sm:overflow-hidden max-sm:rounded-lg max-sm:border max-sm:border-b-4 max-sm:bg-card sm:flex-auto">
+              <div className={cn(scrollerClassName, "flex-auto")}>
+                {children}
+              </div>
+              <ReviewGradeStamps />
+            </div>
+          )}
           <div
             className={cn(
               "@container shrink-0",
-              editing ? "pt-4" : "border-t px-4 py-3 sm:px-6 sm:py-5",
+              editing ? "pt-4" : "sm:border-t sm:px-6 sm:py-5",
             )}
           >
             {footer}

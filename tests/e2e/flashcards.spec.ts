@@ -351,6 +351,43 @@ test("can enter, reload, and exit a review session", async ({
   }
 });
 
+function rectOf(locator: Locator) {
+  return locator.evaluate((el) => {
+    const { top, bottom } = el.getBoundingClientRect();
+    return { top, bottom };
+  });
+}
+
+test("a phone keeps a short answer close to its question", async ({
+  page,
+  e2eUser,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const folderName = getUniqueFolderName("short-review");
+  const folder = await createFolder(e2eUser.userId, folderName);
+  try {
+    const front = "Which planet has the shortest year?";
+    await createFlashcardForFolder(e2eUser.userId, folder.id, front, "Mercury");
+    await openReviewSession(page, folder.id);
+    const reveal = page.getByRole("button", { name: "Show answer" });
+    const revealBottom = (await rectOf(reveal)).bottom;
+    await reveal.click();
+    const question = page.getByText(front, { exact: true });
+    const answer = page.getByText("Mercury", { exact: true });
+    await expect(answer).toBeInViewport({ ratio: 1 });
+    await expect(question).toBeInViewport({ ratio: 1 });
+    const gap = (await rectOf(answer)).top - (await rectOf(question)).bottom;
+    expect(gap).toBeGreaterThan(0);
+    expect(gap).toBeLessThan(100);
+    const good = page.getByRole("button", { name: "Good", exact: true });
+    const gradeBottom = (await rectOf(good)).bottom;
+    expect(gradeBottom).toBeCloseTo(revealBottom, 0);
+    expect(gradeBottom).toBeGreaterThan(800);
+  } finally {
+    await clearUserFoldersByNames(e2eUser.userId, [folderName]);
+  }
+});
+
 test("a long list scrolls with the card and keeps the grades in reach", async ({
   page,
   e2eUser,
