@@ -15,7 +15,7 @@ import {
   gradeIcons,
   gradeTones,
 } from "@/components/flashcards/shared/grade-tones";
-import { StudyBuddy } from "@/components/shared/study-buddy";
+import { Noto } from "@/components/shared/noto";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -340,7 +340,7 @@ function ReviewSessionEmptyState({
         </div>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          <StudyBuddy
+          <Noto
             celebrate={savedReviews > 0}
             className="mb-4 w-56 max-w-full motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:duration-200"
           />

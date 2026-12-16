@@ -15,7 +15,7 @@ import {
   preloadAssistantRichReply,
 } from "@/components/assistant/assistant-rich-reply";
 import type { FlashcardProposalControls } from "@/components/assistant/use-flashcard-proposals";
-import { NotoriumMark } from "@/components/shared/study-buddy";
+import { NotoMark } from "@/components/shared/noto";
 import {
   ASSISTANT_READ_TOOLS,
   type AssistantUIMessage,
@@ -66,7 +66,7 @@ export function AssistantMessageList({
   if (messages.length === 0) {
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-2 overflow-y-auto px-6 py-4 text-center text-sm text-muted-foreground">
-        <NotoriumMark className="size-16 shrink-0" />
+        <NotoMark className="size-16 shrink-0" />
         <h3 className="text-lg font-bold tracking-tight text-foreground">
           What’s on your mind?
         </h3>

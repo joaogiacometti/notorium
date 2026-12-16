@@ -21,8 +21,8 @@ import {
 import { outcomeStyle } from "@/components/quizzes/quiz-outcome";
 import { WrittenAnswerKey } from "@/components/quizzes/quiz-written-question";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
+import { Noto } from "@/components/shared/noto";
 import { ProgressBar } from "@/components/shared/progress-bar";
-import { StudyBuddy } from "@/components/shared/study-buddy";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -125,7 +125,7 @@ export function QuizResults({
               {resultMessage(corrected, missedCount)}
             </p>
           </div>
-          <StudyBuddy
+          <Noto
             celebrate={!missedCount || corrected > 0}
             className="w-1/4 max-w-32 shrink-0"
           />

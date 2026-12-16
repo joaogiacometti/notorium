@@ -10,7 +10,7 @@ import {
   type ManagerColumn,
   ManagerDataTable,
 } from "@/components/shared/manager-data-table";
-import { StudyBuddy } from "@/components/shared/study-buddy";
+import { Noto } from "@/components/shared/noto";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
 import { Button } from "@/components/ui/button";
 import type { FlashcardManageItem } from "@/features/flashcards/types";
@@ -284,7 +284,7 @@ export function FlashcardsManagerTable({
           </div>
         ) : (
           <div className="max-w-xs py-6">
-            <StudyBuddy className="mx-auto mb-3 w-40" />
+            <Noto className="mx-auto mb-3 w-40" />
             <h2 className="mb-1 text-lg font-bold text-foreground">
               What would you like to remember?
             </h2>

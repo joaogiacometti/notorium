@@ -3,8 +3,8 @@
 import { FolderTreeSidebar } from "@/components/folders/tree/folder-tree-sidebar";
 import { AccountMenu } from "@/components/navbar/account-menu";
 import { AppSidebarNav } from "@/components/navbar/app-sidebar-nav";
+import { NotoMark } from "@/components/shared/noto";
 import { SidebarCollapseToggle } from "@/components/shared/sidebar-collapse-toggle";
-import { NotoriumMark } from "@/components/shared/study-buddy";
 import type { FolderTree } from "@/features/folders/types";
 
 interface AppSidebarProps {
@@ -26,7 +26,7 @@ export function AppSidebar({
     <div className="flex h-full min-h-0 flex-col">
       {/* Same height and rule as the page top bar, so the two read as one line. */}
       <div className="-mx-2 flex h-14 shrink-0 items-center border-b border-sidebar-border px-4">
-        <NotoriumMark className="size-8" />
+        <NotoMark className="size-8" />
         <span className="ml-2 text-lg font-extrabold tracking-tight">
           Notorium
         </span>

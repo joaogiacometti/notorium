@@ -13,7 +13,7 @@ import { AppPageContainer } from "@/components/shared/app-page-container";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { DueCountContext } from "@/components/shared/due-count-context";
 import { useGlobalSearch } from "@/components/shared/global-search-context";
-import { NotoriumMark, StudyBuddy } from "@/components/shared/study-buddy";
+import { Noto, NotoMark } from "@/components/shared/noto";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import type { ReviewDay } from "@/features/flashcard-review/activity";
@@ -110,7 +110,7 @@ export function NoDocumentOpen({
       <AppPageContainer className="space-y-7 @3xl:pt-10">
         <section className="flex items-center justify-between gap-2 rounded-3xl bg-scene px-5 py-6 @xl:px-9 @3xl:px-12">
           <div className="min-w-0">
-            <NotoriumMark className="mb-2 size-12 @lg:hidden" />
+            <NotoMark className="mb-2 size-12 @lg:hidden" />
             <h2 className="text-balance text-2xl font-extrabold leading-tight tracking-tight @xl:text-3xl @3xl:text-4xl">
               {title}
             </h2>
@@ -158,7 +158,7 @@ export function NoDocumentOpen({
               )}
             </div>
           </div>
-          <StudyBuddy className="hidden w-2/5 max-w-80 shrink-0 @lg:block" />
+          <Noto className="hidden w-2/5 max-w-80 shrink-0 @lg:block" />
         </section>
         <ReviewActivity days={days} />
         <section>

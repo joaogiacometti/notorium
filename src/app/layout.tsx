@@ -18,11 +18,7 @@ export const metadata: Metadata = {
   description: appDescription,
   applicationName: "Notorium",
   manifest: "/manifest.webmanifest",
-  icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon.ico",
-    apple: "/icons/apple-touch-icon.png",
-  },
+  icons: { apple: "/icons/apple-touch-icon.png" },
   appleWebApp: {
     capable: true,
     title: "Notorium",

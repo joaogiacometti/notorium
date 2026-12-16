@@ -13,7 +13,7 @@ import {
 import { FolderSelect } from "@/components/shared/folder-select";
 import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
 import { useGlobalSearch } from "@/components/shared/global-search-context";
-import { NotoriumMark } from "@/components/shared/study-buddy";
+import { NotoMark } from "@/components/shared/noto";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -182,7 +182,7 @@ function QuizNeedsMaterial({
   }
   return (
     <div className="flex flex-col items-center gap-3 rounded-lg bg-scene p-5 text-center">
-      <NotoriumMark className="size-14" />
+      <NotoMark className="size-14" />
       <h3 className="text-lg font-bold">What should we quiz you on?</h3>
       <p className="max-w-xs text-sm text-muted-foreground">
         {folderId

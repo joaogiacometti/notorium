@@ -135,7 +135,7 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
 
 ## Surfaces, color, and type
 
-Use a playful welcome and a quiet study surface. Keep the study buddy and
+Use a playful welcome and a quiet study surface. Keep Noto the cat and
 occasional jokes at entry, empty states, and completion. Leave them out of
 questions, study material, corrections, and errors. Give feedback about the
 work the learner completed. Keep position, progress, and accuracy distinct.
