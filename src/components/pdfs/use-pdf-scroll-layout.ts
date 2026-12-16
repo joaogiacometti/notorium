@@ -17,15 +17,14 @@ import {
   scrollOffsetOf,
 } from "@/components/pdfs/pdf-page-layout";
 import { screenTurnOffset } from "@/components/pdfs/pdf-screen-turn";
-import {
-  clearReadingHeight,
-  type ReaderChrome,
-  SCREEN_TURN_OVERLAP_PX,
-} from "@/components/reader/reader-chrome";
+import type { ReaderChrome } from "@/components/reader/reader-chrome";
 
 // The reading line sits a third of the way down the viewport: the page that
 // crosses it is the page being read.
 const READING_LINE_RATIO = 1 / 3;
+// Lines kept on screen across a screenful turn of a tall page, so the reader
+// finds their place again.
+const SCREEN_TURN_OVERLAP_PX = 40;
 
 interface PdfScrollLayoutInput {
   scrollRef: RefObject<HTMLElement | null>;
@@ -167,12 +166,15 @@ export function usePdfScrollLayout({
     const scroller = scrollRef.current;
     if (!scroller) return;
     // Pages start `padding` below the top bar's room, which a hidden bar frees.
+    const height = chrome.hidden
+      ? scroller.clientHeight
+      : scroller.clientHeight - chrome.insets.top - chrome.insets.bottom;
     scroller.scrollTop = screenTurnOffset(
       layout,
       scroller.scrollTop,
       {
         start: -padding - (chrome.hidden ? chrome.insets.top : 0),
-        height: clearReadingHeight(scroller.clientHeight, chrome),
+        height,
         margin: padding,
         overlap: SCREEN_TURN_OVERLAP_PX,
       },

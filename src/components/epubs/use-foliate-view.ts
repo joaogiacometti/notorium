@@ -145,6 +145,16 @@ export function applyEpubMargin(view: FoliateView, margin: number): void {
   if (hasLiveDocument(view)) view.renderer.render?.();
 }
 
+/**
+ * Turns foliate-js's sliding page transition on or off for reflowable books.
+ *
+ * @example applyEpubAnimated(view, true);
+ */
+export function applyEpubAnimated(view: FoliateView, animated: boolean): void {
+  if (view.isFixedLayout) return;
+  view.renderer.toggleAttribute("animated", animated);
+}
+
 // A saved CFI can stop resolving when the book file changes; the saved
 // progress then still lands near the same place.
 function startTarget(

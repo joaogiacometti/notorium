@@ -22,31 +22,12 @@ function pageSideAt(
   return at > 1 - SIDE_ZONE_RATIO ? "right" : null;
 }
 
-// A click inside a frame (a book's chapter) is placed in that frame, whose
-// pages a fixed-layout book scales to fit.
-function clientXInPage(event: MouseEvent): number {
-  const frame = (event.view as Window | null)?.frameElement as
-    | HTMLElement
-    | null
-    | undefined;
-  if (!frame) return event.clientX;
-  const box = frame.getBoundingClientRect();
-  const scale = frame.offsetWidth > 0 ? box.width / frame.offsetWidth : 1;
-  return box.left + event.clientX * scale;
-}
-
 interface PageTurnTapsOptions {
   /** The element whose width the tap zones divide; null until it mounts. */
   area: HTMLElement | null;
-  /** Documents inside frames that show the text too, such as book chapters. */
-  frames?: readonly Document[];
-  /** Right-to-left text reads on with the left side. */
-  rtl?: boolean;
   /** Turns one page or screenful: 1 forward, -1 back. */
   onTurn: (direction: 1 | -1) => void;
 }
-
-const NO_FRAMES: readonly Document[] = [];
 
 /**
  * Turns pages from a tap on either side of the text. A tap in the middle, on
@@ -57,49 +38,34 @@ const NO_FRAMES: readonly Document[] = [];
  *
  * @example usePageTurnTaps({ area: scroller, onTurn: turn });
  */
-export function usePageTurnTaps({
-  area,
-  frames = NO_FRAMES,
-  rtl = false,
-  onTurn,
-}: PageTurnTapsOptions): void {
+export function usePageTurnTaps({ area, onTurn }: PageTurnTapsOptions): void {
   const turn = useEffectEvent(onTurn);
-  const isRtl = useEffectEvent(() => rtl);
 
   useEffect(() => {
     if (!area) return;
     // Read on the press: by the click, the press has already closed the
     // menu or cleared the selection it was for.
     let pressIsOurs = true;
-    function handlePress(event: Event) {
+    function handlePress(event: PointerEvent) {
       pressIsOurs =
-        (event as PointerEvent).pointerType !== "mouse" &&
+        event.pointerType !== "mouse" &&
         !isOverlayOpen() &&
         !hasSelectionAt(event.target);
     }
-    function handleClick(event: Event) {
-      const click = event as MouseEvent;
-      if (!area || !pressIsOurs || click.defaultPrevented) return;
-      if (isReaderControl(click.target)) return;
-      const side = pageSideAt(
-        clientXInPage(click),
-        area.getBoundingClientRect(),
-      );
+    function handleClick(event: MouseEvent) {
+      if (!area || !pressIsOurs || event.defaultPrevented) return;
+      if (isReaderControl(event.target)) return;
+      const side = pageSideAt(event.clientX, area.getBoundingClientRect());
       if (!side) return;
-      click.preventDefault();
-      turn((side === "right") !== isRtl() ? 1 : -1);
+      event.preventDefault();
+      turn(side === "right" ? 1 : -1);
     }
     // Capture runs before the reading controls' own tap toggle.
-    const targets = [area, ...frames];
-    for (const target of targets) {
-      target.addEventListener("pointerdown", handlePress, true);
-      target.addEventListener("click", handleClick, true);
-    }
+    area.addEventListener("pointerdown", handlePress, true);
+    area.addEventListener("click", handleClick, true);
     return () => {
-      for (const target of targets) {
-        target.removeEventListener("pointerdown", handlePress, true);
-        target.removeEventListener("click", handleClick, true);
-      }
+      area.removeEventListener("pointerdown", handlePress, true);
+      area.removeEventListener("click", handleClick, true);
     };
-  }, [area, frames]);
+  }, [area]);
 }

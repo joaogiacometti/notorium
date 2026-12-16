@@ -13,16 +13,12 @@ function sized<T extends Element>(element: T, left: number, width: number): T {
 
 function Harness({
   area,
-  frames,
-  rtl,
   onTurn,
 }: Readonly<{
   area: HTMLElement;
-  frames?: readonly Document[];
-  rtl?: boolean;
   onTurn: (direction: 1 | -1) => void;
 }>) {
-  usePageTurnTaps({ area, frames, rtl, onTurn });
+  usePageTurnTaps({ area, onTurn });
   return null;
 }
 
@@ -45,39 +41,23 @@ describe("usePageTurnTaps", () => {
     document.body.replaceChildren();
   });
 
-  function mount(
-    options: { frames?: readonly Document[]; rtl?: boolean } = {},
-  ) {
+  function mount() {
     act(() => {
       root.render(
-        <Harness
-          area={area}
-          {...options}
-          onTurn={(direction) => turns.push(direction)}
-        />,
+        <Harness area={area} onTurn={(direction) => turns.push(direction)} />,
       );
     });
   }
 
-  function tap(
-    target: Element,
-    clientX: number,
-    pointerType = "touch",
-  ): MouseEvent {
-    const view = target.ownerDocument.defaultView;
+  function tap(target: Element, clientX: number, pointerType = "touch"): void {
     target.dispatchEvent(
       new PointerEvent("pointerdown", { bubbles: true, pointerType }),
     );
-    const click = new MouseEvent("click", {
-      bubbles: true,
-      cancelable: true,
-      clientX,
-      view,
-    });
     act(() => {
-      target.dispatchEvent(click);
+      target.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true, clientX }),
+      );
     });
-    return click;
   }
 
   it("reads on from a tap on the right side and back from the left", () => {
@@ -89,14 +69,6 @@ describe("usePageTurnTaps", () => {
     tap(text, 400);
 
     expect(turns).toEqual([1, -1]);
-  });
-
-  it("reads on from the left side of right-to-left text", () => {
-    mount({ rtl: true });
-
-    tap(area.querySelector("p") as HTMLElement, 30);
-
-    expect(turns).toEqual([1]);
   });
 
   it("leaves mouse clicks and links to the page", () => {
@@ -121,35 +93,6 @@ describe("usePageTurnTaps", () => {
     tap(text, 760);
 
     expect(turns).toEqual([]);
-  });
-
-  it("places a tap inside a frame by where the frame sits", () => {
-    const frame = sized(document.createElement("iframe"), 300, 500);
-    area.append(frame);
-    const chapter = frame.contentDocument as Document;
-    chapter.body.innerHTML = "<p>Loomings</p>";
-    mount({ frames: [chapter] });
-
-    // 150px into a frame 300px from the left is the middle of the area.
-    tap(chapter.querySelector("p") as HTMLElement, 150);
-    tap(chapter.querySelector("p") as HTMLElement, 450);
-
-    expect(turns).toEqual([1]);
-  });
-
-  it("places a tap inside a frame that a fixed layout scales to fit", () => {
-    const frame = sized(document.createElement("iframe"), 0, 800);
-    // A 1600px page shown at half size.
-    Object.defineProperty(frame, "offsetWidth", { value: 1600 });
-    area.append(frame);
-    const chapter = frame.contentDocument as Document;
-    chapter.body.innerHTML = "<p>Panel</p>";
-    mount({ frames: [chapter] });
-
-    tap(chapter.querySelector("p") as HTMLElement, 800);
-    tap(chapter.querySelector("p") as HTMLElement, 1500);
-
-    expect(turns).toEqual([1]);
   });
 
   it("turns instead of toggling the floating controls", () => {

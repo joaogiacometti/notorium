@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EpubDrmError } from "@/components/epubs/epub-archive";
 import { EpubReader } from "@/components/epubs/epub-reader";
 import { EPUB_SINGLE_PAGE_QUERY } from "@/components/epubs/epub-view-settings";
-import { PHONE_QUERY } from "@/components/reader/use-media-query";
+import {
+  PHONE_QUERY,
+  REDUCED_MOTION_QUERY,
+} from "@/components/reader/use-media-query";
 import type { SaveFileReadingLocationForm } from "@/features/files/validation";
 
 const SAVED_CFI = "epubcfi(/6/4!/4/2/1:0)";
@@ -74,9 +77,18 @@ class FakeFoliateView extends HTMLElement {
     getAttribute(name: string) {
       return this.attributes.get(name) ?? null;
     },
+    hasAttribute(name: string) {
+      return this.attributes.has(name);
+    },
     setAttribute: (name: string, value: string) => {
       this.renderer.attributes.set(name, value);
       this.calls.push(`${name}=${value}`);
+    },
+    toggleAttribute: (name: string, force?: boolean) => {
+      const next = force ?? !this.renderer.attributes.has(name);
+      if (next) this.renderer.attributes.set(name, "");
+      else this.renderer.attributes.delete(name);
+      return next;
     },
     render: () => {
       this.calls.push("render");
@@ -90,8 +102,6 @@ class FakeFoliateView extends HTMLElement {
       this.renderer.styles = styles;
     },
     contents: [] as { doc: Document }[],
-    sideProp: "height" as const,
-    size: 800,
     atStart: undefined as boolean | undefined,
     atEnd: undefined as boolean | undefined,
     getContents: () => this.renderer.contents,
@@ -130,12 +140,12 @@ class FakeFoliateView extends HTMLElement {
     this.calls.push(`goToFraction ${fraction}`);
   }
 
-  async next(distance?: number) {
-    this.calls.push(distance === undefined ? "next" : `next ${distance}`);
+  async next() {
+    this.calls.push("next");
   }
 
-  async prev(distance?: number) {
-    this.calls.push(distance === undefined ? "prev" : `prev ${distance}`);
+  async prev() {
+    this.calls.push("prev");
   }
 
   close() {
@@ -303,7 +313,8 @@ describe("EpubReader", () => {
     expect(view().calls.some((call) => call.includes("goTo"))).toBe(false);
   });
 
-  it("moves a screenful from a tap on either side of scrolled text", async () => {
+  it("does not turn the page from a tap on the side of the book", async () => {
+    localStorage.setItem("notorium:epub-flow", "paginated");
     await openReader();
     let chapter = document;
     act(() => {
@@ -314,6 +325,12 @@ describe("EpubReader", () => {
     const tap = (clientX: number) =>
       act(async () => {
         chapter.body.dispatchEvent(
+          new PointerEvent("pointerdown", {
+            bubbles: true,
+            pointerType: "touch",
+          }),
+        );
+        chapter.body.dispatchEvent(
           new MouseEvent("click", { bubbles: true, clientX }),
         );
       });
@@ -321,8 +338,23 @@ describe("EpubReader", () => {
     await tap(560);
     await tap(20);
 
-    // The view's height, less a little overlap to find the place again.
-    expect(view().calls.slice(-2)).toEqual(["next 760", "prev 760"]);
+    expect(view().calls).not.toContain("next");
+    expect(view().calls).not.toContain("prev");
+  });
+
+  it("enables sliding page transitions unless reduced motion is preferred", async () => {
+    await openReader();
+    expect(view().renderer.hasAttribute("animated")).toBe(true);
+
+    act(() => root.unmount());
+    root = createRoot(container.lastElementChild as HTMLElement);
+    const matchMedia = window.matchMedia;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...matchMedia(query),
+      matches: query === REDUCED_MOTION_QUERY,
+    }));
+    await openReader();
+    expect(view().renderer.hasAttribute("animated")).toBe(false);
   });
 
   it("turns a fixed-layout book's pages from the keyboard", async () => {

@@ -15,6 +15,7 @@ import { useEpubSelection } from "@/components/epubs/use-epub-selection";
 import { useEpubStudyContext } from "@/components/epubs/use-epub-study-context";
 import { useEpubViewMemory } from "@/components/epubs/use-epub-view-memory";
 import {
+  applyEpubAnimated,
   applyEpubMargin,
   applyEpubSettings,
   readPrintPages,
@@ -29,15 +30,16 @@ import {
 } from "@/components/reader/contents-tree";
 import {
   chromeInsetPadding,
-  clearReadingHeight,
   ReaderToolbar,
-  SCREEN_TURN_OVERLAP_PX,
   useReadingChromeGestures,
 } from "@/components/reader/reader-chrome";
 import type { ReaderSurfaceProps } from "@/components/reader/reader-detail";
 import { ReaderLoadError } from "@/components/reader/reader-load-error";
 import { SelectionActionBar } from "@/components/reader/selection-action-bar";
-import { usePageTurnTaps } from "@/components/reader/use-page-turn-taps";
+import {
+  REDUCED_MOTION_QUERY,
+  useMediaQuery,
+} from "@/components/reader/use-media-query";
 import { useReadingPositionSave } from "@/components/reader/use-reading-position-save";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -86,6 +88,7 @@ export function EpubReader({
   const view = open.status === "ready" ? open.view : null;
   const book = open.status === "ready" ? open.book : null;
   const fixedLayout = view?.isFixedLayout ?? false;
+  const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   // Text scrolls under the floating controls but starts and ends clear of
   // them. The margin only changes when they start or stop floating.
   const margin = Math.max(
@@ -102,6 +105,10 @@ export function EpubReader({
   useEffect(() => {
     if (view) applyEpubMargin(view, margin);
   }, [view, margin]);
+
+  useEffect(() => {
+    if (view) applyEpubAnimated(view, !reducedMotion);
+  }, [view, reducedMotion]);
 
   const progress = location ? progressOf(location) : null;
   const selection = useEpubSelection(docs, view);
@@ -132,12 +139,6 @@ export function EpubReader({
   const atEnd = edges?.atEnd ?? lastChapter;
   useEpubPageKeys(view, docs, paged, step);
   useEpubOutsidePresses(docs);
-  usePageTurnTaps({
-    area: view,
-    frames: docs,
-    rtl: view?.book.dir === "rtl",
-    onTurn: turn,
-  });
   useReadingChromeGestures({
     chrome,
     surface: view,
@@ -169,23 +170,6 @@ export function EpubReader({
     // only jumps (links, contents, a typed page) should.
     if (next >= 0 && next < view.book.sections.length)
       follow(view.renderer.goTo({ index: next }));
-  }
-
-  // Side taps step a page when paged; scrolled text moves a screenful
-  // instead of a chapter, so it reads on the same way.
-  function turn(direction: 1 | -1) {
-    const renderer = view?.renderer;
-    if (paged || !view || !renderer?.size) {
-      step(direction);
-      return;
-    }
-    // Vertical text scrolls sideways, clear of the bars above and below.
-    const screen =
-      (renderer.sideProp === "height"
-        ? clearReadingHeight(renderer.size, chrome)
-        : renderer.size) - SCREEN_TURN_OVERLAP_PX;
-    const distance = screen > 0 ? screen : undefined;
-    follow(direction === 1 ? view.next(distance) : view.prev(distance));
   }
 
   const failed = open.status === "failed" ? open.reason : null;

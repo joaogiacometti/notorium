@@ -83,9 +83,6 @@ interface FoliateRenderer extends HTMLElement {
   goTo(target: { index: number }): Promise<void>;
   next(): Promise<void>;
   prev(): Promise<void>;
-  /** The scrolling axis ("height" unless the text is vertical) and its length. */
-  readonly sideProp?: "width" | "height";
-  readonly size?: number;
   /** Whether no page comes before or after; fixed-layout renderers lack them. */
   readonly atStart?: boolean;
   readonly atEnd?: boolean;
@@ -107,8 +104,7 @@ interface FoliateView extends HTMLElement {
   close(): void;
   goTo(target: string | number | { fraction: number }): Promise<unknown>;
   goToFraction(fraction: number): Promise<void>;
-  /** Scrolled text moves `distance` pixels, or a screenful; paged text a page. */
-  next(distance?: number): Promise<void>;
-  prev(distance?: number): Promise<void>;
+  next(): Promise<void>;
+  prev(): Promise<void>;
   resolveNavigation(target: string | { fraction: number }): unknown;
 }
