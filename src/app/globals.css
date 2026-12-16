@@ -871,6 +871,8 @@ html[data-quiz-step]::view-transition-new(quiz-question) {
 
 .tiptap-content img,
 .tiptap-wrapper .tiptap img {
+  /* Give transparent diagrams white paper without bleeding under the border. */
+  background: var(--paper-original) padding-box;
   @apply mb-3 block h-auto max-w-full rounded-md border border-border last:mb-0;
 }
 
