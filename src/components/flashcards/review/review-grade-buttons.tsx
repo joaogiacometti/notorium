@@ -93,7 +93,8 @@ function gradeFill(grade: ReviewGrade): CSSProperties {
 /**
  * Covers the card it is placed in. Shown only in the snapshot of the card
  * leaving after a grade, so it can't sit with the buttons: on phones they are
- * outside the card.
+ * outside the card. Render it only while the grade buttons show: the exit
+ * captures the next card too, and a stamp there would linger over it.
  *
  * @example
  * <div className="relative">{content}<ReviewGradeStamps /></div>

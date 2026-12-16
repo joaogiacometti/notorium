@@ -5,6 +5,7 @@ import { ReviewCardEditor } from "@/components/flashcards/review/review-card-edi
 import {
   RatingFeedback,
   ReviewGradeButtons,
+  ReviewGradeStamps,
 } from "@/components/flashcards/review/review-grade-buttons";
 import { ReviewSessionCardContent } from "@/components/flashcards/review/review-session-card-content";
 import { ReviewSessionShell } from "@/components/flashcards/review/review-session-shell";
@@ -153,6 +154,7 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
         />
       }
       footer={getSessionFooter(props)}
+      cardOverlay={props.revealed ? <ReviewGradeStamps /> : null}
     >
       <ReviewSessionCardContent
         key={props.lastRating?.id}

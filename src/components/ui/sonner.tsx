@@ -19,6 +19,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={resolvedTheme}
       className="toaster group"
+      // Sonner's default offsets, plus room a page reserves for controls on
+      // its bottom edge through --toast-inset-bottom (see globals.css).
+      offset={{ bottom: "calc(24px + var(--toast-inset-bottom, 0px))" }}
+      mobileOffset={{ bottom: "calc(16px + var(--toast-inset-bottom, 0px))" }}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

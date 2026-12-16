@@ -430,7 +430,6 @@ export function useFlashcardReviewController({
       setHistory((saved) =>
         saved.filter((review) => review.logId !== reviewLogId),
       );
-      setLastRating(null);
       setUndoableReview(null);
       refillRequestIdRef.current += 1;
       // Undo has already succeeded, even if refreshing the queue fails.
@@ -441,6 +440,10 @@ export function useFlashcardReviewController({
           result.flashcard,
         );
       });
+      // Cleared with the card it returns: the screen presents a card anew
+      // whenever the rating changes, so clearing it first would show the
+      // next card arrive again before the undone one does.
+      setLastRating(null);
       commitReviewState(nextState);
       resetCardViewState();
     } catch {

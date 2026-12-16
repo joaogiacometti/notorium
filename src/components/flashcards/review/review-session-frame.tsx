@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ReviewGradeStamps } from "@/components/flashcards/review/review-grade-buttons";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +14,8 @@ interface ReviewSessionFrameProps {
   children: ReactNode;
   footer: ReactNode;
   editing?: boolean;
+  /** Laid over the card: its material on phones, all of it from `sm`. */
+  cardOverlay?: ReactNode;
 }
 
 const progressTrackClassName = "h-1 w-full shrink-0 bg-border";
@@ -34,9 +35,13 @@ export function ReviewSessionFrame({
   children,
   footer,
   editing = false,
+  cardOverlay,
 }: Readonly<ReviewSessionFrameProps>) {
   return (
-    <div className="flex h-svh flex-col overflow-hidden bg-background">
+    <div
+      data-review-session=""
+      className="flex h-svh flex-col overflow-hidden bg-background"
+    >
       <div className="flex items-center gap-2 bg-card px-4 py-2 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center">{headerStart}</div>
         <div className="flex shrink-0 items-center gap-1">{headerActions}</div>
@@ -67,13 +72,13 @@ export function ReviewSessionFrame({
           {editing ? (
             <div className={cn(scrollerClassName, "p-1")}>{children}</div>
           ) : (
-            // On phones the card holds only the material, so the grade stamp
+            // On phones the card holds only the material, so the overlay
             // covers it here; from `sm` it covers the card with its controls.
             <div className="flex min-h-0 flex-col max-sm:relative max-sm:my-auto max-sm:overflow-hidden max-sm:rounded-lg max-sm:border max-sm:border-b-4 max-sm:bg-card sm:flex-auto">
               <div className={cn(scrollerClassName, "flex-auto")}>
                 {children}
               </div>
-              <ReviewGradeStamps />
+              {cardOverlay}
             </div>
           )}
           <div

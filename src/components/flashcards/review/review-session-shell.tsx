@@ -17,6 +17,7 @@ interface ReviewSessionShellProps {
   children: ReactNode;
   footer: ReactNode;
   editing?: boolean;
+  cardOverlay?: ReactNode;
 }
 
 /**
@@ -35,6 +36,7 @@ export function ReviewSessionShell({
   children,
   footer,
   editing,
+  cardOverlay,
 }: Readonly<ReviewSessionShellProps>) {
   return (
     <ReviewSessionFrame
@@ -67,6 +69,7 @@ export function ReviewSessionShell({
       progress={progress}
       footer={footer}
       editing={editing}
+      cardOverlay={cardOverlay}
     >
       {children}
     </ReviewSessionFrame>

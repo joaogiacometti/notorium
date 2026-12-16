@@ -200,6 +200,17 @@ describe("ReviewSessionScreen", () => {
     expect(container.textContent).not.toContain("Rated Easy");
   });
 
+  // The grade exit captures the next card too; a stamp on it would linger
+  // over that card until the exit ends.
+  it("stamps no grade on the next card while its answer is hidden", async () => {
+    await renderReviewSessionScreen({
+      lastRating: { id: "turn-1", grade: "good" },
+    });
+    const card = container.querySelector("[data-review-card]");
+    expect(card?.textContent).toContain("Front");
+    expect(card?.textContent).not.toContain("Good");
+  });
+
   it("waits for pending saves before celebrating a finished session", async () => {
     await renderReviewSessionScreen({ currentCard: null, saving: true });
     expect(container.textContent).not.toContain("All caught up");

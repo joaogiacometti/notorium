@@ -393,6 +393,16 @@ html[data-review-exit] [data-review-card] {
   view-transition-name: review-card;
 }
 
+/* On phones the session's controls sit on the bottom edge, so toasts
+   (Archive's Undo, a failed save) stack above them instead of covering them:
+   the grade row and page padding in review-session-frame.tsx. From `sm` the
+   card is centered, clear of them. */
+@media (width < 40rem) {
+  html:has([data-review-session]) {
+    --toast-inset-bottom: 4.75rem;
+  }
+}
+
 html[data-quiz-step] [data-quiz-question] {
   view-transition-name: quiz-question;
 }
@@ -465,7 +475,12 @@ html[data-quiz-step]::view-transition-new(quiz-question) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Rises less than it shrinks from its top edge, so it never reaches past
+     the scroller's end and flashes a scrollbar: a card is at least 12rem
+     tall, and 5% of that is more than the 0.5rem rise. */
   .review-card-arrival {
+    --review-card-rise: 0.5rem;
+    transform-origin: top;
     animation: review-card-rise 280ms cubic-bezier(0.2, 0.75, 0.24, 1);
   }
 
@@ -584,7 +599,7 @@ html[data-quiz-step]::view-transition-new(quiz-question) {
   @keyframes review-card-rise {
     from {
       opacity: 0;
-      transform: translateY(16px) scale(0.95);
+      transform: translateY(var(--review-card-rise, 16px)) scale(0.95);
     }
   }
 

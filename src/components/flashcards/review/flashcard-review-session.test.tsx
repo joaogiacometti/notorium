@@ -84,6 +84,7 @@ vi.mock("@/components/flashcards/review/review-session-screen", () => ({
     onExit,
     editing,
     onFlashcardUpdated,
+    lastRating,
   }: {
     currentCard?: { id: string; folderId: string | null } | null;
     headerText: string;
@@ -98,9 +99,11 @@ vi.mock("@/components/flashcards/review/review-session-screen", () => ({
     onExit: () => void;
     editing: boolean;
     onFlashcardUpdated: (card: { id: string; folderId: string }) => void;
+    lastRating: { grade: string } | null;
   }) => (
     <div
       data-current-card-id={currentCard?.id}
+      data-last-rating={lastRating?.grade ?? ""}
       data-header-text={headerText}
       data-saved={savedReviews}
       data-progress={progress}
@@ -521,6 +524,46 @@ describe("FlashcardReviewSession", () => {
       id: "card-1",
       reviewLogId: "review-log-1",
     });
+  });
+
+  // The screen presents a card anew when the rating clears; clearing it
+  // before the undone card is back showed the next card arrive twice.
+  it("keeps the next card as it is until the undone card is back", async () => {
+    reviewFlashcardMock.mockResolvedValue({
+      success: true,
+      reviewedCardId: "card-1",
+      reviewLogId: "review-log-1",
+      flashcard: { ...makeReviewCard("card-1"), reviewCount: 4 },
+    });
+    undoFlashcardReviewMock.mockResolvedValue({
+      success: true,
+      flashcard: makeReviewCard("card-1"),
+    });
+    const queue = () =>
+      makeReviewState(2, [makeReviewCard("card-1"), makeReviewCard("card-2")]);
+    await renderSession(queue());
+    await act(async () => {
+      clickButton("Grade good");
+    });
+    await vi.waitFor(() => {
+      expect(document.body.textContent).toContain("Undo last review");
+    });
+    const refresh = createDeferred<FlashcardReviewState>();
+    getFlashcardReviewStateMock.mockReturnValueOnce(refresh.promise);
+    const shown = () => [
+      currentCardId(),
+      container.querySelector<HTMLElement>("[data-last-rating]")?.dataset
+        .lastRating,
+    ];
+
+    await act(async () => {
+      clickButton("Undo last review");
+    });
+    expect(shown()).toEqual(["card-2", "good"]);
+    await act(async () => {
+      refresh.resolve(queue());
+    });
+    expect(shown()).toEqual(["card-1", ""]);
   });
 
   it("puts the card back in front with a toast when the grade save fails", async () => {
