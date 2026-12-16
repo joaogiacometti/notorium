@@ -647,6 +647,12 @@ html[data-quiz-step]::view-transition-new(quiz-question) {
     background-color: var(--primary);
     color: var(--primary-foreground);
   }
+  /* ProseMirror hides a node selection by clearing only its background, so
+     the color above left a clicked equation dark on the card. Highlight
+     pseudos inherit from the parent highlight, so `inherit` would not undo it. */
+  .ProseMirror-hideselection *::selection {
+    color: currentColor;
+  }
   /* Browsers default fieldset to min-inline-size: min-content, so a Field
      holding a wide scroller (editor toolbar, truncated select label) refused
      to shrink and pushed dialogs past the viewport on mobile. */
