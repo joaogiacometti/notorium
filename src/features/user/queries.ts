@@ -12,3 +12,15 @@ export async function getUserPreferredTheme(userId: string): Promise<AppTheme> {
 
   return isAppTheme(result?.preferredTheme) ? result.preferredTheme : "system";
 }
+
+export async function getUserSoundEffectsEnabled(
+  userId: string,
+): Promise<boolean> {
+  const [result] = await getDb()
+    .select({ soundEffectsEnabled: user.soundEffectsEnabled })
+    .from(user)
+    .where(eq(user.id, userId))
+    .limit(1);
+
+  return result?.soundEffectsEnabled ?? true;
+}

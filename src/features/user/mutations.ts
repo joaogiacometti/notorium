@@ -26,6 +26,16 @@ export async function updateUserThemeForUser(
     .where(eq(user.id, userId));
 }
 
+export async function updateUserSoundEffectsForUser(
+  userId: string,
+  enabled: boolean,
+): Promise<void> {
+  await getDb()
+    .update(user)
+    .set({ soundEffectsEnabled: enabled })
+    .where(eq(user.id, userId));
+}
+
 export async function updateUserAccessStatusForUser(
   adminUserId: string,
   data: UpdateUserAccessInput,

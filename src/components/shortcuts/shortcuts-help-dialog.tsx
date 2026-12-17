@@ -87,10 +87,10 @@ export function ShortcutsHelpDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[34rem] max-h-[85svh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-        <div className="flex flex-col gap-0.5 border-b py-4 pr-14 pl-4 sm:px-6 sm:pt-6">
+        <div className="border-b py-4 pr-14 pl-4 sm:px-6 sm:pt-6">
           <DialogTitle>Keyboard shortcuts</DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
-            Pick a context, or search across all of them.
+          <DialogDescription className="sr-only">
+            Keyboard shortcuts organized by context.
           </DialogDescription>
         </div>
 

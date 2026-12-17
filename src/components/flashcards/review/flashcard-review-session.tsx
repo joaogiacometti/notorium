@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useSoundEffects } from "@/components/audio/sound-effects-provider";
 import { ReviewSessionDialogs } from "@/components/flashcards/review/review-session-dialogs";
 import { ReviewSessionScreen } from "@/components/flashcards/review/review-session-screen";
 import { useFlashcardReviewController } from "@/components/flashcards/review/use-flashcard-review-controller";
@@ -39,8 +40,10 @@ export function FlashcardReviewSession({
   const router = useRouter();
   const getReviewExitTarget = useReviewExitTarget();
   const shortcutsSuspended = useShortcutsDialogOpen();
+  const soundEffects = useSoundEffects();
   const [exitRequested, setExitRequested] = useState(false);
   const hasExitedRef = useRef(false);
+  const wasCompletedRef = useRef(false);
   const showSavedToastOnExitRef = useRef(false);
   const deletedCardIdsRef = useRef(new Set<string>());
   const {
@@ -122,12 +125,33 @@ export function FlashcardReviewSession({
     getReviewExitTarget,
   ]);
 
+  const isCompletedSession =
+    currentCard === null &&
+    !hasPendingWrites &&
+    !isLoadingMoreCards &&
+    controller.retryRefill === undefined &&
+    !exitRequested &&
+    savedReviews > 0;
+
+  const playCompletionSound = useEffectEvent(() => {
+    soundEffects.play("complete");
+  });
+
+  useEffect(() => {
+    if (isCompletedSession && !wasCompletedRef.current) {
+      playCompletionSound();
+    }
+    wasCompletedRef.current = isCompletedSession;
+  }, [isCompletedSession]);
+
   const isPending = controller.isPending || exitRequested;
   const frontSpeech = useFrontSpeech(currentCard);
   // The graded card is stamped with its grade and drops back toward its side
   // (Again/Hard left, Good/Easy right) before the next one rises.
-  const handleGrade = (grade: ReviewGrade) =>
+  const handleGrade = (grade: ReviewGrade) => {
+    soundEffects.unlock();
     runViewMotion("review-exit", grade, () => controller.handleGrade(grade));
+  };
   useFlashcardReviewShortcuts({
     shortcutsSuspended,
     revealed,

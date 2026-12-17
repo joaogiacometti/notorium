@@ -74,7 +74,6 @@ export function AssistantMessageList({
           Ask for a hint, talk through a tricky idea, or try a practice
           question.
         </p>
-        <p className="text-xs">Type /bypass to skip learning support.</p>
       </div>
     );
   }

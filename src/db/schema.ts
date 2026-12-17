@@ -48,6 +48,7 @@ export const user = pgTable("user", {
   isAdmin: boolean("is_admin").notNull().default(false),
   timeZone: text("time_zone").default("UTC").notNull(),
   preferredTheme: text("preferred_theme").default("system").notNull(),
+  soundEffectsEnabled: boolean("sound_effects_enabled").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()

@@ -72,6 +72,7 @@ const ERROR_MESSAGES = {
   "account.deleteFailed": "Failed to delete account.",
   "account.invalidPassword": "Incorrect password.",
   "theme.invalidData": "Invalid theme.",
+  "soundEffects.invalidData": "Invalid sound setting.",
   "attachments.invalidData": "Invalid attachment data.",
   "attachments.uploadFailed": "Failed to upload attachment.",
   "attachments.mimeTypeNotAllowed": "File type is not allowed.",

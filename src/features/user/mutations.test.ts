@@ -38,6 +38,7 @@ vi.mock("@/db/schema", () => ({
   user: {
     id: "user_id_column",
     preferredTheme: "user_preferred_theme_column",
+    soundEffectsEnabled: "user_sound_effects_enabled_column",
     accessStatus: "user_access_status_column",
   },
 }));
@@ -56,6 +57,27 @@ describe("updateUserThemeForUser", () => {
     await updateUserThemeForUser("user-1", "dark");
 
     expect(updateMock).toHaveBeenCalled();
+  });
+});
+
+describe("updateUserSoundEffectsForUser", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("updates the user's sound effects preference", async () => {
+    updateWhereMock.mockResolvedValueOnce(undefined);
+
+    const { updateUserSoundEffectsForUser } = await import(
+      "@/features/user/mutations"
+    );
+    await updateUserSoundEffectsForUser("user-1", false);
+
+    expect(updateSetMock).toHaveBeenCalledWith({ soundEffectsEnabled: false });
+    expect(updateWhereMock).toHaveBeenCalledWith({
+      column: "user_id_column",
+      value: "user-1",
+    });
   });
 });
 

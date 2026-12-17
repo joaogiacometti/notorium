@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "sound_effects_enabled" boolean DEFAULT true NOT NULL;

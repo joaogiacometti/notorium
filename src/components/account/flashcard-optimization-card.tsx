@@ -121,7 +121,7 @@ export function FlashcardOptimizationCard({
 
       <SettingsRow
         title="Automatic optimization"
-        description="Re-optimize every 30 days when the scheduled workflow runs."
+        description="Re-optimize every 30 days."
         keywords="fsrs flashcard scheduler auto"
         control={
           <Switch

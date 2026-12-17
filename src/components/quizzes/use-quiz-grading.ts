@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { QuizGrades } from "@/components/quizzes/quiz-attempt";
+import type { QuizVerdict } from "@/features/quizzes/contract";
 import { readAssistantErrorMessage } from "@/lib/ai/chat-error";
 import { fetchQuizGrade } from "@/lib/read-api/quiz-grade";
 
@@ -14,7 +15,10 @@ import { fetchQuizGrade } from "@/lib/read-api/quiz-grade";
  *
  * @example const { grades, grading, grade, reset } = useQuizGrading(quiz.id);
  */
-export function useQuizGrading(quizId: string) {
+export function useQuizGrading(
+  quizId: string,
+  onGraded?: (verdict: QuizVerdict) => void,
+) {
   const [grades, setGrades] = useState<QuizGrades>({});
   const [grading, setGrading] = useState<Readonly<Record<string, true>>>({});
   const requests = useRef(new Map<string, AbortController>());
@@ -34,6 +38,9 @@ export function useQuizGrading(quizId: string) {
         { quizId, questionId: id, answer, attempt },
         controller.signal,
       );
+      if (controller.signal.aborted) {
+        return;
+      }
       setGrades((current) => ({
         ...current,
         [id]: {
@@ -43,6 +50,7 @@ export function useQuizGrading(quizId: string) {
           tries: attempt,
         },
       }));
+      onGraded?.(result.verdict);
     } catch (error) {
       if (!controller.signal.aborted) {
         toast.error(readAssistantErrorMessage(error));

@@ -25,6 +25,7 @@ vi.mock("@/db/schema", () => ({
   user: {
     id: "user_id_column",
     preferredTheme: "user_preferred_theme_column",
+    soundEffectsEnabled: "user_sound_effects_enabled_column",
   },
 }));
 
@@ -70,5 +71,33 @@ describe("getUserPreferredTheme", () => {
     const result = await getUserPreferredTheme("user-1");
 
     expect(result).toBe("system");
+  });
+});
+
+describe("getUserSoundEffectsEnabled", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns false when the user disabled sound effects", async () => {
+    limitMock.mockResolvedValueOnce([{ soundEffectsEnabled: false }]);
+
+    const { getUserSoundEffectsEnabled } = await import(
+      "@/features/user/queries"
+    );
+    const result = await getUserSoundEffectsEnabled("user-1");
+
+    expect(result).toBe(false);
+  });
+
+  it("defaults to true when no user row is found", async () => {
+    limitMock.mockResolvedValueOnce([]);
+
+    const { getUserSoundEffectsEnabled } = await import(
+      "@/features/user/queries"
+    );
+    const result = await getUserSoundEffectsEnabled("user-1");
+
+    expect(result).toBe(true);
   });
 });

@@ -8,3 +8,11 @@ export const updateUserThemeSchema = z.object({
 });
 
 export type UpdateUserThemeForm = z.infer<typeof updateUserThemeSchema>;
+
+export const updateUserSoundEffectsSchema = z.object({
+  enabled: z.boolean(),
+});
+
+export type UpdateUserSoundEffectsForm = z.infer<
+  typeof updateUserSoundEffectsSchema
+>;

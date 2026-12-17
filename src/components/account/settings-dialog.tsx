@@ -20,6 +20,7 @@ import {
   SettingsSectionSkeleton,
   type SettingsSkeletonSection,
 } from "@/components/account/settings-skeleton";
+import { SoundEffectsCard } from "@/components/account/sound-effects-card";
 import { TimeZoneCard } from "@/components/account/time-zone-card";
 import { sidebarRowTone } from "@/components/navbar/sidebar-nav-row";
 import { SearchInput } from "@/components/shared/search-input";
@@ -191,6 +192,7 @@ function SettingsSectionContent({
     <SectionPage id="appearance">
       <SettingsGroup>
         <AppearanceCard />
+        <SoundEffectsCard />
       </SettingsGroup>
     </SectionPage>
   );

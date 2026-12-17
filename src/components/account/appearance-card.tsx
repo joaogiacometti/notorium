@@ -23,11 +23,7 @@ export function AppearanceCard() {
   }
 
   return (
-    <SettingsRow
-      title="Theme"
-      description="Saved to your account and applied on every device."
-      keywords="appearance dark light mode color"
-    >
+    <SettingsRow title="Theme" keywords="appearance dark light mode color">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {validThemes.map((themeId) => {
           const isSelected = mounted && themeId === currentTheme;
