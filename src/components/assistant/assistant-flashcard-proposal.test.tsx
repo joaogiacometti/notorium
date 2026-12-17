@@ -20,6 +20,7 @@ import type { FolderOption } from "@/features/folders/types";
 import { libraryKeys } from "@/lib/client-cache/queries";
 import { documentText, type RichTextDocument } from "@/lib/editor/document";
 import { testDocument } from "@/test/document";
+import { reportScroll, stubResizeObservers } from "@/test/fake-scroll";
 import { settleAsyncWork } from "@/test/settle-async-work";
 
 type ChatRequest = Parameters<
@@ -213,6 +214,8 @@ describe("cards the assistant proposes in chat", () => {
     await act(async () => root.unmount());
     container.remove();
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   async function settle() {
@@ -253,11 +256,17 @@ describe("cards the assistant proposes in chat", () => {
 
   const text = () => container.textContent ?? "";
 
+  /** The reader scrolls from the end of the chat up to earlier messages. */
+  async function scrollUpFromEnd(chat: HTMLElement) {
+    await reportScroll(chat, { scrollTop: 800 });
+    await reportScroll(chat, { scrollTop: 300 });
+  }
+
   it("shows the proposed cards and creates the kept ones together, in the folder named", async () => {
     await proposeCards();
     expect(text()).toContain("Where is most ATP made?");
 
-    await click("Keep this card", 1);
+    await click("Keep card 2");
     await click("Create 2 cards");
 
     expect(writes.batches).toHaveLength(1);
@@ -353,7 +362,7 @@ describe("cards the assistant proposes in chat", () => {
   it("creates a card as it was edited", async () => {
     await proposeCards();
 
-    await click("Edit", 1);
+    await click("Edit card 2");
     await click("Save edit");
     await click("Create 3 cards");
 
@@ -364,6 +373,46 @@ describe("cards the assistant proposes in chat", () => {
       "Edited front?",
       "Why does ATP release energy?",
     ]);
+  });
+
+  it("leaves the chat where the reader scrolled while they review cards, until they send again", async () => {
+    await proposeCards();
+    const chat = container.querySelector<HTMLElement>("[aria-live]");
+    if (!chat) throw new Error("No chat list");
+    // Scrolled up from the end to read the first cards.
+    await scrollUpFromEnd(chat);
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+
+    await click("Keep card 2");
+    await click("Keep card 2");
+    await click("Edit card 1");
+    await click("Save edit");
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    await click("Send");
+    expect(scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("follows cards that fill in after they appear, unless the reader scrolled up", async () => {
+    const grow = stubResizeObservers();
+    await proposeCards();
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+
+    grow();
+    expect(scrollIntoView).toHaveBeenCalled();
+
+    // The cards grew again before the follow's scroll event arrived.
+    scrollIntoView.mockClear();
+    const chat = container.querySelector<HTMLElement>("[aria-live]");
+    if (!chat) throw new Error("No chat list");
+    await reportScroll(chat, { scrollTop: 500 });
+    grow();
+    expect(scrollIntoView).toHaveBeenCalled();
+
+    scrollIntoView.mockClear();
+    await scrollUpFromEnd(chat);
+    grow();
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("keeps the list open and marks the cards that could not be created", async () => {

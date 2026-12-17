@@ -97,7 +97,6 @@ export function AssistantWorkspaceProvider({
   const bypassLearningRef = useRef(false);
   const [open, setOpen] = useState(false);
   const [composerFocusRequest, setComposerFocusRequest] = useState(0);
-  const [host, setHost] = useState<HTMLElement | null>(null);
   const hosts = useRef<HTMLElement[]>([]);
   // A stack, so closing a dialog's launcher hands focus back to the page's.
   const [inlineLaunchers, setInlineLaunchers] = useState<HTMLButtonElement[]>(
@@ -122,7 +121,7 @@ export function AssistantWorkspaceProvider({
     const nodes = portalNodes.current;
     const destination = hosts.current.at(-1) ?? nodes?.fallback;
     if (nodes && destination && nodes.target.parentNode !== destination)
-      destination.append(nodes.target);
+      appendKeepingPlace(destination, nodes.target);
   }
 
   function registerPortalTarget(target: HTMLElement, fallback: HTMLElement) {
@@ -148,13 +147,11 @@ export function AssistantWorkspaceProvider({
     hosts.current.push(element);
     // Move before Radix's passive hideOthers effect, including its aria-live exclusions.
     movePortalToActiveHost();
-    setHost(element);
     return () => {
       hosts.current = hosts.current.filter(
         (candidate) => candidate !== element,
       );
       movePortalToActiveHost();
-      setHost(hosts.current.at(-1) ?? null);
     };
   }
 
@@ -267,7 +264,6 @@ export function AssistantWorkspaceProvider({
         setOpen,
         openComposer,
         composerFocusRequest,
-        host,
         registerHost,
         inlineLauncher: inlineLaunchers.at(-1) ?? null,
         registerInlineLauncher,
@@ -292,4 +288,27 @@ export function AssistantWorkspaceProvider({
       {children}
     </AssistantWorkspaceContext>
   );
+}
+
+/** Move the chat to another host without losing the reader's place: a node
+ * leaving the document loses focus and resets its scroll positions, so a
+ * dialog opening or closing would otherwise throw the conversation to its top
+ * or end, and blur the control that opened it, which the dialog then cannot
+ * hand focus back to.
+ * @example appendKeepingPlace(dialogHost, chatNode);
+ */
+function appendKeepingPlace(destination: HTMLElement, node: HTMLElement) {
+  const scrolled = [node, ...node.querySelectorAll("*")].flatMap((element) =>
+    element.scrollTop || element.scrollLeft
+      ? [{ element, top: element.scrollTop, left: element.scrollLeft }]
+      : [],
+  );
+  const focused = document.activeElement;
+  destination.append(node);
+  for (const { element, top, left } of scrolled) {
+    element.scrollTop = top;
+    element.scrollLeft = left;
+  }
+  if (focused instanceof HTMLElement && node.contains(focused))
+    focused.focus({ preventScroll: true });
 }

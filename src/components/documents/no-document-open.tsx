@@ -105,7 +105,7 @@ export function NoDocumentOpen({
 
   return (
     <main className="@container">
-      <AppPageContainer className="space-y-7 @3xl:pt-10">
+      <AppPageContainer className="space-y-6">
         <section className="flex items-center justify-between gap-2 rounded-3xl bg-scene px-5 py-6 @xl:px-9 @3xl:px-12">
           <div className="min-w-0">
             <NotoMark className="mb-2 size-12 @lg:hidden" />
@@ -156,7 +156,7 @@ export function NoDocumentOpen({
               )}
             </div>
           </div>
-          <Noto className="hidden w-2/5 max-w-80 shrink-0 @lg:block" />
+          <Noto className="hidden w-2/5 max-w-56 shrink-0 @lg:block" />
         </section>
         <ReviewActivity days={days} />
         <section>
@@ -178,7 +178,7 @@ export function NoDocumentOpen({
           </div>
           <ul
             className={cn(
-              "grid gap-3 @lg:grid-cols-2 @3xl:gap-4",
+              "grid auto-rows-fr gap-3 @lg:grid-cols-2 @3xl:gap-4",
               !startFresh && "@3xl:grid-cols-3",
             )}
           >
@@ -186,7 +186,7 @@ export function NoDocumentOpen({
               <li key={label}>
                 <Button
                   variant="outline"
-                  className="h-full w-full justify-start gap-3 whitespace-normal rounded-lg p-4 text-left hover:border-primary/50 hover:bg-card @3xl:gap-4 @3xl:p-5"
+                  className="h-full w-full justify-start gap-3 whitespace-normal rounded-lg p-4 text-left hover:border-primary/50 hover:bg-card @3xl:gap-4"
                   onClick={run}
                 >
                   <span
@@ -206,7 +206,7 @@ export function NoDocumentOpen({
                         </Kbd>
                       ))}
                     </span>
-                    <span className="block text-sm font-normal text-muted-foreground">
+                    <span className="block text-pretty text-sm font-normal text-muted-foreground">
                       {detail}
                     </span>
                   </span>

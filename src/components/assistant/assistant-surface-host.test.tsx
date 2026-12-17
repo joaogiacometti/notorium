@@ -9,6 +9,7 @@ import { AssistantWorkspaceProvider } from "@/components/assistant/assistant-wor
 import { useAssistantPortalTarget } from "@/components/assistant/use-assistant-portal-target";
 import { FlashcardEditorDialogContent } from "@/components/flashcards/dialogs/flashcard-editor-dialog-content";
 import { Dialog } from "@/components/ui/dialog";
+import { settleAsyncWork } from "@/test/settle-async-work";
 
 function StatefulChat() {
   const [count, setCount] = useState(0);
@@ -29,11 +30,7 @@ function PortalHarness({
   modal = false,
 }: Readonly<{ nested: boolean; modal?: boolean }>) {
   const workspace = useAssistantWorkspace();
-  const portal = useAssistantPortalTarget(
-    workspace?.host ?? null,
-    true,
-    workspace?.registerPortalTarget,
-  );
+  const portal = useAssistantPortalTarget(workspace?.registerPortalTarget);
   return (
     <AssistantAppFrame>
       <div data-testid="fallback" ref={portal.fallbackRef} />
@@ -101,6 +98,28 @@ describe("global assistant surface hosts", () => {
     expect(button?.closest("section")?.getAttribute("aria-label")).toBe(
       "Review",
     );
+  });
+  it("keeps focus in the chat while it moves between hosts", async () => {
+    await render(false);
+    const composer = document.querySelector<HTMLTextAreaElement>(
+      '[aria-label="Assistant message"]',
+    );
+    composer?.focus();
+    await render(true);
+    expect(document.activeElement).toBe(composer);
+    await render(false);
+    expect(document.activeElement).toBe(composer);
+  });
+  it("returns focus to the chat control that opened a modal once it closes", async () => {
+    await render(false, true);
+    const opener = container.querySelector("button");
+    opener?.focus();
+    await render(true, true);
+    expect(document.activeElement?.getAttribute("role")).toBe("dialog");
+    await render(false, true);
+    // Radix restores focus after a task once the dialog unmounts.
+    await act(() => settleAsyncWork());
+    expect(document.activeElement).toBe(opener);
   });
   it("keeps the entire assistant accessible when the modal hides background content", async () => {
     await render(false, true);

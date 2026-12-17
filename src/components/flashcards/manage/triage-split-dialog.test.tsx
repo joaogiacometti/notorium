@@ -107,7 +107,7 @@ describe("TriageSplitDialog", () => {
   function keepBoxes(): HTMLButtonElement[] {
     return Array.from(
       document.body.querySelectorAll<HTMLButtonElement>(
-        '[aria-label="Keep this card"]',
+        '[aria-label^="Keep card"]',
       ),
     );
   }

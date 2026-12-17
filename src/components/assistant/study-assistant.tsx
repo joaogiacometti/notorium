@@ -41,11 +41,7 @@ export function StudyAssistant() {
 function StudyAssistantSurface({
   workspace,
 }: Readonly<{ workspace: AssistantWorkspace }>) {
-  const portal = useAssistantPortalTarget(
-    workspace.host,
-    true,
-    workspace.registerPortalTarget,
-  );
+  const portal = useAssistantPortalTarget(workspace.registerPortalTarget);
   const { open, setOpen, inlineLauncher } = workspace;
   // Keep the panel mounted after its first open so hiding it is instant.
   const [opened, setOpened] = useState(false);
@@ -71,33 +67,30 @@ function StudyAssistantSurface({
     setOpen(false);
   }
 
-  const assistant = (
-    <aside
-      aria-label="Assistant controls"
-      data-study-assistant
-      className="pointer-events-auto print:hidden"
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key === "Escape" && open) {
-          event.preventDefault();
-          minimize();
-        }
-      }}
-    >
-      {opened || open ? (
-        <aside
-          id="study-assistant-panel"
-          aria-label="Assistant sidebar"
-          className={cn(
-            "fixed inset-y-0 right-0 w-full flex-col border-l bg-card shadow-lg lg:w-96",
-            open ? "flex" : "hidden",
-          )}
-        >
-          <AssistantPanel onMinimize={minimize} />
-        </aside>
-      ) : null}
-    </aside>
-  );
+  const assistant =
+    opened || open ? (
+      <aside
+        id="study-assistant-panel"
+        aria-label="Assistant sidebar"
+        data-study-assistant
+        // Radix's scroll lock hides the page scrollbar while a dialog is
+        // open; this class (react-remove-scroll-bar's zeroRight) keeps the
+        // panel where the scrollbar left it instead of shifting right.
+        className={cn(
+          "right-scroll-bar-position pointer-events-auto fixed inset-y-0 right-0 w-full flex-col border-l bg-card shadow-lg print:hidden lg:w-96",
+          open ? "flex" : "hidden",
+        )}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (event.key === "Escape" && open) {
+            event.preventDefault();
+            minimize();
+          }
+        }}
+      >
+        <AssistantPanel onMinimize={minimize} />
+      </aside>
+    ) : null;
   return (
     <>
       <div

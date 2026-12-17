@@ -3,6 +3,7 @@
 import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { SimilarFlashcardsHint } from "@/components/flashcards/dialogs/similar-flashcards-notice";
+import { FlashcardFace } from "@/components/flashcards/shared/flashcard-face";
 import { TiptapRenderer } from "@/components/shared/tiptap-renderer";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -64,9 +65,9 @@ export function DraftedCardList({
             key={index}
             className="flex items-start gap-3 py-3"
           >
-            <div className="flex size-5 shrink-0 items-center justify-center pt-0.5">
+            <div className="mt-2.5 flex size-5 shrink-0 items-center justify-center">
               <Checkbox
-                aria-label="Keep this card"
+                aria-label={`Keep card ${index + 1}`}
                 checked={!leftOut.has(index)}
                 disabled={disabled}
                 onCheckedChange={(checked) =>
@@ -75,14 +76,36 @@ export function DraftedCardList({
               />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
-              <TiptapRenderer
-                content={draft.front}
-                className="text-sm font-medium"
-              />
-              <TiptapRenderer
-                content={draft.back}
-                className="text-sm text-muted-foreground"
-              />
+              <div className="overflow-hidden rounded-md border">
+                <FlashcardFace
+                  side="front"
+                  className={faceClassName}
+                  action={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      disabled={disabled}
+                      aria-label={`Edit card ${index + 1}`}
+                      onClick={() => onEdit(index)}
+                    >
+                      <Pencil className="size-3.5" />
+                      Edit
+                    </Button>
+                  }
+                >
+                  <TiptapRenderer
+                    content={draft.front}
+                    className="text-sm font-medium"
+                  />
+                </FlashcardFace>
+                <FlashcardFace side="back" className={faceClassName}>
+                  <TiptapRenderer
+                    content={draft.back}
+                    className="text-sm text-muted-foreground"
+                  />
+                </FlashcardFace>
+              </div>
               {rowError ? (
                 <p className={cn("text-xs", dangerText)}>{rowError}</p>
               ) : null}
@@ -92,16 +115,6 @@ export function DraftedCardList({
                 size="xs"
               />
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              disabled={disabled}
-              onClick={() => onEdit(index)}
-            >
-              <Pencil className="size-3.5" />
-              Edit
-            </Button>
           </li>
         );
       })}
@@ -234,6 +247,9 @@ export function DraftedCardsError({
 }
 
 const saveLabels = { idle: "Save", saved: "Saved" };
+
+// Review-card faces, compact enough for a chat sidebar or a dialog list.
+const faceClassName = "gap-1 px-3 py-2 sm:px-3 sm:py-2";
 
 /**
  * Create-dialog props that edit one drafted card in place: saving replaces

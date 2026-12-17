@@ -2,12 +2,11 @@
 
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
-/** Move a stable portal node between focus boundaries without remounting chat.
- * @example const { target, fallbackRef } = useAssistantPortalTarget(host, true);
+/** A stable portal node for the chat, which the workspace moves between hosts
+ * (see registerPortalTarget) so the chat never remounts.
+ * @example const { target, fallbackRef } = useAssistantPortalTarget(workspace.registerPortalTarget);
  */
 export function useAssistantPortalTarget(
-  host: HTMLElement | null,
-  enabled: boolean,
   registerTarget?: (target: HTMLElement, fallback: HTMLElement) => () => void,
 ) {
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
@@ -16,7 +15,7 @@ export function useAssistantPortalTarget(
     registerTarget?.(target, fallback),
   );
   useLayoutEffect(() => {
-    if (!enabled || !fallbackRef.current) return;
+    if (!fallbackRef.current) return;
     const element = document.createElement("div");
     const disconnect = connect(element, fallbackRef.current);
     setTarget(element);
@@ -24,11 +23,6 @@ export function useAssistantPortalTarget(
       disconnect?.();
       element.remove();
     };
-  }, [enabled]);
-  useLayoutEffect(() => {
-    const destination = host ?? fallbackRef.current;
-    if (target && destination && target.parentNode !== destination)
-      destination.append(target);
-  }, [host, target]);
+  }, []);
   return { target, fallbackRef };
 }

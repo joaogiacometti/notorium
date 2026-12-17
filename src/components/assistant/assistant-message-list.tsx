@@ -44,6 +44,7 @@ export function AssistantMessageList({
   onAnswer,
 }: Readonly<AssistantMessageListProps>) {
   const endRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const lastMessage = messages.at(-1);
   const busy = isAssistantReplyInFlight(status);
   // The reply exists before its first token arrives, and a finished search is
@@ -56,10 +57,33 @@ export function AssistantMessageList({
       (!hasVisibleContent(lastMessage, busy) || awaitsNextStep(lastMessage)));
 
   // Runs after every render: each streamed chunk re-renders the list, and the
-  // view should follow the reply as it grows.
+  // view should follow the reply as it grows. A reader who scrolled up to
+  // reread or review proposed cards stays put until a new message arrives:
+  // one they send, or a reply to it or to a retry.
+  const followsEnd = useRef(true);
+  const lastScrollTop = useRef(0);
+  const hasMessages = messages.length > 0;
+  const lastMessageId = lastMessage?.id;
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
+    if (lastMessageId) followsEnd.current = true;
+  }, [lastMessageId]);
+  useEffect(() => {
+    if (followsEnd.current) endRef.current?.scrollIntoView({ block: "end" });
   });
+  // Rich text, proposed cards, and images fill in after the list renders, so
+  // the view also follows the content's own growth.
+  useEffect(() => {
+    // A new chat starts at the top; an offset left from the last one would
+    // read its first scroll as scrolling up.
+    lastScrollTop.current = 0;
+    const content = contentRef.current;
+    if (!hasMessages || !content) return;
+    const observer = new ResizeObserver(() => {
+      if (followsEnd.current) endRef.current?.scrollIntoView({ block: "end" });
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [hasMessages]);
 
   useEffect(preloadAssistantRichReply, []);
 
@@ -80,84 +104,97 @@ export function AssistantMessageList({
 
   return (
     <div
-      className="flex-1 space-y-3 overflow-y-auto px-4 py-3"
+      className="flex-1 overflow-y-auto px-4 py-3"
       aria-live="polite"
+      onScroll={(event) => {
+        // Only scrolling up leaves the end: content that grows between a
+        // follow and its scroll event also puts the end out of reach.
+        const list = event.currentTarget;
+        const atEnd =
+          list.scrollHeight - list.scrollTop - list.clientHeight <=
+          FOLLOW_END_SLACK_PX;
+        const scrolledUp = list.scrollTop < lastScrollTop.current;
+        lastScrollTop.current = list.scrollTop;
+        followsEnd.current = atEnd || (followsEnd.current && !scrolledUp);
+      }}
     >
-      {messages
-        .filter((message) =>
-          hasVisibleContent(message, busy && message === lastMessage),
-        )
-        .map((message) => (
-          <div key={message.id} className="space-y-2">
-            {readMessageText(message) === "" ? null : (
-              <AssistantMessageBubble
-                message={message}
-                streaming={status === "streaming" && message === lastMessage}
-              />
-            )}
-            {readLibrarySearchParts(message).map((search) => (
-              <AssistantLibraryResults
-                key={search.toolCallId}
-                search={search}
-                onOpenHit={onOpenLibraryHit}
-              />
-            ))}
-            {message.parts.flatMap((part) =>
-              part.type === "tool-showAnswerChoices" &&
-              part.state === "output-available"
-                ? [
-                    <AssistantAnswerChoices
-                      key={part.toolCallId}
-                      question={part.output.question}
-                      options={part.output.options}
-                      disabled={busy || message !== lastMessage || !onAnswer}
-                      onAnswer={onAnswer}
-                    />,
-                  ]
-                : [],
-            )}
-            {readDocumentProposalParts(
-              message,
-              busy && message === lastMessage,
-            ).map((proposal) => (
-              <AssistantDocumentProposal
-                key={proposal.toolCallId}
-                proposal={proposal}
-              />
-            ))}
-            {readFlashcardProposalParts(
-              message,
-              busy && message === lastMessage,
-            ).map((proposal) => (
-              <AssistantFlashcardProposal
-                key={proposal.toolCallId}
-                proposal={proposal}
-                busy={busy}
-                proposals={proposals}
-              />
-            ))}
+      <div ref={contentRef} className="space-y-3">
+        {messages
+          .filter((message) =>
+            hasVisibleContent(message, busy && message === lastMessage),
+          )
+          .map((message) => (
+            <div key={message.id} className="space-y-2">
+              {readMessageText(message) === "" ? null : (
+                <AssistantMessageBubble
+                  message={message}
+                  streaming={status === "streaming" && message === lastMessage}
+                />
+              )}
+              {readLibrarySearchParts(message).map((search) => (
+                <AssistantLibraryResults
+                  key={search.toolCallId}
+                  search={search}
+                  onOpenHit={onOpenLibraryHit}
+                />
+              ))}
+              {message.parts.flatMap((part) =>
+                part.type === "tool-showAnswerChoices" &&
+                part.state === "output-available"
+                  ? [
+                      <AssistantAnswerChoices
+                        key={part.toolCallId}
+                        question={part.output.question}
+                        options={part.output.options}
+                        disabled={busy || message !== lastMessage || !onAnswer}
+                        onAnswer={onAnswer}
+                      />,
+                    ]
+                  : [],
+              )}
+              {readDocumentProposalParts(
+                message,
+                busy && message === lastMessage,
+              ).map((proposal) => (
+                <AssistantDocumentProposal
+                  key={proposal.toolCallId}
+                  proposal={proposal}
+                />
+              ))}
+              {readFlashcardProposalParts(
+                message,
+                busy && message === lastMessage,
+              ).map((proposal) => (
+                <AssistantFlashcardProposal
+                  key={proposal.toolCallId}
+                  proposal={proposal}
+                  busy={busy}
+                  proposals={proposals}
+                />
+              ))}
+            </div>
+          ))}
+        {awaitingFirstToken ? (
+          <div role="status" className="flex items-center gap-1.5 py-2">
+            <span className="sr-only">Thinking</span>
+            <span
+              aria-hidden="true"
+              className="loading-dot size-1.5 rounded-full bg-muted-foreground/70"
+            />
+            <span
+              aria-hidden="true"
+              style={{ animationDelay: "150ms" }}
+              className="loading-dot size-1.5 rounded-full bg-muted-foreground/70"
+            />
+            <span
+              aria-hidden="true"
+              style={{ animationDelay: "300ms" }}
+              className="loading-dot size-1.5 rounded-full bg-muted-foreground/70"
+            />
           </div>
-        ))}
-      {awaitingFirstToken ? (
-        <div role="status" className="flex items-center gap-1.5 py-2">
-          <span className="sr-only">Thinking</span>
-          <span
-            aria-hidden="true"
-            className="loading-dot size-1.5 rounded-full bg-muted-foreground/70"
-          />
-          <span
-            aria-hidden="true"
-            style={{ animationDelay: "150ms" }}
-            className="loading-dot size-1.5 rounded-full bg-muted-foreground/70"
-          />
-          <span
-            aria-hidden="true"
-            style={{ animationDelay: "300ms" }}
-            className="loading-dot size-1.5 rounded-full bg-muted-foreground/70"
-          />
-        </div>
-      ) : null}
-      <div ref={endRef} />
+        ) : null}
+        <div ref={endRef} />
+      </div>
     </div>
   );
 }
@@ -190,6 +227,9 @@ function AssistantMessageBubble({
     </div>
   );
 }
+
+// Fractional scroll offsets and a last line still settling count as the end.
+const FOLLOW_END_SLACK_PX = 24;
 
 const READ_TOOL_PART_TYPES = new Set<string>(
   ASSISTANT_READ_TOOLS.map((name) => `tool-${name}`),

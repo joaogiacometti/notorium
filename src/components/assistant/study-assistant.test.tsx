@@ -12,6 +12,7 @@ import type { AssistantUIMessage } from "@/features/assistant/types";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { documentToHtml } from "@/lib/editor/document-html";
 import { testDocument } from "@/test/document";
+import { reportScroll, stubResizeObservers } from "@/test/fake-scroll";
 
 // Stands in for the Tiptap editor, which needs a real layout engine. While
 // `ready` is false it behaves like an editor that has not been created yet.
@@ -191,6 +192,7 @@ describe("study assistant", () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -430,6 +432,48 @@ describe("study assistant", () => {
     expect(
       container.querySelector('[aria-label="Stop using selection"]'),
     ).toBeNull();
+  });
+
+  /** Report a scroll of the chat list to the given offset. */
+  async function scrollChat(scrollTop: number, scrollHeight?: number) {
+    const list = container.querySelector<HTMLElement>("[aria-live]");
+    if (!list) throw new Error("No chat list");
+    await reportScroll(list, { scrollTop, scrollHeight });
+  }
+
+  it("follows a retried reply even after the reader scrolled up", async () => {
+    const transport = new FakeAssistantChatTransport()
+      .failWith({ success: false, errorCode: "assistant.unavailable" })
+      .replyWith("Recovered.");
+    await renderPanel(transport);
+    await sendMessage("Explain osmosis");
+    await scrollChat(800);
+    await scrollChat(300);
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+
+    await act(async () => findButton("Retry")?.click());
+
+    expect(scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("follows the first reply of a new chat however far the last one was scrolled", async () => {
+    const grow = stubResizeObservers();
+    await renderPanel(
+      new FakeAssistantChatTransport().replyWith("First.").replyWith("Second."),
+    );
+    await sendMessage("One");
+    await scrollChat(1500, 1900);
+    await act(async () => {
+      getByLabel<HTMLButtonElement>("New chat").click();
+    });
+    await sendMessage("Two");
+    // The reply grew before the follow's scroll event arrived.
+    await scrollChat(200);
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+
+    grow();
+
+    expect(scrollIntoView).toHaveBeenCalled();
   });
 
   it("clears the conversation on New chat", async () => {

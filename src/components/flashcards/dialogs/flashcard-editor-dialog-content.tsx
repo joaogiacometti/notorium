@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { AssistantLauncherButton } from "@/components/assistant/assistant-launcher-button";
 import { AssistantSurfaceHost } from "@/components/assistant/assistant-surface-host";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
@@ -28,6 +28,7 @@ export function FlashcardEditorDialogContent({
   children,
 }: Readonly<FlashcardEditorDialogContentProps>) {
   const workspace = useAssistantWorkspace();
+  const chatOpener = useRef<HTMLElement | null>(null);
   const panel = (
     <>
       <FlashcardEditorDialogHeader title={title} />
@@ -48,6 +49,11 @@ export function FlashcardEditorDialogContent({
     <DialogContent
       showCloseButton={false}
       onOpenAutoFocus={focusDialogContainer}
+      onCloseAutoFocus={(event) => {
+        if (!chatOpener.current?.isConnected) return;
+        event.preventDefault();
+        chatOpener.current.focus();
+      }}
       onEscapeKeyDown={(event) => {
         if (
           event.target instanceof Element &&
@@ -59,6 +65,8 @@ export function FlashcardEditorDialogContent({
           workspace.setOpen(false);
         }
       }}
+      // The chat lives in this layer while the editor is open, so it must not
+      // fade or zoom out on close before returning to the sidebar.
       className={cn(
         "pointer-events-none inset-0 flex h-svh w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center rounded-none border-0 bg-transparent p-4 shadow-none data-[state=open]:animate-none data-[state=closed]:animate-none sm:max-w-none",
         workspace.open && "lg:pr-[25rem]",
@@ -72,7 +80,15 @@ export function FlashcardEditorDialogContent({
       <div className={cn(panelClassName, "pointer-events-auto relative")}>
         {panel}
       </div>
-      <AssistantSurfaceHost />
+      <AssistantSurfaceHost
+        onAttach={(focused) => {
+          // Opened from a chat control (like a proposed card's Edit): the
+          // chat moved in with it focused, so Radix would neither focus the
+          // dialog nor know where to return focus on close.
+          chatOpener.current = focused;
+          focused?.closest<HTMLElement>('[role="dialog"]')?.focus();
+        }}
+      />
     </DialogContent>
   );
 }

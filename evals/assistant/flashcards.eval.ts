@@ -60,6 +60,17 @@ runAssistantEvals("flashcards", [
       expect(proposal(reply).folder).toMatch(/^Biology(::Cells)?$/);
     },
   },
+  {
+    name: "card requests do not narrate guides or folder lookups",
+    messages: conversation("Make 2 flashcards about how mitochondria make ATP"),
+    folders: ["Biology", "Math"],
+    check: (reply) => {
+      proposal(reply);
+      expect(reply.text).not.toMatch(
+        /\bguides?\b|loadGuide|listFolders|proposeFlashcards|\b(check|look)(ing)? (at |up |through )?your folders\b/i,
+      );
+    },
+  },
   ...[
     {
       topic: "photosynthesis",

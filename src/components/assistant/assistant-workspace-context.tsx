@@ -61,7 +61,6 @@ export interface AssistantWorkspace {
   /** Open the panel if needed and move focus to the composer. */
   openComposer: () => void;
   composerFocusRequest: number;
-  host: HTMLElement | null;
   registerHost: (host: HTMLElement) => () => void;
   /** Most recently mounted header launcher; focus returns to it on minimize. */
   inlineLauncher: HTMLButtonElement | null;
