@@ -68,7 +68,6 @@ export function DeleteFolderDialog({
       // Confirm only once the user can see what the deletion removes.
       confirmDisabled={summary.isLoading}
       confirmLabel="Delete"
-      pendingLabel="Deleting…"
       confirmVariant="destructive"
       cancelTestId="cancel-delete-folder"
       confirmTestId="confirm-delete-folder"

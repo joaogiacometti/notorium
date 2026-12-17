@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Lightbulb, LoaderCircle, RotateCcw, X } from "lucide-react";
+import { Lightbulb, RotateCcw, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
@@ -13,6 +13,7 @@ import {
   PopoverPortal,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { ExplanationSelection } from "@/features/assistant/selection-explanation-contract";
 import { readAssistantErrorMessage } from "@/lib/ai/chat-error";
 import { selectionExplanationQuery } from "@/lib/client-cache/selection-explanation";
@@ -188,13 +189,12 @@ function ExplanationResult({ selection }: { selection: ExplanationSelection }) {
   const query = useQuery(selectionExplanationQuery(selection));
   if (query.isPending) {
     return (
-      <p
-        role="status"
-        className="flex items-center gap-2 text-sm text-muted-foreground"
-      >
-        <LoaderCircle className="size-4 motion-safe:animate-spin" />
-        Explaining…
-      </p>
+      <div role="status" className="space-y-2 py-0.5">
+        <span className="sr-only">Explaining selection</span>
+        <Skeleton className="h-3.5 w-full" />
+        <Skeleton className="h-3.5 w-11/12" />
+        <Skeleton className="h-3.5 w-2/3" />
+      </div>
     );
   }
   if (query.isError) {

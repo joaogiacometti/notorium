@@ -85,7 +85,6 @@ export function closeStaleReview(
 
 const mergeLabels = (count: number) => ({
   idle: `Merge ${count} cards`,
-  pending: "Merging…",
   saved: "Merged",
 });
 
@@ -124,6 +123,13 @@ export function TriageDraftDialogs({
           if (!open) backToSplit();
         }}
         onCreated={() => {
+          if (single) {
+            toast.success(
+              single.kind === "merge"
+                ? "Cards merged."
+                : "Flashcard rewritten.",
+            );
+          }
           onSaved();
           onDraftingChange(null);
         }}

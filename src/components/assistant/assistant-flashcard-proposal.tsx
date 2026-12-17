@@ -16,6 +16,7 @@ import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { FolderSelect } from "@/components/shared/folder-select";
 import { useCreateInlineFolderPicker } from "@/components/shared/use-create-inline-folder-picker";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { AssistantFlashcardProposalPart } from "@/features/assistant/types";
 import {
   adoptSavedFolder,
@@ -59,7 +60,16 @@ export function AssistantFlashcardProposal({
     );
   }
   const review = proposals.get(proposal.toolCallId);
-  if (!review) return <p className={note}>Drafting flashcards…</p>;
+  if (!review) {
+    return (
+      <div role="status" className="space-y-3 rounded-lg border bg-card p-3">
+        <span className="sr-only">Drafting flashcards</span>
+        <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="h-3.5 w-full" />
+        <Skeleton className="h-3.5 w-2/3" />
+      </div>
+    );
+  }
   if (review.status === "dismissed") {
     return <p className={note}>Flashcards dismissed.</p>;
   }
@@ -179,12 +189,12 @@ function ProposedCardsReview({
           type="button"
           size="sm"
           disabled={disabled || batch.kept === 0}
+          aria-busy={batch.saving || undefined}
           onClick={() => void batch.createChosen()}
         >
           <AsyncButtonContent
             pending={batch.saving}
             idleLabel={batch.createLabel}
-            pendingLabel="Creating…"
           />
         </Button>
       </div>

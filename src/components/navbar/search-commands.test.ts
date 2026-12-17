@@ -4,6 +4,7 @@ import {
   searchCommandGroupOrder,
   searchCommands,
 } from "@/components/navbar/search-commands";
+import { validThemes } from "@/lib/theme";
 
 describe("searchCommands", () => {
   it("has unique ids", () => {
@@ -26,6 +27,13 @@ describe("searchCommands", () => {
     expect(kinds).toContain("open-settings");
     expect(kinds).toContain("shortcuts-help");
   });
+
+  it("exposes every valid theme", () => {
+    const commandThemes = searchCommands.flatMap((command) =>
+      command.action.kind === "theme" ? [command.action.theme] : [],
+    );
+    expect(new Set(commandThemes)).toEqual(new Set(validThemes));
+  });
 });
 
 describe("filterSearchCommands", () => {
@@ -34,7 +42,10 @@ describe("filterSearchCommands", () => {
   });
 
   it("matches labels and keywords ignoring case", () => {
-    expect(filterSearchCommands("THEME")).toHaveLength(3);
+    expect(filterSearchCommands("THEME")).toHaveLength(4);
+    expect(filterSearchCommands("halloween").map((c) => c.id)).toEqual([
+      "theme-halloween",
+    ]);
     expect(filterSearchCommands("Preferences").map((c) => c.id)).toEqual([
       "open-settings",
     ]);

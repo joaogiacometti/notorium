@@ -52,7 +52,6 @@ export function BulkDeleteFlashcardsDialog({
       title="Delete flashcards"
       description={descriptionText}
       confirmLabel="Delete"
-      pendingLabel="Deleting…"
       confirmVariant="destructive"
       isPending={isPending}
       onConfirm={handleDelete}

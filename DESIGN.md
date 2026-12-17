@@ -130,8 +130,33 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
   labels identify read-only sections.
 - One label per action everywhere it appears, verb first: **Create** makes a new
   object (Create folder), **Add** brings in a file (Add file).
-- In-progress labels and placeholders end with `…`, not three periods.
+- Placeholders that trail off end with `…`, not three periods. Never render
+  visible in-progress copy (`Saving…`, `Loading…`, `Searching…`); communicate
+  pending work with visual loaders and `sr-only` status text instead.
 - Destructive menu items use `DropdownMenuItem variant="destructive"`.
+
+## Loading and confirmation feedback
+
+- **Action buttons:** Keep the original action label visible alongside a
+  leading spinner (replacing any leading icon) and mark the button `disabled`
+  with `aria-busy="true"` via `AsyncButtonContent` — never swap the label to a
+  gerund with `…`. Icon-only buttons and picker chevrons swap their icon in
+  place to a spinner so dimensions never shift.
+- **Surfaces and inline waits:** Use `Skeleton` matching the incoming layout
+  (search rows, TOC items, images, drafted cards), `IndeterminateProgressBar`
+  for background uploads or file reads, a quiet `motion-safe:animate-spin`
+  spinner for full-surface waits, or pulsing dots for an awaiting AI reply.
+  Pair every visual-only loader with an `sr-only` status label.
+- **Autosave:** Use a quiet `size-9` icon slot in `PageTopBar` (spinner while
+  saving, brief muted check after saving, subtle warning icon with tooltip when
+  the draft is invalid) and show a visible Retry button only when a save fails
+  (`DocumentAutosaveFeedback`).
+- **Confirmation toasts:** Show a brief `toast.success` when an action closes
+  or leaves a surface and the confirmed result is no longer visible where the
+  user lands (exiting review mid-session with saved reviews, saving an inline
+  review edit, triage merge/rewrite/split). Keep direct-manipulation dialogs
+  whose result appears in place, settings, and exits that already displayed a
+  summary quiet; toast errors on failure.
 
 ## Surfaces, color, and type
 
@@ -303,7 +328,7 @@ not this visual guide.
 
 Use narrow transitions: colors for hover/focus, opacity/transform for motion.
 Animate progress with `transition-[width]`. Keep `transition-all` out of custom controls.
-Gate entrance animations with `motion-safe:`. Repeated interactions never wait
+Gate entrance and loading animations with `motion-safe:`. Repeated interactions never wait
 on motion: keep their transitions at 200ms or less, or run them as a view
 motion. Reduced-motion users get instant changes.
 

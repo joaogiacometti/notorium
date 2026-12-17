@@ -318,7 +318,6 @@ export function FlashcardsManager({
           title={bulkMarks.confirmation.title}
           description={bulkMarks.confirmation.description}
           confirmLabel={bulkMarks.confirmation.confirmLabel}
-          pendingLabel={bulkMarks.confirmation.pendingLabel}
           confirmVariant="default"
           isPending={bulkMarks.confirmation.isPending}
           preventEscapeClose={bulkMarks.confirmation.isPending}

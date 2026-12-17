@@ -10,6 +10,7 @@ import {
   useDismissContents,
 } from "@/components/reader/contents-tree";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface PdfContentsItem {
   title: string;
@@ -111,7 +112,14 @@ function PdfContentsBody({
   return (
     <>
       {contents.status === "loading" && (
-        <ContentsNote role="status">Loading table of contents…</ContentsNote>
+        <div role="status" className="space-y-2.5 px-4 py-3">
+          <span className="sr-only">Loading table of contents</span>
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="ml-3 h-4 w-2/3" />
+          <Skeleton className="ml-3 h-4 w-1/2" />
+          <Skeleton className="h-4 w-4/5" />
+          <Skeleton className="ml-3 h-4 w-3/5" />
+        </div>
       )}
       {contents.status === "failed" && (
         <ContentsNote

@@ -134,7 +134,6 @@ export function FolderDialogForm({
             <FormDialogFooter
               pending={isSubmitting}
               idleLabel={mode === "create" ? "Create folder" : "Save changes"}
-              pendingLabel={mode === "create" ? "Creating…" : "Saving…"}
               form={formId}
             />
           </FieldGroup>

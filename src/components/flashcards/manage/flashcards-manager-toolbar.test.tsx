@@ -284,7 +284,7 @@ describe("FlashcardsManagerToolbar", () => {
     });
 
     const copyingButton = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Copying…"]',
+      'button[aria-label="Copy"]',
     );
     expect(copyingButton?.disabled).toBe(true);
   });
@@ -429,9 +429,10 @@ describe("FlashcardsManagerToolbar", () => {
     });
 
     const loadingButton = Array.from(container.querySelectorAll("button")).find(
-      (button) => button.textContent?.includes("Selecting…"),
+      (button) => button.textContent?.includes("Select all 142"),
     ) as HTMLButtonElement | undefined;
     expect(loadingButton?.disabled).toBe(true);
+    expect(loadingButton?.getAttribute("aria-busy")).toBe("true");
 
     await act(async () => {
       root.render(

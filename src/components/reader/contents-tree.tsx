@@ -329,6 +329,7 @@ function ContentsRow<Target>({
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground dark:hover:bg-muted/50",
             )}
             disabled={navigating}
+            aria-busy={pendingTarget === target || undefined}
             onClick={() => onSelect(target)}
           >
             {current && (
@@ -337,11 +338,10 @@ function ContentsRow<Target>({
                 className="absolute inset-y-2 left-0 w-0.5 bg-primary"
               />
             )}
-            <span className="min-w-0 wrap-anywhere">
+            <span className="inline-flex min-w-0 items-center gap-2 wrap-anywhere">
               <AsyncButtonContent
                 pending={pendingTarget === target}
                 idleLabel={item.title}
-                pendingLabel="Opening section…"
               />
             </span>
           </Button>

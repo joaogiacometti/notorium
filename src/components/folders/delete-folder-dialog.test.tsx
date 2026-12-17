@@ -58,7 +58,6 @@ vi.mock("@/components/shared/async-button-content", () => ({
   }: {
     idleLabel: string;
     pending: boolean;
-    pendingLabel: string;
   }) => idleLabel,
 }));
 

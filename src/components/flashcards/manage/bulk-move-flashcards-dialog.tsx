@@ -117,11 +117,7 @@ export function BulkMoveFlashcardsDialog({
                 />
               )}
             />
-            <FormDialogFooter
-              pending={isPending}
-              idleLabel="Move"
-              pendingLabel="Moving…"
-            />
+            <FormDialogFooter pending={isPending} idleLabel="Move" />
           </FieldGroup>
         </form>
       </DialogContent>

@@ -98,12 +98,12 @@ export function ResetPasswordForm({
               type="submit"
               form="form-reset-password"
               disabled={isSubmitting}
+              aria-busy={isSubmitting || undefined}
               className="w-full"
             >
               <AsyncButtonContent
                 pending={isSubmitting}
                 idleLabel="Reset password"
-                pendingLabel="Resetting password…"
               />
             </Button>
           </Field>

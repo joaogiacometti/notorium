@@ -233,7 +233,7 @@ export function DraftedCardsError({
   );
 }
 
-const saveLabels = { idle: "Save", pending: "Saving…", saved: "Saved" };
+const saveLabels = { idle: "Save", saved: "Saved" };
 
 /**
  * Create-dialog props that edit one drafted card in place: saving replaces

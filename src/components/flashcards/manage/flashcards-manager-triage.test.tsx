@@ -118,7 +118,8 @@ describe("triage in the manage list", () => {
     );
 
     await click("Merge 2 cards");
-    expect(buttons("Drafting…")[0]?.disabled).toBe(true);
+    expect(buttons("Merge 2 cards")[0]?.disabled).toBe(true);
+    expect(buttons("Merge 2 cards")[0]?.getAttribute("aria-busy")).toBe("true");
     expect(onDraft).not.toHaveBeenCalled();
     await act(async () => endpoint.current?.releaseDrafts());
 
@@ -336,7 +337,11 @@ describe("triage in the manage list", () => {
 
     await click("Rewrite");
     await click("Merge 2 cards");
-    expect(buttons("Drafting…")).toHaveLength(2);
+    expect(
+      Array.from(document.body.querySelectorAll("button")).filter(
+        (button) => button.getAttribute("aria-busy") === "true",
+      ),
+    ).toHaveLength(2);
     await act(async () => endpoint.current?.releaseDrafts());
 
     expect(text()).toContain("Reviewing: a,b");

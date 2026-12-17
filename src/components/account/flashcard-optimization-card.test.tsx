@@ -71,7 +71,6 @@ vi.mock("@/components/shared/action-confirmation-dialog", () => ({
     isPending,
     onConfirm,
     open,
-    pendingLabel,
     title,
   }: {
     confirmLabel: string;
@@ -80,7 +79,6 @@ vi.mock("@/components/shared/action-confirmation-dialog", () => ({
     isPending: boolean;
     onConfirm: () => void;
     open: boolean;
-    pendingLabel: string;
     title: string;
   }) =>
     open ? (
@@ -88,7 +86,7 @@ vi.mock("@/components/shared/action-confirmation-dialog", () => ({
         <h2>{title}</h2>
         <p>{description}</p>
         <button type="button" onClick={onConfirm} disabled={isPending}>
-          {isPending ? pendingLabel : confirmLabel}
+          {confirmLabel}
         </button>
       </div>
     ) : null,

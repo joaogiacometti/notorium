@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { AssistantLauncherButton } from "@/components/assistant/assistant-launcher-button";
 import { ReviewSessionFrame } from "@/components/flashcards/review/review-session-frame";
@@ -11,6 +11,7 @@ interface ReviewSessionShellProps {
   progress: number;
   headerText: string;
   exitLabel: string;
+  exiting?: boolean;
   onExit: () => void;
   actions?: ReactNode;
   feedback?: ReactNode;
@@ -30,6 +31,7 @@ export function ReviewSessionShell({
   progress,
   headerText,
   exitLabel,
+  exiting = false,
   onExit,
   actions,
   feedback,
@@ -60,9 +62,18 @@ export function ReviewSessionShell({
             variant="ghost"
             size="icon"
             aria-label={exitLabel}
+            aria-busy={exiting || undefined}
+            disabled={exiting}
             onClick={onExit}
           >
-            <X className="size-4" />
+            {exiting ? (
+              <Loader2
+                aria-hidden="true"
+                className="size-4 motion-safe:animate-spin"
+              />
+            ) : (
+              <X className="size-4" />
+            )}
           </Button>
         </>
       }

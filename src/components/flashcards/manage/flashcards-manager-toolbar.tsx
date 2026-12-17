@@ -176,12 +176,12 @@ export function FlashcardsManagerToolbar({
                 size="sm"
                 className="h-auto px-0 has-[>svg]:px-0 text-sm font-medium tabular-nums [&_svg]:size-3.5"
                 disabled={selectAll.matchingAction.isLoading}
+                aria-busy={selectAll.matchingAction.isLoading || undefined}
                 onClick={selectAll.matchingAction.onSelectAll}
               >
                 <AsyncButtonContent
                   pending={selectAll.matchingAction.isLoading}
                   idleLabel={selectAll.matchingAction.label}
-                  pendingLabel="Selecting…"
                 />
               </Button>
             </div>
@@ -259,17 +259,19 @@ export function FlashcardsManagerToolbar({
                 variant="outline"
                 className="ml-auto shrink-0 md:order-4 md:ml-0"
                 aria-label="Analyze this page"
+                aria-busy={triage.analyzing || undefined}
                 disabled={triage.analyzing}
                 onClick={triage.onAnalyze}
               >
                 {triage.analyzing ? (
-                  <Loader2 className="size-4 animate-spin" />
+                  <Loader2
+                    aria-hidden="true"
+                    className="size-4 motion-safe:animate-spin"
+                  />
                 ) : (
-                  <BroomSparkles className="size-4" />
+                  <BroomSparkles aria-hidden="true" className="size-4" />
                 )}
-                <span className="max-lg:hidden">
-                  {triage.analyzing ? "Analyzing…" : "Analyze"}
-                </span>
+                <span className="max-lg:hidden">Analyze</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent>

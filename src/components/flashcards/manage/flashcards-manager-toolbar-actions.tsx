@@ -34,6 +34,7 @@ interface ToolbarIconActionButtonProps {
   ariaLabel: string;
   className: string;
   disabled?: boolean;
+  busy?: boolean;
   icon: JSX.Element;
   onClick: () => void;
 }
@@ -42,6 +43,7 @@ function ToolbarIconActionButton({
   ariaLabel,
   className,
   disabled = false,
+  busy = false,
   icon,
   onClick,
 }: Readonly<ToolbarIconActionButtonProps>): JSX.Element {
@@ -54,6 +56,7 @@ function ToolbarIconActionButton({
           size="icon-sm"
           onClick={onClick}
           disabled={disabled}
+          aria-busy={busy || undefined}
           className={className}
           aria-label={ariaLabel}
         >
@@ -88,13 +91,17 @@ export function ToolbarActionBar({
     // The tighter phone gap keeps every action on one row beside the count.
     <div className="ml-auto flex items-center gap-1 sm:gap-2">
       <ToolbarIconActionButton
-        ariaLabel={isCopyingSelection ? "Copying…" : "Copy"}
+        ariaLabel="Copy"
         onClick={onCopySelection}
         disabled={isCopyingSelection}
+        busy={isCopyingSelection}
         className={actionClassName}
         icon={
           isCopyingSelection ? (
-            <Loader2 className="size-4 animate-spin" />
+            <Loader2
+              aria-hidden="true"
+              className="size-4 motion-safe:animate-spin"
+            />
           ) : (
             <Copy className="size-4" />
           )

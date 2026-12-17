@@ -51,15 +51,16 @@ describe("ActionConfirmationDialog", () => {
     vi.clearAllMocks();
   });
 
-  it("disables footer actions and shows pending copy while pending", async () => {
+  it("disables footer actions and marks confirm busy while pending", async () => {
     await renderDialog({
       root,
       isPending: true,
-      pendingLabel: "Deleting…",
     });
 
     expect(findButton("Cancel", container)?.disabled).toBe(true);
-    expect(findButton("Deleting…", container)?.disabled).toBe(true);
+    const confirmButton = findButton("Delete", container);
+    expect(confirmButton?.disabled).toBe(true);
+    expect(confirmButton?.getAttribute("aria-busy")).toBe("true");
   });
 
   it("supports confirm-only disabled state", async () => {
@@ -75,12 +76,10 @@ describe("ActionConfirmationDialog", () => {
 
 async function renderDialog({
   root,
-  pendingLabel = "Deleting…",
   isPending = false,
   confirmDisabled = false,
 }: {
   root: Root;
-  pendingLabel?: string;
   isPending?: boolean;
   confirmDisabled?: boolean;
 }) {
@@ -92,7 +91,6 @@ async function renderDialog({
         title="Delete Item"
         description="Confirm the action."
         confirmLabel="Delete"
-        pendingLabel={pendingLabel}
         confirmVariant="destructive"
         isPending={isPending}
         onConfirm={vi.fn()}

@@ -36,6 +36,7 @@ interface UseFlashcardReviewControllerParams {
   initialState: FlashcardReviewState;
   folderId?: string;
   resetCardViewState: () => void;
+  onWriteError?: () => void;
 }
 
 interface UndoableReview {
@@ -59,6 +60,7 @@ export function useFlashcardReviewController({
   initialState,
   folderId,
   resetCardViewState,
+  onWriteError,
 }: UseFlashcardReviewControllerParams) {
   const [reviewState, setReviewState] = useState(initialState);
   const reviewStateRef = useRef(initialState);
@@ -91,6 +93,7 @@ export function useFlashcardReviewController({
     useReviewStudyLater({
       readReviewState: () => reviewStateRef.current,
       commitReturnedReviewState,
+      onWriteError,
     });
 
   function commitReviewState(nextState: FlashcardReviewState) {
@@ -251,6 +254,7 @@ export function useFlashcardReviewController({
       commitReturnedReviewState(
         restoreFlashcardToFront(reviewStateRef.current, archivedCard),
       );
+      onWriteError?.();
       return;
     }
     toast("Card archived", {
@@ -386,6 +390,7 @@ export function useFlashcardReviewController({
       commitReturnedReviewState(
         restoreFlashcardToFront(reviewStateRef.current, gradedCard),
       );
+      onWriteError?.();
       return;
     }
 

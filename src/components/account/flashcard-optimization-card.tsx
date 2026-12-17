@@ -109,11 +109,11 @@ export function FlashcardOptimizationCard({
             variant="outline"
             onClick={handleOptimizeNow}
             disabled={busy}
+            aria-busy={isOptimizing || undefined}
           >
             <AsyncButtonContent
               pending={isOptimizing}
               idleLabel="Optimize now"
-              pendingLabel="Optimizing…"
             />
           </Button>
         }
@@ -156,7 +156,6 @@ export function FlashcardOptimizationCard({
         title="Reset to defaults"
         description="Resetting will discard the current optimized FSRS tuning and restore the default scheduler. Your review history and flashcard progress will be kept."
         confirmLabel="Reset to defaults"
-        pendingLabel="Resetting…"
         confirmVariant="destructive"
         isPending={isResetting}
         onConfirm={handleReset}

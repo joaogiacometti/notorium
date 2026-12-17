@@ -21,7 +21,6 @@ export function UnsavedChangesDialog({
       description="You have unsaved edits. If you discard now, those changes will be lost."
       cancelLabel="Keep editing"
       confirmLabel="Discard"
-      pendingLabel="Discarding…"
       confirmVariant="destructive"
       isPending={false}
       onConfirm={onDiscard}

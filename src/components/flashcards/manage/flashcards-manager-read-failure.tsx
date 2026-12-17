@@ -34,13 +34,10 @@ export function FlashcardsManagerReadFailure({
         variant="outline"
         size="sm"
         disabled={retrying}
+        aria-busy={retrying || undefined}
         onClick={onRetry}
       >
-        <AsyncButtonContent
-          pending={retrying}
-          idleLabel="Retry"
-          pendingLabel="Retrying…"
-        />
+        <AsyncButtonContent pending={retrying} idleLabel="Retry" />
       </Button>
       {onDismiss ? (
         <Button type="button" variant="ghost" size="sm" onClick={onDismiss}>

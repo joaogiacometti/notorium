@@ -16,6 +16,7 @@ import {
   gradeIcons,
   gradeTones,
 } from "@/components/flashcards/shared/grade-tones";
+import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { Noto } from "@/components/shared/noto";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,6 +49,7 @@ interface ReviewSessionScreenProps {
   revealed: boolean;
   frontSpeech: FrontSpeech;
   isPending: boolean;
+  exiting?: boolean;
   onReveal: () => void;
   onGrade: (grade: ReviewGrade) => void;
   canUndoReview: boolean;
@@ -89,6 +91,7 @@ export function ReviewSessionScreen(props: Readonly<ReviewSessionScreenProps>) {
         saving={props.saving}
         isLoadingMoreCards={props.isLoadingMoreCards ?? false}
         isPending={props.isPending}
+        exiting={props.exiting ?? false}
         canUndoReview={props.canUndoReview}
         onUndoReview={props.onUndoReview}
         onExit={props.onExit}
@@ -105,10 +108,12 @@ interface SessionScreenProps extends ReviewSessionScreenProps {
 
 function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
   const { currentCard, folders } = props;
+  const exiting = props.exiting ?? false;
   const shellProps = {
     progress: props.progress,
     headerText: props.headerText,
     exitLabel: "Exit review",
+    exiting,
     onExit: props.onExit,
   };
 
@@ -142,6 +147,7 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
       actions={
         <SessionCardActions
           isPending={props.isPending}
+          disabled={exiting}
           canUndoReview={props.canUndoReview}
           onUndoReview={props.onUndoReview}
           onCopyFlashcard={() => copyReviewCard(currentCard, folders)}
@@ -153,7 +159,12 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
           onDeleteFlashcard={props.onDeleteFlashcard}
         />
       }
-      footer={getSessionFooter(props)}
+      footer={getSessionFooter({
+        revealed: props.revealed,
+        isPending: props.isPending || exiting,
+        onReveal: props.onReveal,
+        onGrade: props.onGrade,
+      })}
       cardOverlay={props.revealed ? <ReviewGradeStamps /> : null}
     >
       <ReviewSessionCardContent
@@ -169,6 +180,7 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
 
 interface SessionCardActionsProps {
   isPending: boolean;
+  disabled?: boolean;
   canUndoReview: boolean;
   studyLaterMarked: boolean;
   onUndoReview: () => void;
@@ -182,6 +194,7 @@ interface SessionCardActionsProps {
 
 function SessionCardActions({
   isPending,
+  disabled = false,
   canUndoReview,
   studyLaterMarked,
   onUndoReview,
@@ -199,7 +212,12 @@ function SessionCardActions({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Open review actions">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Open review actions"
+          disabled={disabled}
+        >
           <MoreVertical className="size-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -236,7 +254,7 @@ function SessionCardActionsPendingButton() {
       aria-busy="true"
       disabled
     >
-      <Loader2 className="size-4 animate-spin" />
+      <Loader2 aria-hidden="true" className="size-4 motion-safe:animate-spin" />
     </Button>
   );
 }
@@ -259,6 +277,7 @@ function getSessionFooter({
       <Button
         size="lg"
         className="h-16 w-full text-base @lg:h-14"
+        disabled={isPending}
         onClick={onReveal}
         aria-keyshortcuts="Enter Space"
       >
@@ -285,6 +304,7 @@ interface ReviewSessionEmptyStateProps {
   saving: boolean;
   isLoadingMoreCards: boolean;
   isPending: boolean;
+  exiting: boolean;
   canUndoReview: boolean;
   onUndoReview: () => void;
   onExit: () => void;
@@ -298,6 +318,7 @@ function ReviewSessionEmptyState({
   saving,
   isLoadingMoreCards,
   isPending,
+  exiting,
   canUndoReview,
   onUndoReview,
   onExit,
@@ -308,7 +329,7 @@ function ReviewSessionEmptyState({
         <Button
           variant="ghost"
           className="absolute top-3 right-4 text-muted-foreground"
-          disabled={isPending}
+          disabled={isPending || exiting}
           onClick={onUndoReview}
         >
           <Undo2 aria-hidden className="size-4" />
@@ -316,15 +337,24 @@ function ReviewSessionEmptyState({
         </Button>
       ) : null}
       {isLoadingMoreCards || saving ? (
-        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          <Loader2 className="mb-3 size-6 motion-safe:animate-spin text-muted-foreground" />
-          <p role="status" className="mb-8 max-w-sm text-muted-foreground">
-            {isLoadingMoreCards
-              ? "Loading more cards…"
-              : "Saving your progress…"}
-          </p>
-          <Button variant="outline" onClick={onExit}>
-            Exit review
+        <div
+          role="status"
+          className="flex flex-1 flex-col items-center justify-center gap-8 px-6 text-center"
+        >
+          <Loader2
+            aria-hidden="true"
+            className="size-6 text-muted-foreground motion-safe:animate-spin"
+          />
+          <span className="sr-only">
+            {isLoadingMoreCards ? "Loading more cards" : "Saving your progress"}
+          </span>
+          <Button
+            variant="outline"
+            disabled={exiting}
+            aria-busy={exiting || undefined}
+            onClick={onExit}
+          >
+            <AsyncButtonContent pending={exiting} idleLabel="Exit review" />
           </Button>
         </div>
       ) : onRetry ? (

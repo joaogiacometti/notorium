@@ -56,7 +56,6 @@ export function DeleteFlashcardDialog({
         </>
       }
       confirmLabel="Delete"
-      pendingLabel="Deleting…"
       confirmVariant="destructive"
       isPending={isPending}
       onConfirm={handleDelete}

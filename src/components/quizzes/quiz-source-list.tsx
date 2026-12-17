@@ -4,7 +4,10 @@ import { queryOptions, type UseQueryResult } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { DocumentIcon } from "@/components/documents/document-kind-icons";
 import { extractPdfText } from "@/components/pdfs/pdf-document-text";
-import { ProgressBar } from "@/components/shared/progress-bar";
+import {
+  IndeterminateProgressBar,
+  ProgressBar,
+} from "@/components/shared/progress-bar";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
@@ -219,11 +222,9 @@ export function QuizSourceList({
   const showBar = material.over || material.share >= METER_VISIBLE_SHARE;
   const statusText =
     material.problem ??
-    (material.reading
-      ? "Reading PDFs…"
-      : showBar
-        ? `${Math.round(material.share * 100)}% of the limit`
-        : null);
+    (!material.reading && showBar
+      ? `${Math.round(material.share * 100)}% of the limit`
+      : null);
 
   return (
     <fieldset aria-labelledby="quiz-material-label" className="space-y-2">
@@ -268,7 +269,9 @@ export function QuizSourceList({
         </ul>
       )}
 
-      {statusText ? (
+      {material.reading && !material.problem ? (
+        <IndeterminateProgressBar label="Reading PDFs" />
+      ) : statusText ? (
         <div className="flex items-center gap-3">
           {showBar ? (
             <ProgressBar
@@ -284,9 +287,6 @@ export function QuizSourceList({
               material.problem && danger.text,
             )}
           >
-            {material.reading && !material.problem ? (
-              <Loader2 className="size-3.5 animate-spin" aria-hidden />
-            ) : null}
             {statusText}
           </p>
         </div>
@@ -401,8 +401,11 @@ function PdfReadStatus({ read }: Readonly<{ read: PdfRead | undefined }>) {
   if (read.status === "reading") {
     return (
       <span role="status" className="pr-3">
-        <Loader2 className="size-4 animate-spin text-muted-foreground" />
-        <span className="sr-only">Reading text…</span>
+        <Loader2
+          aria-hidden="true"
+          className="size-4 motion-safe:animate-spin text-muted-foreground"
+        />
+        <span className="sr-only">Reading text</span>
       </span>
     );
   }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -28,6 +27,7 @@ import {
   CommandInput,
   CommandList,
 } from "@/components/ui/command";
+import { Skeleton } from "@/components/ui/skeleton";
 import { folderOptionsQuery } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
 import { getFolderIdFromPathname } from "@/lib/navigation/folder-path";
@@ -259,12 +259,20 @@ function SearchErrorRow({ onRetry }: Readonly<{ onRetry: () => void }>) {
 /** Shown below the commands while a typed query's first matches load. */
 function SearchingRow() {
   return (
-    <div
-      role="status"
-      className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground"
-    >
-      <Loader2 className="size-4 animate-spin" aria-hidden />
-      Searching…
+    <div role="status" className="space-y-1.5 px-3 py-3">
+      <span className="sr-only">Searching</span>
+      <div className="flex items-center gap-2.5 py-1.5">
+        <Skeleton className="size-4 shrink-0 rounded-sm" />
+        <Skeleton className="h-4 w-44" />
+      </div>
+      <div className="flex items-center gap-2.5 py-1.5">
+        <Skeleton className="size-4 shrink-0 rounded-sm" />
+        <Skeleton className="h-4 w-32" />
+      </div>
+      <div className="flex items-center gap-2.5 py-1.5">
+        <Skeleton className="size-4 shrink-0 rounded-sm" />
+        <Skeleton className="h-4 w-36" />
+      </div>
     </div>
   );
 }

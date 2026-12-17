@@ -22,7 +22,6 @@ interface ActionConfirmationDialogProps {
   /** Block content between the description and the footer. */
   details?: ReactNode;
   confirmLabel: string;
-  pendingLabel: string;
   confirmVariant: ConfirmVariant;
   isPending: boolean;
   onConfirm: () => void;
@@ -39,7 +38,6 @@ type ActionConfirmationFooterProps = Pick<
   ActionConfirmationDialogProps,
   | "cancelLabel"
   | "confirmLabel"
-  | "pendingLabel"
   | "confirmVariant"
   | "isPending"
   | "onConfirm"
@@ -54,7 +52,7 @@ type ActionConfirmationFooterProps = Pick<
  * Renders the shared confirmation shell for action dialogs.
  *
  * @example
- * <ActionConfirmationDialog open={open} onOpenChange={setOpen} title="Delete note" description="Delete this note?" confirmLabel="Delete" pendingLabel="Deleting…" confirmVariant="destructive" isPending={false} onConfirm={deleteNote} />
+ * <ActionConfirmationDialog open={open} onOpenChange={setOpen} title="Delete note" description="Delete this note?" confirmLabel="Delete" confirmVariant="destructive" isPending={false} onConfirm={deleteNote} />
  */
 export function ActionConfirmationDialog({
   open,
@@ -130,7 +128,6 @@ function ActionConfirmationFooter({
 
 function ActionConfirmButton({
   confirmLabel,
-  pendingLabel,
   confirmVariant,
   isPending,
   onConfirm,
@@ -147,11 +144,11 @@ function ActionConfirmButton({
       data-testid={confirmTestId}
       onClick={onConfirm}
       disabled={isPending || confirmDisabled}
+      aria-busy={isPending || undefined}
     >
       <AsyncButtonContent
         pending={isPending}
         idleLabel={confirmLabel}
-        pendingLabel={pendingLabel}
         idleIcon={confirmIcon}
       />
     </Button>

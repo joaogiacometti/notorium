@@ -1,6 +1,7 @@
 import {
   FileUp,
   FolderPlus,
+  Ghost,
   Keyboard,
   LaptopMinimal,
   type LucideIcon,
@@ -133,6 +134,14 @@ export const searchCommands: SearchCommand[] = [
     keywords: ["theme", "appearance", "dark", "night"],
     icon: Moon,
     action: { kind: "theme", theme: "dark" },
+  },
+  {
+    id: "theme-halloween",
+    label: "Theme: Halloween",
+    group: "Settings",
+    keywords: ["theme", "appearance", "halloween", "spooky", "pumpkin", "dark"],
+    icon: Ghost,
+    action: { kind: "theme", theme: "halloween" },
   },
   {
     id: "theme-system",

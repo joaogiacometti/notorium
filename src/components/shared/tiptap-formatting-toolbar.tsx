@@ -14,6 +14,7 @@ import {
   List,
   ListChecks,
   ListOrdered,
+  Loader2,
   Quote,
   SquareCode,
   Table2,
@@ -166,7 +167,11 @@ export function TiptapFormattingToolbar({
     },
     {
       label: imageUploadPending ? "Uploading image" : "Image",
-      icon: <ImagePlus />,
+      icon: imageUploadPending ? (
+        <Loader2 aria-hidden="true" className="motion-safe:animate-spin" />
+      ) : (
+        <ImagePlus />
+      ),
       group: "insert",
       disabled: imageUploadPending,
       run: onSelectImage,

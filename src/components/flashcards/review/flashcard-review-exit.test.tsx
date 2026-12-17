@@ -1,7 +1,10 @@
 import { act, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { reviewFlashcard } from "@/app/actions/flashcard-review";
 import {
+  createDeferred,
   makeCard,
   makeReviewState,
 } from "@/components/flashcards/review/flashcard-review-client-test-support";
@@ -72,6 +75,18 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+vi.mock("@/app/actions/flashcard-review", () => ({
+  reviewFlashcard: vi.fn(),
+  undoFlashcardReview: vi.fn(),
+}));
+
+vi.mock("sonner", () => ({
+  toast: {
+    error: vi.fn(),
+    success: vi.fn(),
+  },
+}));
+
 vi.mock("@/lib/read-api/flashcards", () => ({
   fetchFlashcardReviewState: vi.fn(),
 }));
@@ -99,13 +114,28 @@ vi.mock("@/components/flashcards/dialogs/reset-flashcard-dialog", () => ({
 
 vi.mock("@/components/flashcards/review/review-session-screen", () => ({
   ReviewSessionScreen: ({
+    currentCard,
+    exiting,
+    onRetry,
+    onGrade,
     onExit,
     onDeleteFlashcard,
   }: {
+    currentCard?: { id: string } | null;
+    exiting?: boolean;
+    onRetry?: () => void;
+    onGrade: (grade: "good") => void;
     onExit: () => void;
     onDeleteFlashcard: () => void;
   }) => (
-    <div>
+    <div
+      data-current-card-id={currentCard?.id}
+      data-exiting={exiting ? "true" : "false"}
+      data-has-retry={onRetry ? "true" : "false"}
+    >
+      <button type="button" onClick={() => onGrade("good")}>
+        Grade good
+      </button>
       <button type="button" onClick={onDeleteFlashcard}>
         Delete card
       </button>
@@ -121,6 +151,7 @@ vi.mock("@/components/shortcuts/shortcuts-suspension-context", () => ({
 }));
 
 const getFlashcardReviewStateMock = vi.mocked(fetchFlashcardReviewState);
+const reviewFlashcardMock = vi.mocked(reviewFlashcard);
 
 describe("FlashcardReviewSession exit navigation", () => {
   let container: HTMLDivElement;
@@ -155,8 +186,15 @@ describe("FlashcardReviewSession exit navigation", () => {
 
   async function openReviewFrom(
     previousPathname: string,
-    options?: { reviewSearch?: string; folderId?: string },
+    options?: {
+      reviewSearch?: string;
+      folderId?: string;
+      cards?: ReturnType<typeof makeCard>[];
+      dueCount?: number;
+    },
   ) {
+    const cards = options?.cards ?? [makeCard("card-1")];
+    const dueCount = options?.dueCount ?? cards.length;
     router.setLocation(previousPathname);
     await act(async () => {
       root.render(
@@ -174,7 +212,7 @@ describe("FlashcardReviewSession exit navigation", () => {
         <QueryProvider>
           <ReviewReturnProvider>
             <FlashcardReviewSession
-              initialState={makeReviewState(1, [makeCard("card-1")])}
+              initialState={makeReviewState(dueCount, cards)}
               folders={[]}
               folderId={options?.folderId}
             />
@@ -190,6 +228,111 @@ describe("FlashcardReviewSession exit navigation", () => {
 
     expect(router.backCalls).toBe(1);
     expect(router.replacedHrefs).toEqual([]);
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("confirms saved reviews with a toast when exiting mid-session", async () => {
+    reviewFlashcardMock.mockResolvedValue({
+      success: true,
+      reviewedCardId: "card-1",
+      reviewLogId: "review-log-1",
+      flashcard: {
+        ...makeCard("card-1"),
+        dueAt: new Date("2099-01-01T00:00:00.000Z"),
+      },
+    });
+    await openReviewFrom("/home", {
+      cards: [makeCard("card-1"), makeCard("card-2")],
+    });
+
+    await act(async () => clickButton("Grade good"));
+    await act(async () => clickButton("Exit session"));
+
+    expect(toast.success).toHaveBeenCalledWith("1 review saved.");
+    expect(router.backCalls).toBe(1);
+  });
+
+  it("confirms saved reviews when exiting from a paused refill failure", async () => {
+    reviewFlashcardMock.mockResolvedValue({
+      success: true,
+      reviewedCardId: "card-1",
+      reviewLogId: "review-log-1",
+      flashcard: {
+        ...makeCard("card-1"),
+        dueAt: new Date("2099-01-01T00:00:00.000Z"),
+      },
+    });
+    getFlashcardReviewStateMock.mockRejectedValue(new Error("Offline"));
+    await openReviewFrom("/home", {
+      cards: [makeCard("card-1")],
+      dueCount: 3,
+    });
+
+    await act(async () => clickButton("Grade good"));
+    await vi.waitFor(() => {
+      expect(
+        document.body
+          .querySelector("[data-has-retry]")
+          ?.getAttribute("data-has-retry"),
+      ).toBe("true");
+    });
+    await act(async () => clickButton("Exit session"));
+
+    expect(toast.success).toHaveBeenCalledWith("1 review saved.");
+    expect(router.backCalls).toBe(1);
+  });
+
+  it("stays quiet when exiting after seeing all caught up", async () => {
+    reviewFlashcardMock.mockResolvedValue({
+      success: true,
+      reviewedCardId: "card-1",
+      reviewLogId: "review-log-1",
+      flashcard: {
+        ...makeCard("card-1"),
+        dueAt: new Date("2099-01-01T00:00:00.000Z"),
+      },
+    });
+    await openReviewFrom("/home", { cards: [makeCard("card-1")] });
+
+    await act(async () => clickButton("Grade good"));
+    await vi.waitFor(() => {
+      expect(document.body.querySelector("[data-current-card-id]")).toBeNull();
+    });
+    await act(async () => clickButton("Exit session"));
+
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(router.backCalls).toBe(1);
+  });
+
+  it("shows exiting state while writes settle and cancels exit if a pending write fails", async () => {
+    const save = createDeferred<Awaited<ReturnType<typeof reviewFlashcard>>>();
+    reviewFlashcardMock.mockReturnValue(save.promise);
+    await openReviewFrom("/home", {
+      cards: [makeCard("card-1"), makeCard("card-2")],
+    });
+
+    await act(async () => clickButton("Grade good"));
+    await act(async () => clickButton("Exit session"));
+    expect(
+      document.body
+        .querySelector("[data-exiting]")
+        ?.getAttribute("data-exiting"),
+    ).toBe("true");
+    expect(router.backCalls).toBe(0);
+
+    await act(async () => {
+      save.resolve({ success: false, errorCode: "flashcards.notFound" });
+      await save.promise;
+    });
+
+    expect(
+      document.body
+        .querySelector("[data-exiting]")
+        ?.getAttribute("data-exiting"),
+    ).toBe("false");
+    expect(router.backCalls).toBe(0);
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledTimes(1);
   });
 
   it("falls back to flashcards instead of returning to a card deleted during review", async () => {

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { ReviewSessionDialogs } from "@/components/flashcards/review/review-session-dialogs";
 import { ReviewSessionScreen } from "@/components/flashcards/review/review-session-screen";
 import { useFlashcardReviewController } from "@/components/flashcards/review/use-flashcard-review-controller";
@@ -40,6 +41,7 @@ export function FlashcardReviewSession({
   const shortcutsSuspended = useShortcutsDialogOpen();
   const [exitRequested, setExitRequested] = useState(false);
   const hasExitedRef = useRef(false);
+  const showSavedToastOnExitRef = useRef(false);
   const deletedCardIdsRef = useRef(new Set<string>());
   const {
     revealed,
@@ -58,8 +60,16 @@ export function FlashcardReviewSession({
     initialState,
     folderId,
     resetCardViewState,
+    onWriteError: () => setExitRequested(false),
   });
-  const { reviewState, currentCard, nextCard, hasPendingWrites } = controller;
+  const {
+    reviewState,
+    currentCard,
+    nextCard,
+    hasPendingWrites,
+    savedReviews,
+    isLoadingMoreCards,
+  } = controller;
   const { dueCount } = reviewState.summary;
   // The session's size: what was due on entry, grown if the queue outgrows
   // it. Progress is the share done, so the bar starts empty however large the
@@ -68,12 +78,32 @@ export function FlashcardReviewSession({
   if (dueCount > sessionSize) setSessionSize(dueCount);
   usePreloadCardImages(currentCard, nextCard);
 
+  function requestExit() {
+    if (exitRequested) return;
+    // Only toast on exit when the learner hasn't already seen the "All caught up"
+    // summary screen (mid-session exit, refill error, or exiting while a write lands).
+    const isAllCaughtUp =
+      currentCard === null &&
+      !hasPendingWrites &&
+      !isLoadingMoreCards &&
+      controller.retryRefill === undefined;
+    showSavedToastOnExitRef.current = !isAllCaughtUp;
+    setExitRequested(true);
+  }
+
   useEffect(() => {
     if (!exitRequested || hasPendingWrites || hasExitedRef.current) {
       return;
     }
 
     hasExitedRef.current = true;
+    if (showSavedToastOnExitRef.current && savedReviews > 0) {
+      toast.success(
+        savedReviews === 1
+          ? "1 review saved."
+          : `${savedReviews} reviews saved.`,
+      );
+    }
     const target = getReviewExitTarget({
       folderId,
       deletedCardIds: deletedCardIdsRef.current,
@@ -83,7 +113,14 @@ export function FlashcardReviewSession({
     } else {
       router.replace(target.href);
     }
-  }, [exitRequested, hasPendingWrites, router, folderId, getReviewExitTarget]);
+  }, [
+    exitRequested,
+    hasPendingWrites,
+    savedReviews,
+    router,
+    folderId,
+    getReviewExitTarget,
+  ]);
 
   const isPending = controller.isPending || exitRequested;
   const frontSpeech = useFrontSpeech(currentCard);
@@ -107,7 +144,7 @@ export function FlashcardReviewSession({
     onArchive: controller.handleArchive,
     onSpeak: frontSpeech.status === "ready" ? frontSpeech.speak : undefined,
     onGrade: handleGrade,
-    onExit: () => setExitRequested(true),
+    onExit: requestExit,
   });
 
   return (
@@ -119,19 +156,20 @@ export function FlashcardReviewSession({
         progress={sessionSize > 0 ? (sessionSize - dueCount) / sessionSize : 0}
         revealed={revealed}
         frontSpeech={frontSpeech}
-        isPending={isPending}
+        isPending={controller.isPending}
+        exiting={exitRequested}
         onReveal={() => setRevealed(true)}
         onGrade={handleGrade}
         canUndoReview={controller.canUndoReview}
-        savedReviews={controller.savedReviews}
+        savedReviews={savedReviews}
         recoveredCards={controller.recoveredCards}
         gradeCounts={controller.gradeCounts}
         lastRating={controller.lastRating}
         onRetry={controller.retryRefill}
         saving={hasPendingWrites}
-        isLoadingMoreCards={controller.isLoadingMoreCards}
+        isLoadingMoreCards={isLoadingMoreCards}
         onUndoReview={controller.handleUndoReview}
-        onExit={() => setExitRequested(true)}
+        onExit={requestExit}
         onEditFlashcard={() => setEditing(true)}
         editing={editing}
         onStopEditing={() => setEditing(false)}

@@ -94,7 +94,7 @@ describe("AssistantLibraryResults", () => {
       input,
     });
 
-    expect(container.textContent).toBe("Searching your library…");
+    expect(container.textContent).toBe("Searching your library");
   });
 
   it("renders nothing when nothing matched", () => {

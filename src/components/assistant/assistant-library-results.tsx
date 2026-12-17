@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { LibraryHit } from "@/features/assistant/library-search-contract";
 import type { AssistantLibrarySearchPart } from "@/features/assistant/types";
 import { getLibraryHitHref } from "@/features/assistant/utils";
@@ -38,7 +39,17 @@ export function AssistantLibraryResults({
     search.state === "input-available"
   ) {
     return (
-      <p className="text-xs text-muted-foreground">Searching your library…</p>
+      <div role="status" className="space-y-1.5 py-1">
+        <span className="sr-only">Searching your library</span>
+        <div className="flex items-center gap-2">
+          <Skeleton className="size-3.5 shrink-0 rounded-sm" />
+          <Skeleton className="h-3.5 w-40" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton className="size-3.5 shrink-0 rounded-sm" />
+          <Skeleton className="h-3.5 w-28" />
+        </div>
+      </div>
     );
   }
 

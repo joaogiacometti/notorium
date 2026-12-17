@@ -148,12 +148,12 @@ export function SignupForm({
               type="submit"
               form="form-signup"
               disabled={isSubmitting}
+              aria-busy={isSubmitting || undefined}
               className="w-full"
             >
               <AsyncButtonContent
                 pending={isSubmitting}
                 idleLabel="Create account"
-                pendingLabel="Creating account…"
               />
             </Button>
           </Field>

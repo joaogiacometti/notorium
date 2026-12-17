@@ -58,7 +58,6 @@ export function ResetFlashcardDialog({
         </>
       }
       confirmLabel="Reset"
-      pendingLabel="Resetting…"
       confirmVariant="default"
       isPending={isPending}
       onConfirm={handleReset}

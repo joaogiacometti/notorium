@@ -47,8 +47,8 @@ export function AssistantMessageList({
   const lastMessage = messages.at(-1);
   const busy = isAssistantReplyInFlight(status);
   // The reply exists before its first token arrives, and a finished search is
-  // followed by another model step; until text streams in, it reads as
-  // "Thinking…" rather than a stalled chat.
+  // followed by another model step; until text streams in, show a thinking
+  // indicator rather than a stalled chat.
   const awaitingFirstToken =
     status === "submitted" ||
     (status === "streaming" &&
@@ -140,7 +140,23 @@ export function AssistantMessageList({
           </div>
         ))}
       {awaitingFirstToken ? (
-        <p className="text-xs text-muted-foreground">Thinking…</p>
+        <div role="status" className="flex items-center gap-1.5 py-2">
+          <span className="sr-only">Thinking</span>
+          <span
+            aria-hidden="true"
+            className="loading-dot size-1.5 rounded-full bg-muted-foreground/70"
+          />
+          <span
+            aria-hidden="true"
+            style={{ animationDelay: "150ms" }}
+            className="loading-dot size-1.5 rounded-full bg-muted-foreground/70"
+          />
+          <span
+            aria-hidden="true"
+            style={{ animationDelay: "300ms" }}
+            className="loading-dot size-1.5 rounded-full bg-muted-foreground/70"
+          />
+        </div>
       ) : null}
       <div ref={endRef} />
     </div>

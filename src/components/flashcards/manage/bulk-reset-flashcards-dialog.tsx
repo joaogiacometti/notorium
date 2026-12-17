@@ -52,7 +52,6 @@ export function BulkResetFlashcardsDialog({
       title="Reset flashcards"
       description={descriptionText}
       confirmLabel="Reset"
-      pendingLabel="Resetting…"
       confirmVariant="default"
       isPending={isPending}
       onConfirm={handleReset}

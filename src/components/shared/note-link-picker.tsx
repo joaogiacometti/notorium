@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { SuggestionProps } from "@tiptap/suggestion";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Skeleton } from "@/components/ui/skeleton";
 import { libraryKeys } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
 import type {
@@ -137,9 +138,23 @@ export function NoteLinkPicker({
             </span>
           </button>
         ))
+      ) : typedQuery.length >= LIMITS.searchQueryMin &&
+        !search.isError &&
+        search.isFetching ? (
+        <div role="status" className="space-y-1 px-2 py-1.5">
+          <span className="sr-only">Searching notes</span>
+          <div className="space-y-1.5 py-1">
+            <Skeleton className="h-3.5 w-32" />
+            <Skeleton className="h-3 w-20" />
+          </div>
+          <div className="space-y-1.5 py-1">
+            <Skeleton className="h-3.5 w-28" />
+            <Skeleton className="h-3 w-16" />
+          </div>
+        </div>
       ) : (
         <p className="px-2 py-1.5 text-xs text-muted-foreground">
-          {getPickerStatus(typedQuery, search.isError, search.isFetching)}
+          {getPickerStatus(typedQuery, search.isError)}
         </p>
       )}
     </div>,
@@ -147,12 +162,8 @@ export function NoteLinkPicker({
   );
 }
 
-function getPickerStatus(
-  query: string,
-  failed: boolean,
-  fetching: boolean,
-): string {
+function getPickerStatus(query: string, failed: boolean): string {
   if (query.length < LIMITS.searchQueryMin) return "Type to find a note";
   if (failed) return "Couldn't search notes. Keep typing to try again.";
-  return fetching ? "Searching…" : "No matching notes";
+  return "No matching notes";
 }

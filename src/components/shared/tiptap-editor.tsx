@@ -3,7 +3,6 @@
 import Placeholder from "@tiptap/extension-placeholder";
 import Typography from "@tiptap/extension-typography";
 import { type Editor, EditorContent, useEditor } from "@tiptap/react";
-import { Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   type LinkDialogState,
@@ -18,6 +17,7 @@ import {
   NoteLinkPicker,
   useNoteLinkPicker,
 } from "@/components/shared/note-link-picker";
+import { IndeterminateProgressBar } from "@/components/shared/progress-bar";
 import {
   EDITOR_ROOT_ATTRIBUTE,
   focusToolbarOnShortcut,
@@ -293,15 +293,10 @@ export function TiptapEditor({
       )}
     >
       {isImageUploadPending ? (
-        <div
-          className={cn(
-            "flex items-center gap-2 text-sm text-muted-foreground",
-            bare ? "pb-2" : "border-b px-3 py-2",
-          )}
-        >
-          <Loader2 className="size-4 animate-spin" />
-          <span>Uploading image…</span>
-        </div>
+        <IndeterminateProgressBar
+          label="Uploading image"
+          className="rounded-none"
+        />
       ) : null}
       {editor && !bare ? (
         <TiptapFormattingToolbar

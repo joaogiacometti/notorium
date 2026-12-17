@@ -6,6 +6,7 @@ import type {
   FlashcardTriage,
   TriageEntry,
 } from "@/components/flashcards/manage/use-flashcard-triage";
+import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { Button } from "@/components/ui/button";
 import {
   suggestionCards,
@@ -185,9 +186,13 @@ function DecisionLine({
           variant="outline"
           size="xs"
           disabled={entry.saving || entry.opening}
+          aria-busy={entry.saving || entry.opening || undefined}
           onClick={onAccept}
         >
-          {entry.opening ? "Drafting…" : acceptLabel}
+          <AsyncButtonContent
+            pending={entry.saving || entry.opening}
+            idleLabel={acceptLabel}
+          />
         </Button>
       </div>
     </div>

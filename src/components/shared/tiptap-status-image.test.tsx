@@ -64,7 +64,7 @@ describe("read-only document images", () => {
   it("hold their place until the image loads", async () => {
     await renderDocument();
 
-    expect(statusText()).toBe("Loading image…");
+    expect(statusText()).toBe("Loading image");
     expect(isImageShown()).toBe(false);
     expect(image().getAttribute("src")).toBe(IMAGE_SRC);
 
@@ -89,7 +89,7 @@ describe("read-only document images", () => {
         ?.click();
     });
 
-    expect(statusText()).toBe("Loading image…");
+    expect(statusText()).toBe("Loading image");
     expect(image()).not.toBe(failedRequest);
 
     await finish("load");

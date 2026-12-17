@@ -1,5 +1,6 @@
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { editFlashcard } from "@/app/actions/flashcards";
 import { ReviewCardEditor } from "@/components/flashcards/review/review-card-editor";
@@ -123,6 +124,7 @@ describe("ReviewCardEditor", () => {
       }),
     );
     expect(onSaved).toHaveBeenCalledWith(saved);
+    expect(toast.success).toHaveBeenCalledWith("Flashcard saved.");
   });
 
   it("closes on Cancel without saving when nothing changed", async () => {

@@ -286,12 +286,12 @@ describe("study assistant", () => {
     expect(container.querySelector('[data-testid="rich-reply"]')).toBeNull();
   });
 
-  it("keeps showing Thinking… after a finished search until the reply text arrives", async () => {
+  it("keeps showing thinking status after a finished search until the reply text arrives", async () => {
     await renderPanel(new FakeAssistantChatTransport().searchThenWait());
 
     await sendMessage("Find my notes on derivatives");
 
-    expect(container.textContent).toContain("Thinking…");
+    expect(container.textContent).toContain("Thinking");
   });
 
   it("shows clickable choices under the question and prevents duplicate or stale answers", async () => {

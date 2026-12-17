@@ -125,8 +125,11 @@ export function CreateQuizDialog({
     if (!sources.data) {
       return (
         <div role="status" className="flex justify-center py-8">
-          <Loader2 className="size-5 animate-spin text-muted-foreground" />
-          <span className="sr-only">Loading material…</span>
+          <Loader2
+            aria-hidden="true"
+            className="size-5 motion-safe:animate-spin text-muted-foreground"
+          />
+          <span className="sr-only">Loading material</span>
         </div>
       );
     }
@@ -311,7 +314,6 @@ function CreateQuizForm({
         <FormDialogFooter
           pending={false}
           idleLabel="Generate quiz"
-          pendingLabel="Generating…"
           disabled={!material.canGenerate}
         />
       </FieldGroup>

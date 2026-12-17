@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type ReactNode, useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { editFlashcard } from "@/app/actions/flashcards";
 import { useActiveFlashcardEditor } from "@/components/assistant/use-active-flashcard-editor";
 import { useFlashcardDialogState } from "@/components/flashcards/dialogs/use-flashcard-dialog-state";
@@ -60,7 +61,10 @@ export function ReviewCardEditor({
     form,
     onSubmitAction: (values) => editFlashcard({ ...values, id: card.id }),
     onSuccess: async (flashcard) => {
-      if (flashcard) await onSaved(flashcard);
+      if (flashcard) {
+        await onSaved(flashcard);
+        toast.success("Flashcard saved.");
+      }
     },
     getSuccessValues: (values) => values,
     closeOnSuccess: true,
@@ -136,13 +140,10 @@ export function ReviewCardEditor({
         form={formId}
         size="lg"
         disabled={saveBlocked}
+        aria-busy={session.isSubmitting || undefined}
         aria-keyshortcuts="Control+Enter Meta+Enter"
       >
-        <AsyncButtonContent
-          pending={session.isSubmitting}
-          idleLabel="Save"
-          pendingLabel="Saving…"
-        />
+        <AsyncButtonContent pending={session.isSubmitting} idleLabel="Save" />
       </Button>
     </div>
   );

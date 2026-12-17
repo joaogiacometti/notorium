@@ -51,7 +51,13 @@ function AutosaveHarness({
   });
   return (
     <button type="button" onClick={saving.retry}>
-      {saving.hasError ? "Retry" : saving.isSaving ? "Saving" : "Ready"}
+      {saving.hasError
+        ? "Retry"
+        : saving.isSaving
+          ? "Saving"
+          : saving.isSaved
+            ? "Saved"
+            : "Ready"}
     </button>
   );
 }
@@ -149,6 +155,24 @@ it("keeps failed content dirty and retries without another edit", async () => {
   persistence.fail = false;
   await act(async () => container.querySelector("button")?.click());
   expect(persistence.writes).toEqual(["latest", "latest"]);
+  expect(container.textContent).toBe("Saved");
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000);
+  });
+  expect(container.textContent).toBe("Ready");
+});
+
+it("briefly marks saved after a save and clears immediately on a new edit", async () => {
+  await renderDraft("first");
+  await advanceAutosave();
+  expect(container.textContent).toBe("Saved");
+  await renderDraft("second");
+  expect(container.textContent).toBe("Ready");
+  await advanceAutosave();
+  expect(container.textContent).toBe("Saved");
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000);
+  });
   expect(container.textContent).toBe("Ready");
 });
 

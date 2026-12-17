@@ -210,7 +210,7 @@ describe("CreateQuizDialog", () => {
     await vi.waitFor(() => expect(pdfReads.urls).toHaveLength(1));
 
     expect(pdfReads.urls).toEqual(["/files/p1"]);
-    expect(document.body.textContent).toContain("Reading PDFs…");
+    expect(document.body.textContent).toContain("Reading PDFs");
     expect(button("Generate quiz").disabled).toBe(true);
 
     await act(async () => pdfReads.resolve?.("The chain rule."));

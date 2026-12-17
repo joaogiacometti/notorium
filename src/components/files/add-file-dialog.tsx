@@ -244,11 +244,7 @@ export function AddFileDialog({
               )}
             />
             {isUploading ? <UploadProgressBar percentage={progress} /> : null}
-            <FormDialogFooter
-              pending={isUploading}
-              idleLabel="Upload file"
-              pendingLabel="Uploading…"
-            />
+            <FormDialogFooter pending={isUploading} idleLabel="Upload file" />
           </FieldGroup>
         </form>
       </DialogContent>

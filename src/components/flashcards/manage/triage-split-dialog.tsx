@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   DraftedCardList,
   DraftedCardsError,
@@ -60,7 +61,12 @@ export function TriageSplitDialog({
     leftOut,
     save: onSave,
     // Closed first: the refresh need not wait on this dialog's queries.
-    onSaved: async () => {
+    onSaved: async (cards) => {
+      toast.success(
+        cards.length === 1
+          ? "Flashcard rewritten."
+          : `Split into ${cards.length} cards.`,
+      );
       onSaved();
       await invalidateFlashcardViews(queryClient);
     },
@@ -102,7 +108,6 @@ export function TriageSplitDialog({
           <FormDialogFooter
             pending={saving}
             idleLabel={batch.createLabel}
-            pendingLabel="Creating…"
             disabled={batch.kept === 0}
           />
         </form>

@@ -45,3 +45,33 @@ export function ProgressBar({
     </div>
   );
 }
+
+interface IndeterminateProgressBarProps {
+  /** Screen-reader status text describing the background work. */
+  label: string;
+  className?: string;
+}
+
+/**
+ * Slim indeterminate bar for background uploads and file reads when exact
+ * progress is unknown. Reduced-motion users see a calm static tint.
+ *
+ * @example <IndeterminateProgressBar label="Uploading image" />
+ */
+export function IndeterminateProgressBar({
+  label,
+  className,
+}: Readonly<IndeterminateProgressBarProps>) {
+  return (
+    <div
+      role="status"
+      className={cn("h-1 overflow-hidden rounded-full bg-border/70", className)}
+    >
+      <span className="sr-only">{label}</span>
+      <div
+        aria-hidden="true"
+        className="indeterminate-bar h-full w-full rounded-full bg-primary/80 opacity-45 motion-safe:opacity-100"
+      />
+    </div>
+  );
+}

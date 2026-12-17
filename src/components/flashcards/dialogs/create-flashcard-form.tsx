@@ -42,13 +42,11 @@ interface CreateFlashcardFormProps<TValues extends FlashcardFormValues> {
 
 export interface SubmitLabels {
   idle: string;
-  pending: string;
   saved: string;
 }
 
 const createLabels: SubmitLabels = {
   idle: "Create",
-  pending: "Creating…",
   saved: "Created",
 };
 
@@ -149,6 +147,7 @@ export function CreateFlashcardForm<TValues extends FlashcardFormValues>({
             type="submit"
             form={formId}
             disabled={submitBlocked}
+            aria-busy={isSubmitting || undefined}
             aria-keyshortcuts="Control+Enter Meta+Enter"
             className={cn(
               isSaved &&
@@ -158,7 +157,6 @@ export function CreateFlashcardForm<TValues extends FlashcardFormValues>({
             <AsyncButtonContent
               pending={isSubmitting}
               idleLabel={submitLabels.idle}
-              pendingLabel={submitLabels.pending}
               saved={isSaved}
               savedLabel={submitLabels.saved}
             />

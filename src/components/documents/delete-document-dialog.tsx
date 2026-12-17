@@ -63,7 +63,6 @@ export function DeleteDocumentDialog({
         </>
       }
       confirmLabel="Delete"
-      pendingLabel="Deleting…"
       confirmVariant="destructive"
       isPending={isPending}
       onConfirm={handleDelete}

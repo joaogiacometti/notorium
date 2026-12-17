@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TriageSplitDialog } from "@/components/flashcards/manage/triage-split-dialog";
 import type { TriageSuggestion } from "@/features/flashcard-triage/contract";
@@ -12,6 +13,8 @@ import { testDocument } from "@/test/document";
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
 };
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 // Read-only faces as plain text; the editor itself is not under test.
 vi.mock("@/components/shared/tiptap-renderer", () => ({
@@ -119,6 +122,7 @@ describe("TriageSplitDialog", () => {
 
     expect(onSave).toHaveBeenCalledWith([drafts[0], drafts[2]]);
     expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(toast.success).toHaveBeenCalledWith("Split into 2 cards.");
   });
 
   it("saves the drafts as they were edited", async () => {

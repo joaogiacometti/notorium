@@ -118,11 +118,7 @@ export function RenameDocumentDialog({
                 </Field>
               )}
             />
-            <FormDialogFooter
-              pending={isSubmitting}
-              idleLabel="Save title"
-              pendingLabel="Saving…"
-            />
+            <FormDialogFooter pending={isSubmitting} idleLabel="Save title" />
           </FieldGroup>
         </form>
       </DialogContent>

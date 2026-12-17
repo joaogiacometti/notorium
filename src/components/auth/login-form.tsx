@@ -139,13 +139,10 @@ export function LoginForm({
               type="submit"
               form="form-login"
               disabled={isSubmitting}
+              aria-busy={isSubmitting || undefined}
               className="w-full"
             >
-              <AsyncButtonContent
-                pending={isSubmitting}
-                idleLabel="Sign in"
-                pendingLabel="Signing in…"
-              />
+              <AsyncButtonContent pending={isSubmitting} idleLabel="Sign in" />
             </Button>
           </Field>
         </FieldGroup>

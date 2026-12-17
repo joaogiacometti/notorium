@@ -6,9 +6,10 @@ import {
   type ReactNodeViewProps,
   ReactNodeViewRenderer,
 } from "@tiptap/react";
-import { ImageOff, Loader2 } from "lucide-react";
+import { ImageOff } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type ImageStatus = "loading" | "loaded" | "failed";
 
@@ -82,33 +83,24 @@ function StatusImageAttempt({
         onLoad={() => setStatus("loaded")}
         onError={() => setStatus("failed")}
       />
-      {status === "loaded" ? null : (
+      {status === "loaded" ? null : status === "loading" ? (
+        <div role="status" className="w-full">
+          <span className="sr-only">Loading image</span>
+          <Skeleton className="h-40 w-full rounded-md" />
+        </div>
+      ) : (
         <div
           role="status"
           className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-md border border-border bg-muted/30 px-4 text-center text-sm text-muted-foreground"
         >
-          {status === "loading" ? (
-            <>
-              <Loader2 aria-hidden="true" className="size-5 animate-spin" />
-              Loading image…
-            </>
-          ) : (
-            <>
-              <ImageOff aria-hidden="true" className="size-5" />
-              <span>Couldn't load this image.</span>
-              {/* Without a source there is nothing to request again. */}
-              {src ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={onRetry}
-                >
-                  Retry
-                </Button>
-              ) : null}
-            </>
-          )}
+          <ImageOff aria-hidden="true" className="size-5" />
+          <span>Couldn't load this image.</span>
+          {/* Without a source there is nothing to request again. */}
+          {src ? (
+            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+              Retry
+            </Button>
+          ) : null}
         </div>
       )}
     </>

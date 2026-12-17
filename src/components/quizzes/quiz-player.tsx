@@ -333,10 +333,14 @@ export function QuizPlayer({
                 {isLast ? "Finish" : "Skip"}
               </Button>
             )}
-            <Button type="button" disabled={!canCheck} onClick={checkCurrent}>
+            <Button
+              type="button"
+              disabled={!canCheck}
+              aria-busy={isGradingCurrent || undefined}
+              onClick={checkCurrent}
+            >
               <AsyncButtonContent
                 pending={isGradingCurrent}
-                pendingLabel="Checking…"
                 idleLabel={currentGrade ? "Check again" : "Check"}
                 idleIcon={<Check className="size-4" />}
               />
@@ -368,7 +372,6 @@ export function QuizPlayer({
         title="Finish quiz"
         description={`${unanswered} ${unanswered === 1 ? "question is" : "questions are"} ${hasUncheckedWriting ? "unanswered or unchecked" : "unanswered"} and will count as wrong.`}
         confirmLabel="Finish"
-        pendingLabel="Finishing…"
         confirmVariant="default"
         isPending={false}
         onConfirm={finish}
@@ -382,7 +385,6 @@ export function QuizPlayer({
         title="Leave quiz"
         description="Answers aren't saved, so leaving ends this attempt."
         confirmLabel="Leave"
-        pendingLabel="Leaving…"
         confirmVariant="destructive"
         isPending={false}
         onConfirm={() => {

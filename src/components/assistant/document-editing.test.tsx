@@ -275,10 +275,10 @@ describe("document proposal lifecycle", () => {
     await click("Send");
     expect(read("messages")).toContain('"state":"output-error"');
     expect(container.textContent).not.toContain("could not be prepared");
-    expect(container.textContent).toContain("Thinking…");
+    expect(container.textContent).toContain("Thinking");
     await act(async () => transport.finishReply());
     expect(container.textContent).not.toContain("could not be prepared");
-    expect(container.textContent).not.toContain("Thinking…");
+    expect(container.textContent).not.toContain("Thinking");
     expect(container.textContent).toContain("Accept changes");
     await click("Accept changes");
     expect(read("values")).toContain("Improved explanation");

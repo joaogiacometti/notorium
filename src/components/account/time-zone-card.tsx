@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { updateTimeZone } from "@/app/actions/account";
@@ -107,16 +108,22 @@ export function TimeZoneCard({
             <button
               type="button"
               aria-label={`Time zone: ${timeZone}`}
+              aria-busy={saving || undefined}
               disabled={saving}
               className={cn(pickerTriggerClass, "h-9 w-64")}
             >
-              <span className="truncate">
-                {saving ? "Saving…" : zoneLabel(timeZone)}
-              </span>
+              <span className="truncate">{zoneLabel(timeZone)}</span>
               <span className="ml-auto text-xs font-normal text-muted-foreground">
                 {utcOffset(timeZone, now)}
               </span>
-              <PickerChevron />
+              {saving ? (
+                <Loader2
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted-foreground motion-safe:animate-spin"
+                />
+              ) : (
+                <PickerChevron />
+              )}
             </button>
           </PopoverTrigger>
           <PopoverPortal>

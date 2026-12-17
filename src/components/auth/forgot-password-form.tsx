@@ -89,12 +89,12 @@ export function ForgotPasswordForm({
               type="submit"
               form="form-forgot-password"
               disabled={isSubmitting}
+              aria-busy={isSubmitting || undefined}
               className="w-full"
             >
               <AsyncButtonContent
                 pending={isSubmitting}
                 idleLabel="Send reset link"
-                pendingLabel="Sending reset link…"
               />
             </Button>
           </Field>

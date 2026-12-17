@@ -347,7 +347,10 @@ describe("PDF reader links", () => {
       'nav[aria-label="Table of contents"]',
     );
     expect(contents?.getAttribute("aria-busy")).toBe("true");
-    expect(contents?.textContent).toContain("Opening section…");
+    const busyEntry = Array.from(
+      contents?.querySelectorAll<HTMLButtonElement>("button") ?? [],
+    ).find((button) => button.textContent?.includes("Nested section"));
+    expect(busyEntry?.getAttribute("aria-busy")).toBe("true");
     expect(
       Array.from(
         contents?.querySelectorAll<HTMLButtonElement>(

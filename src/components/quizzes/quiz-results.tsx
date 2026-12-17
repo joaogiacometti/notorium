@@ -221,7 +221,6 @@ export function QuizResults({
         title={`Remove question ${removeNumber}`}
         description="It is removed from this quiz for every future attempt. This can't be undone."
         confirmLabel="Remove"
-        pendingLabel="Removing…"
         confirmVariant="destructive"
         isPending={removing}
         onConfirm={() => void confirmRemove()}

@@ -15,6 +15,7 @@ import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 interface UseReviewStudyLaterParams {
   readReviewState: () => FlashcardReviewState;
   commitReturnedReviewState: (nextState: FlashcardReviewState) => void;
+  onWriteError?: () => void;
 }
 
 /**
@@ -29,6 +30,7 @@ interface UseReviewStudyLaterParams {
 export function useReviewStudyLater({
   readReviewState,
   commitReturnedReviewState,
+  onWriteError,
 }: UseReviewStudyLaterParams) {
   const queryClient = useQueryClient();
   const [pendingStudyLaterCount, setPendingStudyLaterCount] = useState(0);
@@ -73,6 +75,7 @@ export function useReviewStudyLater({
       setPendingStudyLaterCount((count) => count - 1);
     }
     applyStudyLater(card.id, card.studyLaterAt);
+    onWriteError?.();
   }
 
   return { toggleReviewCardStudyLater, pendingStudyLaterCount };

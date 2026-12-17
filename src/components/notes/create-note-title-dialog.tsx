@@ -179,11 +179,7 @@ export function CreateNoteTitleDialog({
                 </Field>
               )}
             />
-            <FormDialogFooter
-              pending={isSubmitting}
-              idleLabel="Create note"
-              pendingLabel="Creating…"
-            />
+            <FormDialogFooter pending={isSubmitting} idleLabel="Create note" />
           </FieldGroup>
         </form>
       </DialogContent>

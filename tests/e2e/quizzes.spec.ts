@@ -85,7 +85,7 @@ test("generates a quiz from a note and a PDF read in the browser, then takes it"
     await pdfCheckbox.click();
     await expect(pdfCheckbox).toBeChecked();
     // Generate stays disabled until the checked PDF has been read.
-    await expect(dialog.getByText("Reading PDFs…")).toHaveCount(0);
+    await expect(dialog.getByText("Reading PDFs")).toHaveCount(0);
     await dialog.getByRole("button", { name: "Generate quiz" }).click();
     await expect(dialog).toHaveCount(0);
 

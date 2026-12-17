@@ -26,7 +26,6 @@ interface BulkMarkConfirmation {
   title: string;
   description: string;
   confirmLabel: string;
-  pendingLabel: string;
   isPending: boolean;
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
@@ -97,14 +96,12 @@ function buildConfirmationCopy(
         title: "Unarchive flashcards",
         description: `Return ${pluralizeFlashcards(totalCount)} to review.`,
         confirmLabel: "Unarchive",
-        pendingLabel: "Unarchiving…",
       };
     }
     return {
       title: "Archive flashcards",
       description: `Archive ${pluralizeFlashcards(totalCount)}. Archived cards leave review and lose their study later mark.`,
       confirmLabel: "Archive",
-      pendingLabel: "Archiving…",
     };
   }
 
@@ -114,14 +111,12 @@ function buildConfirmationCopy(
       title: "Clear study later",
       description: `Clear the study later mark from ${pluralizeFlashcards(activeCount)}.`,
       confirmLabel: "Clear",
-      pendingLabel: "Clearing…",
     };
   }
   return {
     title: "Mark flashcards for study later",
     description: `Mark ${pluralizeFlashcards(activeCount)} for study later.`,
     confirmLabel: "Study later",
-    pendingLabel: "Saving…",
   };
 }
 

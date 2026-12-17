@@ -72,7 +72,6 @@ export function DeleteAccountDialog({
         />
       }
       confirmLabel="Delete account"
-      pendingLabel="Deleting…"
       confirmVariant="destructive"
       confirmDisabled={password.length === 0}
       isPending={isPending}
