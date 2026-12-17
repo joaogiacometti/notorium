@@ -221,7 +221,7 @@ describe("useFlashcardReviewShortcuts", () => {
     const handlers = await renderHarness(
       <>
         <button type="button">Open review actions</button>
-        <a href="/notes/1">Source note</a>
+        <a href="/flashcards">Flashcards</a>
       </>,
       { revealed: true },
     );

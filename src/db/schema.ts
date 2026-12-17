@@ -274,9 +274,6 @@ export const flashcard = pgTable(
     frontText: text("front_text").notNull().default(""),
     backText: text("back_text").notNull().default(""),
     frontNormalized: text("front_normalized").notNull(),
-    sourceNoteId: text("source_note_id").references(() => note.id, {
-      onDelete: "set null",
-    }),
     back: jsonb("back_document").$type<RichTextDocument>().notNull(),
     state: flashcardStateEnum("state").notNull().default("new"),
     dueAt: timestamp("due_at").defaultNow().notNull(),
@@ -327,7 +324,6 @@ export const flashcard = pgTable(
       .on(table.userId, table.dueAt)
       .where(sql`${table.archivedAt} is null`),
     // ON DELETE SET NULL looks up cards by source; unindexed it scans flashcard.
-    index("flashcard_sourceNoteId_idx").on(table.sourceNoteId),
     index("flashcard_userId_updatedAt_idx").on(table.userId, table.updatedAt),
     index("flashcard_userId_folderId_updatedAt_idx").on(
       table.userId,
@@ -496,10 +492,6 @@ export const quizRelations = relations(quiz, ({ one }) => ({
 }));
 
 export const flashcardRelations = relations(flashcard, ({ one }) => ({
-  sourceNote: one(note, {
-    fields: [flashcard.sourceNoteId],
-    references: [note.id],
-  }),
   folder: one(folder, {
     fields: [flashcard.folderId],
     references: [folder.id],

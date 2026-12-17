@@ -15,7 +15,6 @@ import type {
 } from "@/features/flashcard-review/types";
 import { activeFlashcardFilter } from "@/features/flashcards/active-filter";
 import { readFsrsSettings } from "@/features/flashcards/fsrs/settings-queries";
-import { attachFlashcardSources } from "@/features/flashcards/source-queries";
 import type { FlashcardEntity } from "@/features/flashcards/types";
 import {
   getDescendantFolderIds,
@@ -123,7 +122,6 @@ function buildQueueableFilter(
 }
 
 async function selectDueFlashcards(
-  userId: string,
   scopeFilters: SQL<unknown>[],
   folderPathMap: Map<string, string>,
   now: Date,
@@ -143,10 +141,7 @@ async function selectDueFlashcards(
     )
     .limit(limit);
 
-  return attachFlashcardSources(
-    userId,
-    rows.map((row) => toReviewEntity(row, folderPathMap)),
-  );
+  return rows.map((row) => toReviewEntity(row, folderPathMap));
 }
 
 async function countScopedFlashcards(
@@ -203,7 +198,6 @@ export async function getFlashcardReviewStateForUser(
   );
   const [cards, summary] = await Promise.all([
     selectDueFlashcards(
-      userId,
       scopeFilters,
       folderPathMap,
       now,

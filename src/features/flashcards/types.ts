@@ -1,6 +1,5 @@
 import type { InferSelectModel } from "drizzle-orm";
 import type { flashcard } from "@/db/schema";
-import type { FlashcardSourceLink } from "@/features/flashcards/source-contract";
 import type { RichTextDocument } from "@/lib/editor/document";
 import type {
   ActionErrorResult,
@@ -11,11 +10,7 @@ export type FlashcardEntity = Omit<
   InferSelectModel<typeof flashcard>,
   "frontText" | "backText"
 >;
-/** A stored card plus its resolved source link. */
-type FlashcardWithSourceEntity = FlashcardEntity & {
-  source: FlashcardSourceLink | null;
-};
-export type FlashcardDetailEntity = FlashcardWithSourceEntity & {
+export type FlashcardDetailEntity = FlashcardEntity & {
   folderName: string;
   folderPath: string;
 };

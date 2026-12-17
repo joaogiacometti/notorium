@@ -20,7 +20,6 @@ import {
   FlashcardFolderField,
   useFlashcardFolderPicker,
 } from "@/components/flashcards/shared/flashcard-folder-field";
-import { FlashcardSourceReference } from "@/components/flashcards/shared/flashcard-source-reference";
 import { saveFlashcardsArchived } from "@/components/flashcards/shared/save-flashcard-mark";
 import { toggleStudyLater } from "@/components/flashcards/shared/toggle-study-later";
 import { DetailPageLayout } from "@/components/shared/detail-page-layout";
@@ -119,7 +118,7 @@ export function FlashcardDetail({
     onError: () => toast.error("Could not save the flashcard."),
   });
 
-  const hasMetadata = Boolean(flashcard.source || archivedAt || studyLaterAt);
+  const hasMetadata = Boolean(archivedAt || studyLaterAt);
 
   return (
     <DetailPageLayout
@@ -181,7 +180,6 @@ export function FlashcardDetail({
     >
       {hasMetadata ? (
         <div className="mb-4 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <FlashcardSourceReference source={flashcard.source} />
           {archivedAt ? <CardMarkNote icon={Archive} label="Archived" /> : null}
           {studyLaterAt && !archivedAt ? (
             <CardMarkNote icon={Clock} label="Study later" />

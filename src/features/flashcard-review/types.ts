@@ -1,6 +1,5 @@
 import type { InferSelectModel } from "drizzle-orm";
 import type { flashcardReviewLog } from "@/db/schema";
-import type { FlashcardSourceLink } from "@/features/flashcards/source-contract";
 import type { FlashcardEntity } from "@/features/flashcards/types";
 import type { ActionResult } from "@/lib/server/server-action-errors";
 
@@ -47,7 +46,6 @@ export type FlashcardReviewEntity = Pick<
   | "lapseCount"
   | "studyLaterAt"
 > & {
-  source?: FlashcardSourceLink | null;
   folderName?: string;
   folderPath?: string;
 };

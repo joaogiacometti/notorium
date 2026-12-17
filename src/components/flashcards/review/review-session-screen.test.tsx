@@ -85,26 +85,6 @@ describe("ReviewSessionScreen", () => {
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
   });
 
-  it("shows the source only after revealing the answer", async () => {
-    const currentCard = {
-      ...makeCard(),
-      source: {
-        kind: "note" as const,
-        id: "n1",
-        title: "Cells",
-        folderId: "biology",
-      },
-    };
-    await renderReviewSessionScreen({ currentCard, revealed: false });
-    expect(container.querySelector('a[aria-label^="Source note"]')).toBeNull();
-    await renderReviewSessionScreen({ currentCard, revealed: true });
-    expect(
-      container
-        .querySelector('a[aria-label^="Source note"]')
-        ?.getAttribute("href"),
-    ).toBe("/folders/biology/documents/notes/n1");
-  });
-
   it("shows the card actions menu before the exit button", async () => {
     await renderReviewSessionScreen();
 

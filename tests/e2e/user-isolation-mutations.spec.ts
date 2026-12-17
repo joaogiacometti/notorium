@@ -260,7 +260,7 @@ test("File mutations protect foreign titles, reading progress, records and move 
   ).toBe(false);
 });
 
-test("flashcard mutations reject foreign IDs, mixed-owner batches, destinations and sources atomically", async ({
+test("flashcard mutations reject foreign IDs, mixed-owner batches and destinations atomically", async ({
   isolation,
 }) => {
   for (const [index, current] of isolation.accounts.entries()) {

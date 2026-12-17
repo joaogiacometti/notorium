@@ -14,10 +14,7 @@ import {
   scheduleGradeAt,
   shouldRefillFlashcardReviewState,
 } from "@/features/flashcard-review/state";
-import type {
-  FlashcardReviewEntity,
-  FlashcardReviewState,
-} from "@/features/flashcard-review/types";
+import type { FlashcardReviewState } from "@/features/flashcard-review/types";
 import { testDocument } from "@/test/document";
 import {
   makeReviewCard,
@@ -293,35 +290,6 @@ describe("mergeFlashcardReviewStates", () => {
 });
 
 describe("replaceFlashcardInReviewState", () => {
-  it("retains source metadata after content or scheduling updates, while honoring explicit removal", () => {
-    const source = {
-      kind: "note" as const,
-      id: "n1",
-      title: "Cells",
-      folderId: "biology",
-    };
-    const card = {
-      id: "c1",
-      source,
-    } as FlashcardReviewEntity;
-    const state = {
-      cards: [card],
-      summary: { dueCount: 1 },
-      scheduler: { desiredRetention: 0.9, weights: [] },
-    };
-    const update = {
-      id: "c1",
-      back: testDocument("Edited"),
-    } as FlashcardReviewEntity;
-    expect(
-      replaceFlashcardInReviewState(state, update).cards[0].source,
-    ).toEqual(source);
-    expect(
-      replaceFlashcardInReviewState(state, { ...update, source: null }).cards[0]
-        .source,
-    ).toBeNull();
-  });
-
   it("replaces the matching card without changing queue order", () => {
     const state = makeReviewState(
       [

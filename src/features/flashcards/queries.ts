@@ -12,7 +12,6 @@ import {
 import { getDb } from "@/db/index";
 import { flashcard, folder } from "@/db/schema";
 import { activeFlashcardFilter } from "@/features/flashcards/active-filter";
-import { attachFlashcardSources } from "@/features/flashcards/source-queries";
 import { buildStrugglingFlashcardFilter } from "@/features/flashcards/struggling-filter";
 import type {
   FlashcardContentItem,
@@ -307,14 +306,12 @@ export async function getFlashcardDetailByIdForUser(
 
   // Resolve only this card's folder path (one ancestor-chain walk) rather than
   // materializing the whole folder path map just to read a single entry.
-  const [folderPath, [cardWithSource]] = await Promise.all([
-    result.flashcard.folderId
-      ? getFolderPathForUser(userId, result.flashcard.folderId)
-      : "",
-    attachFlashcardSources(userId, [result.flashcard]),
-  ]);
+  const folderPath = await getFolderPathForUser(
+    userId,
+    result.flashcard.folderId,
+  );
   return {
-    ...cardWithSource,
+    ...result.flashcard,
     folderName: result.folderName,
     folderPath: folderPath || result.folderName,
   };

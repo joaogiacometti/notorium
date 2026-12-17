@@ -11,7 +11,6 @@ import {
   FlashcardFace,
   type FlashcardSide,
 } from "@/components/flashcards/shared/flashcard-face";
-import { FlashcardSourceReference } from "@/components/flashcards/shared/flashcard-source-reference";
 import { LazyTiptapRenderer as TiptapRenderer } from "@/components/shared/lazy-tiptap-renderer";
 import type { FlashcardReviewState } from "@/features/flashcard-review/types";
 import type { RichTextDocument } from "@/lib/editor/document";
@@ -85,14 +84,6 @@ function ReviewSessionCardAttempt({
           </div>
         ) : null}
         {card.studyLaterAt ? <StudyLaterLabel /> : null}
-        {/* Hidden until reveal: the source title can give the answer away. */}
-        {revealed ? (
-          <FlashcardSourceReference
-            source={card.source}
-            newTab
-            className="ml-auto min-h-6 sm:max-w-[50%]"
-          />
-        ) : null}
       </div>
       <div className="flex min-h-48 flex-auto flex-col sm:min-h-72">
         <CardFace

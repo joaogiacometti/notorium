@@ -18,10 +18,6 @@ import {
   updateNoteContent,
 } from "./support/db";
 import {
-  createFlashcardForFolder,
-  setFlashcardSourceNote,
-} from "./support/flashcards";
-import {
   clickFolderMenuItem,
   expandFolderSidebarRow,
   openFolderInSidebar,
@@ -276,56 +272,6 @@ test("can delete a note", async ({ page, e2eUser }) => {
     ).toHaveCount(0);
   } finally {
     await clearUserFoldersByNames(user.userId, [folderName]);
-  }
-});
-
-test("links a card to its source note and keeps the card when the note is deleted", async ({
-  page,
-  e2eUser,
-}) => {
-  const folderName = getUniqueFolderName("card-source");
-  const noteTitle = getUniqueNoteTitle("card-source");
-  const front = "What does active recall strengthen?";
-  const folder = await createFolder(e2eUser.userId, folderName);
-
-  try {
-    const note = await createNote(
-      e2eUser.userId,
-      folder.id,
-      noteTitle,
-      "Active recall and spaced repetition are core study practices.",
-    );
-    const card = await createFlashcardForFolder(
-      e2eUser.userId,
-      folder.id,
-      front,
-      "Retrieval through practice.",
-    );
-    await setFlashcardSourceNote(card.id, note.id);
-    const cardUrl = `/flashcards/${card.id}`;
-    await page.goto(cardUrl);
-    const sourceLink = page.getByRole("link", {
-      name: `Source note: ${noteTitle}`,
-      exact: true,
-    });
-    await expect(sourceLink).toHaveAttribute(
-      "href",
-      `/folders/${folder.id}/documents/notes/${note.id}`,
-    );
-    await sourceLink.click();
-    await expect(page.locator("#form-edit-note-title")).toHaveValue(noteTitle);
-    await openNoteActions(page);
-    await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
-    const deleteDialog = page.getByRole("dialog", { name: "Delete note" });
-    await deleteDialog.getByRole("button", { name: "Delete" }).click();
-    await expect(deleteDialog).toHaveCount(0);
-    await page.goto(cardUrl);
-    await expect(page.locator("#form-edit-flashcard-front")).toContainText(
-      front,
-    );
-    await expect(sourceLink).toHaveCount(0);
-  } finally {
-    await clearUserFoldersByNames(e2eUser.userId, [folderName]);
   }
 });
 

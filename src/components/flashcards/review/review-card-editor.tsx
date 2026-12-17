@@ -12,7 +12,6 @@ import {
   FlashcardFolderField,
   useFlashcardFolderPicker,
 } from "@/components/flashcards/shared/flashcard-folder-field";
-import { FlashcardSourceReference } from "@/components/flashcards/shared/flashcard-source-reference";
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog";
 import { Button } from "@/components/ui/button";
@@ -91,7 +90,7 @@ export function ReviewCardEditor({
         session.handleOpenChange(false);
       }}
     >
-      <div className="mb-4 flex min-w-0 flex-col gap-2">
+      <div className="mb-4 min-w-0">
         <FlashcardFolderField
           form={form}
           id={`${formId}-folder`}
@@ -101,11 +100,6 @@ export function ReviewCardEditor({
           review={review}
           reviewDisabled={session.isSubmitting || isUploading}
           disabled={session.isSubmitting}
-        />
-        <FlashcardSourceReference
-          source={card.source}
-          newTab
-          className="ml-auto max-w-[50%]"
         />
       </div>
       <FlashcardCardEditor
