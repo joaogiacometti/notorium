@@ -145,7 +145,7 @@ test("global search and assistant library search return only the requesting user
   }
 });
 
-test("private note images, card images and PDFs reject foreign full and range reads", async ({
+test("private note images, card images and PDFs reject foreign reads and cache revalidation", async ({
   isolation,
 }) => {
   for (const [index, current] of isolation.accounts.entries()) {
@@ -155,17 +155,12 @@ test("private note images, card images and PDFs reject foreign full and range re
       const full = await current.page.request.get(url);
       expect(full.status()).toBe(200);
       expect(await full.body()).toEqual(blob.bytes);
-      const range = await current.page.request.get(url, {
-        headers: { range: "bytes=0-7" },
-      });
-      expect(range.status()).toBe(206);
-      expect(await range.body()).toEqual(blob.bytes.subarray(0, 8));
     }
     for (const blob of foreign.media) {
-      for (const range of [undefined, "bytes=0-7"]) {
+      for (const etag of [undefined, '"cached"']) {
         const response = await current.page.request.get(
           getAttachmentReadUrl(blob.pathname),
-          { headers: range ? { range } : {} },
+          { headers: etag ? { "if-none-match": etag } : {} },
         );
         expect(response.status()).toBe(403);
         expect(await response.body()).toHaveLength(0);

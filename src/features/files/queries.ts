@@ -49,6 +49,15 @@ export async function getFileByIdForUser(
   return results[0]?.file ?? null;
 }
 
+// Deleting a document revokes its URL before the orphan sweep removes its bytes.
+export async function hasStoredFileForUser(userId: string, pathname: string) {
+  const [row] = await getDb()
+    .select({ id: file.id })
+    .from(file)
+    .where(and(eq(file.userId, userId), eq(file.blobPathname, pathname)));
+  return Boolean(row);
+}
+
 export async function countFilesByFolderForUser(
   userId: string,
   folderId: string,

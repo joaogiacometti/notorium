@@ -6,7 +6,7 @@ import {
   createFolder,
   createNote,
 } from "./support/db";
-import { createStoredPdf } from "./support/files";
+import { createStoredFile } from "./support/files";
 import { clickFolderMenuItem, openFolderInSidebar } from "./support/folders";
 import { buildTextPdf } from "./support/pdf-file";
 import { QuizGenerationFixture } from "./support/quiz-generation-fixture";
@@ -39,11 +39,12 @@ test("generates a quiz from a note and a PDF read in the browser, then takes it"
       noteTitle,
       "<p>Chlorophyll absorbs red and blue light.</p>",
     );
-    const pdf = await createStoredPdf(
+    const pdf = await createStoredFile(
       e2eUser.userId,
       folder.id,
       pdfTitle,
       buildTextPdf(PDF_PAGES),
+      "pdf",
       PDF_PAGES.length,
     );
     registerCleanup(pdf.deleteBlob);

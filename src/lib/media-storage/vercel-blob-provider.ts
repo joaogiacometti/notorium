@@ -8,7 +8,6 @@ import type {
   DeleteImagesInput,
   ListImagesInput,
   MediaStorageProvider,
-  ReadBlobInput,
   ReadBlobResult,
   StoredBlobEntry,
   StoredBlobHead,
@@ -46,19 +45,19 @@ export function createVercelBlobMediaStorageProvider(): MediaStorageProvider {
   }
 
   async function readBlob(
-    input: ReadBlobInput,
+    pathname: string,
+    ifNoneMatch?: string,
   ): Promise<ReadBlobResult | null> {
-    const result = await get(input.pathname, {
+    const result = await get(pathname, {
+      ifNoneMatch,
       access: "private",
       token: env.BLOB_READ_WRITE_TOKEN,
-      headers: input.range ? { range: input.range } : undefined,
     });
 
-    // The SDK reports a 206 partial response as statusCode 200; the raw
-    // `content-range` header is what distinguishes it.
-    if (result?.statusCode !== 200 || !result.blob.contentType) {
-      return null;
-    }
+    if (!result) return null;
+    if (result.statusCode === 304)
+      return { stream: null, etag: result.blob.etag };
+    if (!result.blob.contentType) return null;
 
     return {
       stream: result.stream,
@@ -66,7 +65,6 @@ export function createVercelBlobMediaStorageProvider(): MediaStorageProvider {
       contentDisposition: result.blob.contentDisposition,
       etag: result.blob.etag,
       size: result.blob.size,
-      contentRange: result.headers.get("content-range"),
     };
   }
 

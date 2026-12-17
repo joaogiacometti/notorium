@@ -17,6 +17,8 @@ import {
 import type { EpubPrintPage } from "@/components/epubs/epub-position";
 import type { EpubViewSettings } from "@/components/epubs/use-epub-view-memory";
 
+import { fetchReadingFile } from "@/lib/read-api/reading-file";
+
 type FoliateViewStatus =
   | { status: "loading" }
   | { status: "failed"; reason: "drm" | "unreadable" }
@@ -227,10 +229,11 @@ export function useFoliateView({
   useLayoutEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    let cancelled = false;
+    const controller = new AbortController();
     let view: FoliateView | null = null;
     const update = (change: Partial<FoliateViewState>) => {
-      if (!cancelled) setState((current) => ({ ...current, ...change }));
+      if (!controller.signal.aborted)
+        setState((current) => ({ ...current, ...change }));
     };
     setState(INITIAL_STATE);
 
@@ -238,19 +241,18 @@ export function useFoliateView({
       // The viewer's code loads while the book downloads. A retry skips the
       // HTTP cache in case it kept a broken download.
       const [response] = await Promise.all([
-        fetch(fileUrl, { cache: attempt > 0 ? "reload" : "default" }),
+        fetchReadingFile(fileUrl, attempt, controller.signal),
         import("foliate-js/view.js"),
       ]);
-      if (!response.ok) throw new Error(`EPUB request: ${response.status}`);
       const book = await openEpubBook(await response.blob());
-      if (cancelled || !host) return;
+      if (controller.signal.aborted || !host) return;
       const nextView = document.createElement("foliate-view") as FoliateView;
       nextView.className = "block size-full";
       view = nextView;
       host.replaceChildren(nextView);
       listen(nextView, update);
       await nextView.open(book);
-      if (cancelled) {
+      if (controller.signal.aborted) {
         closeFoliateView(nextView);
         return;
       }
@@ -273,7 +275,7 @@ export function useFoliateView({
       });
     });
     return () => {
-      cancelled = true;
+      controller.abort();
       if (view) {
         closeFoliateView(view);
         view = null;

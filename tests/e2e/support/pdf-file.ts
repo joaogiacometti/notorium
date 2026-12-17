@@ -15,8 +15,13 @@ export function buildBlankPdf(pageCount: number): Buffer {
  *
  * @example buildTextPdf([["Chapter one", "Plants absorb light."], ["Chapter two"]]);
  */
-export function buildTextPdf(pages: readonly (readonly string[])[]): Buffer {
-  return buildPdf(pages.map((lines) => textContentStream(lines)));
+export function buildTextPdf(
+  pages: readonly (readonly string[])[],
+  minimumStreamBytes = 0,
+): Buffer {
+  return buildPdf(
+    pages.map((lines) => textContentStream(lines).padEnd(minimumStreamBytes)),
+  );
 }
 
 // Objects 1 and 2 are the catalog and page tree, 3 the shared font; each page

@@ -215,7 +215,13 @@ test("renames and deletes a PDF from its header menu", async ({
   try {
     await createFolder(e2eUser.userId, folderName);
     await openFolderInSidebar(page, folderName);
+    const download = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/attachments/blob",
+    );
     await uploadFileFromSidebar(page, folderName, pdfTitle);
+    const pdf = await download;
+    expect(pdf.status()).toBe(200);
 
     await openFileActions(page);
     await page.getByRole("menuitem", { name: "Rename", exact: true }).click();
@@ -236,6 +242,11 @@ test("renames and deletes a PDF from its header menu", async ({
     await expect
       .poll(() => getFileByTitle(e2eUser.userId, renamedTitle))
       .toBeNull();
+    // The stored bytes still exist until the orphan sweep.
+    const oldUrl = await page.request.get(pdf.url(), {
+      headers: { "if-none-match": pdf.headers().etag },
+    });
+    expect(oldUrl.status()).toBe(404);
   } finally {
     await clearUserFoldersByNames(e2eUser.userId, [folderName]);
   }

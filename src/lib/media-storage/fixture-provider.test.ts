@@ -37,36 +37,15 @@ describe("createFixtureMediaStorageProvider", () => {
     ).resolves.toBeNull();
   });
 
-  it("reads a byte range as partial content", async () => {
-    const provider = createFixtureMediaStorageProvider(rootDir);
-
-    const blob = await provider.readBlob({
-      pathname: PDF_PATH,
-      range: "bytes=2-4",
-    });
-
-    expect(blob?.contentRange).toBe("bytes 2-4/10");
-    expect(blob?.size).toBe(3);
-    await expect(new Response(blob?.stream).text()).resolves.toBe("234");
-  });
-
-  it("reads an empty blob without a range", async () => {
+  it("reads an empty blob", async () => {
     const provider = createFixtureMediaStorageProvider(rootDir);
     const emptyPath = "notorium/files/user-1/empty.pdf";
     await writeFixtureBlob(rootDir, emptyPath, new Uint8Array(), "text/plain");
 
-    const blob = await provider.readBlob({ pathname: emptyPath });
+    const blob = await provider.readBlob(emptyPath);
 
-    expect(blob?.size).toBe(0);
+    expect(blob).toMatchObject({ size: 0 });
     await expect(new Response(blob?.stream).text()).resolves.toBe("");
-  });
-
-  it("rejects a range past the end like storage does", async () => {
-    const provider = createFixtureMediaStorageProvider(rootDir);
-
-    await expect(
-      provider.readBlob({ pathname: PDF_PATH, range: "bytes=10-" }),
-    ).rejects.toThrow("bytes=10-");
   });
 
   it("lists by prefix and deletes stored blobs", async () => {

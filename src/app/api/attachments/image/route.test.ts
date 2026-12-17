@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { LIMITS } from "@/lib/config/limits";
 
 const consumeUploadQuotaMock = vi.fn();
 vi.mock("@/lib/rate-limit/user-rate-limit", () => ({
@@ -62,6 +63,7 @@ describe("POST /api/attachments/image", () => {
     );
 
     expect(response.status).toBe(401);
+    expect(consumeUploadQuotaMock).not.toHaveBeenCalled();
     expect(uploadAttachmentImageForUserMock).not.toHaveBeenCalled();
   });
 
@@ -76,8 +78,23 @@ describe("POST /api/attachments/image", () => {
     expect(uploadAttachmentImageForUserMock).not.toHaveBeenCalled();
   });
 
+  it("charges a malformed multipart request against the daily allowance", async () => {
+    const { POST } = await import("./route");
+    const request = new Request("http://localhost/api/attachments/image", {
+      method: "POST",
+      headers: { "Content-Type": "multipart/form-data" },
+      body: "missing boundary",
+    });
+
+    expect((await POST(request)).status).toBe(400);
+    expect(consumeUploadQuotaMock).toHaveBeenCalledExactlyOnceWith({
+      userId: "user-1",
+      prefix: LIMITS.attachmentUploadRateLimitPrefix,
+      limit: LIMITS.attachmentUploadRateLimitPerDay,
+    });
+  });
+
   it("rejects oversized files before delegating", async () => {
-    const { LIMITS } = await import("@/lib/config/limits");
     const { POST } = await import("./route");
     const response = await POST(
       buildRequest(
@@ -92,6 +109,7 @@ describe("POST /api/attachments/image", () => {
       ),
     );
     expect(response.status).toBe(413);
+    expect(consumeUploadQuotaMock).toHaveBeenCalledTimes(1);
     expect(uploadAttachmentImageForUserMock).not.toHaveBeenCalled();
   });
 
@@ -135,6 +153,7 @@ describe("POST /api/attachments/image", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(consumeUploadQuotaMock).toHaveBeenCalledTimes(1);
     await expect(response.json()).resolves.toEqual({
       success: true,
       url: "/api/attachments/blob?pathname=p",

@@ -82,16 +82,13 @@ export async function headFixtureBlob(
   }
 }
 
-/** Streams the inclusive byte span `start..end` of a stored blob. */
 export function streamFixtureBlob(
   rootDir: string,
   pathname: string,
-  start: number,
-  end: number,
 ): ReadableStream<Uint8Array> {
   const filePath = resolveFixtureBlobPath(rootDir, pathname);
   return Readable.toWeb(
-    createReadStream(filePath, { start, end }),
+    createReadStream(filePath),
   ) as ReadableStream<Uint8Array>;
 }
 

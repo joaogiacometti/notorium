@@ -34,8 +34,6 @@ Update this file only when intent changes or a verification gap is resolved. Mov
 - A quiz is generated only from the user's notes and PDFs in its folder's subtree and is saved whole or not at all. PDF text is read in the browser and sent with the request; the server checks that each PDF is the user's and in that subtree. It is a snapshot: it keeps no link to its material, so editing or deleting it leaves the quiz unchanged. Attempts are stateless; answers, grades, and scores are never saved. Decided on 2026-12-10.
 - The model picks each question's format: written answers where producing the answer serves learning, multiple choice to tell confusable ideas apart. A written answer is graded by the model against the saved question's key points, never against anything the client sends: all key points with nothing false is correct, none is incorrect, and anything between is partial, worth half a point. The first try's verdict is the score; a try that misses gets a hint without the answer, more specific on each later try, and the user may keep trying until correct. The model answer and explanation appear only after a correct try or when the user asks. Decided on 2026-12-13.
 
-**Coverage to strengthen:** upload-attempt accounting for invalid requests and actual byte-range loading.
-
 ## Assistant Trust and Approval
 
 Model-visible behavior belongs in [the system prompt](../src/features/assistant/prompts.ts), [guides loaded on demand](../src/features/assistant/guides.ts), [shared formatting rules](../src/lib/ai/prompt-rules.ts), [card quality rules](../src/features/flashcards/ai-prompts.ts), and tool contracts. Test model behavior with evaluations rather than asserting prompt wording. Their presence is not proof of compliance.

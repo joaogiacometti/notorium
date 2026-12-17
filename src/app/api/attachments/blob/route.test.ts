@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getOptionalSessionMock = vi.fn();
 const getMediaStorageProviderMock = vi.fn();
 const readBlobMock = vi.fn();
-const headBlobMock = vi.fn();
 
 vi.mock("@/lib/auth/auth", () => ({
   getOptionalSession: getOptionalSessionMock,
@@ -20,22 +19,10 @@ function getRouteRequest(pathname: string, headers?: HeadersInit) {
   );
 }
 
-function createStream(value: string): ReadableStream<Uint8Array> {
-  const encoder = new TextEncoder();
-  const bytes = encoder.encode(value);
-
-  return new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(bytes);
-      controller.close();
-    },
-  });
-}
-
 describe("GET /api/attachments/blob", () => {
   beforeEach(() => {
     vi.resetModules();
-    vi.clearAllMocks();
+    vi.resetAllMocks();
 
     getOptionalSessionMock.mockResolvedValue({
       user: {
@@ -44,18 +31,16 @@ describe("GET /api/attachments/blob", () => {
     });
 
     readBlobMock.mockResolvedValue({
-      stream: createStream("ok"),
+      stream: new Response("ok").body,
       contentType: "image/png",
       contentDisposition: "inline",
       etag: "etag-1",
       size: 2,
-      contentRange: null,
     });
 
     getMediaStorageProviderMock.mockResolvedValue({
       uploadImage: vi.fn(),
       readBlob: readBlobMock,
-      headBlob: headBlobMock,
     });
   });
 
@@ -89,24 +74,25 @@ describe("GET /api/attachments/blob", () => {
     expect(getMediaStorageProviderMock).not.toHaveBeenCalled();
   });
 
-  it("returns 404 when blob cannot be found", async () => {
+  it("rejects a cached copy when the blob was deleted", async () => {
     readBlobMock.mockResolvedValueOnce(null);
 
     const { GET } = await import("@/app/api/attachments/blob/route");
     const response = await GET(
-      getRouteRequest("notorium/flashcards/user-1/file.png"),
+      getRouteRequest("notorium/flashcards/user-1/file.png", {
+        "if-none-match": "etag-1",
+      }),
     );
 
     expect(response.status).toBe(404);
-    expect(readBlobMock).toHaveBeenCalledWith({
-      pathname: "notorium/flashcards/user-1/file.png",
-    });
   });
 
-  it("streams blob data when user owns requested pathname", async () => {
+  it("streams the current blob when the cached tag is stale", async () => {
     const { GET } = await import("@/app/api/attachments/blob/route");
     const response = await GET(
-      getRouteRequest("notorium/notes/user-1/file.png"),
+      getRouteRequest("notorium/notes/user-1/file.png", {
+        "if-none-match": "old",
+      }),
     );
 
     expect(response.status).toBe(200);
@@ -118,29 +104,34 @@ describe("GET /api/attachments/blob", () => {
     expect(response.headers.get("content-length")).toBe("2");
   });
 
-  it("confirms a cached copy without reading storage", async () => {
+  it("reuses a cached copy only when storage confirms its tag", async () => {
+    readBlobMock.mockResolvedValueOnce({ stream: null, etag: "etag-1" });
     const { GET } = await import("@/app/api/attachments/blob/route");
     const response = await GET(
-      getRouteRequest("notorium/files/user-1/book.pdf", {
+      getRouteRequest("notorium/notes/user-1/file.png", {
         "if-none-match": "etag-1",
       }),
     );
 
     expect(response.status).toBe(304);
     expect(response.headers.get("etag")).toBe("etag-1");
-    expect(readBlobMock).not.toHaveBeenCalled();
+    expect(response.headers.get("cache-control")).toBe("private, no-cache");
+    expect(readBlobMock).toHaveBeenCalledWith(
+      "notorium/notes/user-1/file.png",
+      "etag-1",
+    );
   });
 
   it("checks the session and owner before confirming a cached copy", async () => {
     const { GET } = await import("@/app/api/attachments/blob/route");
     const otherOwner = await GET(
-      getRouteRequest("notorium/files/user-2/book.pdf", {
+      getRouteRequest("notorium/notes/user-2/file.png", {
         "if-none-match": "etag-1",
       }),
     );
     getOptionalSessionMock.mockResolvedValueOnce(null);
     const signedOut = await GET(
-      getRouteRequest("notorium/files/user-1/book.pdf", {
+      getRouteRequest("notorium/notes/user-1/file.png", {
         "if-none-match": "etag-1",
       }),
     );
@@ -149,73 +140,12 @@ describe("GET /api/attachments/blob", () => {
     expect(signedOut.status).toBe(401);
   });
 
-  it("answers a valid range request with partial content", async () => {
-    readBlobMock.mockResolvedValueOnce({
-      stream: createStream("pdf"),
-      contentType: "application/pdf",
-      contentDisposition: "inline",
-      etag: "etag-2",
-      size: 3,
-      contentRange: "bytes 0-2/1000",
-    });
-
+  it("reports a storage failure", async () => {
+    readBlobMock.mockRejectedValueOnce(new Error("Unavailable"));
     const { GET } = await import("@/app/api/attachments/blob/route");
     const response = await GET(
-      getRouteRequest("notorium/files/user-1/book.pdf", { range: "bytes=0-2" }),
+      getRouteRequest("notorium/notes/user-1/file.png"),
     );
-
-    expect(readBlobMock).toHaveBeenCalledWith({
-      pathname: "notorium/files/user-1/book.pdf",
-      range: "bytes=0-2",
-    });
-    expect(response.status).toBe(206);
-    expect(response.headers.get("content-range")).toBe("bytes 0-2/1000");
-    expect(response.headers.get("accept-ranges")).toBe("bytes");
-  });
-
-  it("ignores a malformed range header and reads the whole blob", async () => {
-    const { GET } = await import("@/app/api/attachments/blob/route");
-    const response = await GET(
-      getRouteRequest("notorium/notes/user-1/file.png", { range: "bytes=9-1" }),
-    );
-
-    expect(readBlobMock).toHaveBeenCalledWith({
-      pathname: "notorium/notes/user-1/file.png",
-      range: undefined,
-    });
-    expect(response.status).toBe(200);
-  });
-
-  it("answers a range past the end of the blob with 416", async () => {
-    readBlobMock.mockRejectedValueOnce(new Error("Failed to fetch blob: 416"));
-    headBlobMock.mockResolvedValueOnce({
-      size: 1000,
-      contentType: "application/pdf",
-    });
-
-    const { GET } = await import("@/app/api/attachments/blob/route");
-    const response = await GET(
-      getRouteRequest("notorium/files/user-1/book.pdf", {
-        range: "bytes=1000-",
-      }),
-    );
-
-    expect(response.status).toBe(416);
-    expect(response.headers.get("content-range")).toBe("bytes */1000");
-  });
-
-  it("keeps 502 when a satisfiable range read fails", async () => {
-    readBlobMock.mockRejectedValueOnce(new Error("Failed to fetch blob: 500"));
-    headBlobMock.mockResolvedValueOnce({
-      size: 1000,
-      contentType: "application/pdf",
-    });
-
-    const { GET } = await import("@/app/api/attachments/blob/route");
-    const response = await GET(
-      getRouteRequest("notorium/files/user-1/book.pdf", { range: "bytes=0-9" }),
-    );
-
     expect(response.status).toBe(502);
   });
 });

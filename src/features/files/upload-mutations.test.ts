@@ -96,6 +96,11 @@ describe("prepareFileUploadForUser", () => {
       success: true,
       clientToken: "client-token",
     });
+    expect(consumeUserDailyRateLimitMock).toHaveBeenCalledExactlyOnceWith({
+      userId: "user-1",
+      prefix: LIMITS.fileUploadRateLimitPrefix,
+      limit: LIMITS.fileUploadRateLimitPerDay,
+    });
     expect(storage.tokens[0]).toMatchObject({
       maximumSizeInBytes: LIMITS.fileMaxBytes,
       allowedContentTypes: ["application/pdf", "application/epub+zip"],
@@ -129,6 +134,7 @@ describe("prepareFileUploadForUser", () => {
       errorCode: "limits.fileLimit",
       errorParams: { max: LIMITS.maxFilesPerFolder },
     });
+    expect(consumeUserDailyRateLimitMock).not.toHaveBeenCalled();
     expect(storage.tokens).toHaveLength(0);
   });
 
@@ -155,6 +161,7 @@ describe("createFileForUser", () => {
     const result = await createFileForUser("user-1", createInput());
 
     expect(result).toMatchObject({ success: true, folderId: "folder-1" });
+    expect(consumeUserDailyRateLimitMock).not.toHaveBeenCalled();
     expect(insertedRows[0]).toMatchObject({
       type: "pdf",
       title: "Book",
@@ -192,6 +199,7 @@ describe("createFileForUser", () => {
     const result = await createFileForUser("user-1", createInput());
 
     expect(result).toMatchObject({ errorCode: "files.unsupportedType" });
+    expect(consumeUserDailyRateLimitMock).not.toHaveBeenCalled();
   });
 
   it("refuses a stored file over the size limit", async () => {

@@ -21,12 +21,6 @@ export interface UploadImageResult {
   pathname: string;
 }
 
-export interface ReadBlobInput {
-  pathname: string;
-  /** A validated single `bytes=` range (see `parseByteRangeHeader`). */
-  range?: string;
-}
-
 export interface DeleteImagesInput {
   pathnames: string[];
 }
@@ -40,16 +34,15 @@ export interface StoredBlobEntry {
   uploadedAt: Date;
 }
 
-export interface ReadBlobResult {
-  stream: ReadableStream<Uint8Array>;
-  contentType: string;
-  contentDisposition: string;
-  etag: string;
-  /** Bytes in this response: the requested range when `contentRange` is set. */
-  size: number;
-  /** Set when storage answered a range request with partial content. */
-  contentRange: string | null;
-}
+export type ReadBlobResult =
+  | { stream: null; etag: string }
+  | {
+      stream: ReadableStream<Uint8Array>;
+      contentType: string;
+      contentDisposition: string;
+      etag: string;
+      size: number;
+    };
 
 export interface StoredBlobHead {
   size: number;
@@ -64,7 +57,10 @@ export interface CreateClientUploadTokenInput {
 
 export interface MediaStorageProvider {
   uploadImage(input: UploadImageInput): Promise<UploadImageResult>;
-  readBlob(input: ReadBlobInput): Promise<ReadBlobResult | null>;
+  readBlob(
+    pathname: string,
+    ifNoneMatch?: string,
+  ): Promise<ReadBlobResult | null>;
   headBlob(pathname: string): Promise<StoredBlobHead | null>;
   /** Issues a short-lived token that lets the browser upload one private blob. */
   createClientUploadToken(input: CreateClientUploadTokenInput): Promise<string>;

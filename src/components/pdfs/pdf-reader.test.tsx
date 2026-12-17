@@ -155,6 +155,9 @@ describe("PDF reader links", () => {
     pdfFixture.getPageIndex.mockReset();
     pdfFixture.getPageIndex.mockResolvedValue(24);
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    vi.stubGlobal("fetch", async function fetchPdf() {
+      return new Response("pdf");
+    });
     vi.stubGlobal("ResizeObserver", FakeReaderResizeObserver);
     container = document.createElement("div");
     toolbarSlot = document.createElement("div");
@@ -193,7 +196,7 @@ describe("PDF reader links", () => {
   }
 
   async function openReader(chrome: Partial<ReaderChrome> = {}) {
-    renderReader(chrome);
+    await act(async () => renderReader(chrome));
     await act(async () => {
       mount.querySelector<HTMLButtonElement>("button")?.click();
     });

@@ -76,7 +76,9 @@ verification gaps live in [Behavior Contracts](./behavior-contracts.md).
 - **Large media bypasses action bodies.** Images use the bounded multipart upload
   route; files upload directly to private storage with a scoped short-lived token,
   then a Server Action verifies the stored object before creating its record.
-  Private reads check ownership and support byte ranges for PDF loading.
+  Readers download whole files through [one fetcher](../src/lib/read-api/reading-file.ts).
+  The browser can keep a private copy. Reopening checks the session, the owned file
+  record, and the ETag from storage. Retry requests a fresh copy.
 - **Uploaded files share one record.** Every format is a `file` row whose `type`
   comes from the stored object's content type, not the browser's claim. A new
   format adds a type and its own reader; upload, storage, limits, moves, and

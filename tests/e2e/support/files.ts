@@ -30,39 +30,40 @@ export async function getFileByTitle(userId: string, title: string) {
 }
 
 /**
- * Stores a PDF in a folder as a finished upload would: the bytes in fixture
+ * Stores a file in a folder as a finished upload would: the bytes in fixture
  * media storage and its file row. The row goes with its folder; call
  * `deleteBlob` to remove the stored bytes.
  *
- * @example const pdf = await createStoredPdf(userId, folderId, "Book", buildTextPdf([["Hello"]]), 1);
+ * @example const pdf = await createStoredFile(userId, folderId, "Book", buildTextPdf([["Hello"]]), "pdf");
  */
-export async function createStoredPdf(
+export async function createStoredFile(
   userId: string,
   folderId: string,
   title: string,
   bytes: Buffer,
-  pageCount: number,
+  type: "pdf" | "epub",
+  pageCount?: number,
 ) {
   const pathname = buildMediaStoragePathname({
     userId,
     context: "files",
-    fileName: "book.pdf",
+    fileName: `book.${type}`,
     fallbackFileName: "file",
   });
   await writeFixtureBlob(
     mediaStorageFixtureDir,
     pathname,
     bytes,
-    "application/pdf",
+    type === "pdf" ? "application/pdf" : "application/epub+zip",
   );
   const [stored] = await getDb()
     .insert(file)
     .values({
       userId,
       folderId,
-      type: "pdf",
+      type,
       title,
-      fileName: "book.pdf",
+      fileName: `book.${type}`,
       blobPathname: pathname,
       sizeBytes: bytes.length,
       pageCount,

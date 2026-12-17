@@ -44,18 +44,11 @@ import { ReaderLoadError } from "@/components/reader/reader-load-error";
 import { usePageTurnTaps } from "@/components/reader/use-page-turn-taps";
 import { useReadingPositionSave } from "@/components/reader/use-reading-position-save";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fetchReadingFile } from "@/lib/read-api/reading-file";
 
 // react-pdf requires the worker to be configured in the module that renders
 // <Document>, or its default can overwrite this value.
 pdfjs.GlobalWorkerOptions.workerSrc = PDF_WORKER_SRC;
-
-// Load only the byte ranges of the pages being viewed: no background prefetch
-// of the whole file and no streaming of it on the first request.
-const PDF_LOAD_OPTIONS = {
-  disableAutoFetch: true,
-  disableStream: true,
-  rangeChunkSize: 512 * 1024,
-};
 
 interface PdfReaderProps extends ReaderSurfaceProps {
   pdfId: string;
@@ -74,17 +67,44 @@ interface PdfReaderProps extends ReaderSurfaceProps {
  * @example
  * <PdfReader pdfId={pdf.id} title={pdf.title} folderPath={folderName} fileUrl={url} initialPage={pdf.lastPage} chrome={chrome} />
  */
-export function PdfReader({
+export function PdfReader(props: Readonly<PdfReaderProps>) {
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <PdfAttempt
+      key={`${props.pdfId}:${attempt}`}
+      {...props}
+      attempt={attempt}
+      retry={() => setAttempt((n) => n + 1)}
+    />
+  );
+}
+
+function PdfAttempt({
+  attempt,
+  retry,
   pdfId,
   title,
   folderPath,
   fileUrl,
   initialPage,
   chrome,
-}: Readonly<PdfReaderProps>) {
-  const [loadAttempt, setLoadAttempt] = useState(0);
+}: Readonly<PdfReaderProps & { attempt: number; retry: () => void }>) {
   const [opened, setOpened] = useState<OpenedPdf | null>(null);
   const [failed, setFailed] = useState(false);
+  const [source, setSource] = useState<ArrayBuffer | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    void fetchReadingFile(fileUrl, attempt, signal)
+      .then((response) => response.arrayBuffer())
+      .then((bytes) => {
+        if (!signal.aborted) setSource(bytes);
+      })
+      .catch(() => {
+        if (!signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [fileUrl, attempt]);
   const navigationRef = useRef<PdfScrollLayout>(null);
 
   if (failed) {
@@ -92,21 +112,18 @@ export function PdfReader({
       <ReaderLoadError
         chrome={chrome}
         message="Couldn't load this PDF."
-        onRetry={() => {
-          setFailed(false);
-          setLoadAttempt((attempt) => attempt + 1);
-        }}
+        onRetry={retry}
         className="flex-1 rounded-md"
       />
     );
   }
 
+  if (!source) return <PdfColumnSkeleton chrome={chrome} />;
+
   return (
     <Document
-      key={loadAttempt}
-      file={fileUrl}
+      file={source}
       suspense={false}
-      options={PDF_LOAD_OPTIONS}
       onLoadSuccess={async (document) =>
         setOpened(await openPdfAt(document, initialPage))
       }
