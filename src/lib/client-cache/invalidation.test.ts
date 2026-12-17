@@ -5,6 +5,7 @@ import {
   invalidateDocumentViews,
   invalidateFlashcardViews,
   invalidateFolderViews,
+  setCachedFlashcardMark,
 } from "@/lib/client-cache/invalidation";
 import { folderDocumentsQuery, libraryKeys } from "@/lib/client-cache/queries";
 
@@ -139,4 +140,27 @@ it("leaves a retryable query error when refresh fails without rejecting the succ
   } finally {
     unsubscribe();
   }
+});
+
+it("writes a saved card mark into cached flashcard list pages only", () => {
+  const listKey = [...libraryKeys.flashcards, { pageIndex: 0 }];
+  const versionsKey = [...libraryKeys.flashcards, "versions"];
+  const row = (id: string) => ({ id, studyLaterAt: null, archivedAt: null });
+  client.setQueryData(listKey, {
+    items: [row("card-1"), row("card-2")],
+    total: 2,
+    folderCardCount: null,
+  });
+  client.setQueryData(versionsKey, { ids: ["card-1"], versions: [] });
+  const versionsUpdatedAt = client.getQueryState(versionsKey)?.dataUpdatedAt;
+  const markedAt = new Date("2026-12-17T12:00:00.000Z");
+
+  setCachedFlashcardMark(client, { id: "card-1", studyLaterAt: markedAt });
+
+  expect(
+    client.getQueryData<{ items: ReturnType<typeof row>[] }>(listKey)?.items,
+  ).toEqual([{ ...row("card-1"), studyLaterAt: markedAt }, row("card-2")]);
+  expect(client.getQueryState(versionsKey)?.dataUpdatedAt).toBe(
+    versionsUpdatedAt,
+  );
 });

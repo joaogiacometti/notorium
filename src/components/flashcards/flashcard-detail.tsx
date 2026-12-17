@@ -20,8 +20,10 @@ import {
   FlashcardFolderField,
   useFlashcardFolderPicker,
 } from "@/components/flashcards/shared/flashcard-folder-field";
-import { saveFlashcardsArchived } from "@/components/flashcards/shared/save-flashcard-mark";
-import { toggleStudyLater } from "@/components/flashcards/shared/toggle-study-later";
+import {
+  type CardMarkChange,
+  useOptimisticCardMarks,
+} from "@/components/flashcards/shared/use-optimistic-card-marks";
 import { DetailPageLayout } from "@/components/shared/detail-page-layout";
 import type { Breadcrumb } from "@/components/shared/page-top-bar";
 import { Button } from "@/components/ui/button";
@@ -63,8 +65,16 @@ export function FlashcardDetail({
   const [deleteOpen, setDeleteOpen] = useState(false);
   // The page is server-rendered and the mark write skips revalidation, so the
   // saved mark is kept locally.
-  const [studyLaterAt, setStudyLaterAt] = useState(flashcard.studyLaterAt);
-  const [archivedAt, setArchivedAt] = useState(flashcard.archivedAt);
+  const [savedMarks, setSavedMarks] = useState({
+    id: flashcard.id,
+    studyLaterAt: flashcard.studyLaterAt,
+    archivedAt: flashcard.archivedAt,
+  });
+  const marks = useOptimisticCardMarks([savedMarks]);
+  const [shownMarks] = marks.cards;
+  const { studyLaterAt, archivedAt } = shownMarks;
+  const keepSavedMarks = (change: CardMarkChange) =>
+    setSavedMarks((saved) => ({ ...saved, ...change }));
   const [isFrontImageUploading, setIsFrontImageUploading] = useState(false);
   const [isBackImageUploading, setIsBackImageUploading] = useState(false);
   const isImageUploading = isFrontImageUploading || isBackImageUploading;
@@ -151,23 +161,11 @@ export function FlashcardDetail({
                 }
                 studyLaterMarked={studyLaterAt !== null}
                 onToggleStudyLater={() =>
-                  void toggleStudyLater(
-                    queryClient,
-                    { id: flashcard.id, studyLaterAt },
-                    setStudyLaterAt,
-                  )
+                  marks.toggleStudyLater(shownMarks, keepSavedMarks)
                 }
                 archived={archivedAt !== null}
                 onToggleArchived={() =>
-                  void saveFlashcardsArchived(
-                    queryClient,
-                    [flashcard.id],
-                    archivedAt === null,
-                  ).then((saved) => {
-                    if (!saved) return;
-                    setArchivedAt(saved.archivedAt);
-                    if (saved.archivedAt) setStudyLaterAt(null);
-                  })
+                  marks.toggleArchived(shownMarks, keepSavedMarks)
                 }
                 onReset={() => setResetOpen(true)}
                 onDelete={() => setDeleteOpen(true)}

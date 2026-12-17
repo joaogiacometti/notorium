@@ -1,7 +1,5 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-
 import { Lock } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { DeleteFlashcardDialog } from "@/components/flashcards/dialogs/delete-flashcard-dialog";
@@ -25,8 +23,7 @@ import { useBulkCardMarks } from "@/components/flashcards/manage/use-bulk-card-m
 import { useFlashcardCopy } from "@/components/flashcards/manage/use-flashcard-copy";
 import { useFlashcardTriage } from "@/components/flashcards/manage/use-flashcard-triage";
 import { useFlashcardsManagerController } from "@/components/flashcards/manage/use-flashcards-manager-controller";
-import { saveFlashcardsArchived } from "@/components/flashcards/shared/save-flashcard-mark";
-import { toggleStudyLater } from "@/components/flashcards/shared/toggle-study-later";
+import { useOptimisticCardMarks } from "@/components/flashcards/shared/use-optimistic-card-marks";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
 import {
   getSelectAllCheckedState,
@@ -60,12 +57,11 @@ export function FlashcardsManager({
   initialPageSize,
 }: Readonly<FlashcardsManagerProps>) {
   const warningTone = getStatusToneClasses("warning");
-  const queryClient = useQueryClient();
   const { isCopying, copyFlashcardsById, copySelectedFlashcards } =
     useFlashcardCopy();
   const {
     dialog,
-    flashcards,
+    flashcards: savedFlashcards,
     isAtFolderLimit,
     isSelectingAllMatching,
     managePageQuery,
@@ -91,6 +87,11 @@ export function FlashcardsManager({
     initialFilter,
     initialPageSize,
   });
+  const {
+    cards: flashcards,
+    toggleStudyLater,
+    toggleArchived,
+  } = useOptimisticCardMarks(savedFlashcards);
   const bulkMarks = useBulkCardMarks({
     flashcards,
     selectedIds: selectedFlashcardIds,
@@ -183,16 +184,10 @@ export function FlashcardsManager({
             }
             onResetRequested={(target) => setDialog({ kind: "reset", target })}
             onStudyLaterToggleRequested={(item) =>
-              void toggleStudyLater(queryClient, item, () => clearSelection())
+              toggleStudyLater(item, clearSelection)
             }
             onArchiveToggleRequested={(item) =>
-              void saveFlashcardsArchived(
-                queryClient,
-                [item.id],
-                item.archivedAt === null,
-              ).then((saved) => {
-                if (saved) clearSelection();
-              })
+              toggleArchived(item, clearSelection)
             }
             onSelectedFlashcardIdsChange={setSelectedFlashcardIds}
             getRowHref={(row) =>

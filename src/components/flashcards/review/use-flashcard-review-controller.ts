@@ -10,7 +10,7 @@ import { setFlashcardsArchivedInReview } from "@/app/actions/flashcards";
 import {
   countGrades,
   countRecoveredCards,
-  type SavedReview,
+  useSessionReviews,
 } from "@/components/flashcards/review/session-highlights";
 import { useAppShellRefreshAfterReview } from "@/components/flashcards/review/use-app-shell-refresh-after-review";
 import { useReviewStudyLater } from "@/components/flashcards/review/use-review-study-later";
@@ -42,6 +42,7 @@ interface UseFlashcardReviewControllerParams {
 interface UndoableReview {
   cardId: string;
   reviewLogId: string;
+  clientReviewId: string;
 }
 
 /**
@@ -64,7 +65,7 @@ export function useFlashcardReviewController({
 }: UseFlashcardReviewControllerParams) {
   const [reviewState, setReviewState] = useState(initialState);
   const reviewStateRef = useRef(initialState);
-  const [history, setHistory] = useState<SavedReview[]>([]);
+  const sessionReviews = useSessionReviews();
   const [lastRating, setLastRating] = useState<{
     id: string;
     grade: ReviewGrade;
@@ -83,9 +84,7 @@ export function useFlashcardReviewController({
   const [undoableReview, setUndoableReview] = useState<UndoableReview | null>(
     null,
   );
-  useAppShellRefreshAfterReview(
-    unsavedWrites.pendingCount + (isUndoPending ? 1 : 0),
-  );
+  const trackShellWrite = useAppShellRefreshAfterReview();
 
   const currentCard = reviewState.cards[0] ?? null;
   const nextCard = reviewState.cards[1] ?? null;
@@ -282,20 +281,22 @@ export function useFlashcardReviewController({
     card: FlashcardReviewEntity,
     archived: boolean,
   ): Promise<boolean> {
-    return unsavedWrites.run(card.id, crypto.randomUUID(), async () => {
-      try {
-        const result = await setFlashcardsArchivedInReview({
-          ids: [card.id],
-          archived,
-        });
-        if (result.success) return true;
-        toast.error(resolveActionErrorMessage(result));
-        return false;
-      } catch {
-        toast.error("Could not save the archive. Please try again.");
-        return false;
-      }
-    });
+    return trackShellWrite(
+      unsavedWrites.run(card.id, crypto.randomUUID(), async () => {
+        try {
+          const result = await setFlashcardsArchivedInReview({
+            ids: [card.id],
+            archived,
+          });
+          if (result.success) return true;
+          toast.error(resolveActionErrorMessage(result));
+          return false;
+        } catch {
+          toast.error("Could not save the archive. Please try again.");
+          return false;
+        }
+      }),
+    );
   }
 
   function handleGrade(grade: ReviewGrade) {
@@ -334,21 +335,30 @@ export function useFlashcardReviewController({
     const clientReviewId = crypto.randomUUID();
     setLastRating({ id: clientReviewId, grade });
     latestReviewIdByCardRef.current.set(gradedCard.id, clientReviewId);
+    // Counted at once, so the session summary never waits on the save.
+    sessionReviews.add({
+      id: clientReviewId,
+      cardId: gradedCard.id,
+      grade,
+      relearning: gradedCard.state === "relearning",
+    });
 
     // Server Actions run one at a time per client, so background saves still
     // reach the server in grading order.
-    await unsavedWrites.run(gradedCard.id, clientReviewId, async () => {
-      try {
-        const result = await reviewFlashcard({
-          id: gradedCard.id,
-          grade,
-          clientReviewId,
-        });
-        applySavedGrade(gradedCard, clientReviewId, grade, result);
-      } catch {
-        applySavedGrade(gradedCard, clientReviewId, grade, null);
-      }
-    });
+    await trackShellWrite(
+      unsavedWrites.run(gradedCard.id, clientReviewId, async () => {
+        try {
+          const result = await reviewFlashcard({
+            id: gradedCard.id,
+            grade,
+            clientReviewId,
+          });
+          applySavedGrade(gradedCard, clientReviewId, result);
+        } catch {
+          applySavedGrade(gradedCard, clientReviewId, null);
+        }
+      }),
+    );
   }
 
   // A refill fetched while grades were still saving drops those cards, so the
@@ -363,18 +373,9 @@ export function useFlashcardReviewController({
   function applySavedGrade(
     gradedCard: FlashcardReviewEntity,
     clientReviewId: string,
-    grade: ReviewGrade,
     result: ReviewFlashcardResult | null,
   ) {
-    if (result?.success) {
-      const review = {
-        logId: result.reviewLogId,
-        cardId: gradedCard.id,
-        grade,
-        relearning: gradedCard.state === "relearning",
-      };
-      setHistory((saved) => [...saved, review]);
-    }
+    if (!result?.success) sessionReviews.remove(clientReviewId);
     // A later grade of the same card supersedes this one's outcome.
     if (latestReviewIdByCardRef.current.get(gradedCard.id) !== clientReviewId) {
       return;
@@ -404,6 +405,7 @@ export function useFlashcardReviewController({
     setUndoableReview({
       cardId: result.reviewedCardId,
       reviewLogId: result.reviewLogId,
+      clientReviewId,
     });
   }
 
@@ -412,7 +414,7 @@ export function useFlashcardReviewController({
       return;
     }
 
-    const { cardId, reviewLogId } = undoableReview;
+    const { cardId, reviewLogId, clientReviewId } = undoableReview;
     if (undoingReviewIdRef.current === reviewLogId) {
       return;
     }
@@ -421,10 +423,9 @@ export function useFlashcardReviewController({
     setIsUndoPending(true);
 
     try {
-      const result = await undoFlashcardReview({
-        id: cardId,
-        reviewLogId,
-      });
+      const result = await trackShellWrite(
+        undoFlashcardReview({ id: cardId, reviewLogId }),
+      );
 
       if (!result.success) {
         setUndoableReview(null);
@@ -432,9 +433,7 @@ export function useFlashcardReviewController({
         return;
       }
 
-      setHistory((saved) =>
-        saved.filter((review) => review.logId !== reviewLogId),
-      );
+      sessionReviews.remove(clientReviewId);
       setUndoableReview(null);
       refillRequestIdRef.current += 1;
       // Undo has already succeeded, even if refreshing the queue fails.
@@ -464,9 +463,11 @@ export function useFlashcardReviewController({
     currentCard,
     nextCard,
     isPending,
-    savedReviews: history.length,
-    recoveredCards: currentCard ? 0 : countRecoveredCards(history),
-    gradeCounts: currentCard ? undefined : countGrades(history),
+    reviewCount: sessionReviews.reviews.length,
+    recoveredCards: currentCard
+      ? 0
+      : countRecoveredCards(sessionReviews.reviews),
+    gradeCounts: currentCard ? undefined : countGrades(sessionReviews.reviews),
     lastRating,
     retryRefill:
       !currentCard && reviewState.summary.dueCount > 0 && !isRefilling

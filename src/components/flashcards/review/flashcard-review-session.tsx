@@ -70,7 +70,7 @@ export function FlashcardReviewSession({
     currentCard,
     nextCard,
     hasPendingWrites,
-    savedReviews,
+    reviewCount,
     isLoadingMoreCards,
   } = controller;
   const { dueCount } = reviewState.summary;
@@ -81,16 +81,18 @@ export function FlashcardReviewSession({
   if (dueCount > sessionSize) setSessionSize(dueCount);
   usePreloadCardImages(currentCard, nextCard);
 
+  // The "All caught up" summary shows without waiting on saves; a failed one
+  // brings its card back.
+  const showsSummary =
+    currentCard === null &&
+    !isLoadingMoreCards &&
+    controller.retryRefill === undefined;
+
   function requestExit() {
     if (exitRequested) return;
-    // Only toast on exit when the learner hasn't already seen the "All caught up"
-    // summary screen (mid-session exit, refill error, or exiting while a write lands).
-    const isAllCaughtUp =
-      currentCard === null &&
-      !hasPendingWrites &&
-      !isLoadingMoreCards &&
-      controller.retryRefill === undefined;
-    showSavedToastOnExitRef.current = !isAllCaughtUp;
+    // Only toast on exit when the learner hasn't already seen the summary
+    // (mid-session exit, refill error, or more cards loading).
+    showSavedToastOnExitRef.current = !showsSummary;
     setExitRequested(true);
   }
 
@@ -100,11 +102,11 @@ export function FlashcardReviewSession({
     }
 
     hasExitedRef.current = true;
-    if (showSavedToastOnExitRef.current && savedReviews > 0) {
+    // Every write has landed and a failed one cancels the exit, so each
+    // review counted here is saved.
+    if (showSavedToastOnExitRef.current && reviewCount > 0) {
       toast.success(
-        savedReviews === 1
-          ? "1 review saved."
-          : `${savedReviews} reviews saved.`,
+        reviewCount === 1 ? "1 review saved." : `${reviewCount} reviews saved.`,
       );
     }
     const target = getReviewExitTarget({
@@ -119,19 +121,13 @@ export function FlashcardReviewSession({
   }, [
     exitRequested,
     hasPendingWrites,
-    savedReviews,
+    reviewCount,
     router,
     folderId,
     getReviewExitTarget,
   ]);
 
-  const isCompletedSession =
-    currentCard === null &&
-    !hasPendingWrites &&
-    !isLoadingMoreCards &&
-    controller.retryRefill === undefined &&
-    !exitRequested &&
-    savedReviews > 0;
+  const isCompletedSession = showsSummary && !exitRequested && reviewCount > 0;
 
   const playCompletionSound = useEffectEvent(() => {
     soundEffects.play("complete");
@@ -185,12 +181,11 @@ export function FlashcardReviewSession({
         onReveal={() => setRevealed(true)}
         onGrade={handleGrade}
         canUndoReview={controller.canUndoReview}
-        savedReviews={savedReviews}
+        reviewCount={reviewCount}
         recoveredCards={controller.recoveredCards}
         gradeCounts={controller.gradeCounts}
         lastRating={controller.lastRating}
         onRetry={controller.retryRefill}
-        saving={hasPendingWrites}
         isLoadingMoreCards={isLoadingMoreCards}
         onUndoReview={controller.handleUndoReview}
         onExit={requestExit}

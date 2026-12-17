@@ -191,18 +191,32 @@ describe("ReviewSessionScreen", () => {
     expect(card?.textContent).not.toContain("Good");
   });
 
-  it("waits for pending saves before celebrating a finished session", async () => {
-    await renderReviewSessionScreen({ currentCard: null, saving: true });
-    expect(container.textContent).not.toContain("All caught up");
+  it("sums up a finished session by the reviews the learner did", async () => {
     await renderReviewSessionScreen({
       currentCard: null,
-      savedReviews: 2,
+      reviewCount: 2,
       gradeCounts: { again: 1, hard: 0, good: 1, easy: 0 },
     });
-    expect(container.textContent).toContain("2 reviews saved");
+    expect(container.textContent).toContain("All caught up");
+    expect(container.textContent).toContain("2 reviews done");
     expect(
       container.querySelector('[aria-label="Your ratings"]')?.textContent,
     ).toContain("1Again");
+  });
+
+  it("keeps the summary while exit waits for saves to land", async () => {
+    await renderReviewSessionScreen({
+      currentCard: null,
+      reviewCount: 1,
+      exiting: true,
+    });
+
+    expect(container.textContent).toContain("All caught up");
+    const exit = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "Exit review",
+    );
+    expect(exit?.disabled).toBe(true);
+    expect(exit?.getAttribute("aria-busy")).toBe("true");
   });
 
   it("keeps undo available after the last due card is graded", async () => {
@@ -224,7 +238,7 @@ describe("ReviewSessionScreen", () => {
     const retry = vi.fn();
     await renderReviewSessionScreen({
       currentCard: null,
-      savedReviews: 1,
+      reviewCount: 1,
       onRetry: retry,
     });
     expect(container.textContent).not.toContain("All caught up");
@@ -352,9 +366,8 @@ describe("ReviewSessionScreen", () => {
           isPending={false}
           canUndoReview={false}
           editing={false}
-          savedReviews={0}
+          reviewCount={0}
           recoveredCards={0}
-          saving={false}
           {...baseHandlers}
           {...overrides}
         />,

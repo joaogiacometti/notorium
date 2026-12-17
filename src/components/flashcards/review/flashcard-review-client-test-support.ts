@@ -47,18 +47,6 @@ export function makeReviewState(
   };
 }
 
-export function createDeferred<T>() {
-  let resolvePromise: (value: T) => void = () => {};
-  const promise = new Promise<T>((resolve) => {
-    resolvePromise = resolve;
-  });
-
-  return {
-    promise,
-    resolve: resolvePromise,
-  };
-}
-
 /** A card with one image on each face, at `/<id>-front.webp` and `/<id>-back.webp`. */
 export function makeCardWithImages(id: string): FlashcardReviewEntity {
   return {

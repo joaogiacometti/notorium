@@ -8,7 +8,6 @@ import {
 } from "@/app/actions/flashcard-review";
 import { setFlashcardStudyLater } from "@/app/actions/flashcards";
 import {
-  createDeferred,
   installFakePreloadImage,
   makeCard,
   makeCardWithImages,
@@ -21,6 +20,7 @@ import type {
   FlashcardReviewState,
 } from "@/features/flashcard-review/types";
 import { fetchFlashcardReviewState } from "@/lib/read-api/flashcards";
+import { createDeferred } from "@/test/deferred";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -73,7 +73,7 @@ vi.mock("@/components/flashcards/review/review-session-screen", () => ({
   ReviewSessionScreen: ({
     currentCard,
     headerText,
-    savedReviews,
+    reviewCount,
     onRetry,
     progress,
     isLoadingMoreCards,
@@ -88,7 +88,7 @@ vi.mock("@/components/flashcards/review/review-session-screen", () => ({
   }: {
     currentCard?: { id: string; folderId: string | null } | null;
     headerText: string;
-    savedReviews: number;
+    reviewCount: number;
     onRetry?: () => void;
     progress: number;
     isLoadingMoreCards?: boolean;
@@ -105,7 +105,7 @@ vi.mock("@/components/flashcards/review/review-session-screen", () => ({
       data-current-card-id={currentCard?.id}
       data-last-rating={lastRating?.grade ?? ""}
       data-header-text={headerText}
-      data-saved={savedReviews}
+      data-reviews={reviewCount}
       data-progress={progress}
       data-loading-more-cards={isLoadingMoreCards ? "true" : "false"}
       data-testid="review-session"
@@ -500,13 +500,13 @@ describe("FlashcardReviewSession", () => {
       document.dispatchEvent(altKeyDown("KeyU"));
     });
     expect(undoFlashcardReviewMock).not.toHaveBeenCalled();
-    const savedCount = () =>
+    const sessionReviewCount = () =>
       container.querySelector<HTMLElement>('[data-testid="review-session"]')
-        ?.dataset.saved;
+        ?.dataset.reviews;
     getFlashcardReviewStateMock.mockResolvedValueOnce(
       makeReviewState(2, [makeReviewCard("card-1"), makeReviewCard("card-2")]),
     );
-    expect(savedCount()).toBe("0");
+    expect(sessionReviewCount()).toBe("0");
 
     await act(async () => {
       clickButton("Grade good");
@@ -514,11 +514,11 @@ describe("FlashcardReviewSession", () => {
     await vi.waitFor(() => {
       expect(document.body.textContent).toContain("Undo last review");
     });
-    expect(savedCount()).toBe("1");
+    expect(sessionReviewCount()).toBe("1");
     await act(async () => {
       document.dispatchEvent(altKeyDown("KeyU"));
     });
-    expect(savedCount()).toBe("0");
+    expect(sessionReviewCount()).toBe("0");
 
     expect(undoFlashcardReviewMock).toHaveBeenCalledWith({
       id: "card-1",

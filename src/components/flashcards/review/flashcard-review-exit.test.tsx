@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reviewFlashcard } from "@/app/actions/flashcard-review";
 import {
-  createDeferred,
   makeCard,
   makeReviewState,
 } from "@/components/flashcards/review/flashcard-review-client-test-support";
@@ -12,6 +11,7 @@ import { FlashcardReviewSession } from "@/components/flashcards/review/flashcard
 import { QueryProvider } from "@/components/shared/query-provider";
 import { ReviewReturnProvider } from "@/components/shared/review-return-context";
 import { fetchFlashcardReviewState } from "@/lib/read-api/flashcards";
+import { createDeferred } from "@/test/deferred";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -282,26 +282,53 @@ describe("FlashcardReviewSession exit navigation", () => {
     expect(router.backCalls).toBe(1);
   });
 
-  it("stays quiet when exiting after seeing all caught up", async () => {
-    reviewFlashcardMock.mockResolvedValue({
-      success: true,
-      reviewedCardId: "card-1",
-      reviewLogId: "review-log-1",
-      flashcard: {
-        ...makeCard("card-1"),
-        dueAt: new Date("2099-01-01T00:00:00.000Z"),
-      },
-    });
+  it("shows all caught up before the last save lands and leaves quietly once it does", async () => {
+    const save = createDeferred<Awaited<ReturnType<typeof reviewFlashcard>>>();
+    reviewFlashcardMock.mockReturnValue(save.promise);
     await openReviewFrom("/home", { cards: [makeCard("card-1")] });
 
     await act(async () => clickButton("Grade good"));
-    await vi.waitFor(() => {
-      expect(document.body.querySelector("[data-current-card-id]")).toBeNull();
-    });
+    expect(document.body.querySelector("[data-current-card-id]")).toBeNull();
+
     await act(async () => clickButton("Exit session"));
+    expect(router.backCalls).toBe(0);
+
+    await act(async () => {
+      save.resolve({
+        success: true,
+        reviewedCardId: "card-1",
+        reviewLogId: "review-log-1",
+        flashcard: {
+          ...makeCard("card-1"),
+          dueAt: new Date("2099-01-01T00:00:00.000Z"),
+        },
+      });
+      await save.promise;
+    });
 
     expect(toast.success).not.toHaveBeenCalled();
     expect(router.backCalls).toBe(1);
+  });
+
+  it("brings the last card back from all caught up when its save fails", async () => {
+    const save = createDeferred<Awaited<ReturnType<typeof reviewFlashcard>>>();
+    reviewFlashcardMock.mockReturnValue(save.promise);
+    await openReviewFrom("/home", { cards: [makeCard("card-1")] });
+
+    await act(async () => clickButton("Grade good"));
+    await act(async () => clickButton("Exit session"));
+    await act(async () => {
+      save.resolve({ success: false, errorCode: "flashcards.notFound" });
+      await save.promise;
+    });
+
+    expect(
+      document.body
+        .querySelector("[data-current-card-id]")
+        ?.getAttribute("data-current-card-id"),
+    ).toBe("card-1");
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(router.backCalls).toBe(0);
   });
 
   it("shows exiting state while writes settle and cancels exit if a pending write fails", async () => {

@@ -1,4 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
+import type {
+  FlashcardManageItem,
+  FlashcardManagePage,
+} from "@/features/flashcards/types";
 import { libraryKeys } from "@/lib/client-cache/queries";
 
 async function refreshQueries(
@@ -46,6 +50,33 @@ export async function invalidateFlashcardViews(
     refreshQueries(client, libraryKeys.search),
     refreshQueries(client, libraryKeys.flashcards),
   ]);
+}
+
+/**
+ * Writes a saved Study later or Archive mark into the cached flashcard list
+ * pages. A later card write cancels any refetch still in flight, so without
+ * this a list could show the card's old mark until the next read lands.
+ */
+export function setCachedFlashcardMark(
+  client: QueryClient,
+  mark: Pick<FlashcardManageItem, "id"> &
+    Partial<Pick<FlashcardManageItem, "studyLaterAt" | "archivedAt">>,
+): void {
+  client.setQueriesData<FlashcardManagePage>(
+    {
+      queryKey: libraryKeys.flashcards,
+      // List pages are keyed by their query input; the versions and similar
+      // card reads under the same prefix hold other data.
+      predicate: (query) => typeof query.queryKey[1] === "object",
+    },
+    (page) =>
+      page && {
+        ...page,
+        items: page.items.map((item) =>
+          item.id === mark.id ? { ...item, ...mark } : item,
+        ),
+      },
+  );
 }
 
 /** The settings dialog reads its data from the client cache, not Server Components. */

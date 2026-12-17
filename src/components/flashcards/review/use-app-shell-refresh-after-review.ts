@@ -14,30 +14,37 @@ import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
  * redirect the session page away when the last due card is graded. The sidebar
  * is hidden on session pages. Client flashcard caches also expire here, so
  * syncing once on the way out (exit, browser back, or navigation) is enough.
+ * The summary shows before the last saves land and only Exit waits for them,
+ * so the refresh waits for writes still in flight when the page goes.
  *
  * @example
- * useAppShellRefreshAfterReview(pendingSaveCount);
+ * const trackShellWrite = useAppShellRefreshAfterReview();
+ * await trackShellWrite(reviewFlashcard(input));
  */
-export function useAppShellRefreshAfterReview(
-  pendingReviewWriteCount: number,
-): void {
+export function useAppShellRefreshAfterReview() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const hasStaleShellRef = useRef(false);
+  // Null until the session writes anything; then the writes still in flight.
+  const writesRef = useRef<Set<Promise<unknown>> | null>(null);
 
   useEffect(() => {
-    if (pendingReviewWriteCount > 0) {
-      hasStaleShellRef.current = true;
-    }
-  }, [pendingReviewWriteCount]);
-
-  useEffect(() => {
-    const staleShellRef = hasStaleShellRef;
+    const sessionWritesRef = writesRef;
     return () => {
-      if (staleShellRef.current) {
+      const writes = sessionWritesRef.current;
+      if (!writes) return;
+      void Promise.allSettled(writes).then(() => {
         void invalidateFlashcardViews(queryClient);
         router.refresh();
-      }
+      });
     };
   }, [router, queryClient]);
+
+  return function trackShellWrite<T>(write: Promise<T>): Promise<T> {
+    writesRef.current ??= new Set();
+    const writes = writesRef.current;
+    writes.add(write);
+    const forget = () => writes.delete(write);
+    write.then(forget, forget);
+    return write;
+  };
 }

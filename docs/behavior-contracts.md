@@ -21,7 +21,7 @@ Update this file only when intent changes or a verification gap is resolved. Mov
 - Scheduler optimization changes tuning, not existing card progress or due dates.
 - Triage only suggests; each archive, merge, or rewrite is the user's write, saved whole or not at all. Cards created together, from a triage split or an assistant proposal, are saved all or none. A merge saves the card the user reviewed in place of one duplicate, gives it the strongest scheduling state in the group so progress is not lost, and deletes the others like any card deletion. A rewrite creates its new cards and archives the card they replace.
 - New cards count against the account's daily limit once first graded on its local day; undoing that grade returns the slot. Review queues, due counts, and sidebar badges cap due new cards at the remaining allowance. Sessions show started cards due now, then new cards, then learning cards ahead of time.
-- Failed background grades return the card for retry. Leaving waits for pending saves; queue refill must not report completion prematurely or reintroduce an already graded card.
+- Grades save in the background: the next card and the session summary show without waiting for them, and a failed save returns the card for retry. Leaving waits for pending saves; queue refill must not report completion prematurely or reintroduce an already graded card.
 
 **Coverage to strengthen:** real card/subtree deletion with retained logs, optimization without progress changes, and struggling-card recovery against actual review histories rather than SQL-parameter assertions alone.
 

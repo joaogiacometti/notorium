@@ -14,9 +14,10 @@ belongs to its component and tests, even under a feature heading below.
 Make the next action easy to find and give feedback close to the action.
 When feedback appears below the fold on a phone, scroll it into view.
 An empty collection needs a way to start. A filtered list needs a way to
-broaden the search. A failed read needs a retry. Reserve completion messages
-for confirmed outcomes. Describe effort and progress accurately, without
-pressure to keep a streak or claims about what someone has mastered.
+broaden the search. A failed read needs a retry. A save never holds back what
+comes next; a failed one brings the work back. Describe effort and progress
+accurately, without pressure to keep a streak or claims about what someone
+has mastered.
 
 Keep common actions at the same menu level. A touch user must be able to
 discover them without hovering. Keep inactive controls visually quiet and
@@ -147,6 +148,14 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
   for background uploads or file reads, a quiet `motion-safe:animate-spin`
   spinner for full-surface waits, or pulsing dots for an awaiting AI reply.
   Pair every visual-only loader with an `sr-only` status label.
+- **Background saves:** Frequent single-item writes that are reversible and
+  safe to retry (review grades, Study later, Archive) show their result at
+  once and save behind it; the next card and the session summary never wait
+  for them. A failed save restores the saved state with an error toast.
+  `useBeforeUnload` guards closing the tab while a save is pending; an exit
+  that must land on fresh data (review) waits with its control pending. Word
+  results by what the learner did (`3 reviews done.`), not by what the server
+  confirmed.
 - **Autosave:** Use a quiet `size-9` icon slot in `PageTopBar` (spinner while
   saving, brief muted check after saving, subtle warning icon with tooltip when
   the draft is invalid) and show a visible Retry button only when a save fails

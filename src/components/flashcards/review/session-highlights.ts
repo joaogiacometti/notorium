@@ -1,17 +1,19 @@
+import { useState } from "react";
 import {
   type ReviewGrade,
   reviewGradeValues,
 } from "@/features/flashcards/fsrs";
 
-export interface SavedReview {
-  logId: string;
+/** A grade given this session. */
+export interface SessionReview {
+  id: string;
   cardId: string;
   grade: ReviewGrade;
   relearning: boolean;
 }
 
 /** Count each turnaround once, even if the card came back several times. */
-export function countRecoveredCards(reviews: readonly SavedReview[]) {
+export function countRecoveredCards(reviews: readonly SessionReview[]) {
   const tricky = new Set<string>();
   const recovered = new Set<string>();
   for (const { cardId, grade, relearning } of reviews) {
@@ -25,11 +27,30 @@ export function countRecoveredCards(reviews: readonly SavedReview[]) {
   return recovered.size;
 }
 
-/** How many of the session's saved reviews got each grade. */
-export function countGrades(reviews: readonly SavedReview[]) {
+/** How many of the session's reviews got each grade. */
+export function countGrades(reviews: readonly SessionReview[]) {
   const counts = Object.fromEntries(
     reviewGradeValues.map((grade) => [grade, 0]),
   ) as Record<ReviewGrade, number>;
   for (const { grade } of reviews) counts[grade] += 1;
   return counts;
+}
+
+/**
+ * The session's reviews, kept for its summary: a grade counts when it is
+ * given and drops out when its save fails or it is undone.
+ *
+ * @example
+ * const sessionReviews = useSessionReviews();
+ * sessionReviews.add({ id, cardId, grade: "good", relearning: false });
+ */
+export function useSessionReviews() {
+  const [reviews, setReviews] = useState<SessionReview[]>([]);
+  return {
+    reviews,
+    add: (review: SessionReview) =>
+      setReviews((current) => [...current, review]),
+    remove: (id: string) =>
+      setReviews((current) => current.filter((review) => review.id !== id)),
+  };
 }

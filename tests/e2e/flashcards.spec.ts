@@ -463,7 +463,7 @@ test("can complete a review session", async ({ page, e2eUser }) => {
     await page.getByRole("button", { name: /Easy/i }).click();
 
     await expect(page.getByText("All caught up")).toBeVisible();
-    await expect(page.getByText(/1 review saved/)).toBeVisible();
+    await expect(page.getByText(/1 review done/)).toBeVisible();
     await page.getByRole("button", { name: "Exit review" }).click();
     const activity = page.getByRole("region", { name: "Flashcard activity" });
     const days = activity

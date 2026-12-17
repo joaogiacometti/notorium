@@ -10,6 +10,7 @@ import type {
   FlashcardReviewState,
 } from "@/features/flashcard-review/types";
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
+import { useBeforeUnload } from "@/lib/editor/use-before-unload";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 interface UseReviewStudyLaterParams {
@@ -34,6 +35,7 @@ export function useReviewStudyLater({
 }: UseReviewStudyLaterParams) {
   const queryClient = useQueryClient();
   const [pendingStudyLaterCount, setPendingStudyLaterCount] = useState(0);
+  useBeforeUnload(pendingStudyLaterCount > 0);
 
   // Only the marked/unmarked side matters: a save that confirms the side the
   // queue already shows is a no-op, while one landing after a refetch that

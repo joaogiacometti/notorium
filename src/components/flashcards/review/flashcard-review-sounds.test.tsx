@@ -94,7 +94,7 @@ describe("FlashcardReviewSession sound cues", () => {
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
   });
 
-  it("keeps card grading silent and plays complete once the last due card finishes", async () => {
+  it("keeps card grading silent and plays complete with the last grade, before its save lands", async () => {
     const card1 = makeCard("card-1");
     const card2 = makeCard("card-2");
     vi.mocked(reviewFlashcard)
@@ -104,12 +104,7 @@ describe("FlashcardReviewSession sound cues", () => {
         reviewLogId: "log-1",
         flashcard: { ...card1, dueAt: new Date("2099-01-01T00:00:00.000Z") },
       })
-      .mockResolvedValueOnce({
-        success: true,
-        reviewedCardId: card2.id,
-        reviewLogId: "log-2",
-        flashcard: { ...card2, dueAt: new Date("2099-01-01T00:00:00.000Z") },
-      });
+      .mockReturnValueOnce(new Promise(() => {}));
 
     await act(async () => {
       root.render(
