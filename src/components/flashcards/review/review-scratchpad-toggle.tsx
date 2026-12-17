@@ -13,8 +13,8 @@ import { useIsMac } from "@/lib/shortcuts/use-is-mac";
 import { cn } from "@/lib/utils";
 
 /**
- * Opens the scratchpad from the review header. Phones show its "Draw" label,
- * since a pencil alone is not a universal icon.
+ * Opens the scratchpad from the review header: an icon button like its
+ * neighbours, named "Draw" in its label and tooltip.
  *
  * @example <ReviewScratchpadToggle open={open} onToggle={toggle} />
  */
@@ -33,18 +33,17 @@ export function ReviewScratchpadToggle({
           <Button
             type="button"
             variant={open ? "secondary" : "ghost"}
+            size="icon"
             className={cn(
-              // The size variant pads icon buttons with `has-[>svg]:px-3`.
-              "has-[>svg]:px-2.5 sm:w-9 sm:has-[>svg]:px-0",
               !open && "text-muted-foreground hover:text-foreground",
             )}
+            aria-label="Draw"
             aria-pressed={open}
             aria-keyshortcuts="Alt+W"
             disabled={disabled}
             onClick={onToggle}
           >
-            <Pencil aria-hidden="true" className="size-4" />
-            <span className="sm:sr-only">Draw</span>
+            <Pencil className="size-4" />
           </Button>
         </TooltipTrigger>
         <TooltipContent>

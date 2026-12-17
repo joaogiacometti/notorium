@@ -90,7 +90,7 @@ describe("ReviewSessionScreen", () => {
 
     const headerButtons = container.querySelectorAll("button");
 
-    expect(headerButtons[0]?.textContent).toBe("Draw");
+    expect(headerButtons[0]?.getAttribute("aria-label")).toBe("Draw");
     expect(headerButtons[1]?.getAttribute("aria-label")).toBe(
       "Open review actions",
     );
