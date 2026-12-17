@@ -5,8 +5,9 @@ import {
   type ReviewGrade,
   reviewGradeValues,
 } from "@/features/flashcards/fsrs";
+import { getChordKey } from "@/lib/shortcuts/chord-key";
 import {
-  closestFromTarget,
+  isActivatableTarget,
   isEditableTarget,
 } from "@/lib/shortcuts/event-target";
 import { isOverlayActive } from "@/lib/shortcuts/overlays";
@@ -16,8 +17,6 @@ import { isOverlayActive } from "@/lib/shortcuts/overlays";
 // session behind them. Tooltips (`role="tooltip"`) are intentionally excluded.
 // Controls that activate on Enter or Space keep those keys; grading digits and
 // Alt chords still work when a review-page control happens to hold focus.
-const ACTIVATABLE_TARGET_SELECTOR =
-  'a[href], button, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="combobox"], [role="tab"]';
 
 export type FlashcardReviewShortcutAction =
   | {
@@ -43,6 +42,9 @@ export type FlashcardReviewShortcutAction =
     }
   | {
       type: "speak";
+    }
+  | {
+      type: "scratchpad";
     }
   | {
       type: "grade";
@@ -81,6 +83,7 @@ interface UseFlashcardReviewShortcutsOptions {
   onArchive: () => void;
   /** Omit when the current card does not read its front aloud. */
   onSpeak?: () => void;
+  onToggleScratchpad: () => void;
   onGrade: (grade: ReviewGrade) => void;
   onExit: () => void;
 }
@@ -101,19 +104,8 @@ const cardActionKeyMap: Record<
   l: "studyLater",
   a: "archive",
   s: "speak",
+  w: "scratchpad",
 };
-
-/**
- * The letter an Alt chord names. The typed character wins, so other layouts
- * match their key labels; when Alt turns it into something else (macOS Option
- * dead keys), the physical key decides.
- */
-function getChordKey(key: string, code: string): string {
-  if (/^[a-z]$/i.test(key)) {
-    return key.toLowerCase();
-  }
-  return /^Key([A-Z])$/.exec(code)?.[1]?.toLowerCase() ?? "";
-}
 
 /**
  * Wires flashcard review keyboard shortcuts for the review session page.
@@ -213,8 +205,7 @@ function handleFlashcardReviewKeyDown(
     isPending: options.isPending,
     isDialogOpen: false,
     isEditableTarget: isEditableTarget(event.target),
-    isActivatableTarget:
-      closestFromTarget(event.target, ACTIVATABLE_TARGET_SELECTOR) !== null,
+    isActivatableTarget: isActivatableTarget(event.target),
     isRepeat: event.repeat,
   });
   if (!action) return;
@@ -234,5 +225,6 @@ function runFlashcardReviewShortcutAction(
   else if (action.type === "studyLater") options.onToggleStudyLater();
   else if (action.type === "archive") options.onArchive();
   else if (action.type === "speak") options.onSpeak?.();
+  else if (action.type === "scratchpad") options.onToggleScratchpad();
   else options.onGrade(action.grade);
 }

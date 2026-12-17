@@ -85,15 +85,16 @@ describe("ReviewSessionScreen", () => {
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
   });
 
-  it("shows the card actions menu before the exit button", async () => {
+  it("shows the scratchpad toggle and card actions menu before the exit button", async () => {
     await renderReviewSessionScreen();
 
     const headerButtons = container.querySelectorAll("button");
 
-    expect(headerButtons[0]?.getAttribute("aria-label")).toBe(
+    expect(headerButtons[0]?.textContent).toBe("Draw");
+    expect(headerButtons[1]?.getAttribute("aria-label")).toBe(
       "Open review actions",
     );
-    expect(headerButtons[1]?.getAttribute("aria-label")).toBe("Exit review");
+    expect(headerButtons[2]?.getAttribute("aria-label")).toBe("Exit review");
   });
 
   it("runs edit, reset, and delete from the card actions menu", async () => {
@@ -282,8 +283,8 @@ describe("ReviewSessionScreen", () => {
     expect(actionsButton).toBeTruthy();
     expect(actionsButton?.disabled).toBe(true);
     expect(actionsButton?.getAttribute("aria-busy")).toBe("true");
-    expect(headerButtons[0]).toBe(actionsButton);
-    expect(headerButtons[1]?.getAttribute("aria-label")).toBe("Exit review");
+    expect(headerButtons[1]).toBe(actionsButton);
+    expect(headerButtons[2]?.getAttribute("aria-label")).toBe("Exit review");
 
     await act(async () => {
       actionsButton?.dispatchEvent(
@@ -305,7 +306,8 @@ describe("ReviewSessionScreen", () => {
 
     const gradeButtons = Array.from(
       container.querySelectorAll<HTMLButtonElement>(
-        "button[aria-keyshortcuts]",
+        // The scratchpad toggle is the one with a pressed state.
+        "button[aria-keyshortcuts]:not([aria-pressed])",
       ),
     );
 
@@ -366,6 +368,7 @@ describe("ReviewSessionScreen", () => {
           isPending={false}
           canUndoReview={false}
           editing={false}
+          onToggleScratchpad={vi.fn()}
           reviewCount={0}
           recoveredCards={0}
           {...baseHandlers}

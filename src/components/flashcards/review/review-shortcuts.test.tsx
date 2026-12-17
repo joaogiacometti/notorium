@@ -20,6 +20,7 @@ function makeHandlers() {
     onToggleStudyLater: vi.fn(),
     onArchive: vi.fn(),
     onSpeak: vi.fn(),
+    onToggleScratchpad: vi.fn(),
     onGrade: vi.fn(),
     onExit: vi.fn(),
   };

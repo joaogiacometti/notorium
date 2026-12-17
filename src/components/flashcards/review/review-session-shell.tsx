@@ -19,6 +19,7 @@ interface ReviewSessionShellProps {
   footer: ReactNode;
   editing?: boolean;
   cardOverlay?: ReactNode;
+  scratchpad?: ReactNode;
 }
 
 /**
@@ -39,6 +40,7 @@ export function ReviewSessionShell({
   footer,
   editing,
   cardOverlay,
+  scratchpad,
 }: Readonly<ReviewSessionShellProps>) {
   return (
     <ReviewSessionFrame
@@ -81,6 +83,7 @@ export function ReviewSessionShell({
       footer={footer}
       editing={editing}
       cardOverlay={cardOverlay}
+      scratchpad={scratchpad}
     >
       {children}
     </ReviewSessionFrame>

@@ -78,6 +78,7 @@ describe("getFlashcardReviewShortcutAction", () => {
       KeyL: "studyLater",
       KeyA: "archive",
       KeyS: "speak",
+      KeyW: "scratchpad",
     };
     for (const [code, type] of Object.entries(actions)) {
       for (const revealed of [false, true]) {

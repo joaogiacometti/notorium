@@ -1,12 +1,14 @@
 "use client";
 
 import { Eye, Loader2, MoreVertical, Undo2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { ReviewCardEditor } from "@/components/flashcards/review/review-card-editor";
 import {
   RatingFeedback,
   ReviewGradeButtons,
   ReviewGradeStamps,
 } from "@/components/flashcards/review/review-grade-buttons";
+import { ReviewScratchpadToggle } from "@/components/flashcards/review/review-scratchpad-toggle";
 import { ReviewSessionCardContent } from "@/components/flashcards/review/review-session-card-content";
 import { ReviewSessionEnd } from "@/components/flashcards/review/review-session-end";
 import { ReviewSessionShell } from "@/components/flashcards/review/review-session-shell";
@@ -62,6 +64,9 @@ interface ReviewSessionScreenProps {
   editing: boolean;
   onStopEditing: () => void;
   onFlashcardUpdated: (flashcard: FlashcardEntity) => void | Promise<void>;
+  onToggleScratchpad: () => void;
+  /** The scratchpad while open, keyed by card; the editor and summary drop it. */
+  scratchpad?: ReactNode;
 }
 
 /**
@@ -133,20 +138,28 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
           />
         ) : null
       }
+      scratchpad={props.scratchpad}
       actions={
-        <SessionCardActions
-          isPending={props.isPending}
-          disabled={exiting}
-          canUndoReview={props.canUndoReview}
-          onUndoReview={props.onUndoReview}
-          onCopyFlashcard={() => copyReviewCard(currentCard, folders)}
-          studyLaterMarked={currentCard.studyLaterAt !== null}
-          onToggleStudyLater={props.onToggleStudyLater}
-          onArchiveFlashcard={props.onArchiveFlashcard}
-          onEditFlashcard={props.onEditFlashcard}
-          onResetFlashcard={props.onResetFlashcard}
-          onDeleteFlashcard={props.onDeleteFlashcard}
-        />
+        <>
+          <ReviewScratchpadToggle
+            open={props.scratchpad != null}
+            disabled={exiting}
+            onToggle={props.onToggleScratchpad}
+          />
+          <SessionCardActions
+            isPending={props.isPending}
+            disabled={exiting}
+            canUndoReview={props.canUndoReview}
+            onUndoReview={props.onUndoReview}
+            onCopyFlashcard={() => copyReviewCard(currentCard, folders)}
+            studyLaterMarked={currentCard.studyLaterAt !== null}
+            onToggleStudyLater={props.onToggleStudyLater}
+            onArchiveFlashcard={props.onArchiveFlashcard}
+            onEditFlashcard={props.onEditFlashcard}
+            onResetFlashcard={props.onResetFlashcard}
+            onDeleteFlashcard={props.onDeleteFlashcard}
+          />
+        </>
       }
       footer={getSessionFooter({
         revealed: props.revealed,

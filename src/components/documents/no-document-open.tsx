@@ -18,10 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import type { ReviewDay } from "@/features/flashcard-review/activity";
 import { getReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
-import {
-  getShortcutById,
-  resolvePlatformShortcutKeys,
-} from "@/lib/shortcuts/registry";
+import { resolvePlatformShortcutKeys } from "@/lib/shortcuts/format";
+import { getShortcutById } from "@/lib/shortcuts/registry";
 import { useIsMac } from "@/lib/shortcuts/use-is-mac";
 import { cn } from "@/lib/utils";
 

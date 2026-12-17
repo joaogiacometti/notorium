@@ -25,6 +25,20 @@ export function closestFromTarget(
   return element?.closest(selector) ?? null;
 }
 
+// Controls that act on a press, Enter, or Space themselves.
+const ACTIVATABLE_CONTROLS =
+  'a[href], button, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="combobox"], [role="tab"]';
+
+/**
+ * Whether an event lands on a control that acts on it itself (a link,
+ * button, or widget role), so page-level keys and gestures leave it alone.
+ *
+ * @example if (isActivatableTarget(event.target)) return;
+ */
+export function isActivatableTarget(target: EventTarget | null): boolean {
+  return closestFromTarget(target, ACTIVATABLE_CONTROLS) !== null;
+}
+
 // What a tap on the text operates itself rather than passing to the reader.
 const READER_CONTROLS =
   "a, button, input, select, textarea, label, summary, audio, video, [contenteditable], [role='button'], [role='link']";

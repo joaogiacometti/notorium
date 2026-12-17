@@ -256,7 +256,9 @@ These hold in every theme, Halloween included; WCAG 2.2 AA is the floor.
   key (Enter, Esc, arrows, Tab); never a lone letter, digit, or symbol. The
   exceptions run on every item. In review, press Enter or Space to reveal
   the answer and again to grade it Good. Keys 1–4 select a grade. In a quiz,
-  1–5 choose an answer. Match the typed `event.key` so
+  1–5 choose an answer. A drawing surface may give its tools single letters
+  like drawing apps (the review scratchpad: V select, P pen, E eraser), only while it
+  is open and never in a text field. Match the typed `event.key` so
   every layout matches its labels, and fall back to `event.code` only when Alt
   changes the character (macOS Option). Register every shortcut in
   [the registry](./src/lib/shortcuts/registry.ts).

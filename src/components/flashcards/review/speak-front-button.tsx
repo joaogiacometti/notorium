@@ -9,10 +9,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { formatShortcutKeys, getShortcutById } from "@/lib/shortcuts/registry";
+import { shortcutLabel as getShortcutLabel } from "@/lib/shortcuts/format";
 import { useIsMac } from "@/lib/shortcuts/use-is-mac";
-
-const speakShortcutKeys = getShortcutById("flashcard-speak-front")?.keys ?? [];
 
 /**
  * Reads the front aloud. Disabled, with the reason in its tooltip, when the
@@ -28,7 +26,7 @@ export function SpeakFrontButton({
   const label = ready
     ? "Read front aloud"
     : "Reading aloud isn't available in this browser";
-  const shortcutLabel = formatShortcutKeys(speakShortcutKeys, isMac)[0];
+  const shortcutLabel = getShortcutLabel("flashcard-speak-front", isMac);
 
   return (
     <TooltipProvider>

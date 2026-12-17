@@ -16,6 +16,8 @@ interface ReviewSessionFrameProps {
   editing?: boolean;
   /** Laid over the card: its material on phones, all of it from `sm`. */
   cardOverlay?: ReactNode;
+  /** Ink over the whole page, with its toolbar floating at the bottom. */
+  scratchpad?: ReactNode;
 }
 
 const progressTrackClassName = "h-1 w-full shrink-0 bg-border";
@@ -36,11 +38,16 @@ export function ReviewSessionFrame({
   footer,
   editing = false,
   cardOverlay,
+  scratchpad,
 }: Readonly<ReviewSessionFrameProps>) {
   return (
     <div
       data-review-session=""
-      className="flex h-svh flex-col overflow-hidden bg-background"
+      className={cn(
+        "flex h-svh flex-col overflow-hidden bg-background",
+        // Pen and touch draw instead of scrolling or selecting text.
+        scratchpad && "touch-none select-none",
+      )}
     >
       <div className="flex items-center gap-2 bg-card px-4 py-2 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center">{headerStart}</div>
@@ -59,7 +66,13 @@ export function ReviewSessionFrame({
 
       {/* Only the material scrolls. The controls keep their place even when
           images load or an answer is longer than the viewport. */}
-      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col justify-center p-3 sm:p-6">
+      <div
+        className={cn(
+          "mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col justify-center p-3 sm:p-6",
+          // Room for the scratchpad toolbar below the card's controls.
+          scratchpad && "pb-20 sm:pb-20",
+        )}
+      >
         <div
           data-review-card={editing ? undefined : ""}
           className={cn(
@@ -91,6 +104,7 @@ export function ReviewSessionFrame({
           </div>
         </div>
       </div>
+      {scratchpad}
     </div>
   );
 }

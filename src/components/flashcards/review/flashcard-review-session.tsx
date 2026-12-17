@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useSoundEffects } from "@/components/audio/sound-effects-provider";
+import { ReviewScratchpad } from "@/components/flashcards/review/review-scratchpad";
 import { ReviewSessionDialogs } from "@/components/flashcards/review/review-session-dialogs";
 import { ReviewSessionScreen } from "@/components/flashcards/review/review-session-screen";
 import { useFlashcardReviewController } from "@/components/flashcards/review/use-flashcard-review-controller";
 import { useFrontSpeech } from "@/components/flashcards/review/use-front-speech";
 import { usePreloadCardImages } from "@/components/flashcards/review/use-preload-card-images";
+import { useReviewScratchpad } from "@/components/flashcards/review/use-review-scratchpad";
 import { useSessionCardView } from "@/components/flashcards/review/use-session-card-view";
 import { useReviewExitTarget } from "@/components/shared/review-return-context";
 import { useShortcutsDialogOpen } from "@/components/shortcuts/shortcuts-suspension-context";
@@ -142,6 +144,7 @@ export function FlashcardReviewSession({
 
   const isPending = controller.isPending || exitRequested;
   const frontSpeech = useFrontSpeech(currentCard);
+  const scratchpad = useReviewScratchpad();
   // The graded card is stamped with its grade and drops back toward its side
   // (Again/Hard left, Good/Easy right) before the next one rises.
   const handleGrade = (grade: ReviewGrade) => {
@@ -163,6 +166,7 @@ export function FlashcardReviewSession({
     onToggleStudyLater: controller.handleToggleStudyLater,
     onArchive: controller.handleArchive,
     onSpeak: frontSpeech.status === "ready" ? frontSpeech.speak : undefined,
+    onToggleScratchpad: scratchpad.toggle,
     onGrade: handleGrade,
     onExit: requestExit,
   });
@@ -197,6 +201,18 @@ export function FlashcardReviewSession({
         onDeleteFlashcard={() => setDeleteOpen(true)}
         onToggleStudyLater={controller.handleToggleStudyLater}
         onArchiveFlashcard={controller.handleArchive}
+        onToggleScratchpad={scratchpad.toggle}
+        scratchpad={
+          scratchpad.open && currentCard ? (
+            // Keyed by card and grade, so every card starts blank, even one
+            // graded Again that comes straight back.
+            <ReviewScratchpad
+              key={`${currentCard.id}:${controller.lastRating?.id ?? ""}`}
+              controls={scratchpad}
+              keysEnabled={!shortcutsSuspended && !isDialogOpen}
+            />
+          ) : null
+        }
       />
       <ReviewSessionDialogs
         currentCard={currentCard}
