@@ -331,12 +331,12 @@ function FileDropZone({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          "flex w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed px-4 py-5 text-center text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+          "flex w-full flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed px-4 py-5 text-center text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
           isDragActive
-            ? "border-primary/60 bg-primary/5 text-foreground"
+            ? "border-primary bg-primary/10"
             : invalid
-              ? "border-destructive text-foreground"
-              : "border-border/50 text-muted-foreground hover:border-border hover:text-foreground",
+              ? "border-destructive bg-destructive/5"
+              : "border-muted-foreground/70 bg-muted/20 hover:border-primary hover:bg-muted/50",
         )}
       >
         {isDragActive ? (

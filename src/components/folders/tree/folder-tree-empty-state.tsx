@@ -17,7 +17,7 @@ export function FolderTreeEmptyState({
   onCreateFolder,
 }: Readonly<FolderTreeEmptyStateProps>) {
   return (
-    <div className="mt-2 rounded-lg border border-dashed border-border bg-muted/20 p-4 text-center">
+    <div className="mt-1 rounded-lg border border-dashed border-muted-foreground/45 bg-muted/20 p-4 text-center">
       <p className="text-sm text-muted-foreground">
         Keep notes, files and quizzes together by subject.
       </p>

@@ -24,10 +24,10 @@ export function FolderTreeRootDropZone({
         onDropTarget();
       }}
       className={cn(
-        "mb-1 w-full rounded-md border border-dashed px-2 py-1.5 text-center text-xs transition-colors",
+        "mb-1 w-full rounded-md border border-dashed px-2 py-1.5 text-center text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         isActive
-          ? "border-primary/60 bg-primary/5 text-foreground"
-          : "border-border text-muted-foreground",
+          ? "border-primary bg-primary/10 text-foreground"
+          : "border-muted-foreground/70 bg-muted/20 text-muted-foreground",
       )}
     >
       Move to top level

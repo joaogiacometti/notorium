@@ -29,7 +29,7 @@ export function ReaderLoadError({
         marginBottom: chrome.insets.bottom,
       }}
       className={cn(
-        "flex min-h-0 flex-col items-center justify-center gap-2 border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground sm:rounded-md",
+        "flex min-h-0 flex-col items-center justify-center gap-2 border border-dashed border-muted-foreground/45 bg-muted/20 p-6 text-center text-sm text-muted-foreground sm:rounded-md",
         className,
       )}
     >

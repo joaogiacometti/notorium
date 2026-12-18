@@ -222,11 +222,12 @@ copying uses `Copy`. Popover pickers share `pickerTriggerClass` and
 menus and search show the object's icon so the list stays scannable, and
 uploads show `FileUp`.
 
-Dashed borders distinguish three roles:
+Dashed borders use `muted-foreground` rather than `--border` (gaps halve a
+hairline's contrast):
 
-- Static empty state: `border-border bg-muted/20 text-center`, non-interactive.
-- Add action: `border-border/50` with hover border/text feedback, rendered as a button.
-- Drop target: primary-tinted border activated by drag-over.
+- Static empty state: `border border-dashed border-muted-foreground/45 bg-muted/20 text-center`, non-interactive.
+- Interactive dropzone / drop strip: `border-dashed border-muted-foreground/70 bg-muted/20` (≥ 3:1 across themes; `border-2` on full dropzones) with primary hover feedback.
+- Active drop target: solid `border-primary bg-primary/10` on drag-over (or `ring-1 ring-inset ring-primary bg-primary/10` on rows inside a scroll container so the highlight never clips).
 
 ## Dialogs
 
@@ -253,7 +254,7 @@ These hold in every theme, Halloween included; WCAG 2.2 AA is the floor.
 - Focus is a solid `ring-2 ring-ring`, never a translucent ring. `--ring` keeps
   3:1 against background, card, and muted.
 - Text needs 4.5:1. A boundary that is a control's only cue (checkbox edge,
-  switch track) needs 3:1, so it uses `muted-foreground`, not `input`.
+  switch track, dropzone) needs 3:1, so it uses `muted-foreground`, not `input`.
 - Targets are at least 24px; standard controls are `h-9`/`size-9`.
 - Icon-only buttons need an `aria-label` and a tooltip. On phones, a page's
   standalone action keeps a short label unless its icon is universal (close,

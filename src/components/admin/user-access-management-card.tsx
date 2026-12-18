@@ -193,7 +193,7 @@ export function UserAccessManagementCard({
 
   if (users.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
+      <p className="rounded-lg border border-dashed border-muted-foreground/45 bg-muted/20 p-6 text-center text-sm text-muted-foreground">
         No other users yet.
       </p>
     );

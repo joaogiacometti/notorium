@@ -250,7 +250,7 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
   return (
     <>
       <div className="flex h-full min-h-0 flex-col">
-        <div className="flex items-center justify-between gap-2 px-2 py-1">
+        <div className="flex items-center justify-between gap-2 px-2 pt-1">
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             Folders
           </p>
@@ -270,7 +270,7 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
           onDragOver={handleNavDragOver}
           onDragLeave={handleNavDragLeave}
           onDrop={handleNavDrop}
-          className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-1 pb-4"
+          className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-1 pt-1 pb-4"
         >
           {isRootDropZoneVisible ? (
             <FolderTreeRootDropZone

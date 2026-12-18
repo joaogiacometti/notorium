@@ -115,7 +115,8 @@ export function FolderTreeNodeItem(props: Readonly<FolderTreeNodeItemProps>) {
         className={cn(
           "group flex items-center gap-1 rounded-md pr-1 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground",
           isDragging && "opacity-50",
-          isDropTarget && "bg-primary/5 ring-1 ring-primary/60",
+          isDropTarget &&
+            "bg-primary/10 text-foreground ring-1 ring-inset ring-primary",
         )}
         style={{ paddingLeft: `${depth * INDENT_REM}rem` }}
       >
