@@ -16,11 +16,13 @@ import {
   redoInk,
   strokeToSvgPath,
   undoInk,
+  visibleStrokes,
 } from "@/components/flashcards/review/scratchpad-ink";
 import {
   deleteSelection,
   selectionBox,
 } from "@/components/flashcards/review/scratchpad-selection";
+import { useEraserTrail } from "@/components/flashcards/review/use-eraser-trail";
 import type {
   ReviewScratchpadControls,
   ScratchpadTool,
@@ -41,6 +43,8 @@ import { cn } from "@/lib/utils";
 
 interface ReviewScratchpadProps {
   controls: ReviewScratchpadControls;
+  /** Changes with each card (and grade), so each starts blank. */
+  inkKey: string;
   /** Off while a dialog or the shortcuts help owns the keyboard. */
   keysEnabled: boolean;
 }
@@ -52,16 +56,24 @@ const tools: { tool: ScratchpadTool; icon: LucideIcon; label: string }[] = [
 ];
 
 /**
- * Ink drawn over the review page to recall an answer by writing it. Key it by
- * card: each card starts blank, and nothing is saved.
+ * Ink drawn over the review page to recall an answer by writing it. Each card
+ * starts blank, and nothing is saved. It stays mounted across cards, so the
+ * toolbar only animates in when the scratchpad opens.
  *
- * @example <ReviewScratchpad key={card.id} controls={scratchpad} keysEnabled />
+ * @example <ReviewScratchpad inkKey={card.id} controls={scratchpad} keysEnabled />
  */
 export function ReviewScratchpad({
   controls,
+  inkKey,
   keysEnabled,
 }: Readonly<ReviewScratchpadProps>) {
-  const [ink, setInk] = useScratchpadInput(controls, keysEnabled);
+  const trail = useEraserTrail();
+  const [ink, setInk] = useScratchpadInput(
+    controls,
+    keysEnabled,
+    trail,
+    inkKey,
+  );
   const selecting = controls.tool === "select";
   const box = selecting ? selectionBox(ink) : null;
   // A boolean, so the toolbar is not rebuilt as the box moves.
@@ -69,35 +81,47 @@ export function ReviewScratchpad({
 
   return (
     <>
+      {/* Fills the review page. Ink is measured from its top centre, where
+          the card sits, so it moves with the card as the page resizes. */}
       <svg
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-raised size-full text-foreground"
+        className="pointer-events-none absolute inset-0 z-raised size-full text-foreground"
       >
-        {ink.strokes.map((stroke) => (
-          <InkPath key={stroke.id} stroke={stroke} complete />
-        ))}
-        {ink.draft ? <InkPath stroke={ink.draft} complete={false} /> : null}
-        {box ? (
-          <rect
-            {...box}
-            rx={4}
-            fill="none"
-            strokeDasharray="4 4"
-            className="stroke-primary"
-          />
-        ) : null}
-        {selecting && ink.marquee ? (
-          <rect {...ink.marquee} className="fill-primary/10 stroke-primary" />
-        ) : null}
+        <svg aria-hidden="true" x="50%" overflow="visible">
+          {visibleStrokes(ink).map(({ stroke, erasing }) => (
+            <InkPath
+              key={stroke.id}
+              stroke={stroke}
+              complete
+              erasing={erasing}
+            />
+          ))}
+          {ink.draft ? <InkPath stroke={ink.draft} complete={false} /> : null}
+          <path ref={trail.pathRef} className="fill-muted-foreground/40" />
+          {box ? (
+            <rect
+              {...box}
+              rx={4}
+              fill="none"
+              strokeDasharray="4 4"
+              className="stroke-primary"
+            />
+          ) : null}
+          {selecting && ink.marquee ? (
+            <rect {...ink.marquee} className="fill-primary/10 stroke-primary" />
+          ) : null}
+        </svg>
       </svg>
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-raised flex justify-center px-3">
+      <div className="pointer-events-none absolute inset-x-0 bottom-4 z-raised flex justify-center px-3">
         <div
           role="toolbar"
           aria-label="Scratchpad"
           aria-orientation="horizontal"
           data-scratchpad-toolbar=""
+          // globals.css keys the review page's cursor on the tool.
+          data-scratchpad-tool={controls.tool}
           onKeyDown={moveToolbarFocus}
-          className="pointer-events-auto flex items-center gap-1 rounded-full border bg-card p-1 shadow-lg"
+          className="pointer-events-auto flex items-center gap-1 rounded-full border bg-card p-1 shadow-lg motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-200"
         >
           <TooltipProvider delayDuration={500}>
             {tools.map(({ tool, icon, label }) => (
@@ -155,8 +179,19 @@ export function ReviewScratchpad({
 function InkPath({
   stroke,
   complete,
-}: Readonly<{ stroke: InkStroke; complete: boolean }>) {
-  return <path d={strokeToSvgPath(stroke, complete)} fill="currentColor" />;
+  erasing = false,
+}: Readonly<{ stroke: InkStroke; complete: boolean; erasing?: boolean }>) {
+  return (
+    <path
+      d={strokeToSvgPath(stroke, complete)}
+      fill="currentColor"
+      // Faded until the eraser lifts and removes it.
+      className={cn(
+        "motion-safe:transition-opacity motion-safe:duration-150",
+        erasing && "opacity-25",
+      )}
+    />
+  );
 }
 
 function ToolbarDivider() {

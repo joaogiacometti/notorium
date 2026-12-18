@@ -44,7 +44,8 @@ export function ReviewSessionFrame({
     <div
       data-review-session=""
       className={cn(
-        "flex h-svh flex-col overflow-hidden bg-background",
+        // Relative: the scratchpad's ink layer fills the page.
+        "relative flex h-svh flex-col overflow-hidden bg-background",
         // Pen and touch draw instead of scrolling or selecting text.
         scratchpad && "touch-none select-none",
       )}

@@ -1,6 +1,6 @@
 import { getStroke } from "perfect-freehand";
 
-/** Viewport x, y, and pen pressure (0–1). */
+/** Ink-plane x, y (from the page's top centre), and pen pressure (0–1). */
 export type InkPoint = readonly [x: number, y: number, pressure: number];
 
 export interface InkStroke {
@@ -51,8 +51,13 @@ export const emptyInk: InkState = {
   nextId: 1,
 };
 
-/** How close, in px, the eraser must pass to a stroke to remove it. */
-const ERASER_RADIUS = 10;
+/** A stroke's width, in px, before pressure thins or thickens it. */
+const INK_SIZE = 4;
+/**
+ * How close, in px, the eraser must pass to a stroke's edge to remove it. The
+ * eraser cursor in globals.css is drawn to this size.
+ */
+const ERASER_RADIUS = 5;
 
 /** Replaces the strokes as one undo step. */
 export function commitInk(
@@ -104,15 +109,39 @@ export function startErase(state: InkState): InkState {
   return { ...state, gestureBase: state.strokes, selectedIds: [] };
 }
 
-/** Removes every stroke the eraser touches at `point`. */
-export function eraseAt(state: InkState, point: InkPoint): InkState {
+/**
+ * Removes every stroke the eraser touches along `path`, its points since the
+ * last call. A fast pass reports points far apart; the line between them
+ * erases too.
+ */
+export function eraseAlong(
+  state: InkState,
+  path: readonly InkPoint[],
+): InkState {
   if (!state.gestureBase) return state;
+  const reach = ERASER_RADIUS + INK_SIZE / 2;
   const kept = state.strokes.filter(
-    (stroke) => !strokeTouches(stroke, point, ERASER_RADIUS),
+    (stroke) => !strokeTouches(stroke, path, reach),
   );
   return kept.length === state.strokes.length
     ? state
     : { ...state, strokes: kept };
+}
+
+/**
+ * The strokes to show on screen, in draw order. Any the current eraser pass
+ * has touched stay in place with `erasing: true` until it lifts, so their
+ * paths fade in place instead of remounting.
+ */
+export function visibleStrokes(
+  state: InkState,
+): readonly { stroke: InkStroke; erasing: boolean }[] {
+  const base = state.gestureBase;
+  if (!base || base.length === state.strokes.length) {
+    return state.strokes.map((stroke) => ({ stroke, erasing: false }));
+  }
+  const kept = new Set(state.strokes.map((stroke) => stroke.id));
+  return base.map((stroke) => ({ stroke, erasing: !kept.has(stroke.id) }));
 }
 
 /** Ends an eraser or move gesture, committing it if it changed anything. */
@@ -166,21 +195,51 @@ export function redoInk(state: InkState): InkState {
   };
 }
 
+/** Whether `path` (one point or a polyline) passes within `radius` of a stroke. */
 export function strokeTouches(
   stroke: InkStroke,
-  [x, y]: InkPoint,
+  path: readonly InkPoint[],
   radius: number,
 ): boolean {
-  const { points } = stroke;
-  if (points.length === 1) {
-    return Math.hypot(points[0][0] - x, points[0][1] - y) <= radius;
-  }
-  for (let index = 1; index < points.length; index += 1) {
-    if (distanceToSegment(x, y, points[index - 1], points[index]) <= radius) {
-      return true;
-    }
-  }
-  return false;
+  const strokeSegments = segmentsOf(stroke.points);
+  return segmentsOf(path).some(([a, b]) =>
+    strokeSegments.some(([c, d]) => segmentDistance(a, b, c, d) <= radius),
+  );
+}
+
+type Segment = readonly [InkPoint, InkPoint];
+
+// A single point is a segment of no length.
+function segmentsOf(points: readonly InkPoint[]): Segment[] {
+  if (points.length === 1) return [[points[0], points[0]]];
+  return points.slice(1).map((point, index) => [points[index], point]);
+}
+
+function segmentDistance(
+  a: InkPoint,
+  b: InkPoint,
+  c: InkPoint,
+  d: InkPoint,
+): number {
+  if (segmentsCross(a, b, c, d)) return 0;
+  return Math.min(
+    distanceToSegment(a[0], a[1], c, d),
+    distanceToSegment(b[0], b[1], c, d),
+    distanceToSegment(c[0], c[1], a, b),
+    distanceToSegment(d[0], d[1], a, b),
+  );
+}
+
+// Touching or collinear segments are caught by the endpoint distances.
+function segmentsCross(
+  a: InkPoint,
+  b: InkPoint,
+  c: InkPoint,
+  d: InkPoint,
+): boolean {
+  const side = (p: InkPoint, q: InkPoint, r: InkPoint) =>
+    Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
 }
 
 function distanceToSegment(
@@ -209,19 +268,19 @@ function distanceToSegment(
 export function strokeToSvgPath(stroke: InkStroke, complete = true): string {
   // getStroke only reads its points, so the readonly tuples go in uncopied.
   const outline = getStroke(stroke.points as unknown as number[][], {
-    size: 4,
+    size: INK_SIZE,
     thinning: 0.6,
     smoothing: 0.5,
     streamline: 0.4,
     simulatePressure: stroke.simulatePressure,
     last: complete,
   });
-  return outlineToPath(outline);
+  return outlineToSvgPath(outline);
 }
 
 // Quadratic curves through the outline's midpoints, as perfect-freehand's
 // documentation recommends for smooth edges.
-function outlineToPath(outline: number[][]): string {
+export function outlineToSvgPath(outline: number[][]): string {
   if (outline.length < 2) return "";
   const parts = [`M ${format(outline[0][0])} ${format(outline[0][1])} Q`];
   for (let index = 0; index < outline.length; index += 1) {

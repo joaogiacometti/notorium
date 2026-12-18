@@ -1,11 +1,17 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   clearInk,
   emptyInk,
   endPress,
-  eraseAt,
+  eraseAlong,
   extendStroke,
   type InkPoint,
   type InkState,
@@ -24,6 +30,7 @@ import {
   dragSelect,
   pressSelect,
 } from "@/components/flashcards/review/scratchpad-selection";
+import type { EraserTrail } from "@/components/flashcards/review/use-eraser-trail";
 import type { ReviewScratchpadControls } from "@/components/flashcards/review/use-review-scratchpad";
 import {
   closestFromTarget,
@@ -33,6 +40,9 @@ import {
 import { isOverlayActive } from "@/lib/shortcuts/overlays";
 
 const SURFACE_SELECTOR = "[data-review-session]";
+
+/** The page's top centre in the viewport, where ink is measured from. */
+type InkOrigin = readonly [x: number, y: number];
 // Besides controls and fields, presses on these stay theirs.
 const NO_INK_SELECTOR = "[data-scratchpad-toolbar], [data-study-assistant]";
 
@@ -43,21 +53,47 @@ interface Gesture {
   pointerId: number;
   kind: "draw" | "erase" | "select";
   origin: InkPoint;
+  /** Where the pointer last was, so an eraser pass erases the line between. */
+  last: InkPoint;
+  inkOrigin: InkOrigin;
 }
 
 /**
  * The scratchpad's ink, driven by pointer presses on the review page (ink,
  * selections, and moves) and by the scratchpad's own keys.
  *
- * @example const [ink, setInk] = useScratchpadInput(controls, keysEnabled);
+ * Ink is measured from the page's top centre, where the card sits, so it
+ * stays on the card when the page narrows or widens (the assistant opening
+ * beside it, a resized window).
+ *
+ * @example const [ink, setInk] = useScratchpadInput(controls, keysEnabled, trail, card.id);
  */
 export function useScratchpadInput(
   controls: ReviewScratchpadControls,
   /** Off while a dialog or the shortcuts help owns the keyboard. */
   keysEnabled: boolean,
+  trail: EraserTrail,
+  /** Each card starts blank: a new key clears the ink. */
+  inkKey: string,
 ) {
   const [ink, setInk] = useState(emptyInk);
+  // Reset while rendering, so the next card never shows the last one's ink.
+  const [shownKey, setShownKey] = useState(inkKey);
+  if (shownKey !== inkKey) {
+    setShownKey(inkKey);
+    setInk(emptyInk);
+  }
   const gestureRef = useRef<Gesture | null>(null);
+  const prevKeyRef = useRef(inkKey);
+  const resetLiveGesture = useEffectEvent(() => {
+    gestureRef.current = null;
+    trail.clear();
+  });
+  useLayoutEffect(() => {
+    if (prevKeyRef.current === inkKey) return;
+    prevKeyRef.current = inkKey;
+    resetLiveGesture();
+  }, [inkKey]);
   // Where click events carry no pointerType (older Safari), palm rejection
   // falls back to the last press.
   const lastPointerTypeRef = useRef("");
@@ -69,7 +105,8 @@ export function useScratchpadInput(
 
   const handlePointerDown = useEffectEvent((event: PointerEvent) => {
     lastPointerTypeRef.current = event.pointerType;
-    if (!isDrawingSurface(event.target)) return;
+    const surface = drawingSurface(event.target);
+    if (!surface) return;
     if (event.pointerType === "touch" && controls.penSeen) return;
     // One gesture at a time: a second finger or a palm must not cut into the
     // first. A pen or mouse takes over, since it also stands for a lost release.
@@ -89,14 +126,22 @@ export function useScratchpadInput(
       document.activeElement.blur();
     }
     if (isPen) controls.markPenSeen();
-    const point = toInkPoint(event);
+    const inkOrigin = getInkOrigin(surface);
+    const point = toInkPoint(event, inkOrigin);
     const start = (kind: Gesture["kind"]) => {
-      gestureRef.current = { pointerId: event.pointerId, kind, origin: point };
+      gestureRef.current = {
+        pointerId: event.pointerId,
+        kind,
+        origin: point,
+        last: point,
+        inkOrigin,
+      };
     };
 
     if (penEraser || controls.tool === "eraser") {
       start("erase");
-      setInk((current) => eraseAt(startErase(current), point));
+      trail.start(point);
+      setInk((current) => eraseAlong(startErase(current), [point]));
     } else if (controls.tool === "select") {
       start("select");
       setInk((current) => pressSelect(current, point, event.shiftKey));
@@ -109,11 +154,17 @@ export function useScratchpadInput(
   const handlePointerMove = useEffectEvent((event: PointerEvent) => {
     const gesture = gestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
-    const points = getMovePoints(event);
+    const points = getMovePoints(event, gesture.inkOrigin);
+    const previous = gesture.last;
+    const to = points[points.length - 1];
+    gesture.last = to;
+    if (gesture.kind === "erase") trail.push(points);
     setInk((current) => {
       if (gesture.kind === "draw") return extendStroke(current, points);
-      if (gesture.kind === "erase") return points.reduce(eraseAt, current);
-      return dragSelect(current, gesture.origin, points[points.length - 1]);
+      if (gesture.kind === "erase") {
+        return eraseAlong(current, [previous, ...points]);
+      }
+      return dragSelect(current, gesture.origin, to);
     });
   });
 
@@ -141,7 +192,7 @@ export function useScratchpadInput(
 
   // A pen's barrel button reports a right click.
   const handleContextMenu = useEffectEvent((event: MouseEvent) => {
-    if (gestureRef.current || isDrawingSurface(event.target)) {
+    if (gestureRef.current || drawingSurface(event.target)) {
       event.preventDefault();
     }
   });
@@ -194,26 +245,37 @@ const inkKeyActions: Record<
   deselect: clearSelection,
 };
 
-function isDrawingSurface(target: EventTarget | null): boolean {
-  return (
-    closestFromTarget(target, SURFACE_SELECTOR) !== null &&
-    !isActivatableTarget(target) &&
-    !isEditableTarget(target) &&
-    closestFromTarget(target, NO_INK_SELECTOR) === null
-  );
+/** The review page under a press that ink may start on, if any. */
+function drawingSurface(target: EventTarget | null): Element | null {
+  if (
+    isActivatableTarget(target) ||
+    isEditableTarget(target) ||
+    closestFromTarget(target, NO_INK_SELECTOR) !== null
+  ) {
+    return null;
+  }
+  return closestFromTarget(target, SURFACE_SELECTOR);
 }
 
-function toInkPoint(event: PointerEvent): InkPoint {
+// The ink layer fills the review page and is anchored at the same point.
+function getInkOrigin(surface: Element): InkOrigin {
+  const { left, top, width } = surface.getBoundingClientRect();
+  return [left + width / 2, top];
+}
+
+function toInkPoint(event: PointerEvent, [x, y]: InkOrigin): InkPoint {
   // Mouse and touch report a flat 0.5 (or 0); the stroke simulates pressure.
   const pressure = event.pointerType === "pen" ? event.pressure || 0.5 : 0.5;
-  return [event.clientX, event.clientY, pressure];
+  return [event.clientX - x, event.clientY - y, pressure];
 }
 
-function getMovePoints(event: PointerEvent): InkPoint[] {
+function getMovePoints(event: PointerEvent, inkOrigin: InkOrigin): InkPoint[] {
   // Coalesced events keep fast pen strokes smooth between animation frames.
   const coalesced =
     typeof event.getCoalescedEvents === "function"
       ? event.getCoalescedEvents()
       : [];
-  return (coalesced.length > 0 ? coalesced : [event]).map(toInkPoint);
+  return (coalesced.length > 0 ? coalesced : [event]).map((moved) =>
+    toInkPoint(moved, inkOrigin),
+  );
 }

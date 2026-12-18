@@ -65,7 +65,7 @@ interface ReviewSessionScreenProps {
   onStopEditing: () => void;
   onFlashcardUpdated: (flashcard: FlashcardEntity) => void | Promise<void>;
   onToggleScratchpad: () => void;
-  /** The scratchpad while open, keyed by card; the editor and summary drop it. */
+  /** The scratchpad while open, reset per card; the editor and summary drop it. */
   scratchpad?: ReactNode;
 }
 

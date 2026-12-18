@@ -1,8 +1,10 @@
+// Read-only rich text renders with contenteditable="false" and is not a field.
+// globals.css mirrors this for the scratchpad's text cursor.
+const EDITABLE_FIELDS =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false" i])';
+
 export function isEditableTarget(target: EventTarget | null): boolean {
-  return (
-    closestFromTarget(target, "input, textarea, select, [contenteditable]") !==
-    null
-  );
+  return closestFromTarget(target, EDITABLE_FIELDS) !== null;
 }
 
 /**
@@ -40,8 +42,7 @@ export function isActivatableTarget(target: EventTarget | null): boolean {
 }
 
 // What a tap on the text operates itself rather than passing to the reader.
-const READER_CONTROLS =
-  "a, button, input, select, textarea, label, summary, audio, video, [contenteditable], [role='button'], [role='link']";
+const READER_CONTROLS = `${EDITABLE_FIELDS}, a, button, label, summary, audio, video, [role='button'], [role='link']`;
 
 /**
  * Whether a tap on the reading surface lands on something that acts on it

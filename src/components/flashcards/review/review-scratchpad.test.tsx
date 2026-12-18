@@ -11,8 +11,13 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
 
 function ReviewPageHarness({
   keysEnabled = true,
+  inkKey = "card-1",
   onShowAnswer,
-}: Readonly<{ keysEnabled?: boolean; onShowAnswer: () => void }>) {
+}: Readonly<{
+  keysEnabled?: boolean;
+  inkKey?: string;
+  onShowAnswer: () => void;
+}>) {
   const scratchpad = useReviewScratchpad();
   return (
     <div data-review-session="">
@@ -25,7 +30,11 @@ function ReviewPageHarness({
         Show answer
       </button>
       {scratchpad.open ? (
-        <ReviewScratchpad controls={scratchpad} keysEnabled={keysEnabled} />
+        <ReviewScratchpad
+          controls={scratchpad}
+          inkKey={inkKey}
+          keysEnabled={keysEnabled}
+        />
       ) : null}
     </div>
   );
@@ -74,11 +83,11 @@ function drawLine(target: Element, y: number, init: PointerEventInit = {}) {
   pointer("pointerup", target, { clientX: 120, clientY: y, ...init });
 }
 
-/** A vertical eraser pass across the horizontal line at `y`. */
-function eraseAcross(y: number) {
-  pointer("pointerdown", question(), { clientX: 70, clientY: y - 10 });
-  pointer("pointermove", question(), { clientX: 70, clientY: y + 10 });
-  pointer("pointerup", question(), { clientX: 70, clientY: y + 10 });
+/** A vertical eraser pass at `x` across the horizontal line at `y`. */
+function eraseAcross(y: number, x = 70) {
+  pointer("pointerdown", question(), { clientX: x, clientY: y - 10 });
+  pointer("pointermove", question(), { clientX: x, clientY: y + 10 });
+  pointer("pointerup", question(), { clientX: x, clientY: y + 10 });
 }
 
 /** Switches to the eraser, crosses the line at `y`, and returns to select. */
@@ -143,6 +152,7 @@ describe("ReviewScratchpad", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     act(() => root.unmount());
     container.remove();
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
@@ -159,6 +169,91 @@ describe("ReviewScratchpad", () => {
     });
     act(() => buttonNamed("Draw").click());
   }
+
+  it("starts each card blank and stays open", () => {
+    renderOpen();
+    drawLine(question(), 40);
+    expect(hasInk()).toBe(true);
+
+    act(() => {
+      root.render(
+        <ReviewPageHarness inkKey="card-2" onShowAnswer={onShowAnswer} />,
+      );
+    });
+
+    expect(hasInk()).toBe(false);
+    expect(buttonNamed("Draw").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("drops an in-flight eraser pass and its trail when the card changes", () => {
+    let scheduledFrame: FrameRequestCallback | null = null;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      scheduledFrame = callback;
+      return 1;
+    });
+    const cancelFrame = vi.spyOn(window, "cancelAnimationFrame");
+
+    renderOpen();
+    drawLine(question(), 40);
+    keyDown({ key: "e", code: "KeyE" });
+    pointer("pointerdown", question(), { clientX: 70, clientY: 30 });
+    pointer("pointermove", question(), { clientX: 70, clientY: 50 });
+    act(() => scheduledFrame?.(performance.now()));
+
+    const trailPath = document.querySelector("svg svg > path:last-of-type");
+    expect(trailPath?.getAttribute("d")).toMatch(/^M /);
+
+    act(() => {
+      root.render(
+        <ReviewPageHarness inkKey="card-2" onShowAnswer={onShowAnswer} />,
+      );
+    });
+
+    expect(cancelFrame).toHaveBeenCalled();
+    expect(trailPath?.getAttribute("d")).toBe("");
+    // Moving the still-held pointer from the previous card does not restart the trail.
+    pointer("pointermove", question(), { clientX: 100, clientY: 50 });
+    expect(trailPath?.getAttribute("d")).toBe("");
+  });
+
+  it("keeps a stroke's path mounted while the eraser fades it, then removes it on lift", () => {
+    renderOpen();
+    drawLine(question(), 40);
+    drawLine(question(), 200);
+    const pathsBefore = Array.from(document.querySelectorAll("svg svg > path"));
+    const firstStrokePath = pathsBefore[0];
+
+    keyDown({ key: "e", code: "KeyE" });
+    pointer("pointerdown", question(), { clientX: 70, clientY: 30 });
+    pointer("pointermove", question(), { clientX: 70, clientY: 50 });
+
+    const pathsWhileErasing = Array.from(
+      document.querySelectorAll("svg svg > path"),
+    );
+    expect(pathsWhileErasing[0]).toBe(firstStrokePath);
+
+    pointer("pointerup", question(), { clientX: 70, clientY: 50 });
+    expect(document.contains(firstStrokePath)).toBe(false);
+  });
+
+  it("keeps ink on the card as the page resizes, as when the assistant closes", () => {
+    renderOpen();
+    const session = document.querySelector("[data-review-session]");
+    if (!session) throw new Error("No review page");
+    let width = 600;
+    vi.spyOn(session, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, 0, width, 800),
+    );
+    drawLine(question(), 40);
+
+    // The centred card, and the line with it, moves right by 200px.
+    width = 1000;
+    keyDown({ key: "e", code: "KeyE" });
+    eraseAcross(40, 70);
+    expect(hasInk()).toBe(true);
+    eraseAcross(40, 270);
+    expect(hasInk()).toBe(false);
+  });
 
   it("opens from the header and closes from its toolbar", () => {
     renderOpen();

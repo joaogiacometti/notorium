@@ -4,7 +4,7 @@ import {
   emptyInk,
   endGesture,
   endStroke,
-  eraseAt,
+  eraseAlong,
   extendStroke,
   type InkPoint,
   type InkState,
@@ -13,6 +13,7 @@ import {
   startStroke,
   strokeToSvgPath,
   undoInk,
+  visibleStrokes,
 } from "@/components/flashcards/review/scratchpad-ink";
 
 function draw(state: InkState, points: InkPoint[]): InkState {
@@ -20,8 +21,8 @@ function draw(state: InkState, points: InkPoint[]): InkState {
   return endStroke(extendStroke(startStroke(state, first, true), rest));
 }
 
-function erase(state: InkState, points: InkPoint[]): InkState {
-  return endGesture(points.reduce(eraseAt, startErase(state)));
+function erase(state: InkState, path: InkPoint[]): InkState {
+  return endGesture(eraseAlong(startErase(state), path));
 }
 
 const top: InkPoint[] = [
@@ -46,6 +47,28 @@ describe("scratchpad ink", () => {
     const ink = erase(draw(draw(emptyInk, top), bottom), [[50, 12, 0.5]]);
 
     expect(ink.strokes.map((stroke) => stroke.points)).toEqual([bottom]);
+  });
+
+  it("marks what an eraser pass took in place until it lifts", () => {
+    const drawn = draw(draw(emptyInk, top), bottom);
+    const erasing = eraseAlong(startErase(drawn), [[50, 12, 0.5]]);
+
+    expect(visibleStrokes(erasing)).toEqual([
+      { stroke: drawn.strokes[0], erasing: true },
+      { stroke: drawn.strokes[1], erasing: false },
+    ]);
+    expect(visibleStrokes(endGesture(erasing))).toEqual([
+      { stroke: drawn.strokes[1], erasing: false },
+    ]);
+  });
+
+  it("erases a stroke a fast pass jumps across between two points", () => {
+    const ink = erase(draw(emptyInk, top), [
+      [50, -40, 0.5],
+      [50, 60, 0.5],
+    ]);
+
+    expect(ink.strokes).toHaveLength(0);
   });
 
   it("undoes a whole eraser gesture in one step", () => {

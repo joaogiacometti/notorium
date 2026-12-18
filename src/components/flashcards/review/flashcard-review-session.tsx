@@ -204,10 +204,10 @@ export function FlashcardReviewSession({
         onToggleScratchpad={scratchpad.toggle}
         scratchpad={
           scratchpad.open && currentCard ? (
-            // Keyed by card and grade, so every card starts blank, even one
-            // graded Again that comes straight back.
+            // By card and grade, so every card starts blank, even one graded
+            // Again that comes straight back.
             <ReviewScratchpad
-              key={`${currentCard.id}:${controller.lastRating?.id ?? ""}`}
+              inkKey={`${currentCard.id}:${controller.lastRating?.id ?? ""}`}
               controls={scratchpad}
               keysEnabled={!shortcutsSuspended && !isDialogOpen}
             />

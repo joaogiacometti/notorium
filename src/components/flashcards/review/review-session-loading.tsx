@@ -11,7 +11,9 @@ export function ReviewSessionLoading() {
       <ReviewSessionFrame
         headerStart={<Skeleton className="h-7 w-16 sm:w-40" />}
         headerActions={
+          // Assistant, Draw, card actions, and exit.
           <>
+            <Skeleton className="size-9" />
             <Skeleton className="size-9" />
             <Skeleton className="size-9" />
             <Skeleton className="size-9" />

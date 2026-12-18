@@ -28,7 +28,7 @@ export function pressSelect(
     return { ...state, gestureBase: state.strokes };
   }
   const hit = state.strokes.findLast((stroke) =>
-    strokeTouches(stroke, point, PICK_RADIUS),
+    strokeTouches(stroke, [point], PICK_RADIUS),
   );
   if (!hit) {
     return { ...state, selectedIds: [], marquee: rectBetween(point, point) };

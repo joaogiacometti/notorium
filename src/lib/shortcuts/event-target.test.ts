@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from "vitest";
-import { isEditableTarget } from "@/lib/shortcuts/event-target";
+import {
+  isEditableTarget,
+  isReaderControl,
+} from "@/lib/shortcuts/event-target";
 
 describe("isEditableTarget", () => {
   it("recognizes fields inside a frame, such as a book's chapter", () => {
@@ -41,6 +44,29 @@ describe("isEditableTarget", () => {
     expect(isEditableTarget(nestedSpan)).toBe(true);
     expect(isEditableTarget(nestedText)).toBe(true);
   });
+
+  it("keeps a read-only node view inside an editor editable", () => {
+    const editingHost = document.createElement("div");
+    editingHost.setAttribute("contenteditable", "true");
+    const nodeView = document.createElement("figure");
+    nodeView.setAttribute("contenteditable", "false");
+    editingHost.append(nodeView);
+
+    expect(isEditableTarget(nodeView)).toBe(true);
+  });
+
+  it.each(["false", "FALSE"])(
+    'treats read-only rich text (contenteditable="%s") as not a field',
+    (value) => {
+      const readOnlyHost = document.createElement("div");
+      readOnlyHost.setAttribute("contenteditable", value);
+      const text = document.createElement("p");
+      readOnlyHost.append(text);
+
+      expect(isEditableTarget(text)).toBe(false);
+      expect(isReaderControl(text)).toBe(false);
+    },
+  );
 
   it("treats plain elements and null as not editable", () => {
     expect(isEditableTarget(document.createElement("div"))).toBe(false);

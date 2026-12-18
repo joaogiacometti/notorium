@@ -688,6 +688,39 @@ html[data-quiz-step]::view-transition-group(quiz-question) {
     cursor: pointer;
   }
 }
+/* The open scratchpad's tool is the review page's cursor: a dot as wide as
+   the ink for the pen, a disc as wide as the eraser's reach (ERASER_RADIUS in
+   scratchpad-ink.ts). Cursor images cannot read theme variables, so they
+   repeat --foreground and --background; Halloween uses the dark ones. Where
+   presses never ink, the usual cursor stays. */
+@layer base {
+  [data-review-session] {
+    --scratchpad-pen-cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><circle cx='5' cy='5' r='2.75' fill='%2327213d' stroke='%23fcfbff' stroke-width='1.5'/></svg>");
+    --scratchpad-eraser-cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12'><circle cx='6' cy='6' r='5' fill='%23fcfbff' stroke='%2327213d'/></svg>");
+  }
+  :is(.dark, .halloween) [data-review-session] {
+    --scratchpad-pen-cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><circle cx='5' cy='5' r='2.75' fill='%23f3efff' stroke='%23191627' stroke-width='1.5'/></svg>");
+    --scratchpad-eraser-cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12'><circle cx='6' cy='6' r='5' fill='%23191627' stroke='%23f3efff'/></svg>");
+  }
+  [data-review-session]:has([data-scratchpad-tool="pen"]) {
+    cursor:
+      var(--scratchpad-pen-cursor) 5 5,
+      crosshair;
+  }
+  [data-review-session]:has([data-scratchpad-tool="eraser"]) {
+    cursor:
+      var(--scratchpad-eraser-cursor) 6 6,
+      cell;
+  }
+  [data-review-session]:has([data-scratchpad-tool])
+    :is([data-scratchpad-toolbar], [data-study-assistant]) {
+    cursor: auto;
+  }
+  [data-review-session]:has([data-scratchpad-tool])
+    :is(input, textarea, [contenteditable]:not([contenteditable="false" i])) {
+    cursor: text;
+  }
+}
 /* Menu and command primitives set `cursor-default` as a utility, which beats
    any base rule; in the utilities layer these attribute selectors outrank it. */
 @layer utilities {
