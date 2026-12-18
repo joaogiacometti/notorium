@@ -3,13 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const SERVER_ENV_KEYS = [
   "DATABASE_URL",
   "BETTER_AUTH_SECRET",
-  "REDIS_URL",
   "OPENROUTER_API_KEY",
   "OPENROUTER_MODEL",
   "OPENROUTER_REASONING_EFFORT",
   "NOTORIUM_MEDIA_STORAGE_FIXTURE_DIR",
   "VERCEL",
-  "RATE_LIMIT_BACKEND",
   "BLOB_READ_WRITE_TOKEN",
   "CRON_SECRET",
 ] as const;
@@ -37,8 +35,6 @@ function setRequiredServerEnv() {
   process.env.DATABASE_URL =
     "postgresql://postgres:postgres@localhost:5432/notorium";
   process.env.BETTER_AUTH_SECRET = "12345678901234567890123456789012";
-  process.env.REDIS_URL = "redis://localhost:6379";
-  process.env.RATE_LIMIT_BACKEND = "redis";
   process.env.OPENROUTER_API_KEY = "openrouter-key";
   process.env.OPENROUTER_MODEL = "openrouter/model";
   process.env.BLOB_READ_WRITE_TOKEN = "blob-token";

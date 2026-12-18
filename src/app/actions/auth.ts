@@ -7,7 +7,6 @@ import type {
   AuthRedirectSuccessResult,
 } from "@/features/auth/types";
 import { getAuth } from "@/lib/auth/auth";
-import { checkAuthRateLimit } from "@/lib/auth/rate-limit";
 import { deniedSignInStatus } from "@/lib/auth/sign-in-access";
 import { runValidatedAction } from "@/lib/server/action-runner";
 import { actionError } from "@/lib/server/server-action-errors";
@@ -43,11 +42,6 @@ export const loginAction = async (
     data,
     "auth.invalidInput",
     async (parsedData) => {
-      const rateLimit = await checkAuthRateLimit(parsedData.email);
-      if (rateLimit.limited) {
-        return actionError("auth.rateLimited");
-      }
-
       try {
         await getAuth().api.signInEmail({
           body: {
@@ -76,11 +70,6 @@ export const signUpAction = async (
     data,
     "auth.invalidInput",
     async (parsedData) => {
-      const rateLimit = await checkAuthRateLimit(parsedData.email);
-      if (rateLimit.limited) {
-        return actionError("auth.rateLimited");
-      }
-
       let createdUserId: string;
       try {
         const result = await getAuth().api.signUpEmail({

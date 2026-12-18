@@ -25,14 +25,8 @@ import type {
   FlashcardOptimizationResult,
   FlashcardSchedulerSettingsEntity,
 } from "@/features/flashcards/fsrs/types";
-import {
-  releaseUserExpiringLock,
-  tryAcquireUserExpiringLock,
-} from "@/lib/rate-limit/user-rate-limit";
 import { actionError } from "@/lib/server/server-action-errors";
 
-const fsrsOptimizationLockPrefix = "lock:fsrs-optimize";
-const fsrsOptimizationLockTtlSeconds = 45;
 const automaticOptimizationIntervalDays = 30;
 
 export interface AutomaticFsrsOptimizationSummary {
@@ -131,71 +125,61 @@ export async function optimizeFsrsParametersForUser(
     return actionError("flashcards.fsrsOptimization.notEnoughHistory");
   }
 
-  return runFsrsOptimization(userId, settings, reviewCount);
-}
+  const settingsFilter = and(
+    eq(flashcardSchedulerSettings.userId, userId),
+    eq(flashcardSchedulerSettings.id, settings.row.id),
+  );
 
-async function runFsrsOptimization(
-  userId: string,
-  settings: FsrsSettings,
-  reviewCount: number,
-): Promise<FlashcardOptimizationResult> {
-  const acquiredLock = await tryAcquireUserExpiringLock({
-    prefix: fsrsOptimizationLockPrefix,
-    userId,
-    ttlSeconds: fsrsOptimizationLockTtlSeconds,
-  });
+  return getDb().transaction(async (tx) => {
+    // Serialize optimizers for this user without waiting for an active run.
+    const [acquiredLock] = await tx
+      .select({ id: flashcardSchedulerSettings.id })
+      .from(flashcardSchedulerSettings)
+      .where(settingsFilter)
+      .for("update", { skipLocked: true });
 
-  if (!acquiredLock) {
-    return actionError("flashcards.fsrsOptimization.locked");
-  }
+    if (!acquiredLock) {
+      return actionError("flashcards.fsrsOptimization.locked");
+    }
 
-  const logs = await getFlashcardReviewLogsForOptimization(userId);
+    const logs = await getFlashcardReviewLogsForOptimization(userId, tx);
 
-  let weights: number[] | null;
-  try {
-    weights = await optimizeFsrsParameters(logs);
-  } catch {
-    await releaseOptimizationLock(userId);
-    return actionError("flashcards.fsrsOptimization.unavailable");
-  }
+    let weights: number[] | null;
+    try {
+      weights = await optimizeFsrsParameters(logs);
+    } catch {
+      return actionError("flashcards.fsrsOptimization.unavailable");
+    }
 
-  if (!weights) {
-    await releaseOptimizationLock(userId);
-    return actionError("flashcards.fsrsOptimization.notEnoughHistory");
-  }
+    if (!weights) {
+      return actionError("flashcards.fsrsOptimization.notEnoughHistory");
+    }
 
-  if (
-    !isFsrsSchedulerSettingsValid({
-      desiredRetention: settings.desiredRetention,
-      weights,
-    })
-  ) {
-    // Every expected failure releases the lock so the user can retry right
-    // away; this path used to hold it until the TTL expired.
-    await releaseOptimizationLock(userId);
-    return actionError("flashcards.fsrsOptimization.invalidResult");
-  }
+    if (
+      !isFsrsSchedulerSettingsValid({
+        desiredRetention: settings.desiredRetention,
+        weights,
+      })
+    ) {
+      return actionError("flashcards.fsrsOptimization.invalidResult");
+    }
 
-  const optimizedAt = new Date();
-  await getDb()
-    .update(flashcardSchedulerSettings)
-    .set({
-      weights: serializeFsrsWeights(weights),
-      optimizedReviewCount: reviewCount,
+    const optimizedAt = new Date();
+    await tx
+      .update(flashcardSchedulerSettings)
+      .set({
+        weights: serializeFsrsWeights(weights),
+        optimizedReviewCount: logs.length,
+        lastOptimizedAt: optimizedAt,
+      })
+      .where(settingsFilter);
+
+    return {
+      success: true,
+      optimizedReviewCount: logs.length,
       lastOptimizedAt: optimizedAt,
-    })
-    .where(
-      and(
-        eq(flashcardSchedulerSettings.userId, userId),
-        eq(flashcardSchedulerSettings.id, settings.row.id),
-      ),
-    );
-
-  return {
-    success: true,
-    optimizedReviewCount: reviewCount,
-    lastOptimizedAt: optimizedAt,
-  };
+    };
+  });
 }
 
 /**
@@ -270,15 +254,6 @@ export async function resetFsrsOptimizationForUser(
         eq(flashcardSchedulerSettings.id, settings.row.id),
       ),
     );
-}
-
-// Successful runs leave the lock to expire via its TTL; failures release it
-// early.
-async function releaseOptimizationLock(userId: string): Promise<void> {
-  await releaseUserExpiringLock({
-    prefix: fsrsOptimizationLockPrefix,
-    userId,
-  });
 }
 
 function getAutomaticOptimizationCutoff(now: Date): Date {

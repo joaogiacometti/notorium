@@ -22,7 +22,6 @@ import {
   type MediaStorageProvider,
 } from "@/lib/media-storage/provider";
 import { buildMediaStoragePathname } from "@/lib/media-storage/storage-pathname";
-import { consumeUserDailyRateLimit } from "@/lib/rate-limit/user-rate-limit";
 import {
   type ActionErrorResult,
   actionError,
@@ -61,24 +60,7 @@ export async function prepareFileUploadForUser(
 
   const provider = await getMediaStorageProvider();
 
-  const quotaError = await consumeFileUploadQuota(userId);
-  if (quotaError) {
-    return quotaError;
-  }
-
   return issueFileUploadToken(provider, userId, data.fileName);
-}
-
-async function consumeFileUploadQuota(
-  userId: string,
-): Promise<ActionErrorResult | null> {
-  const quota = await consumeUserDailyRateLimit({
-    prefix: LIMITS.fileUploadRateLimitPrefix,
-    userId,
-    limit: LIMITS.fileUploadRateLimitPerDay,
-  });
-
-  return quota.limited ? actionError("limits.fileUploadsPerDay") : null;
 }
 
 async function issueFileUploadToken(

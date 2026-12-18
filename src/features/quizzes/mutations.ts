@@ -28,7 +28,7 @@ function ownedQuizFilter(userId: string, quizId: string) {
 
 /**
  * Saves a generated quiz in one of the user's folders. Quizzes have no
- * per-folder limit; generation itself is rate limited.
+ * per-folder limit.
  *
  * @example
  * await createQuizForUser(userId, { folderId, title, questions });

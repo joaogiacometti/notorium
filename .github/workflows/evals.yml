@@ -32,7 +32,6 @@ jobs:
       BETTER_AUTH_SECRET: evals-placeholder-secret-not-used-here
       BLOB_READ_WRITE_TOKEN: evals-placeholder
       CRON_SECRET: evals-placeholder-secret-not-used-here
-      REDIS_URL: redis://localhost:6379
 
     steps:
       - name: Checkout

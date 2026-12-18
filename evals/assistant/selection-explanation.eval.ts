@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { streamSelectionExplanationForUser } from "@/features/assistant/selection-explanation";
+import { streamSelectionExplanation } from "@/features/assistant/selection-explanation";
 import type { ExplanationSelection } from "@/features/assistant/selection-explanation-contract";
 import { readReply } from "../read-reply";
 import { type EvalCase, runEvals } from "../run-evals";
@@ -24,11 +24,9 @@ runEvals<ExplanationEvalCase, string>(
     },
   ],
   async (evalCase) => {
-    const result = await streamSelectionExplanationForUser({
-      userId: "eval-user",
+    const result = await streamSelectionExplanation({
       selection: evalCase.selection,
     });
-    if (!result.success) throw new Error(result.errorCode);
     return (await readReply(result.response)).text;
   },
 );

@@ -41,7 +41,7 @@ openssl rand -hex 32
 
 Set `BETTER_AUTH_SECRET` in `.env` to the result. The other placeholders
 let the app start. Set real credentials for AI or uploads if you plan
-to use those features. Start the database, Redis and the app.
+to use those features. Start the database and the app.
 
 ```bash
 docker compose -f compose.dev.yml up -d
@@ -53,12 +53,13 @@ Open [localhost:3000](http://localhost:3000) and sign up. The first account
 becomes the administrator and can approve later users from **Account →
 Admin panel**.
 
-Stop the app with Ctrl+C. To stop PostgreSQL and Redis, run
+Stop the app with Ctrl+C. To stop PostgreSQL, run
 `docker compose -f compose.dev.yml down`.
 
 ## Documentation
 
 - [Run tests and database migrations](./docs/setup/development.md)
+- [Configure authentication protection on Vercel](./docs/setup/deployment.md)
 - [Understand the architecture](./docs/architecture.md)
 - [UI design conventions](./DESIGN.md)
 - [Behavior contracts and known verification gaps](./docs/behavior-contracts.md)

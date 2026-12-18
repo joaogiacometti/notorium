@@ -55,7 +55,6 @@ export async function streamFlashcardTriageForUser({
   }
 
   return streamForcedToolCall({
-    userId,
     // Judging a whole batch at once needs some thinking: without it, test
     // runs merged unrelated cards and archived well-written fundamentals.
     adjustSettings: (settings) => withThinking(settings, "low"),
@@ -98,7 +97,6 @@ export async function streamTriageDraftsForUser({
   }
 
   return streamForcedToolCall({
-    userId,
     logScope: "flashcards.triageDraft",
     instructions: TRIAGE_DRAFT_INSTRUCTIONS,
     text: formatTriageDraftForModel(suggestion, cards),

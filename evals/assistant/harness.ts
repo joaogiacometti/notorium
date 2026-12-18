@@ -39,6 +39,5 @@ async function askAssistant(evalCase: AssistantEvalCase): Promise<Reply> {
     searchLibrary: async () => ({ hits: evalCase.searchHits ?? [] }),
     listFolders: async () => ({ paths: evalCase.folders ?? [] }),
   });
-  if (!result.success) throw new Error(result.errorCode);
   return readReply(result.response);
 }

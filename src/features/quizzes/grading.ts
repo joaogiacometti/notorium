@@ -67,8 +67,7 @@ function hintLevelRule(attempt: number): string {
  * Stream the grade of a written answer to one short-answer question of the
  * user's quiz, as the output of the model's grading tool. The question is
  * read from the saved quiz, so the client cannot change what it is graded
- * against. Each grade takes one unit of the shared assistant budget. Nothing
- * is written: attempts are stateless.
+ * against. Attempts are stateless.
  *
  * @example
  * const result = await streamQuizGradeForUser({ userId, request });
@@ -94,7 +93,6 @@ export async function streamQuizGradeForUser({
   }
 
   return streamForcedToolCall({
-    userId,
     // Matching meaning against key points needs a little thinking: without
     // it, paraphrased answers are easily judged wrong.
     adjustSettings: (settings) => withThinking(settings, "low"),

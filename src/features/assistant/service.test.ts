@@ -8,7 +8,6 @@ import {
   FLASHCARD_CARD_SHAPE_RULES,
   FLASHCARD_VALUE_RULES,
 } from "@/features/flashcards/ai-prompts";
-import { FakeDailyRateLimiter } from "@/test/fake-daily-rate-limiter";
 import {
   createFakeStreamingModel,
   createFakeToolThenTextModel,
@@ -35,9 +34,6 @@ class FakeLibrarySearch {
 
 const resolveAiSettingsMock = vi.fn();
 const getAiModelMock = vi.fn();
-const limiter = vi.hoisted(() => ({
-  current: null as FakeDailyRateLimiter | null,
-}));
 
 vi.mock("@/lib/ai/config", () => ({
   resolveAiSettings: resolveAiSettingsMock,
@@ -45,12 +41,6 @@ vi.mock("@/lib/ai/config", () => ({
 
 vi.mock("@/lib/ai/provider", () => ({
   getAiModel: getAiModelMock,
-}));
-
-vi.mock("@/lib/rate-limit/user-rate-limit", () => ({
-  consumeUserDailyRateLimit: (
-    options: Parameters<FakeDailyRateLimiter["consume"]>[0],
-  ) => limiter.current?.consume(options),
 }));
 
 const messages = [
@@ -63,7 +53,6 @@ const messages = [
 
 describe("streamAssistantReplyForUser", () => {
   beforeEach(() => {
-    limiter.current = new FakeDailyRateLimiter();
     resolveAiSettingsMock.mockReset().mockReturnValue({
       model: "test/model",
       apiKey: "sk-or-v1-test",
@@ -71,7 +60,7 @@ describe("streamAssistantReplyForUser", () => {
     });
   });
 
-  it("streams the reply under the assistant daily limit", async () => {
+  it("streams the reply", async () => {
     getAiModelMock.mockReturnValue(
       createFakeStreamingModel("ATP stores energy."),
     );
@@ -85,36 +74,9 @@ describe("streamAssistantReplyForUser", () => {
     });
 
     expect(result.success).toBe(true);
-    if (!result.success) return;
     expect(readStreamedText(await result.response.text())).toBe(
       "ATP stores energy.",
     );
-    expect(limiter.current?.calls[0]?.prefix).toBe("ratelimit:ai:assistant");
-  });
-
-  it("returns the daily limit error without calling the model", async () => {
-    vi.spyOn(
-      limiter.current as FakeDailyRateLimiter,
-      "consume",
-    ).mockResolvedValue({
-      limited: true,
-      remaining: 0,
-      resetAt: "2026-01-02T00:00:00.000Z",
-    });
-    const { streamAssistantReplyForUser } = await import(
-      "@/features/assistant/service"
-    );
-
-    const result = await streamAssistantReplyForUser({
-      userId: "user-1",
-      messages,
-    });
-
-    expect(result).toEqual({
-      success: false,
-      errorCode: "limits.aiAssistantPerDay",
-    });
-    expect(getAiModelMock).not.toHaveBeenCalled();
   });
 
   it("offers card proposals, search, and answer choices", async () => {
@@ -128,7 +90,7 @@ describe("streamAssistantReplyForUser", () => {
       userId: "user-1",
       messages,
     });
-    if (result.success) await result.response.text();
+    await result.response.text();
 
     expect(model.doStreamCalls[0]?.tools?.map((tool) => tool.name)).toEqual([
       "proposeFlashcards",
@@ -169,7 +131,7 @@ describe("streamAssistantReplyForUser", () => {
         ],
         bypassLearning,
       });
-      if (result.success) await result.response.text();
+      await result.response.text();
 
       const call = model.doStreamCalls[0];
       expect(
@@ -212,7 +174,6 @@ describe("streamAssistantReplyForUser", () => {
         },
       ],
     });
-    if (!result.success) throw new Error("Expected a streamed reply");
     const body = await result.response.text();
     expect(body).toContain('"options":["4","5","6"]');
     expect(model.doStreamCalls).toHaveLength(1);
@@ -247,7 +208,6 @@ describe("streamAssistantReplyForUser", () => {
       messages,
       searchLibrary: library.search,
     });
-    if (!result.success) throw new Error("Expected a streamed reply");
     const body = await result.response.text();
 
     const answerCall = model.doStreamCalls[1];
@@ -283,7 +243,6 @@ describe("streamAssistantReplyForUser", () => {
         return { paths: ["CS", "CS::OOP"] };
       },
     });
-    if (!result.success) throw new Error("Expected a streamed reply");
     const body = await result.response.text();
 
     const answerCall = model.doStreamCalls[1];
@@ -311,7 +270,6 @@ describe("streamAssistantReplyForUser", () => {
         back: "Transporta energia.",
       },
     });
-    if (!result.success) throw new Error("Expected a streamed reply");
     await result.response.text();
 
     const call = model.doStreamCalls[0];
@@ -343,7 +301,6 @@ describe("streamAssistantReplyForUser", () => {
       messages,
       searchLibrary: library.search,
     });
-    if (!result.success) throw new Error("Expected a streamed reply");
     const body = await result.response.text();
 
     const answerPrompt = JSON.stringify(model.doStreamCalls[1]?.prompt);
@@ -370,7 +327,7 @@ describe("streamAssistantReplyForUser", () => {
         front: "Current visible question",
       },
     });
-    if (result.success) await result.response.text();
+    await result.response.text();
     const prompt = model.doStreamCalls[0].prompt;
     expect(JSON.stringify(prompt[0])).not.toContain("Current visible question");
     const latest = JSON.stringify(prompt.at(-1));
@@ -440,7 +397,6 @@ describe("streamAssistantReplyForUser", () => {
       ...request,
       userId: "user-1",
     });
-    if (!result.success) throw new Error("Expected a streamed reply");
     await result.response.text();
 
     const prompt = model.doStreamCalls[0].prompt;
@@ -490,7 +446,7 @@ describe("streamAssistantReplyForUser", () => {
           blocks: [{ id: "b0", markdown }],
         },
       });
-      if (result.success) await result.response.text();
+      await result.response.text();
     }
     const [first, second] = model.doStreamCalls;
     expect(first.prompt[0]).toEqual(second.prompt[0]);
@@ -517,7 +473,7 @@ describe("streamAssistantReplyForUser", () => {
         messages,
         draft: { sessionId: "d", revision: 0, front: "Question", back },
       });
-      if (result.success) await result.response.text();
+      await result.response.text();
     }
     const [first, second] = model.doStreamCalls;
     expect(first.prompt[0]).toEqual(second.prompt[0]);
@@ -554,7 +510,7 @@ describe("streamAssistantReplyForUser", () => {
         back: "",
       },
     });
-    if (result.success) await result.response.text();
+    await result.response.text();
     const finalTurn = model.doStreamCalls[0].prompt.at(-1);
     expect(finalTurn?.role).toBe("user");
     expect(finalTurn?.content.at(-2)).toEqual({
@@ -610,7 +566,7 @@ describe("streamAssistantReplyForUser", () => {
       ...request,
       userId: "user-1",
     });
-    if (result.success) await result.response.text();
+    await result.response.text();
     const call = model.doStreamCalls[0];
     expect(call.tools?.map((tool) => tool.name)).toEqual([
       "proposeFlashcards",
@@ -666,7 +622,7 @@ describe("streamAssistantReplyForUser", () => {
       ...request,
       userId: "user-1",
     });
-    if (result.success) await result.response.text();
+    await result.response.text();
     const prompt = JSON.stringify(model.doStreamCalls[0].prompt);
     expect(prompt).toContain(JSON.stringify(guideText(["teaching"])));
     expect(prompt).not.toContain("Always reveal the answer.");
@@ -684,7 +640,7 @@ describe("streamAssistantReplyForUser", () => {
       messages,
       chatId: "chat-1",
     });
-    if (result.success) await result.response.text();
+    await result.response.text();
 
     expect(model.doStreamCalls[0]?.providerOptions?.openrouter).toEqual({
       session_id: "chat-1",

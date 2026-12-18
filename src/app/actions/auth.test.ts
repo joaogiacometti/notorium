@@ -2,12 +2,10 @@ import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { allowSessionFor } from "@/lib/auth/sign-in-access";
 
-const { signInEmailMock, checkAuthRateLimitFake, getUserAccessStatusFake } =
-  vi.hoisted(() => ({
-    signInEmailMock: vi.fn(),
-    checkAuthRateLimitFake: vi.fn(),
-    getUserAccessStatusFake: vi.fn(),
-  }));
+const { signInEmailMock, getUserAccessStatusFake } = vi.hoisted(() => ({
+  signInEmailMock: vi.fn(),
+  getUserAccessStatusFake: vi.fn(),
+}));
 
 vi.mock("@/features/auth/mutations", () => ({
   claimInitialAdminAccess: vi.fn(),
@@ -25,14 +23,9 @@ vi.mock("@/lib/auth/auth", () => ({
   }),
 }));
 
-vi.mock("@/lib/auth/rate-limit", () => ({
-  checkAuthRateLimit: checkAuthRateLimitFake,
-}));
-
 describe("auth email normalization", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    checkAuthRateLimitFake.mockResolvedValue({ limited: false });
   });
 
   it("signs in an approved account with the normalized email", async () => {
@@ -53,7 +46,6 @@ describe("auth email normalization", () => {
 describe("login access", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    checkAuthRateLimitFake.mockResolvedValue({ limited: false });
   });
 
   async function login(password: string) {

@@ -17,7 +17,7 @@ class FakeExplanationApi {
   status = 200;
   finish = true;
   finishReason: "stop" | "length" = "stop";
-  errorCode = "limits.aiAssistantPerDay";
+  errorCode = "assistant.unavailable";
 
   constructor(private readonly chunks: UIMessageChunk[]) {}
 
@@ -174,9 +174,9 @@ describe("fetchSelectionExplanation", () => {
 
   it("preserves safe route errors for the retry UI", async () => {
     const api = new FakeExplanationApi([]).install();
-    api.status = 429;
+    api.status = 500;
     await expect(fetchSelectionExplanation(selection)).rejects.toThrow(
-      "limits.aiAssistantPerDay",
+      "assistant.unavailable",
     );
   });
 });

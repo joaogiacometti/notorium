@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getOptionalSessionMock = vi.fn();
 const streamAssistantReplyForUserMock = vi.fn();
-const streamSelectionExplanationForUserMock = vi.fn();
+const streamSelectionExplanationMock = vi.fn();
 const streamFlashcardTriageForUserMock = vi.fn();
 const streamTriageDraftsForUserMock = vi.fn();
 
@@ -15,7 +15,7 @@ vi.mock("@/features/assistant/service", () => ({
 }));
 
 vi.mock("@/features/assistant/selection-explanation", () => ({
-  streamSelectionExplanationForUser: streamSelectionExplanationForUserMock,
+  streamSelectionExplanation: streamSelectionExplanationMock,
 }));
 
 vi.mock("@/features/flashcard-triage/service", () => ({
@@ -53,7 +53,7 @@ describe("POST /api/assistant/chat", () => {
       success: true,
       response: new Response("stream"),
     });
-    streamSelectionExplanationForUserMock.mockResolvedValue({
+    streamSelectionExplanationMock.mockResolvedValue({
       success: true,
       response: new Response("explanation stream"),
     });
@@ -110,21 +110,6 @@ describe("POST /api/assistant/chat", () => {
     );
   });
 
-  it("answers 429 when the daily limit is reached", async () => {
-    streamAssistantReplyForUserMock.mockResolvedValueOnce({
-      success: false,
-      errorCode: "limits.aiAssistantPerDay",
-    });
-
-    const response = await postChat(validBody);
-
-    expect(response.status).toBe(429);
-    expect(await response.json()).toMatchObject({
-      success: false,
-      errorCode: "limits.aiAssistantPerDay",
-    });
-  });
-
   it("hides unexpected failures behind a generic 500", async () => {
     streamAssistantReplyForUserMock.mockRejectedValueOnce(
       new Error("provider secret detail"),
@@ -142,8 +127,7 @@ describe("POST /api/assistant/chat", () => {
     const response = await postChat({ intent: "explain-selection", selection });
 
     expect(await response.text()).toBe("explanation stream");
-    expect(streamSelectionExplanationForUserMock).toHaveBeenCalledWith({
-      userId: "user-1",
+    expect(streamSelectionExplanationMock).toHaveBeenCalledWith({
       selection,
       abortSignal: expect.any(AbortSignal),
     });
@@ -157,7 +141,7 @@ describe("POST /api/assistant/chat", () => {
       selection: { text: "ARPU", context: "" },
     });
     expect(response.status).toBe(401);
-    expect(streamSelectionExplanationForUserMock).not.toHaveBeenCalled();
+    expect(streamSelectionExplanationMock).not.toHaveBeenCalled();
   });
 
   it("rejects oversized selections before spending an AI request", async () => {
@@ -166,7 +150,7 @@ describe("POST /api/assistant/chat", () => {
       selection: { text: "x".repeat(4001), context: "" },
     });
     expect(response.status).toBe(400);
-    expect(streamSelectionExplanationForUserMock).not.toHaveBeenCalled();
+    expect(streamSelectionExplanationMock).not.toHaveBeenCalled();
   });
 
   it("forwards an entire multiline passage without truncating it", async () => {
@@ -176,7 +160,7 @@ describe("POST /api/assistant/chat", () => {
     };
     const response = await postChat({ intent: "explain-selection", selection });
     expect(response.status).toBe(200);
-    expect(streamSelectionExplanationForUserMock).toHaveBeenCalledWith(
+    expect(streamSelectionExplanationMock).toHaveBeenCalledWith(
       expect.objectContaining({ selection }),
     );
   });
@@ -188,21 +172,16 @@ describe("POST /api/assistant/chat", () => {
       selection: { text: "ARPU", context: "" },
     });
     expect(response.status).toBe(400);
-    expect(streamSelectionExplanationForUserMock).not.toHaveBeenCalled();
+    expect(streamSelectionExplanationMock).not.toHaveBeenCalled();
     expect(streamAssistantReplyForUserMock).not.toHaveBeenCalled();
   });
 
-  it("handles selection lookup limits and provider failures safely", async () => {
+  it("handles selection lookup provider failures safely", async () => {
     const body = {
       intent: "explain-selection",
       selection: { text: "ARPU", context: "" },
     };
-    streamSelectionExplanationForUserMock.mockResolvedValueOnce({
-      success: false,
-      errorCode: "limits.aiAssistantPerDay",
-    });
-    expect((await postChat(body)).status).toBe(429);
-    streamSelectionExplanationForUserMock.mockRejectedValueOnce(
+    streamSelectionExplanationMock.mockRejectedValueOnce(
       new Error("provider secret"),
     );
     const failed = await postChat(body);

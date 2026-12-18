@@ -285,4 +285,21 @@ describe("DeleteAccountDialog", () => {
     expect(window.location.assign).not.toHaveBeenCalled();
     expect(toastErrorMock).toHaveBeenCalledWith("Failed to delete account.");
   });
+
+  it("shows a retry message and stays on the page when the request is rejected", async () => {
+    deleteAccountMock.mockRejectedValue(new Error("429 Too Many Requests"));
+
+    await act(async () => {
+      root.render(<DeleteAccountDialog open onOpenChange={vi.fn()} />);
+    });
+    await enterPassword(container, "correct-password");
+    await clickDelete(container);
+
+    expect(deleteAccountMock).toHaveBeenCalledOnce();
+    expect(removeItemMock).not.toHaveBeenCalled();
+    expect(window.location.assign).not.toHaveBeenCalled();
+    expect(toastErrorMock).toHaveBeenCalledWith(
+      "Request failed. Wait a minute and try again.",
+    );
+  });
 });

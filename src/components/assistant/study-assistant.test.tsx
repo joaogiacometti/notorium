@@ -533,14 +533,14 @@ describe("study assistant", () => {
 
   it("shows the route error and retries the question", async () => {
     const transport = new FakeAssistantChatTransport()
-      .failWith({ success: false, errorCode: "limits.aiAssistantPerDay" })
+      .failWith({ success: false, errorCode: "assistant.unavailable" })
       .replyWith("Back again.");
     await renderPanel(transport);
 
     await sendMessage("What is ATP?");
     const alert = container.querySelector('[role="alert"]');
     expect(alert?.textContent).toContain(
-      "Daily limit reached for the assistant.",
+      "The assistant is temporarily unavailable.",
     );
 
     await act(async () => {

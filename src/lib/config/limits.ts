@@ -17,8 +17,6 @@ export const LIMITS = {
   attachmentMaxBytes: 4194304,
   // Bound multipart fields and headers as well as the image itself.
   attachmentRequestMaxBytes: 4194304 + 65536,
-  attachmentUploadRateLimitPrefix: "ratelimit:attachments:upload",
-  attachmentUploadRateLimitPerDay: 200,
 
   fileTitleMax: 200,
   fileNameMax: 255,
@@ -29,8 +27,6 @@ export const LIMITS = {
   // short-lived client token, so Vercel's function body cap does not apply.
   fileMaxMegabytes: 100,
   fileMaxBytes: 100 * 1024 * 1024,
-  fileUploadRateLimitPrefix: "ratelimit:files:upload",
-  fileUploadRateLimitPerDay: 50,
 
   quizTitleMax: 200,
   // Material text one quiz generation reads (note content_text characters plus
@@ -52,10 +48,6 @@ export const LIMITS = {
   // worked result, not an essay.
   quizWrittenAnswerMaxChars: 3000,
   quizGradeFeedbackMaxChars: 1500,
-  quizGenerationRateLimitPrefix: "ratelimit:ai:quiz",
-  // A stop for a looping client or retry bug, not a quota anyone should reach;
-  // each generation also takes one unit of the shared assistant budget.
-  quizGenerationsPerDay: 50,
 
   flashcardFrontMax: 1000,
   flashcardBackMax: 4000,
@@ -91,17 +83,6 @@ export const LIMITS = {
   pageSizeMin: 1,
   pageSizeMax: 500,
 
-  rateLimitStoreTimeoutMs: 5000,
-  authRateLimitMaxAttempts: 10,
-  authRateLimitWindowSeconds: 60,
-  authRateLimitPrefix: "ratelimit:auth",
-  deleteAccountRateLimitPrefix: "ratelimit:auth:delete-account",
-  // Bounds password guesses through a signed-in session, whatever the IP.
-  deleteAccountAttemptsPerDay: 10,
-  aiAssistantRateLimitPrefix: "ratelimit:ai:assistant",
-  // Chat, explanations, and triage share it; triage also drafts every merge
-  // and rewrite in the background, one unit each.
-  aiAssistantRateLimitPerDay: 1000,
   // The whole chat is resent each turn (it is not persisted), so these caps
   // bound the prompt size of every assistant request.
   assistantMaxMessages: 40,
@@ -144,8 +125,6 @@ export const LIMITS = {
   similarFlashcardMinScore: 0.47,
   similarFlashcardCandidatePoolMax: 40,
   similarFlashcardsMax: 3,
-  trustedProxyCount: 0,
-  ipAddressMaxLength: 64,
 } as const;
 
 // A folder path joins up to `maxFolderNestingDepth` names with "::".

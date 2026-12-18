@@ -97,8 +97,7 @@ export function QuizPlayer({
     `${seed}:${question?.id}`,
     `${isCurrentChecked}:${currentGrade?.tries ?? 0}`,
   );
-  // A retry needs a changed answer: grading the same text again would only
-  // spend the budget.
+  // Require a changed answer before requesting another grade.
   const canCheck =
     question?.type === "short_answer"
       ? currentText !== "" &&

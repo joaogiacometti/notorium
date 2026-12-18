@@ -35,8 +35,13 @@ export function DeleteAccountDialog({
 
   function handleDelete() {
     startTransition(async () => {
-      const result = await deleteAccount({ password });
-      if (result && !result.success) {
+      // A firewall refusal or network failure can reject before the action runs.
+      const result = await deleteAccount({ password }).catch(() => null);
+      if (!result) {
+        toast.error("Request failed. Wait a minute and try again.");
+        return;
+      }
+      if (!result.success) {
         const message = resolveActionErrorMessage(result);
         if (result.errorCode === "account.invalidPassword") {
           setPasswordError(message);

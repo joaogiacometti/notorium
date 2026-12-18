@@ -9,15 +9,15 @@ behavior. Update it when those boundaries or decisions change.
 Notorium is a self-hosted study app built with Next.js. It uses server-rendered
 pages and interactive client editors. Folders organize notes, files, quizzes,
 and flashcards in a user-owned hierarchy. PostgreSQL stores user records and
-material through Drizzle. Redis or Upstash supplies rate limiting. AI features
-use OpenRouter, and private media uses Vercel Blob.
+material through Drizzle. AI features use OpenRouter, and private media uses
+Vercel Blob.
 AI requests send conversation and active material text to OpenRouter and the
 selected provider. Scheduled HTTP
 jobs, triggered by [GitHub workflows](../.github/workflows), perform FSRS
 optimization and orphan-file cleanup.
 
-Local development runs the app alongside Compose-managed PostgreSQL and Redis;
-deployment uses configured backing services. Setup belongs in the [README](../README.md);
+Local development runs the app alongside Compose-managed PostgreSQL.
+Deployment uses configured backing services. Setup belongs in the [README](../README.md);
 [`.env.example`](../.env.example) lists the configuration.
 
 ## Module Responsibilities
@@ -53,7 +53,7 @@ verification gaps live in [Behavior Contracts](./behavior-contracts.md).
 
 - **Auth stays behind Server Actions.** Authentication mutations use Server
   Actions and Better Auth's internal `auth.api`; no Better Auth HTTP route is
-  mounted, so requests cannot bypass app approval, quota, or account-cleanup
+  mounted, so requests cannot bypass app approval or account-cleanup
   rules. New auth integrations must expose only the HTTP callbacks they need.
 - **Pages and read routes interpret query parameters consistently.** Convert
   page props with [`pageSearchParams`](../src/lib/navigation/page-params.ts).
@@ -88,7 +88,7 @@ verification gaps live in [Behavior Contracts](./behavior-contracts.md).
   paper colors) lives in [`src/components/reader/`](../src/components/reader/);
   a format's reader keeps only what its rendering engine needs.
 - **AI calls share one layer; their routes belong to features.** [The AI layer](../src/lib/ai/)
-  owns provider access, settings, limits, and streaming; each feature owns its prompts
+  owns provider access, settings, and streaming; each feature owns its prompts
   and tools. Chat and its one-shot intents stream through `/api/assistant/chat`, which
   writes nothing. An AI task that writes its result, like quiz generation, gets its own
   route handler that saves through feature mutations. Route handlers keep long model

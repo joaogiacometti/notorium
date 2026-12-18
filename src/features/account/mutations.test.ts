@@ -1,14 +1,11 @@
 import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LIMITS } from "@/lib/config/limits";
-import { FakeDailyRateLimiter } from "@/test/fake-daily-rate-limiter";
 
 const deleteUserMock = vi.fn();
 const headersMock = vi.fn();
 
-const { purgeUserBlobsMock, dailyLimiter } = vi.hoisted(() => ({
+const { purgeUserBlobsMock } = vi.hoisted(() => ({
   purgeUserBlobsMock: vi.fn(),
-  dailyLimiter: { current: null as FakeDailyRateLimiter | null },
 }));
 
 vi.mock("next/headers", () => ({
@@ -23,12 +20,6 @@ vi.mock("@/lib/auth/auth", () => ({
   }),
 }));
 
-vi.mock("@/lib/rate-limit/user-rate-limit", () => ({
-  consumeUserDailyRateLimit: (
-    options: Parameters<FakeDailyRateLimiter["consume"]>[0],
-  ) => dailyLimiter.current?.consume(options),
-}));
-
 vi.mock("@/features/attachments/blob-gc", () => ({
   purgeUserBlobs: purgeUserBlobsMock,
 }));
@@ -39,7 +30,6 @@ describe("deleteAccountForUser", () => {
     headersMock.mockResolvedValue(new Headers());
     deleteUserMock.mockResolvedValue(undefined);
     purgeUserBlobsMock.mockResolvedValue(undefined);
-    dailyLimiter.current = new FakeDailyRateLimiter();
   });
 
   it("deletes the user with their password and purges their blobs", async () => {
@@ -77,36 +67,6 @@ describe("deleteAccountForUser", () => {
       errorCode: "account.invalidPassword",
     });
     expect(purgeUserBlobsMock).not.toHaveBeenCalled();
-  });
-
-  it("stops password attempts once the user's daily cap is used up", async () => {
-    deleteUserMock.mockRejectedValue(
-      APIError.from("BAD_REQUEST", {
-        code: "INVALID_PASSWORD",
-        message: "Invalid password",
-      }),
-    );
-
-    const { deleteAccountForUser } = await import(
-      "@/features/account/mutations"
-    );
-
-    for (
-      let attempt = 0;
-      attempt < LIMITS.deleteAccountAttemptsPerDay;
-      attempt++
-    ) {
-      await deleteAccountForUser("user-1", `guess-${attempt}`);
-    }
-    deleteUserMock.mockClear();
-
-    const result = await deleteAccountForUser("user-1", "another-guess");
-
-    expect(result).toMatchObject({
-      success: false,
-      errorCode: "auth.rateLimited",
-    });
-    expect(deleteUserMock).not.toHaveBeenCalled();
   });
 
   it("returns an error and skips blob purge when auth deletion fails", async () => {

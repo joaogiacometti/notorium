@@ -147,7 +147,7 @@ describe("action runner", () => {
       { email: "ada@example.com" },
       "auth.invalidInput",
       async () => {
-        throw new Error("redis unavailable");
+        throw new Error("database unavailable");
       },
     );
 

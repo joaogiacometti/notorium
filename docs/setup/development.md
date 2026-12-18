@@ -1,6 +1,6 @@
 # Development
 
-Use Node.js 26 and npm. Docker Compose runs the local database and Redis services.
+Use Node.js 26 and npm. Docker Compose runs the local database.
 
 ## Checks and Migrations
 
@@ -28,7 +28,7 @@ Lefthook installs on `npm install`. It checks staged files before commits and ru
 
 ## Isolated E2E Tests
 
-Playwright uses PostgreSQL and Redis from `compose.test.yml`, separate from local development. [`.env.test.example`](../../.env.test.example) defines the isolated service ports and app URL.
+Playwright uses PostgreSQL from `compose.test.yml`, separate from local development. [`.env.test.example`](../../.env.test.example) defines the isolated database port and app URL.
 
 Playwright configures a local media fixture under `test-results/` instead of calling Vercel Blob. Never set `NOTORIUM_MEDIA_STORAGE_FIXTURE_DIR` on a deployment.
 
@@ -41,4 +41,4 @@ npm run test:e2e
 npm run test:e2e:infra:down
 ```
 
-The final command removes the isolated test services and their volumes.
+The final command removes the isolated test database and its volume.

@@ -57,7 +57,6 @@ async function generateAndRevalidate(
 }
 
 function failureStatus(errorCode: ErrorCode): number {
-  if (errorCode.startsWith("limits.")) return 429;
   if (errorCode === "folders.notFound") return 404;
   if (errorCode.startsWith("quizzes.material")) return 422;
   return 500;

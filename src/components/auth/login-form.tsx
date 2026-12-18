@@ -4,7 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Clock } from "lucide-react";
 import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
 import { loginAction } from "@/app/actions/auth";
 import { AuthFormShell } from "@/components/auth/auth-form-shell";
 import { handleAuthRedirect } from "@/components/auth/handle-auth-redirect";
@@ -18,7 +17,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 import { getStatusToneClasses } from "@/lib/ui/status-tones";
 import { cn } from "@/lib/utils";
 import {
@@ -45,18 +43,8 @@ export function LoginForm({
 
   const { isSubmitting } = form.formState;
 
-  async function onSubmit(data: LoginFormValues) {
-    const result = await loginAction(data);
-    if (result && !result.success) {
-      toast.error(resolveActionErrorMessage(result));
-      return;
-    }
-
-    if (!result?.success) {
-      return;
-    }
-
-    handleAuthRedirect(result);
+  function onSubmit(data: LoginFormValues) {
+    return handleAuthRedirect(loginAction(data));
   }
 
   return (

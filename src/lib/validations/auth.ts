@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { LIMITS } from "@/lib/config/limits";
 
-// Match Better Auth's email casing before rate-limit checks.
+// Match Better Auth's email casing.
 const authEmailSchema = z
   .string()
   .trim()

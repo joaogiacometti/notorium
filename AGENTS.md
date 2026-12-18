@@ -44,7 +44,7 @@ For isolated E2E services and migrations, follow [Development](docs/setup/develo
 - Client writes use Server Actions. Exceptions are the image-upload route and AI
   routes: extend chat and its one-shot intents through `/api/assistant/chat`; an AI
   task that writes its result gets a feature route (like `/api/quizzes/generate`)
-  using `src/lib/ai/*` for provider access and limits.
+  using `src/lib/ai/*` for provider access and settings.
 - Use approved-session auth helpers and scope user-owned operations by `userId`.
   UI visibility is not authorization. Use shared Zod schemas and typed results;
   construct client-safe failures with `actionError()`, never raw provider/DB errors.

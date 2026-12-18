@@ -1,13 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { QuizFormat, QuizQuestion } from "@/features/quizzes/contract";
 import { LIMITS } from "@/lib/config/limits";
-import { FakeDailyRateLimiter } from "@/test/fake-daily-rate-limiter";
 import { createFakeGeneratedToolCallsModel } from "@/test/fake-streaming-model";
 
 const getAiModelMock = vi.fn();
-const limiter = vi.hoisted(() => ({
-  current: null as FakeDailyRateLimiter | null,
-}));
 const material = vi.hoisted(() => ({
   notes: [] as Array<{
     id: string;
@@ -41,11 +37,6 @@ vi.mock("@/lib/ai/config", () => ({
     apiKey: "test-key",
     reasoningEffort: "none",
   }),
-}));
-vi.mock("@/lib/rate-limit/user-rate-limit", () => ({
-  consumeUserDailyRateLimit: (
-    options: Parameters<FakeDailyRateLimiter["consume"]>[0],
-  ) => limiter.current?.consume(options),
 }));
 vi.mock("@/features/quizzes/queries", () => ({
   getQuizMaterialForUser: async (
@@ -160,7 +151,6 @@ async function generate(
 describe("generateQuizForUser", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    limiter.current = new FakeDailyRateLimiter();
     material.notes = [
       paragraphNote("note-1", "Power rule", "d/dx x^n = n x^(n-1)"),
     ];
@@ -246,7 +236,6 @@ describe("generateQuizForUser", () => {
 
     expect(result).toMatchObject({ errorCode: "quizzes.materialChanged" });
     expect(getAiModelMock).not.toHaveBeenCalled();
-    expect(limiter.current?.calls).toEqual([]);
   });
 
   it("refuses material with no text in its notes or PDFs", async () => {
@@ -263,7 +252,6 @@ describe("generateQuizForUser", () => {
     );
 
     expect(result).toMatchObject({ errorCode: "quizzes.materialTooLarge" });
-    expect(limiter.current?.calls).toEqual([]);
   });
 
   it("refuses notes outside the folder's subtree or someone else's without calling the model", async () => {
@@ -271,11 +259,10 @@ describe("generateQuizForUser", () => {
 
     expect(result).toMatchObject({ errorCode: "quizzes.materialChanged" });
     expect(getAiModelMock).not.toHaveBeenCalled();
-    expect(limiter.current?.calls).toEqual([]);
     expect(saved.quizzes).toEqual([]);
   });
 
-  it("refuses material over the limit before spending any allowance", async () => {
+  it("refuses material over the limit", async () => {
     material.notes = [
       paragraphNote(
         "note-1",
@@ -288,7 +275,6 @@ describe("generateQuizForUser", () => {
 
     expect(result).toMatchObject({ errorCode: "quizzes.materialTooLarge" });
     expect(getAiModelMock).not.toHaveBeenCalled();
-    expect(limiter.current?.calls).toEqual([]);
   });
 
   it("refuses a prompt that grows past its cap from markup the count misses", async () => {
@@ -307,7 +293,6 @@ describe("generateQuizForUser", () => {
 
     expect(result).toMatchObject({ errorCode: "quizzes.materialTooLarge" });
     expect(getAiModelMock).not.toHaveBeenCalled();
-    expect(limiter.current?.calls).toEqual([]);
   });
 
   it("sends the rejection reasons back once and saves the corrected quiz", async () => {
@@ -500,20 +485,5 @@ describe("generateQuizForUser", () => {
 
     expect(result).toMatchObject({ success: true });
     expect(saved.quizzes[0]?.questions).toHaveLength(5);
-  });
-
-  it("stops at the daily safety limit", async () => {
-    for (let call = 0; call < LIMITS.quizGenerationsPerDay; call++) {
-      await limiter.current?.consume({
-        prefix: LIMITS.quizGenerationRateLimitPrefix,
-        userId: "user-1",
-        limit: LIMITS.quizGenerationsPerDay,
-      });
-    }
-
-    const result = await generate();
-
-    expect(result).toMatchObject({ errorCode: "limits.quizGenerationsPerDay" });
-    expect(getAiModelMock).not.toHaveBeenCalled();
   });
 });

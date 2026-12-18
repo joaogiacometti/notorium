@@ -93,7 +93,7 @@ test("quiz sources, generation and quiz pages refuse another user's folder, note
       const response = await request.post("/api/quizzes/generate", {
         data: { ...material, length: "short" },
       });
-      // Refused while checking material, before quotas or the model.
+      // Refused while checking material, before calling the model.
       expect(response.status()).toBe(422);
       expect(await response.json()).toMatchObject({
         success: false,

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { streamSelectionExplanationForUser } from "@/features/assistant/selection-explanation";
+import { streamSelectionExplanation } from "@/features/assistant/selection-explanation";
 import { selectionExplanationRequestSchema } from "@/features/assistant/selection-explanation-contract";
 import { streamAssistantReplyForUser } from "@/features/assistant/service";
 import { assistantChatRequestSchema } from "@/features/assistant/validation";
@@ -15,7 +15,7 @@ import { streamQuizGradeForUser } from "@/features/quizzes/grading";
 import { quizGradeRequestSchema } from "@/features/quizzes/grading-contract";
 import { getOptionalSession } from "@/lib/auth/auth";
 import { logServerFailure } from "@/lib/server/log-failure";
-import { actionError, type ErrorCode } from "@/lib/server/server-action-errors";
+import { actionError } from "@/lib/server/server-action-errors";
 
 // The study assistant streams through this route handler rather than a Server
 // Action: Server Actions run one at a time per client (a reply in flight would
@@ -55,7 +55,7 @@ export async function POST(request: Request): Promise<Response> {
 
     if (!result.success) {
       return Response.json(actionError(result.errorCode), {
-        status: refusalStatus(result.errorCode),
+        status: 409,
       });
     }
 
@@ -105,18 +105,11 @@ function streamIntent(
         abortSignal,
       });
     case "explain-selection":
-      return streamSelectionExplanationForUser({
-        userId,
+      return streamSelectionExplanation({
         selection: input.selection,
         abortSignal,
       });
   }
-}
-
-// The daily AI budget is a rate limit; other refusals mean the request no
-// longer fits the user's data, such as triage cards that changed.
-function refusalStatus(errorCode: ErrorCode): number {
-  return errorCode.startsWith("limits.") ? 429 : 409;
 }
 
 async function readJsonOrNull(request: Request): Promise<unknown> {

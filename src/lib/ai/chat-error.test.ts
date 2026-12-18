@@ -4,11 +4,11 @@ import { readAssistantErrorMessage } from "@/lib/ai/chat-error";
 describe("readAssistantErrorMessage", () => {
   it("resolves the route's error code to its message", () => {
     const error = new Error(
-      JSON.stringify({ success: false, errorCode: "limits.aiAssistantPerDay" }),
+      JSON.stringify({ success: false, errorCode: "assistant.unavailable" }),
     );
 
     expect(readAssistantErrorMessage(error)).toBe(
-      "Daily limit reached for the assistant.",
+      "The assistant is temporarily unavailable.",
     );
   });
 

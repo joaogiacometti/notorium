@@ -29,14 +29,21 @@ const isNullMock = vi.fn((column) => ({ isNull: column }));
 const ltMock = vi.fn((column, value) => ({ column, value }));
 const orMock = vi.fn((...conditions) => conditions);
 const optimizeFsrsParametersMock = vi.fn();
-const tryAcquireUserExpiringLockMock = vi.fn();
-const releaseUserExpiringLockMock = vi.fn().mockResolvedValue(undefined);
+const lockSettingsRow = vi.fn();
 
 vi.mock("@/db/index", () => ({
   getDb: () => ({
     select: selectMock,
     update: updateMock,
     insert: insertMock,
+    transaction: (run: (tx: unknown) => unknown) =>
+      run({
+        select: (fields?: unknown) =>
+          fields
+            ? { from: () => ({ where: () => ({ for: lockSettingsRow }) }) }
+            : selectMock(),
+        update: updateMock,
+      }),
   }),
 }));
 
@@ -68,11 +75,6 @@ vi.mock("@/features/flashcards/fsrs/optimizer", () => ({
   optimizeFsrsParameters: optimizeFsrsParametersMock,
 }));
 
-vi.mock("@/lib/rate-limit/user-rate-limit", () => ({
-  tryAcquireUserExpiringLock: tryAcquireUserExpiringLockMock,
-  releaseUserExpiringLock: releaseUserExpiringLockMock,
-}));
-
 function mockSelectLimitOnce(value: unknown) {
   selectMock.mockImplementationOnce(() => ({
     from: () => ({
@@ -91,11 +93,17 @@ function mockSelectWhereOnce(value: unknown) {
   }));
 }
 
-function mockSelectOrderByOnce(value: unknown) {
+function mockOptimizationHistory(count = 96) {
+  lockSettingsRow.mockResolvedValueOnce([{ id: "settings-1" }]);
+  const logs = Array.from({ length: count }, (_, index) => ({
+    flashcardId: "card-1",
+    rating: "good",
+    reviewedAt: new Date(Date.UTC(2026, 0, index + 1)),
+  }));
   selectMock.mockImplementationOnce(() => ({
     from: () => ({
       where: () => ({
-        orderBy: vi.fn().mockResolvedValue(value),
+        orderBy: vi.fn().mockResolvedValue(logs),
       }),
     }),
   }));
@@ -219,19 +227,22 @@ describe("optimizeFsrsParametersForUser optimizer outcomes", () => {
       },
     ]);
     mockSelectWhereOnce([{ total: 96 }]);
-    tryAcquireUserExpiringLockMock.mockResolvedValueOnce(false);
+    lockSettingsRow.mockResolvedValueOnce([]);
 
     const { optimizeFsrsParametersForUser } = await import(
       "@/features/flashcards/fsrs/settings-mutations"
     );
 
-    await optimizeFsrsParametersForUser("user-1");
+    expect(await optimizeFsrsParametersForUser("user-1")).toMatchObject({
+      success: false,
+      errorCode: "flashcards.fsrsOptimization.locked",
+    });
 
     expect(optimizeFsrsParametersMock).not.toHaveBeenCalled();
     expect(updateMock).not.toHaveBeenCalled();
   });
 
-  it("updates stored weights when optimization returns new parameters", async () => {
+  it("stores the size of the history actually optimized when a review arrives after counting", async () => {
     const { getDefaultFsrsWeights } = await import(
       "@/features/flashcards/fsrs"
     );
@@ -247,14 +258,7 @@ describe("optimizeFsrsParametersForUser optimizer outcomes", () => {
       },
     ]);
     mockSelectWhereOnce([{ total: 96 }]);
-    mockSelectOrderByOnce([
-      {
-        flashcardId: "card-1",
-        rating: "good",
-        reviewedAt: new Date("2026-01-02T00:00:00.000Z"),
-      },
-    ]);
-    tryAcquireUserExpiringLockMock.mockResolvedValueOnce(true);
+    mockOptimizationHistory(97);
     optimizeFsrsParametersMock.mockResolvedValueOnce(optimizedWeights);
 
     const { optimizeFsrsParametersForUser } = await import(
@@ -267,7 +271,7 @@ describe("optimizeFsrsParametersForUser optimizer outcomes", () => {
     expect(updateSetMock).toHaveBeenCalledWith(
       expect.objectContaining({
         weights: JSON.stringify(optimizedWeights),
-        optimizedReviewCount: 96,
+        optimizedReviewCount: 97,
         lastOptimizedAt: expect.any(Date),
       }),
     );
@@ -285,14 +289,7 @@ describe("optimizeFsrsParametersForUser optimizer outcomes", () => {
       },
     ]);
     mockSelectWhereOnce([{ total: 96 }]);
-    mockSelectOrderByOnce([
-      {
-        flashcardId: "card-1",
-        rating: "good",
-        reviewedAt: new Date("2026-01-02T00:00:00.000Z"),
-      },
-    ]);
-    tryAcquireUserExpiringLockMock.mockResolvedValueOnce(true);
+    mockOptimizationHistory();
     optimizeFsrsParametersMock.mockResolvedValueOnce([1, 2, 3]);
 
     const { optimizeFsrsParametersForUser } = await import(
@@ -305,11 +302,6 @@ describe("optimizeFsrsParametersForUser optimizer outcomes", () => {
     expect(updateSetMock).not.toHaveBeenCalled();
     expect(result).toMatchObject({
       errorCode: "flashcards.fsrsOptimization.invalidResult",
-    });
-    // Failure paths release the lock so the user can retry immediately.
-    expect(releaseUserExpiringLockMock).toHaveBeenCalledWith({
-      prefix: "lock:fsrs-optimize",
-      userId: "user-1",
     });
   });
 
@@ -330,14 +322,7 @@ describe("optimizeFsrsParametersForUser optimizer outcomes", () => {
       },
     ]);
     mockSelectWhereOnce([{ total: 96 }]);
-    mockSelectOrderByOnce([
-      {
-        flashcardId: "card-1",
-        rating: "good",
-        reviewedAt: new Date("2026-01-02T00:00:00.000Z"),
-      },
-    ]);
-    tryAcquireUserExpiringLockMock.mockResolvedValueOnce(true);
+    mockOptimizationHistory();
     optimizeFsrsParametersMock.mockResolvedValueOnce(unstableWeights);
 
     const { optimizeFsrsParametersForUser } = await import(
@@ -378,14 +363,7 @@ describe("optimizeFsrsParametersForUser", () => {
       },
     ]);
     mockSelectWhereOnce([{ total: 97 }]);
-    mockSelectOrderByOnce([
-      {
-        flashcardId: "card-1",
-        rating: "good",
-        reviewedAt: new Date("2026-01-02T00:00:00.000Z"),
-      },
-    ]);
-    tryAcquireUserExpiringLockMock.mockResolvedValueOnce(true);
+    mockOptimizationHistory(97);
     optimizeFsrsParametersMock.mockResolvedValueOnce(optimizedWeights);
 
     const { optimizeFsrsParametersForUser } = await import(
@@ -435,12 +413,12 @@ describe("optimizeFsrsParametersForUser", () => {
       errorCode: "flashcards.fsrsOptimization.notEnoughHistory",
       errorParams: undefined,
     });
-    expect(tryAcquireUserExpiringLockMock).not.toHaveBeenCalled();
+    expect(lockSettingsRow).not.toHaveBeenCalled();
     expect(optimizeFsrsParametersMock).not.toHaveBeenCalled();
     expect(updateSetMock).not.toHaveBeenCalled();
   });
 
-  it("releases lock and returns unavailable when computation throws", async () => {
+  it("returns unavailable when computation throws", async () => {
     const { getDefaultFsrsWeights } = await import(
       "@/features/flashcards/fsrs"
     );
@@ -456,14 +434,7 @@ describe("optimizeFsrsParametersForUser", () => {
       },
     ]);
     mockSelectWhereOnce([{ total: 96 }]);
-    mockSelectOrderByOnce([
-      {
-        flashcardId: "card-1",
-        rating: "good",
-        reviewedAt: new Date("2026-01-02T00:00:00.000Z"),
-      },
-    ]);
-    tryAcquireUserExpiringLockMock.mockResolvedValueOnce(true);
+    mockOptimizationHistory();
     optimizeFsrsParametersMock.mockRejectedValueOnce(
       new Error("WASM computation failed"),
     );
@@ -479,7 +450,6 @@ describe("optimizeFsrsParametersForUser", () => {
       errorCode: "flashcards.fsrsOptimization.unavailable",
       errorParams: undefined,
     });
-    expect(releaseUserExpiringLockMock).toHaveBeenCalled();
     expect(updateSetMock).not.toHaveBeenCalled();
   });
 });
@@ -593,14 +563,7 @@ describe("optimizeAutomaticFsrsParameters", () => {
       },
     ]);
     mockSelectWhereOnce([{ total: 96 }]);
-    mockSelectOrderByOnce([
-      {
-        flashcardId: "card-1",
-        rating: "good",
-        reviewedAt: new Date("2026-02-01T00:00:00.000Z"),
-      },
-    ]);
-    tryAcquireUserExpiringLockMock.mockResolvedValueOnce(true);
+    mockOptimizationHistory();
     optimizeFsrsParametersMock.mockResolvedValueOnce(optimizedWeights);
 
     const { optimizeAutomaticFsrsParameters } = await import(

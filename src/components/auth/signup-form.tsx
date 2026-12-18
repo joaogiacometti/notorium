@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
 import { signUpAction } from "@/app/actions/auth";
 import { AuthFormShell } from "@/components/auth/auth-form-shell";
 import { handleAuthRedirect } from "@/components/auth/handle-auth-redirect";
@@ -17,7 +16,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 import { cn } from "@/lib/utils";
 import {
   type SignupForm as SignupFormValues,
@@ -40,18 +38,8 @@ export function SignupForm({
 
   const { isSubmitting } = form.formState;
 
-  async function onSubmit(data: SignupFormValues) {
-    const result = await signUpAction(data);
-    if (result && !result.success) {
-      toast.error(resolveActionErrorMessage(result));
-      return;
-    }
-
-    if (!result?.success) {
-      return;
-    }
-
-    handleAuthRedirect(result);
+  function onSubmit(data: SignupFormValues) {
+    return handleAuthRedirect(signUpAction(data));
   }
 
   return (

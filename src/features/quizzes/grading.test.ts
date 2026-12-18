@@ -1,15 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { QuizQuestion } from "@/features/quizzes/contract";
-import { FakeDailyRateLimiter } from "@/test/fake-daily-rate-limiter";
 import {
   createFakeToolCallModel,
   readStreamedChunks,
 } from "@/test/fake-streaming-model";
 
 const getAiModelMock = vi.fn();
-const limiter = vi.hoisted(() => ({
-  current: null as FakeDailyRateLimiter | null,
-}));
 // The user's saved quizzes by id; other users' quizzes are absent.
 const quizzes = vi.hoisted(() => ({
   byId: new Map<string, { questions: QuizQuestion[] }>(),
@@ -23,11 +19,6 @@ vi.mock("@/lib/ai/config", () => ({
     apiKey: "test-key",
     reasoningEffort: "none",
   }),
-}));
-vi.mock("@/lib/rate-limit/user-rate-limit", () => ({
-  consumeUserDailyRateLimit: (
-    options: Parameters<FakeDailyRateLimiter["consume"]>[0],
-  ) => limiter.current?.consume(options),
 }));
 vi.mock("@/features/quizzes/queries", () => ({
   getQuizByIdForUser: async (_userId: string, quizId: string) =>
@@ -76,7 +67,6 @@ async function gradeOutput(input: Record<string, unknown>) {
 describe("quiz answer grading", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    limiter.current = new FakeDailyRateLimiter();
     quizzes.byId = new Map([["quiz-1", { questions: [written, choice] }]]);
   });
 

@@ -55,7 +55,6 @@ type ErrorMessageEntry = string | ((params?: ActionErrorParams) => string);
 const ERROR_MESSAGES = {
   "common.generic": "Something went wrong. Please try again.",
   "common.invalidRequest": "Invalid request.",
-  "auth.rateLimited": "Too many attempts. Please try again later.",
   "auth.invalidInput": "Invalid input.",
   "auth.loginFailed": "Login failed.",
   "auth.signupFailed": "Sign up failed.",
@@ -121,13 +120,10 @@ const ERROR_MESSAGES = {
     `File size limit exceeded: maximum ${params?.max} bytes.`,
   "limits.flashcardLimit": (params) =>
     `System limit reached: you can have up to ${params?.max} flashcards per folder.`,
-  "limits.aiAssistantPerDay": "Daily limit reached for the assistant.",
   "limits.fileLimit": (params) =>
     `System limit reached: you can have up to ${params?.max} files per folder.`,
   "limits.fileSizeLimit": (params) =>
     `File size limit exceeded: files can be at most ${params?.maxMb} MB.`,
-  "limits.fileUploadsPerDay": "Daily file upload limit reached.",
-  "limits.quizGenerationsPerDay": "Daily quiz generation limit reached.",
   "files.invalidData": "Invalid file data.",
   "files.notFound": "File not found.",
   "files.unsupportedType": "Only PDF and EPUB files are supported.",

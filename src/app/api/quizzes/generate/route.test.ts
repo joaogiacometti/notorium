@@ -99,7 +99,6 @@ describe("POST /api/quizzes/generate", () => {
   });
 
   it.each<[ErrorCode, number]>([
-    ["limits.quizGenerationsPerDay", 429],
     ["folders.notFound", 404],
     ["quizzes.materialEmpty", 422],
     ["quizzes.materialChanged", 422],

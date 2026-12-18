@@ -6,7 +6,6 @@ import {
 } from "@/lib/attachments/read-upload-form";
 import { getOptionalSession } from "@/lib/auth/auth";
 import { LIMITS } from "@/lib/config/limits";
-import { consumeUserDailyRateLimit } from "@/lib/rate-limit/user-rate-limit";
 import { actionError } from "@/lib/server/server-action-errors";
 
 // Image uploads run through this route handler rather than a Server Action:
@@ -21,15 +20,6 @@ export async function POST(request: Request): Promise<Response> {
 
   if (!session) {
     return Response.json(actionError("auth.forbidden"), { status: 401 });
-  }
-
-  const quota = await consumeUserDailyRateLimit({
-    prefix: LIMITS.attachmentUploadRateLimitPrefix,
-    userId: session.user.id,
-    limit: LIMITS.attachmentUploadRateLimitPerDay,
-  });
-  if (quota.limited) {
-    return Response.json(actionError("auth.rateLimited"), { status: 429 });
   }
 
   let form: FormData;

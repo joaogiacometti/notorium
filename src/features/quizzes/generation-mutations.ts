@@ -19,14 +19,12 @@ import { getQuizMaterialForUser } from "@/features/quizzes/queries";
 import { reviewQuiz } from "@/features/quizzes/review";
 import type { GenerateQuizResult } from "@/features/quizzes/types";
 import type { GenerateQuizRequest } from "@/features/quizzes/validation";
-import type { ResolvedAiSettings } from "@/lib/ai/config";
+import { type ResolvedAiSettings, resolveAiSettings } from "@/lib/ai/config";
 import { getAiModel } from "@/lib/ai/provider";
 import { withThinking } from "@/lib/ai/thinking";
-import { acquireUserAiSettings } from "@/lib/ai/user-ai-access";
 import { AI_LIMITS, LIMITS } from "@/lib/config/limits";
 import { documentToModelMarkdown } from "@/lib/editor/document-markdown";
 import { dollarMath } from "@/lib/math/dollar-math";
-import { consumeUserDailyRateLimit } from "@/lib/rate-limit/user-rate-limit";
 import { logServerFailure } from "@/lib/server/log-failure";
 import { actionError } from "@/lib/server/server-action-errors";
 
@@ -132,9 +130,7 @@ interface GeneratedQuiz {
 /**
  * Generates a quiz from the user's selected notes and PDFs (text read by the
  * browser) and saves it in the folder, all or nothing. The notes and PDFs
- * must be the user's and inside the folder's subtree. Each generation takes one unit of the quiz safety limit and of the
- * shared assistant budget, checked after the material so a refused request
- * costs nothing.
+ * must be the user's and inside the folder's subtree.
  *
  * @example
  * const result = await generateQuizForUser(userId, { folderId, noteIds, length: "medium" });
@@ -186,24 +182,8 @@ export async function generateQuizForUser(
     return materialTooLarge();
   }
 
-  const safetyLimit = await consumeUserDailyRateLimit({
-    prefix: LIMITS.quizGenerationRateLimitPrefix,
-    userId,
-    limit: LIMITS.quizGenerationsPerDay,
-  });
-  if (safetyLimit.limited) {
-    return actionError("limits.quizGenerationsPerDay");
-  }
-  const access = await acquireUserAiSettings(userId, {
-    prefix: LIMITS.aiAssistantRateLimitPrefix,
-    limit: LIMITS.aiAssistantRateLimitPerDay,
-  });
-  if (!access.granted) {
-    return actionError("limits.aiAssistantPerDay");
-  }
-
   const generated = await requestQuizFromModel(
-    access.settings,
+    resolveAiSettings(),
     { prompt, material },
     { ...range, format: request.format },
   );

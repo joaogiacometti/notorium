@@ -168,8 +168,9 @@ export async function getFlashcardReviewLogCount(
  */
 export async function getFlashcardReviewLogsForOptimization(
   userId: string,
+  db: Pick<ReturnType<typeof getDb>, "select"> = getDb(),
 ): Promise<FlashcardReviewLogEntity[]> {
-  return getDb()
+  return db
     .select()
     .from(flashcardReviewLog)
     .where(eq(flashcardReviewLog.userId, userId))

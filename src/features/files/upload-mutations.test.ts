@@ -9,13 +9,11 @@ const {
   getFolderRecordForUserMock,
   countFilesByFolderForUserMock,
   getMediaStorageProviderMock,
-  consumeUserDailyRateLimitMock,
 } = vi.hoisted(() => ({
   insertedRows: [] as unknown[],
   getFolderRecordForUserMock: vi.fn(),
   countFilesByFolderForUserMock: vi.fn(),
   getMediaStorageProviderMock: vi.fn(),
-  consumeUserDailyRateLimitMock: vi.fn(),
 }));
 
 vi.mock("@/db/index", () => ({
@@ -36,9 +34,6 @@ vi.mock("@/features/files/queries", () => ({
 }));
 vi.mock("@/lib/media-storage/provider", () => ({
   getMediaStorageProvider: getMediaStorageProviderMock,
-}));
-vi.mock("@/lib/rate-limit/user-rate-limit", () => ({
-  consumeUserDailyRateLimit: consumeUserDailyRateLimitMock,
 }));
 
 import {
@@ -81,7 +76,6 @@ beforeEach(() => {
   getMediaStorageProviderMock.mockResolvedValue(storage);
   getFolderRecordForUserMock.mockResolvedValue({ id: "folder-1" });
   countFilesByFolderForUserMock.mockResolvedValue(0);
-  consumeUserDailyRateLimitMock.mockResolvedValue({ limited: false });
 });
 
 describe("prepareFileUploadForUser", () => {
@@ -96,11 +90,6 @@ describe("prepareFileUploadForUser", () => {
       success: true,
       clientToken: "client-token",
     });
-    expect(consumeUserDailyRateLimitMock).toHaveBeenCalledExactlyOnceWith({
-      userId: "user-1",
-      prefix: LIMITS.fileUploadRateLimitPrefix,
-      limit: LIMITS.fileUploadRateLimitPerDay,
-    });
     expect(storage.tokens[0]).toMatchObject({
       maximumSizeInBytes: LIMITS.fileMaxBytes,
       allowedContentTypes: ["application/pdf", "application/epub+zip"],
@@ -110,7 +99,7 @@ describe("prepareFileUploadForUser", () => {
     );
   });
 
-  it("rejects a file over the size limit before charging the quota", async () => {
+  it("rejects a file over the size limit", async () => {
     const result = await prepareFileUploadForUser("user-1", {
       folderId: "folder-1",
       fileName: "big.pdf",
@@ -118,7 +107,6 @@ describe("prepareFileUploadForUser", () => {
     });
 
     expect(result).toMatchObject({ errorCode: "limits.fileSizeLimit" });
-    expect(consumeUserDailyRateLimitMock).not.toHaveBeenCalled();
   });
 
   it("rejects a folder that already holds the maximum files", async () => {
@@ -134,22 +122,6 @@ describe("prepareFileUploadForUser", () => {
       errorCode: "limits.fileLimit",
       errorParams: { max: LIMITS.maxFilesPerFolder },
     });
-    expect(consumeUserDailyRateLimitMock).not.toHaveBeenCalled();
-    expect(storage.tokens).toHaveLength(0);
-  });
-
-  it("stops at the daily upload quota", async () => {
-    consumeUserDailyRateLimitMock.mockResolvedValue({
-      limited: true,
-    });
-
-    const result = await prepareFileUploadForUser("user-1", {
-      folderId: "folder-1",
-      fileName: "book.pdf",
-      sizeBytes: 1024,
-    });
-
-    expect(result).toMatchObject({ errorCode: "limits.fileUploadsPerDay" });
     expect(storage.tokens).toHaveLength(0);
   });
 });
@@ -161,7 +133,6 @@ describe("createFileForUser", () => {
     const result = await createFileForUser("user-1", createInput());
 
     expect(result).toMatchObject({ success: true, folderId: "folder-1" });
-    expect(consumeUserDailyRateLimitMock).not.toHaveBeenCalled();
     expect(insertedRows[0]).toMatchObject({
       type: "pdf",
       title: "Book",
@@ -199,7 +170,6 @@ describe("createFileForUser", () => {
     const result = await createFileForUser("user-1", createInput());
 
     expect(result).toMatchObject({ errorCode: "files.unsupportedType" });
-    expect(consumeUserDailyRateLimitMock).not.toHaveBeenCalled();
   });
 
   it("refuses a stored file over the size limit", async () => {

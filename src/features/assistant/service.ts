@@ -17,14 +17,10 @@ import { ASSISTANT_READ_TOOLS } from "@/features/assistant/types";
 import type { AssistantChatRequest } from "@/features/assistant/validation";
 import { getFolderPathRowsForUser } from "@/features/folders/queries";
 import { searchLibraryForUser } from "@/features/search/library-queries";
+import { resolveAiSettings } from "@/lib/ai/config";
 import { streamChatResponse } from "@/lib/ai/stream-chat";
-import { acquireUserAiSettings } from "@/lib/ai/user-ai-access";
-import { AI_LIMITS, LIMITS } from "@/lib/config/limits";
+import { AI_LIMITS } from "@/lib/config/limits";
 import { logServerFailure } from "@/lib/server/log-failure";
-import {
-  type ActionResult,
-  actionError,
-} from "@/lib/server/server-action-errors";
 
 type UserLibrarySearch = (
   userId: string,
@@ -62,17 +58,14 @@ interface StreamAssistantReplyForUserInput {
   listFolders?: UserFolderList;
 }
 
-type StreamAssistantReplyForUserResult = ActionResult<{ response: Response }>;
-
 /**
- * Stream one study-assistant reply for a user's chat, spending one unit of the
- * user's daily assistant limit. The reply may propose new cards or edits to the
+ * Stream one study-assistant reply for a user's chat.
+ * The reply may propose new cards or edits to the
  * open draft, or search the user's library; it reads but writes nothing. Provider failures
  * throw before the stream starts; the route maps them to `assistant.unavailable`.
  *
  * @example
- * const result = await streamAssistantReplyForUser({ userId, messages });
- * if (result.success) return result.response;
+ * const { response } = await streamAssistantReplyForUser({ userId, messages });
  */
 export async function streamAssistantReplyForUser({
   userId,
@@ -86,18 +79,9 @@ export async function streamAssistantReplyForUser({
   abortSignal,
   searchLibrary = searchLibraryForUser,
   listFolders = listFolderPathsForUser,
-}: StreamAssistantReplyForUserInput): Promise<StreamAssistantReplyForUserResult> {
-  const access = await acquireUserAiSettings(userId, {
-    prefix: LIMITS.aiAssistantRateLimitPrefix,
-    limit: LIMITS.aiAssistantRateLimitPerDay,
-  });
-
-  if (!access.granted) {
-    return actionError("limits.aiAssistantPerDay");
-  }
-
+}: StreamAssistantReplyForUserInput) {
   const response = await streamChatResponse({
-    settings: access.settings,
+    settings: resolveAiSettings(),
     logScope: "assistant.chat",
     instructions: buildAssistantSystemPrompt(),
     messages: assembleAssistantMessages({
@@ -130,7 +114,7 @@ export async function streamAssistantReplyForUser({
     sessionId: chatId,
   });
 
-  return { success: true, response };
+  return { success: true as const, response };
 }
 
 // A failed search becomes the tool's error text, which the model and client
