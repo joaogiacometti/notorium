@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { SearchCommandGroups } from "@/components/navbar/search-command-groups";
 import {
@@ -31,6 +31,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { folderOptionsQuery } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
 import { getFolderIdFromPathname } from "@/lib/navigation/folder-path";
+import { useFlashcardListContext } from "@/lib/navigation/use-flashcard-list-context";
 import { useGuardedRouter } from "@/lib/navigation/use-leave-guard";
 
 function loadSearchCreateDialogs() {
@@ -66,7 +67,7 @@ export function GlobalSearch({
   const shortcutsSuspended = useShortcutsDialogOpen();
   const router = useGuardedRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const listContext = useFlashcardListContext();
   const [, startNavTransition] = useTransition();
   const [query, setQuery] = useState("");
   const searchInput = useRef<HTMLInputElement>(null);
@@ -134,10 +135,6 @@ export function GlobalSearch({
   });
 
   const commands = filterSearchCommands(query);
-  const onFlashcards = pathname === "/flashcards";
-  const folderId = onFlashcards
-    ? (searchParams.get("folderId") ?? undefined)
-    : undefined;
   const hasResults =
     results.notes.length +
       results.files.length +
@@ -214,7 +211,7 @@ export function GlobalSearch({
           <FlashcardResultGroup
             flashcards={results.flashcards}
             highlightQuery={results.highlightQuery}
-            folderId={folderId}
+            listContext={listContext}
             onSelect={navigate}
           />
         </CommandList>

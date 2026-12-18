@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { Controller, type UseFormReturn, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
@@ -54,7 +53,7 @@ function useFolderForm(
     resolver: zodResolver(
       mode === "create" ? createFolderSchema : editFolderSchema,
     ),
-    defaultValues: values,
+    values,
   });
 }
 
@@ -70,39 +69,26 @@ export function FolderDialogForm({
 }: Readonly<FolderDialogFormProps>) {
   const queryClient = useQueryClient();
   const form = useFolderForm(mode, values);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    form.reset(values);
-  }, [form, values]);
+  const { isSubmitting } = form.formState;
 
   async function onSubmit(data: FolderFormValues) {
-    if (isSubmitting) {
+    const result = await onSubmitAction(data);
+    if (result.success) {
+      await invalidateFolderViews(queryClient);
+      form.reset(mode === "create" ? { name: "" } : data);
+      onOpenChange(false);
+      onSuccess?.(data);
       return;
     }
 
-    setIsSubmitting(true);
-
-    try {
-      const result = await onSubmitAction(data);
-      if (result.success) {
-        await invalidateFolderViews(queryClient);
-        form.reset(mode === "create" ? { name: "" } : data);
-        onOpenChange(false);
-        onSuccess?.(data);
-        return;
-      }
-
-      toast.error(resolveActionErrorMessage(result));
-    } finally {
-      setIsSubmitting(false);
-    }
+    toast.error(resolveActionErrorMessage(result));
   }
 
   const formId = mode === "create" ? "form-create-folder" : "form-edit-folder";
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={isSubmitting ? undefined : onOpenChange}>
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -119,11 +105,11 @@ export function FolderDialogForm({
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor={`${formId}-name`}>Name</FieldLabel>
                   <Input
+                    readOnly={isSubmitting}
                     {...field}
                     id={`${formId}-name`}
                     placeholder="Folder name"
                     aria-invalid={fieldState.invalid}
-                    autoFocus
                   />
                   {fieldState.invalid ? (
                     <FieldError errors={[fieldState.error]} />

@@ -107,3 +107,15 @@ test("inactive and missing accounts get generic reset response without email", a
       .toHaveLength(0);
   }
 });
+
+test("an ambiguous reset link offers recovery instead of choosing a token", async ({
+  page,
+}) => {
+  await page.goto("/reset-password?token=first&token=second");
+  await expect(
+    page.getByText("This reset link is invalid or expired."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Request a new reset link" }),
+  ).toHaveAttribute("href", "/forgot-password");
+});

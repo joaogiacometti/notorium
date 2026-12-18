@@ -36,12 +36,10 @@ import {
 import type { ReaderSurfaceProps } from "@/components/reader/reader-detail";
 import { ReaderLoadError } from "@/components/reader/reader-load-error";
 import { SelectionActionBar } from "@/components/reader/selection-action-bar";
-import {
-  REDUCED_MOTION_QUERY,
-  useMediaQuery,
-} from "@/components/reader/use-media-query";
+import { useMediaQuery } from "@/components/reader/use-media-query";
 import { useReadingPositionSave } from "@/components/reader/use-reading-position-save";
 import { Skeleton } from "@/components/ui/skeleton";
+import { REDUCED_MOTION_QUERY } from "@/lib/ui/view-motion";
 import { cn } from "@/lib/utils";
 
 // Foliate's own margin around reflowable text, in CSS pixels.

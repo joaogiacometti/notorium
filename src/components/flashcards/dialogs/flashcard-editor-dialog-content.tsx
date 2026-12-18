@@ -68,7 +68,7 @@ export function FlashcardEditorDialogContent({
       // The chat lives in this layer while the editor is open, so it must not
       // fade or zoom out on close before returning to the sidebar.
       className={cn(
-        "pointer-events-none inset-0 flex h-svh w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center rounded-none border-0 bg-transparent p-4 shadow-none data-[state=open]:animate-none data-[state=closed]:animate-none sm:max-w-none",
+        "pointer-events-none inset-0 flex h-svh w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center rounded-none border-0 bg-transparent p-4 shadow-none motion-safe:data-[state=open]:animate-none motion-safe:data-[state=closed]:animate-none sm:max-w-none",
         workspace.open && "lg:pr-[25rem]",
       )}
     >

@@ -4,16 +4,21 @@ import { resolveScopedFolderId } from "@/features/flashcards/scope";
 import { getAllFoldersWithPathsForUser } from "@/features/folders/queries";
 import { requireSession } from "@/lib/auth/auth";
 import { LIMITS } from "@/lib/config/limits";
+import {
+  type PageParams,
+  pageSearchParams,
+} from "@/lib/navigation/page-params";
 
 interface ReviewPageProps {
-  searchParams: Promise<{ folderId?: string }>;
+  searchParams: Promise<PageParams>;
 }
 
 export default async function ReviewPage({
   searchParams,
 }: Readonly<ReviewPageProps>) {
   const session = await requireSession();
-  const { folderId } = await searchParams;
+  const folderId =
+    pageSearchParams(await searchParams).get("folderId") ?? undefined;
   const folders = await getAllFoldersWithPathsForUser(session.user.id);
   const scopedFolderId = resolveScopedFolderId(folders, folderId);
 

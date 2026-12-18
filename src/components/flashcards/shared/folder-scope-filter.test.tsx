@@ -9,11 +9,7 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
 };
 
-const replaceMock = vi.hoisted(() => vi.fn());
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: replaceMock }),
-}));
+const onChange = vi.fn();
 
 const now = new Date();
 const folders: FolderOption[] = [
@@ -44,23 +40,20 @@ describe("FolderScopeFilter", () => {
       root.unmount();
     });
     container.remove();
-    window.history.replaceState(null, "", "/");
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
     vi.clearAllMocks();
   });
 
-  // Regression: changing the folder rebuilt the URL from the folder alone,
-  // which wiped the search the user had typed.
-  it("keeps the search and card filter when the folder is cleared", async () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/flashcards?folderId=classifiers&search=b-tree&filter=archived",
-    );
+  it("clears the selected folder", async () => {
     await act(async () => {
       root.render(
         <TooltipProvider>
-          <FolderScopeFilter folders={folders} selectedFolderId="classifiers" />
+          <FolderScopeFilter
+            isPending={false}
+            onChange={onChange}
+            folders={folders}
+            selectedFolderId="classifiers"
+          />
         </TooltipProvider>,
       );
     });
@@ -73,16 +66,19 @@ describe("FolderScopeFilter", () => {
         ?.click();
     });
 
-    expect(replaceMock).toHaveBeenCalledWith(
-      "/flashcards?search=b-tree&filter=archived",
-    );
+    expect(onChange).toHaveBeenCalledWith(undefined);
   });
 
   it("shows the picked folder's own name, with its full path on hover", async () => {
     await act(async () => {
       root.render(
         <TooltipProvider>
-          <FolderScopeFilter folders={folders} selectedFolderId="classifiers" />
+          <FolderScopeFilter
+            isPending={false}
+            onChange={onChange}
+            folders={folders}
+            selectedFolderId="classifiers"
+          />
         </TooltipProvider>,
       );
     });

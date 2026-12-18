@@ -43,7 +43,7 @@ function escapeRegex(value: string) {
 }
 
 async function openFlashcardsPage(page: Page, folderId?: string) {
-  await page.goto(getFlashcardsHref(folderId));
+  await page.goto(getFlashcardsHref({ folderId }));
   await expect(breadcrumbCurrent(page, "Flashcards")).toBeVisible();
 }
 
@@ -118,6 +118,44 @@ async function openFlashcardDetailFromManage(
   ]);
   await expect(page.locator("#form-edit-flashcard-front")).toContainText(front);
 }
+
+test("a slow save cannot discard further typing in the card editor", async ({
+  page,
+  e2eUser,
+}) => {
+  const name = getUniqueFolderName("slow-create");
+  const folder = await createFolder(e2eUser.userId, name);
+  const release = Promise.withResolvers<void>();
+  try {
+    await openFlashcardsPage(page, folder.id);
+    const dialog = await openCreateFlashcardDialog(page);
+    const front = dialog.locator("#form-create-flashcard-front");
+    await fillRichTextEditor(front, "Planet");
+    await fillRichTextEditor(
+      dialog.locator("#form-create-flashcard-back"),
+      "Earth",
+    );
+    await page.route("**/flashcards?*", async (route) => {
+      if (route.request().method() === "POST") await release.promise;
+      await route.continue();
+    });
+    const create = dialog.getByRole("button", { name: "Create", exact: true });
+    await create.click();
+    await expect(create).toBeDisabled();
+    await front.focus();
+    await page.keyboard.type("Extra");
+    await expect(front).toHaveText("Planet");
+    release.resolve();
+    await expect(front).toHaveText("");
+    await front.focus();
+    await page.keyboard.type("Next");
+    await expect(front).toHaveText("Next");
+  } finally {
+    release.resolve();
+    await page.unrouteAll({ behavior: "wait" });
+    await clearUserFoldersByNames(e2eUser.userId, [name]);
+  }
+});
 
 test("can create and open a flashcard", async ({ page, e2eUser }) => {
   const folderName = getUniqueFolderName("create-open");
@@ -668,4 +706,93 @@ test("study later defers a card in review and lists it in manage", async ({
   } finally {
     await clearUserFoldersByNames(e2eUser.userId, [folderName]);
   }
+});
+
+test("returns to the same flashcard results from a card or browser history", async ({
+  page,
+  e2eUser,
+}) => {
+  const name = getUniqueFolderName("results");
+  const folder = await createFolder(e2eUser.userId, name);
+  try {
+    for (let n = 0; n < 20; n++) {
+      await createFlashcardForFolder(
+        e2eUser.userId,
+        folder.id,
+        `Atlas ${n} ${name}`,
+        "Map",
+      );
+    }
+    await page.setViewportSize({ width: 1000, height: 430 });
+    const next = page.getByRole("button", { name: "Next", exact: true });
+    const scripts = Promise.withResolvers<void>();
+    await page.route("**/_next/static/**/*.js*", async (route) => {
+      await scripts.promise;
+      await route.continue();
+    });
+    try {
+      await page.goto(
+        `/flashcards?folderId=${folder.id}&search=Atlas&search=ignored&filter=all&pageSize=10`,
+        { waitUntil: "commit" },
+      );
+      await expect(next).toBeVisible();
+      await expect(next).toBeDisabled();
+    } finally {
+      scripts.resolve();
+    }
+    await page.unrouteAll({ behavior: "wait" });
+    const search = page.getByRole("textbox", { name: "Search flashcards" });
+    await expect(search).toHaveValue("Atlas");
+    await next.click();
+    await expect(page).toHaveURL(/page=2/);
+    const results = page.url();
+    await page.reload();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Page 2 of 2" }),
+    ).toBeVisible();
+    const card = page.getByRole("link", { name: /^Atlas / }).last();
+    await card.scrollIntoViewIfNeeded();
+    const title = await card.textContent();
+    if (!title) throw new Error("Missing flashcard title");
+    for (const viaBreadcrumb of [true, false]) {
+      await card.click();
+      const back = page
+        .getByRole("navigation", { name: "Breadcrumb" })
+        .getByRole("link", { name: "Flashcards" });
+      await expect(back).toBeVisible();
+      if (viaBreadcrumb) await back.click();
+      else await page.goBack();
+      await expect(page).toHaveURL(results);
+      await expect(search).toHaveValue("Atlas");
+      await expect(card).toHaveText(title);
+      await expect(card).toBeInViewport();
+    }
+    await search.fill("Map");
+    await expect(page).toHaveURL(
+      `/flashcards?folderId=${folder.id}&search=Map&filter=all&pageSize=10`,
+    );
+    await page.getByRole("button", { name: "Show all folders" }).click();
+    await expect(page).toHaveURL(
+      "/flashcards?search=Map&filter=all&pageSize=10",
+    );
+  } finally {
+    await clearUserFoldersByNames(e2eUser.userId, [name]);
+  }
+});
+
+test("the Flashcards sidebar link opens the default list even from a filtered list", async ({
+  page,
+}) => {
+  await page.goto("/flashcards?search=Atlas&filter=all");
+  const search = page.getByRole("textbox", { name: "Search flashcards" });
+  await expect(search).toHaveValue("Atlas");
+  await page
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("link", { name: "Flashcards" })
+    .click();
+  await expect(page).toHaveURL(/\/flashcards$/);
+  await expect(search).toHaveValue("");
+  await expect(page.getByRole("combobox", { name: "Show cards" })).toHaveText(
+    "Active",
+  );
 });

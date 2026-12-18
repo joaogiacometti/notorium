@@ -71,6 +71,7 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
   const hasPendingEdits = Boolean(workspace?.pending);
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const closeRequested = useRef(false);
   const [rejectedFront, setRejectedFront] = useState<RichTextDocument | null>(
     null,
   );
@@ -118,7 +119,7 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
   }, []);
 
   useBeforeUnload(
-    open && (form.formState.isDirty || hasPendingEdits) && !isSubmitting,
+    open && (form.formState.isDirty || hasPendingEdits || isSubmitting),
   );
 
   useEffect(() => {
@@ -143,6 +144,12 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
   }
 
   function handleOpenChange(nextOpen: boolean) {
+    if (!nextOpen && isSubmitting) {
+      // Keep the draft mounted for error feedback if the save fails.
+      closeRequested.current = true;
+      return;
+    }
+
     if (nextOpen) {
       setDiscardDialogOpen(false);
       if (mode === "create") {
@@ -168,7 +175,7 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
       !flashcardFormValuesEqual(currentValues, savedValues) &&
       (mode === "edit" || hasContent);
 
-    if ((hasUnsavedChanges || hasPendingEdits) && !isSubmitting) {
+    if (hasUnsavedChanges || hasPendingEdits) {
       setDiscardDialogOpen(true);
       return;
     }
@@ -215,7 +222,7 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
       setDiscardDialogOpen(false);
       await onSuccess?.(result.flashcard);
 
-      if (closeOnSuccess) {
+      if (closeOnSuccess || closeRequested.current) {
         onOpenChange(false);
       } else {
         setIsSaved(true);
@@ -227,6 +234,7 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
         }, 1200);
       }
     } finally {
+      closeRequested.current = false;
       setIsSubmitting(false);
     }
   }

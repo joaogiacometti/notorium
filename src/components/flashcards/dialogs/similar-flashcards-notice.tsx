@@ -16,6 +16,7 @@ import { formatFolderPath } from "@/features/folders/paths";
 import { similarFlashcardsQuery } from "@/lib/client-cache/queries";
 import { documentText } from "@/lib/editor/document";
 import { getFlashcardDetailHref } from "@/lib/navigation/detail-page-back-link";
+import { useFlashcardListContext } from "@/lib/navigation/use-flashcard-list-context";
 import { useDebouncedValue } from "@/lib/react/use-debounced-value";
 
 const DEBOUNCE_MS = 600;
@@ -62,6 +63,7 @@ export function SimilarFlashcardsHint({
   /** `xs` inside a list row, beside other row actions. */
   size?: "xs";
 }>) {
+  const listContext = useFlashcardListContext();
   const enabled = hasSubstantiveFrontForSimilarity(frontText);
   const query = useQuery({ ...similarFlashcardsQuery(frontText), enabled });
 
@@ -117,7 +119,7 @@ export function SimilarFlashcardsHint({
           {similar.map((card) => (
             <li key={card.id}>
               <a
-                href={getFlashcardDetailHref(card.id)}
+                href={getFlashcardDetailHref(card.id, listContext)}
                 target="_blank"
                 rel="noreferrer"
                 title={card.frontText}

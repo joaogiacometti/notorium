@@ -26,6 +26,12 @@ describe("haveFlashcardDialogValuesChanged", () => {
     );
   });
 
+  it("tracks changes to the folder path a draft will create", () => {
+    const before = values({ folderId: "", newFolderPath: "Biology" });
+    const after = values({ folderId: "", newFolderPath: "Chemistry" });
+    expect(haveFlashcardDialogValuesChanged(before, after)).toBe(true);
+  });
+
   it("returns true when any tracked field changes", () => {
     expect(
       haveFlashcardDialogValuesChanged(

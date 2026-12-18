@@ -6,15 +6,47 @@ import {
   getNoteDetailHref,
   getReviewSessionHref,
   isReviewSessionPath,
+  readFlashcardList,
   resolveFlashcardDetailBackLink,
 } from "@/lib/navigation/detail-page-back-link";
+import { pageSearchParams } from "@/lib/navigation/page-params";
+
+describe("flashcard list parameters", () => {
+  it("keeps the first value for each control and drops unrelated parameters", () => {
+    const context = readFlashcardList(
+      pageSearchParams({
+        folderId: ["f1", "f2"],
+        filter: ["archived", "all"],
+        search: [" A & B ", "other"],
+        page: ["3", "8"],
+        pageSize: ["25", "100"],
+        extra: "ignored",
+      }),
+    );
+    expect(getFlashcardsHref(context)).toBe(
+      "/flashcards?folderId=f1&search=A+%26+B&filter=archived&pageSize=25&page=3",
+    );
+  });
+
+  it.each(["-1", "1.5", "Infinity", "999999999999999999"])(
+    "falls back to the default list for invalid page %s and unsupported filters",
+    (page) => {
+      const params = new URLSearchParams({
+        page,
+        filter: "unknown",
+        pageSize: "7",
+      });
+      expect(getFlashcardsHref(readFlashcardList(params))).toBe("/flashcards");
+    },
+  );
+});
 
 describe("detail href builders", () => {
   it("builds a flashcard detail href with its list scope", () => {
     expect(getFlashcardDetailHref("flashcard-1")).toBe(
       "/flashcards/flashcard-1",
     );
-    expect(getFlashcardDetailHref("flashcard-1", "deck-1")).toBe(
+    expect(getFlashcardDetailHref("flashcard-1", { folderId: "deck-1" })).toBe(
       "/flashcards/flashcard-1?folderId=deck-1",
     );
   });
@@ -54,7 +86,9 @@ describe("resolveFlashcardDetailBackLink", () => {
 describe("flashcard session hrefs", () => {
   it("links the flashcards list with an optional folder scope", () => {
     expect(getFlashcardsHref()).toBe("/flashcards");
-    expect(getFlashcardsHref("deck-1")).toBe("/flashcards?folderId=deck-1");
+    expect(getFlashcardsHref({ folderId: "deck-1" })).toBe(
+      "/flashcards?folderId=deck-1",
+    );
   });
 
   it("links the review session with an optional folder scope", () => {

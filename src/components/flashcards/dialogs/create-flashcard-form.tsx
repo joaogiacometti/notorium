@@ -96,8 +96,12 @@ export function CreateFlashcardForm<TValues extends FlashcardFormValues>({
 
   return (
     <form id={formId} onSubmit={submit} className="flex min-h-0 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 sm:px-6">
+      <div
+        inert={isSubmitting}
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 sm:px-6"
+      >
         <FlashcardFolderField
+          disabled={isSubmitting}
           form={form}
           id={`${formId}-folder`}
           folders={folders}

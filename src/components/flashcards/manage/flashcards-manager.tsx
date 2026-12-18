@@ -1,7 +1,7 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { DeleteFlashcardDialog } from "@/components/flashcards/dialogs/delete-flashcard-dialog";
 import { LazyCreateFlashcardDialog as CreateFlashcardDialog } from "@/components/flashcards/dialogs/lazy-create-flashcard-dialog";
 import { ResetFlashcardDialog } from "@/components/flashcards/dialogs/reset-flashcard-dialog";
@@ -23,6 +23,7 @@ import { useBulkCardMarks } from "@/components/flashcards/manage/use-bulk-card-m
 import { useFlashcardCopy } from "@/components/flashcards/manage/use-flashcard-copy";
 import { useFlashcardTriage } from "@/components/flashcards/manage/use-flashcard-triage";
 import { useFlashcardsManagerController } from "@/components/flashcards/manage/use-flashcards-manager-controller";
+import { FolderScopeFilter } from "@/components/flashcards/shared/folder-scope-filter";
 import { useOptimisticCardMarks } from "@/components/flashcards/shared/use-optimistic-card-marks";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
 import {
@@ -30,31 +31,22 @@ import {
   setRowsSelected,
 } from "@/components/shared/manager-data-table-helpers";
 import type { FlashcardManagePage } from "@/features/flashcards/types";
-import type { FlashcardManageFilter } from "@/features/flashcards/validation";
+import type { FlashcardsManageQueryInput } from "@/features/flashcards/validation";
+import type { FolderOption } from "@/features/folders/types";
 import { LIMITS } from "@/lib/config/limits";
 import { getFlashcardDetailHref } from "@/lib/navigation/detail-page-back-link";
 import { getStatusToneClasses } from "@/lib/ui/status-tones";
 
 interface FlashcardsManagerProps {
-  /** Folder scope control, shown beside the card filter. */
-  folderFilter: ReactNode;
-  /** A folder change is on its way; the table shows its loading state. */
-  isScopeChanging: boolean;
+  folders: FolderOption[];
   initialPageData: FlashcardManagePage;
-  initialFolderId?: string;
-  initialSearch?: string;
-  initialFilter?: FlashcardManageFilter;
-  initialPageSize: number;
+  initialList: FlashcardsManageQueryInput;
 }
 
 export function FlashcardsManager({
-  folderFilter,
-  isScopeChanging,
+  folders,
   initialPageData,
-  initialFolderId,
-  initialSearch,
-  initialFilter,
-  initialPageSize,
+  initialList,
 }: Readonly<FlashcardsManagerProps>) {
   const warningTone = getStatusToneClasses("warning");
   const { isCopying, copyFlashcardsById, copySelectedFlashcards } =
@@ -63,10 +55,14 @@ export function FlashcardsManager({
     dialog,
     flashcards: savedFlashcards,
     isAtFolderLimit,
+    isScopeChanging,
+    changeFolder,
     isSelectingAllMatching,
     managePageQuery,
     pageIndex,
     searchQuery,
+    listContext,
+    listHref,
     clearSelection,
     selectAllMatching,
     selectedFolderId,
@@ -82,10 +78,7 @@ export function FlashcardsManager({
     pageSize,
   } = useFlashcardsManagerController({
     initialPageData,
-    initialFolderId,
-    initialSearch,
-    initialFilter,
-    initialPageSize,
+    initialList,
   });
   const {
     cards: flashcards,
@@ -162,6 +155,7 @@ export function FlashcardsManager({
             total={total}
             selectedFlashcardIds={selectedFlashcardIds}
             pageIndex={pageIndex}
+            listHref={listHref}
             pageSize={pageSize}
             isLoading={isManageScopeLoading}
             filtered={filtered}
@@ -190,9 +184,7 @@ export function FlashcardsManager({
               toggleArchived(item, clearSelection)
             }
             onSelectedFlashcardIdsChange={setSelectedFlashcardIds}
-            getRowHref={(row) =>
-              getFlashcardDetailHref(row.id, selectedFolderId)
-            }
+            getRowHref={(row) => getFlashcardDetailHref(row.id, listContext)}
           />
         </div>
       </TriageProvider>
@@ -204,7 +196,15 @@ export function FlashcardsManager({
       <FlashcardsManagerToolbar
         searchQuery={searchQuery}
         onSearchQueryChange={setSearchQuery}
-        folderFilter={folderFilter}
+        folderFilter={
+          <FolderScopeFilter
+            folders={folders}
+            selectedFolderId={selectedFolderId}
+            isPending={isScopeChanging}
+            onChange={changeFolder}
+            className="w-full"
+          />
+        }
         selectedFlashcardIds={
           managePageQuery.isError ? [] : selectedFlashcardIds
         }

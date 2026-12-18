@@ -1,6 +1,9 @@
+"use client";
+
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
+import { useBeforeUnload } from "@/lib/editor/use-before-unload";
 
 interface FormDialogFooterProps {
   pending: boolean;
@@ -23,6 +26,7 @@ export function FormDialogFooter({
   form,
   disabled = false,
 }: Readonly<FormDialogFooterProps>) {
+  useBeforeUnload(pending);
   return (
     <DialogFooter>
       <DialogClose asChild>

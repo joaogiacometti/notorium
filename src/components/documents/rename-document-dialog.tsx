@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
@@ -56,33 +56,26 @@ export function RenameDocumentDialog({
   onSuccess,
 }: Readonly<RenameDocumentDialogProps>) {
   const inputId = useId();
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useForm<DocumentTitleForm>({
     resolver: zodResolver(titleSchema),
     defaultValues: { title },
     values: { title },
   });
 
+  const { isSubmitting } = form.formState;
+
   async function handleSubmit(values: DocumentTitleForm) {
-    if (isSubmitting) {
+    const result = await onRename(values.title);
+    if (!result.success) {
+      toast.error(resolveActionErrorMessage(result));
       return;
     }
-
-    setIsSubmitting(true);
-    try {
-      const result = await onRename(values.title);
-      if (!result.success) {
-        toast.error(resolveActionErrorMessage(result));
-        return;
-      }
-      onOpenChange(false);
-      onSuccess();
-    } finally {
-      setIsSubmitting(false);
-    }
+    onOpenChange(false);
+    onSuccess();
   }
 
   function handleOpenChange(nextOpen: boolean) {
+    if (isSubmitting) return;
     if (!nextOpen) {
       form.reset({ title });
     }
@@ -107,10 +100,10 @@ export function RenameDocumentDialog({
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor={inputId}>Title</FieldLabel>
                   <Input
+                    readOnly={isSubmitting}
                     {...field}
                     id={inputId}
                     aria-invalid={fieldState.invalid}
-                    autoFocus
                   />
                   {fieldState.invalid ? (
                     <FieldError errors={[fieldState.error]} />

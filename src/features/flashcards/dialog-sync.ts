@@ -1,4 +1,7 @@
-import type { FlashcardFormValues } from "@/features/flashcards/validation";
+import {
+  type FlashcardFormValues,
+  pendingNewFolderPath,
+} from "@/features/flashcards/validation";
 import { documentsEqual } from "@/lib/editor/document-schema";
 
 interface FlashcardDialogSyncOptions<TValues extends FlashcardFormValues> {
@@ -21,6 +24,7 @@ export function flashcardFormValuesEqual(
   return (
     a.id === b.id &&
     a.folderId === b.folderId &&
+    pendingNewFolderPath(a) === pendingNewFolderPath(b) &&
     (a.speakFront ?? false) === (b.speakFront ?? false) &&
     documentsEqual(a.front, b.front) &&
     documentsEqual(a.back, b.back)

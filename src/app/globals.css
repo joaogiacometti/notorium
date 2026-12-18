@@ -50,12 +50,15 @@
       opacity: 1;
     }
   }
+}
 
-  @media (prefers-reduced-motion: reduce) {
-    .row-action-trigger,
-    .row-select-trigger {
-      transition: none;
-    }
+/* Keep state changes immediate even when a control combines a transition
+   utility with its own duration or delay. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none;
   }
 }
 
@@ -431,7 +434,6 @@ html[data-review-exit]::view-transition-old(review-card) {
   translate: 0 -50%;
   z-index: 1;
   mix-blend-mode: normal;
-  animation: view-fade-out 320ms ease-out both;
 }
 
 html[data-review-exit]::view-transition-new(review-card) {
@@ -439,39 +441,11 @@ html[data-review-exit]::view-transition-new(review-card) {
   animation: none;
 }
 
-html[data-review-exit]::view-transition-old(review-stamp) {
-  animation: view-fade-out 320ms ease-out both;
-}
-
 /* The page has already moved to the new question, so the old one stays
    inside the new one's box instead of spilling over the controls below. */
 html[data-quiz-step]::view-transition-group(quiz-question) {
   animation: none;
   overflow: clip;
-}
-
-html[data-quiz-step]::view-transition-old(quiz-question) {
-  animation: view-fade-out 160ms ease-out both;
-}
-
-html[data-quiz-step]::view-transition-new(quiz-question) {
-  animation: quiz-question-fade 200ms ease-out both;
-}
-
-@keyframes quiz-question-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes view-fade-out {
-  0%,
-  30% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -753,7 +727,7 @@ html[data-quiz-step]::view-transition-new(quiz-question) {
 
 .tiptap-content a,
 .tiptap-wrapper .tiptap a {
-  @apply font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary/80;
+  @apply font-medium text-primary underline underline-offset-4 motion-safe:transition-colors hover:text-primary/80;
 }
 
 .tiptap-content strong,
@@ -828,7 +802,7 @@ html[data-quiz-step]::view-transition-new(quiz-question) {
 
 /* The drawing opens its source on click in editors. */
 .tiptap-wrapper .tiptap .mermaid-diagram {
-  @apply cursor-pointer transition-colors hover:bg-muted/50;
+  @apply cursor-pointer motion-safe:transition-colors hover:bg-muted/50;
 }
 
 :is(.tiptap-content, .tiptap-wrapper .tiptap) .mermaid-diagram svg {
@@ -1045,7 +1019,7 @@ html[data-quiz-step]::view-transition-new(quiz-question) {
 /* Edge handles are full-height grab strips; the visible pill is centered on
    the strip so it reads on light and dark images alike. */
 .tiptap-wrapper .tiptap [data-resize-handle] {
-  @apply z-raised flex w-4 cursor-ew-resize items-center justify-center transition-opacity motion-reduce:transition-none;
+  @apply z-raised flex w-4 cursor-ew-resize items-center justify-center motion-safe:transition-opacity;
   opacity: 0;
   pointer-events: none;
   touch-action: none;

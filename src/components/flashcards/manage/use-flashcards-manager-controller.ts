@@ -1,19 +1,28 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { toast } from "sonner";
 import { useManagerPageState } from "@/components/shared/use-manager-page-state";
 import type {
   FlashcardManagePage,
   FlashcardSelectionItem,
 } from "@/features/flashcards/types";
-import type { FlashcardManageFilter } from "@/features/flashcards/validation";
+import type {
+  FlashcardManageFilter,
+  FlashcardsManageQueryInput,
+} from "@/features/flashcards/validation";
 import { flashcardsManageQuery } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
 import type { RichTextDocument } from "@/lib/editor/document";
-import { DEFAULT_PAGE_SIZE } from "@/lib/pagination/page-size";
+import { getFlashcardsHref } from "@/lib/navigation/detail-page-back-link";
 import { fetchFlashcardManageSelectionItems } from "@/lib/read-api/flashcards";
 
 const flashcardManagerSearchDebounceMs = 200;
@@ -21,10 +30,7 @@ const emptyManageItems: FlashcardManagePage["items"] = [];
 
 interface UseFlashcardsManagerControllerOptions {
   initialPageData: FlashcardManagePage;
-  initialFolderId?: string;
-  initialSearch?: string;
-  initialFilter?: FlashcardManageFilter;
-  initialPageSize: number;
+  initialList: FlashcardsManageQueryInput;
 }
 
 export type FlashcardTarget = {
@@ -47,38 +53,12 @@ function toSelectionItem(
   };
 }
 
-function buildManageSearch({
-  folderId,
-  pageSize,
-  search,
-  filter,
-}: Readonly<{
-  folderId?: string;
-  pageSize: number;
-  search: string;
-  filter?: FlashcardManageFilter;
-}>) {
-  const query = new URLSearchParams();
-
-  if (folderId) query.set("folderId", folderId);
-  if (search) query.set("search", search);
-  if (filter) query.set("filter", filter);
-  if (pageSize !== DEFAULT_PAGE_SIZE) query.set("pageSize", String(pageSize));
-
-  const encoded = query.toString();
-  return encoded ? `?${encoded}` : "";
-}
-
 export function useFlashcardsManagerController({
   initialPageData,
-  initialFolderId,
-  initialSearch,
-  initialFilter,
-  initialPageSize,
+  initialList,
 }: Readonly<UseFlashcardsManagerControllerOptions>) {
-  const pathname = usePathname();
   const router = useRouter();
-  const [, startTransition] = useTransition();
+  const [isScopeChanging, startScopeChange] = useTransition();
   const [dialog, setDialog] = useState<FlashcardManagerDialog>(null);
   const [selectedFlashcardIds, setSelectedFlashcardIdsState] = useState<
     string[]
@@ -88,17 +68,8 @@ export function useFlashcardsManagerController({
   >({});
   const [isSelectingAllMatching, setIsSelectingAllMatching] = useState(false);
   const selectAllRequestIdRef = useRef(0);
-  const [selectedFolderId, setSelectedFolderId] = useState<string | undefined>(
-    initialFolderId,
-  );
-  const pageSize = initialPageSize;
-  const pathnameRef = useRef(pathname);
-  const routerRef = useRef(router);
-  const hasSyncedUrlRef = useRef(false);
-  pathnameRef.current = pathname;
-  routerRef.current = router;
-  const selectedFolderIdRef = useRef(selectedFolderId);
-  selectedFolderIdRef.current = selectedFolderId;
+  const { folderId: selectedFolderId, pageSize } = initialList;
+
   function clearSelection() {
     selectAllRequestIdRef.current += 1;
     setIsSelectingAllMatching(false);
@@ -115,62 +86,73 @@ export function useFlashcardsManagerController({
     setPageIndex,
     setSearchQuery,
   } = useManagerPageState<FlashcardManageFilter | undefined>({
-    initialFilter,
-    initialSearchQuery: initialSearch ?? "",
+    initialFilter: initialList.filter,
+    initialPageIndex: initialList.pageIndex,
+    initialSearchQuery: initialList.search,
     searchDebounceMs: flashcardManagerSearchDebounceMs,
     onSearchChange: clearSelection,
     onFilterChange: clearSelection,
   });
 
-  useEffect(() => {
-    if (!hasSyncedUrlRef.current) {
-      hasSyncedUrlRef.current = true;
-      return;
-    }
+  const listContext = {
+    folderId: selectedFolderId,
+    pageSize,
+    pageIndex,
+    search: resolvedSearchQuery.trim(),
+    filter,
+  };
+  const href = getFlashcardsHref(listContext);
+  const previousHref = useRef(href);
 
-    const search = buildManageSearch({
-      folderId: selectedFolderIdRef.current,
-      pageSize,
-      search: resolvedSearchQuery,
-      filter,
+  function changeFolder(folderId?: string) {
+    // Include the latest keystrokes even if the search debounce hasn't fired.
+    const next = getFlashcardsHref({
+      ...listContext,
+      folderId,
+      search: searchQuery,
+      pageIndex: 0,
     });
-
-    startTransition(() => {
-      routerRef.current.replace(`${pathnameRef.current}${search}`);
-    });
-  }, [pageSize, resolvedSearchQuery, filter]);
-
-  function handleFolderChange(nextFolderId: string | undefined) {
-    clearSelection();
-    setSelectedFolderId(nextFolderId);
-
-    const search = buildManageSearch({
-      folderId: nextFolderId,
-      pageSize,
-      search: resolvedSearchQuery,
-      filter,
-    });
-
-    startTransition(() => {
-      router.replace(`${pathname}${search}`);
-    });
+    startScopeChange(() => router.replace(next, { scroll: false }));
   }
 
+  // Sidebar and browser navigation can replace the list without unmounting it.
+  // An echo of our own URL change must leave newer typing and selection alone.
+  const incoming = getFlashcardsHref(initialList);
+  const previousIncoming = useRef(incoming);
+  const restoreList = useEffectEvent(() => {
+    setSearchQuery(initialList.search ?? "");
+    setFilter(initialList.filter);
+    setPageIndex(initialList.pageIndex);
+  });
+  useEffect(() => {
+    if (incoming !== previousIncoming.current) {
+      previousIncoming.current = incoming;
+      if (incoming !== previousHref.current) {
+        previousHref.current = incoming;
+        restoreList();
+        return;
+      }
+    }
+    if (
+      isScopeChanging ||
+      previousHref.current === href ||
+      searchQuery !== resolvedSearchQuery
+    )
+      return;
+    previousHref.current = href;
+    router.replace(href, { scroll: false });
+  }, [
+    incoming,
+    href,
+    isScopeChanging,
+    router,
+    searchQuery,
+    resolvedSearchQuery,
+  ]);
+
   const managePageQuery = useQuery({
-    ...flashcardsManageQuery({
-      pageIndex,
-      pageSize,
-      folderId: selectedFolderId,
-      search: resolvedSearchQuery,
-      filter,
-    }),
-    initialData:
-      pageIndex === 0 &&
-      (selectedFolderId ?? undefined) === (initialFolderId ?? undefined) &&
-      resolvedSearchQuery === (initialSearch ?? "") &&
-      filter === initialFilter
-        ? initialPageData
-        : undefined,
+    ...flashcardsManageQuery(listContext),
+    initialData: href === incoming ? initialPageData : undefined,
     placeholderData: (previousData) => previousData,
   });
 
@@ -199,13 +181,21 @@ export function useFlashcardsManagerController({
   );
 
   useEffect(() => {
+    if (!managePageQuery.data || managePageQuery.isPlaceholderData) return;
     const pageCount = Math.max(1, Math.ceil(total / pageSize));
     const maxIndex = pageCount - 1;
 
     if (pageIndex > maxIndex) {
       setPageIndex(maxIndex);
     }
-  }, [pageIndex, pageSize, total, setPageIndex]);
+  }, [
+    pageIndex,
+    pageSize,
+    total,
+    setPageIndex,
+    managePageQuery.data,
+    managePageQuery.isPlaceholderData,
+  ]);
 
   function setSelectedFlashcardIds(nextIds: string[]) {
     selectAllRequestIdRef.current += 1;
@@ -253,6 +243,8 @@ export function useFlashcardsManagerController({
     dialog,
     flashcards,
     isAtFolderLimit,
+    changeFolder,
+    isScopeChanging,
     isSelectingAllMatching,
     folderCardCount,
     managePageQuery,
@@ -269,9 +261,9 @@ export function useFlashcardsManagerController({
     setDialog,
     setPageIndex,
     setSearchQuery,
-    setSelectedFolderId,
+    listContext,
+    listHref: href,
     setSelectedFlashcardIds,
-    handleFolderChange,
     total,
     pageSize,
   };

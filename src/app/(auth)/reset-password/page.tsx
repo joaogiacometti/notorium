@@ -2,28 +2,33 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 import { getOptionalSession } from "@/lib/auth/auth";
+import {
+  type PageParams,
+  pageSearchParams,
+} from "@/lib/navigation/page-params";
 
 interface ResetPasswordPageProps {
-  searchParams: Promise<{ token?: string; error?: string }>;
+  searchParams: Promise<PageParams>;
 }
 
 export default async function Page({
   searchParams,
 }: Readonly<ResetPasswordPageProps>) {
   const session = await getOptionalSession();
-  const { token, error } = await searchParams;
 
   if (session) {
     redirect("/");
   }
 
-  const resetToken = token?.trim();
-  const hasTokenError = Boolean(error);
+  const params = pageSearchParams(await searchParams);
+  const tokens = params.getAll("token");
+  const resetToken = tokens.length === 1 ? tokens[0].trim() : undefined;
+  const hasTokenError = tokens.length > 1 || params.has("error");
   const recoveryMessage = hasTokenError
     ? "This reset link is invalid or expired."
     : "A reset link is required to continue.";
 
-  return resetToken && !error ? (
+  return resetToken && !hasTokenError ? (
     <ResetPasswordForm token={resetToken} />
   ) : (
     <div className="rounded-lg border bg-card p-6 text-center">

@@ -8,10 +8,10 @@ import {
   editFlashcardSchema,
   flashcardsManageQuerySchema,
   resetFlashcardSchema,
-  resolveFlashcardManageFilter,
 } from "@/features/flashcards/validation";
 import { LIMITS } from "@/lib/config/limits";
 import { testDocument } from "@/test/document";
+import { resolveFlashcardManageFilter } from "./manage-filter";
 
 const richFront = "<p>What is 2 + 2?</p>";
 const richBack = "<p>4</p>";

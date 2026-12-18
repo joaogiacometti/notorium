@@ -6,6 +6,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
   useRef,
+  useSyncExternalStore,
   useTransition,
 } from "react";
 import {
@@ -13,6 +14,7 @@ import {
   setRowsSelected,
   shouldIgnoreRowClick,
 } from "@/components/shared/manager-data-table-helpers";
+import { useManagerTableScroll } from "@/components/shared/manager-table-scroll";
 import { ROW_SELECT_TRIGGER_CLASS } from "@/components/shared/row-action-visibility";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -49,6 +51,7 @@ interface ManagerDataTableProps<TRow> {
   getRowHref?: (row: TRow) => string;
   onPageIndexChange: (pageIndex: number) => void;
   pageIndex: number;
+  listHref?: string;
   /** Leads the footer's page label, e.g. the matching row count. */
   summary?: string;
   isLoading?: boolean;
@@ -63,6 +66,10 @@ interface ManagerDataTableProps<TRow> {
 }
 
 const LOADING_MINIMUM_VISIBLE_MS = 250;
+
+function subscribeToNothing() {
+  return () => {};
+}
 
 function RowSelectionCheckbox({
   checked,
@@ -108,6 +115,7 @@ export function ManagerDataTable<TRow>({
   getRowDetail,
   onPageIndexChange,
   pageIndex,
+  listHref,
   summary,
   isLoading = false,
   loadingDelayMs = 150,
@@ -127,6 +135,10 @@ export function ManagerDataTable<TRow>({
     minimumVisibleMs: LOADING_MINIMUM_VISIBLE_MS,
   });
 
+  const scrollRef = useManagerTableScroll(
+    listHref,
+    showLoadingSkeleton && Boolean(loadingSkeleton),
+  );
   const safePageSize = Math.max(1, pageSize);
   const isManualPagination = typeof pageCount === "number";
   const visibleRows = isManualPagination
@@ -138,8 +150,14 @@ export function ManagerDataTable<TRow>({
 
   // One page needs no page label or arrows.
   const hasPages = totalPageCount > 1;
-  const canPreviousPage = pageIndex > 0;
-  const canNextPage = pageIndex + 1 < totalPageCount;
+  // The server can show the page count before the controls can handle clicks.
+  const hydrated = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+  const canPreviousPage = hydrated && pageIndex > 0;
+  const canNextPage = hydrated && pageIndex + 1 < totalPageCount;
   const isEmpty = visibleRows.length === 0;
   const hasSelection = Boolean(onSelectedRowIdsChange);
   const selectedIds = selectedRowIds ?? [];
@@ -190,7 +208,10 @@ export function ManagerDataTable<TRow>({
         loadingSkeleton
       ) : (
         <>
-          <div className="relative min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-auto border-t border-border/70">
+          <div
+            ref={scrollRef}
+            className="relative min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-auto border-t border-border/70"
+          >
             <Table className={cn(isEmpty ? "h-full" : null)}>
               {isEmpty ? (
                 <TableBody className="h-full">

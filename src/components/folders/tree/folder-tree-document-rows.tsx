@@ -122,7 +122,7 @@ export function DocumentRows({
             >
               {isMoving ? (
                 <Loader2
-                  className="size-3.5 shrink-0 animate-spin"
+                  className="size-3.5 shrink-0 motion-safe:animate-spin"
                   aria-hidden
                 />
               ) : (

@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { withSearchParams } from "@/lib/navigation/detail-page-back-link";
+import type { PageParams } from "@/lib/navigation/page-params";
 import { getResumeHref } from "./resume-href";
 
 interface RootPageProps {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<PageParams>;
 }
 
 /**

@@ -1,5 +1,7 @@
 import { flushSync } from "react-dom";
 
+export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
 let motionId = 0;
 let updatePending = false;
 const motionKinds = new Set<string>();
@@ -14,7 +16,10 @@ const motionKinds = new Set<string>();
  * @example runViewMotion("review-exit", "good", () => grade("good"))
  */
 export function runViewMotion(kind: string, value: string, update: () => void) {
-  if (typeof document.startViewTransition !== "function") {
+  if (
+    typeof document.startViewTransition !== "function" ||
+    window.matchMedia(REDUCED_MOTION_QUERY).matches
+  ) {
     update();
     return;
   }

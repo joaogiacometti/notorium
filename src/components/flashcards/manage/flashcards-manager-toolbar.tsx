@@ -36,6 +36,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { FlashcardManageFilter } from "@/features/flashcards/validation";
+import { LIMITS } from "@/lib/config/limits";
 import { cn } from "@/lib/utils";
 
 interface FlashcardsManagerToolbarProps {
@@ -225,6 +226,7 @@ export function FlashcardsManagerToolbar({
       <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
         <SearchInput
           value={searchQuery}
+          maxLength={LIMITS.searchQueryMax}
           onChange={(event) => onSearchQueryChange(event.target.value)}
           onClear={() => onSearchQueryChange("")}
           placeholder="Search flashcards…"

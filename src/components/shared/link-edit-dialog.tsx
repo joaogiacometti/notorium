@@ -144,7 +144,6 @@ export function LinkEditDialog({
             onChange={(event) => setValue(event.target.value)}
             placeholder="https://example.com"
             aria-label="URL"
-            autoFocus
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();

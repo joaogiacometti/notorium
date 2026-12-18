@@ -86,6 +86,7 @@ export function ReviewCardEditor({
 
   const content = (
     <form
+      inert={session.isSubmitting}
       id={formId}
       onSubmit={save}
       onKeyDown={(event) => {

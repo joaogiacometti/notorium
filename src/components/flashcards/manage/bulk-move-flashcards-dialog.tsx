@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useTransition } from "react";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { bulkMoveFlashcards } from "@/app/actions/flashcards";
@@ -38,7 +38,6 @@ export function BulkMoveFlashcardsDialog({
   onOpenChange,
 }: Readonly<BulkMoveFlashcardsDialogProps>) {
   const queryClient = useQueryClient();
-  const [isPending, startTransition] = useTransition();
   const form = useForm<BulkMoveFlashcardsForm>({
     resolver: zodResolver(bulkMoveFlashcardsSchema),
     defaultValues: {
@@ -63,27 +62,19 @@ export function BulkMoveFlashcardsDialog({
     }
   }, [form, open, ids]);
 
-  function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) {
-      form.reset({ ids, folderId: "" });
+  const { isSubmitting } = form.formState;
+
+  async function onSubmit(values: BulkMoveFlashcardsForm) {
+    const result = await bulkMoveFlashcards(values);
+
+    if (result.success) {
+      await invalidateFlashcardViews(queryClient);
+      onMoved(result.ids);
+      onOpenChange(false);
+      return;
     }
-    onOpenChange(nextOpen);
-  }
 
-  function onSubmit(values: BulkMoveFlashcardsForm) {
-    startTransition(async () => {
-      const result = await bulkMoveFlashcards(values);
-
-      if (result.success) {
-        await invalidateFlashcardViews(queryClient);
-        onMoved(result.ids);
-        onOpenChange(false);
-        form.reset({ ids: [], folderId: "" });
-        return;
-      }
-
-      toast.error(resolveActionErrorMessage(result));
-    });
+    toast.error(resolveActionErrorMessage(result));
   }
 
   const count = ids.length;
@@ -93,7 +84,7 @@ export function BulkMoveFlashcardsDialog({
       : `Move ${count} selected flashcards to another folder.`;
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={isSubmitting ? undefined : onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Move flashcards</DialogTitle>
@@ -106,6 +97,7 @@ export function BulkMoveFlashcardsDialog({
               control={form.control}
               render={({ field, fieldState }) => (
                 <FolderSelect
+                  disabled={isSubmitting}
                   loading={foldersLoading}
                   value={field.value ?? null}
                   onChange={field.onChange}
@@ -117,7 +109,7 @@ export function BulkMoveFlashcardsDialog({
                 />
               )}
             />
-            <FormDialogFooter pending={isPending} idleLabel="Move" />
+            <FormDialogFooter pending={isSubmitting} idleLabel="Move" />
           </FieldGroup>
         </form>
       </DialogContent>

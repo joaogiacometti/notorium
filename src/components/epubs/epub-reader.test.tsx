@@ -4,11 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EpubDrmError } from "@/components/epubs/epub-archive";
 import { EpubReader } from "@/components/epubs/epub-reader";
 import { EPUB_SINGLE_PAGE_QUERY } from "@/components/epubs/epub-view-settings";
-import {
-  PHONE_QUERY,
-  REDUCED_MOTION_QUERY,
-} from "@/components/reader/use-media-query";
+import { PHONE_QUERY } from "@/components/reader/use-media-query";
 import type { SaveFileReadingLocationForm } from "@/features/files/validation";
+import { REDUCED_MOTION_QUERY } from "@/lib/ui/view-motion";
 
 const SAVED_CFI = "epubcfi(/6/4!/4/2/1:0)";
 

@@ -1,8 +1,7 @@
 "use client";
 
 import { Check, Folder, Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ClearFilterButton,
   clearableTriggerClass,
@@ -25,7 +24,6 @@ import {
   formatFolderPath,
 } from "@/features/folders/paths";
 import type { FolderOption } from "@/features/folders/types";
-import { withSearchParams } from "@/lib/navigation/detail-page-back-link";
 import { useSmoothedLoadingState } from "@/lib/react/use-smoothed-loading-state";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +31,8 @@ interface FolderScopeFilterProps {
   folders: FolderOption[];
   selectedFolderId?: string;
   className?: string;
-  onPendingChange?: (pending: boolean) => void;
+  isPending: boolean;
+  onChange: (folderId?: string) => void;
 }
 
 const allFoldersValue = "__all_folders__";
@@ -41,20 +40,14 @@ const allFoldersValue = "__all_folders__";
 /**
  * Folder filter for the flashcard list: picking a folder scopes the list to
  * that folder (and descendants) by setting `?folderId`; "All folders" clears it.
- *
- * @example
- * <FolderScopeFilter folders={folders} selectedFolderId="s-1" />
  */
 export function FolderScopeFilter({
   folders,
   selectedFolderId,
   className,
-  onPendingChange,
+  isPending,
+  onChange,
 }: Readonly<FolderScopeFilterProps>) {
-  const router = useRouter();
-  const [, startTransition] = useTransition();
-  const [pendingFolderId, setPendingFolderId] = useState<string | null>(null);
-  const isPending = pendingFolderId !== null;
   const isPendingVisible = useSmoothedLoadingState(isPending, {
     delayMs: 0,
     minimumVisibleMs: 180,
@@ -76,23 +69,6 @@ export function FolderScopeFilter({
   const showClear = Boolean(selectedFolder) && !isPendingVisible;
 
   useEffect(() => {
-    if (pendingFolderId === null) {
-      return;
-    }
-
-    const requestedId =
-      pendingFolderId === allFoldersValue ? undefined : pendingFolderId;
-
-    if (selectedFolderId === requestedId) {
-      setPendingFolderId(null);
-    }
-  }, [selectedFolderId, pendingFolderId]);
-
-  useEffect(() => {
-    onPendingChange?.(isPendingVisible);
-  }, [isPendingVisible, onPendingChange]);
-
-  useEffect(() => {
     if (!open) {
       setSearchQuery("");
       return;
@@ -110,17 +86,7 @@ export function FolderScopeFilter({
       return;
     }
 
-    setPendingFolderId(value);
-
-    // Keep the search and card filter; only the folder changes.
-    const current = Object.fromEntries(
-      new URLSearchParams(window.location.search),
-    );
-    startTransition(() => {
-      router.replace(
-        withSearchParams("/flashcards", { ...current, folderId: nextFolderId }),
-      );
-    });
+    onChange(nextFolderId);
   }
 
   return (
@@ -150,7 +116,7 @@ export function FolderScopeFilter({
               {selectedLabel}
             </span>
             {isPendingVisible ? (
-              <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
+              <Loader2 className="size-3.5 shrink-0 motion-safe:animate-spin text-muted-foreground" />
             ) : (
               <PickerChevron />
             )}

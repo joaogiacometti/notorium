@@ -64,7 +64,7 @@ export function resolveReviewExitTarget(input: {
 
   return {
     kind: "replace",
-    href: usableHref ?? getFlashcardsHref(input.folderId),
+    href: usableHref ?? getFlashcardsHref({ folderId: input.folderId }),
   };
 }
 

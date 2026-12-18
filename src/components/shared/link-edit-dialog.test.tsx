@@ -68,18 +68,15 @@ vi.mock("@/components/ui/input", () => ({
     onChange,
     onKeyDown,
     placeholder,
-    autoFocus,
   }: {
     value?: string;
     onChange?: (event: { target: { value: string } }) => void;
     onKeyDown?: (event: { key: string; preventDefault: () => void }) => void;
     placeholder?: string;
-    autoFocus?: boolean;
   }) => (
     <input
       value={value ?? ""}
       data-placeholder={placeholder}
-      data-autofocus={autoFocus ? "true" : "false"}
       onChange={(e) => onChange?.({ target: { value: e.target.value } })}
       onKeyDown={(e) => {
         onKeyDown?.({

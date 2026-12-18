@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, SubmitEvent } from "react";
 import type {
   FieldValues,
   SubmitHandler,
@@ -28,6 +28,7 @@ export function useSaveOnBlur<TInput extends FieldValues, TOutput>(
 
   function fieldProps(onBlur: () => void) {
     return {
+      readOnly: isSubmitting,
       onBlur: () => {
         onBlur();
         saveIfDirty();
@@ -38,5 +39,10 @@ export function useSaveOnBlur<TInput extends FieldValues, TOutput>(
     };
   }
 
-  return { save, fieldProps };
+  return {
+    save: isSubmitting
+      ? (event: SubmitEvent<HTMLFormElement>) => event.preventDefault()
+      : save,
+    fieldProps,
+  };
 }

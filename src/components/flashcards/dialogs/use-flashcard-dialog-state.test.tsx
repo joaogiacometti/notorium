@@ -253,6 +253,53 @@ describe("useFlashcardDialogState", () => {
     },
   );
 
+  it.each([true, false])(
+    "waits for the save result before closing a draft (success: %s)",
+    async (success) => {
+      const save = Promise.withResolvers<MutationResult>();
+      const onOpenChange = vi.fn();
+      await act(async () =>
+        root.render(
+          <TestHarness
+            open
+            values={{
+              folderId: "deck-1",
+              front: testDocument(""),
+              back: testDocument("<p>Back</p>"),
+            }}
+            onSubmitAction={() => save.promise}
+            onOpenChange={onOpenChange}
+          />,
+        ),
+      );
+      await act(async () => getByTestId(container, "edit-front").click());
+      await act(async () => getByTestId(container, "submit").click());
+      await act(async () => getByTestId(container, "close").click());
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(getByTestId(container, "discard").textContent).toBe("false");
+
+      await act(async () =>
+        save.resolve(
+          success
+            ? { success: true }
+            : { success: false, errorCode: "flashcards.duplicateFront" },
+        ),
+      );
+      if (success) {
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+        return;
+      }
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(getByTestId(container, "duplicate").textContent).toBe("true");
+      expect(getByTestId(container, "front").textContent).toBe(
+        "<p>Revised front</p>",
+      );
+      expect(getByTestId(container, "back").textContent).toBe("<p>Back</p>");
+      await act(async () => getByTestId(container, "close").click());
+      expect(getByTestId(container, "discard").textContent).toBe("true");
+    },
+  );
+
   it("lets a kept front submit again and reports the save-time conflict", async () => {
     const onSubmitAction = vi
       .fn()

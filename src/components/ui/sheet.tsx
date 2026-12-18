@@ -35,13 +35,13 @@ function SheetContent({
     <SheetPrimitive.Portal data-slot="sheet-portal">
       <SheetPrimitive.Overlay
         data-slot="sheet-overlay"
-        className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50"
+        className="motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50"
       />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
           "bg-background fixed inset-y-0 z-50 flex h-full w-72 max-w-[85vw] flex-col gap-2 border-border p-3 shadow-lg outline-none",
-          "data-[state=open]:animate-in data-[state=closed]:animate-out duration-200",
+          "motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out duration-200",
           side === "left"
             ? "left-0 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left"
             : "right-0 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",

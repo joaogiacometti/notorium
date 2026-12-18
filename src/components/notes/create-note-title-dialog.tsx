@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { createNote } from "@/app/actions/notes";
@@ -51,7 +51,6 @@ export function CreateNoteTitleDialog({
   onSuccess,
 }: Readonly<CreateNoteTitleDialogProps>) {
   const queryClient = useQueryClient();
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useForm<CreateNoteForm>({
     resolver: zodResolver(createNoteSchema),
     defaultValues: {
@@ -81,54 +80,35 @@ export function CreateNoteTitleDialog({
     }
   }, [form, open, folderId]);
 
+  const { isSubmitting } = form.formState;
+
   async function handleSubmit(data: CreateNoteForm) {
-    if (isSubmitting) {
+    const result = await createNote({
+      folderId: data.folderId,
+      title: data.title,
+      content: emptyDocument(),
+    });
+
+    if (!result.success) {
+      toast.error(resolveActionErrorMessage(result));
       return;
     }
 
-    setIsSubmitting(true);
-
-    try {
-      const result = await createNote({
-        folderId: data.folderId,
-        title: data.title,
-        content: emptyDocument(),
-      });
-
-      if (!result.success) {
-        toast.error(resolveActionErrorMessage(result));
-        return;
-      }
-
-      await invalidateDocumentViews(queryClient, [result.folderId]);
-      form.reset({
-        folderId: folderId ?? "",
-        title: "",
-        content: emptyDocument(),
-      });
-      onOpenChange(false);
-      onSuccess(result.noteId, data.folderId);
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) {
-      form.reset({
-        folderId: folderId ?? "",
-        title: "",
-        content: emptyDocument(),
-      });
-    }
-
-    onOpenChange(nextOpen);
+    await invalidateDocumentViews(queryClient, [result.folderId]);
+    onOpenChange(false);
+    onSuccess(result.noteId, data.folderId);
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={isSubmitting ? undefined : onOpenChange}>
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent
+        className="sm:max-w-sm"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          form.setFocus("title");
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Create note</DialogTitle>
           <DialogDescription className="sr-only">
@@ -146,6 +126,7 @@ export function CreateNoteTitleDialog({
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <FolderSelect
+                    disabled={isSubmitting}
                     loading={foldersLoading}
                     value={field.value}
                     onChange={(value) => field.onChange(value ?? "")}
@@ -167,11 +148,11 @@ export function CreateNoteTitleDialog({
                     Title
                   </FieldLabel>
                   <Input
+                    readOnly={isSubmitting}
                     {...field}
                     id="form-create-note-title-input"
                     placeholder="e.g. Chapter 3 Summary"
                     aria-invalid={fieldState.invalid}
-                    autoFocus
                   />
                   {fieldState.invalid ? (
                     <FieldError errors={[fieldState.error]} />

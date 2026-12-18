@@ -11,12 +11,13 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
 
 type ManagerController = ReturnType<typeof useFlashcardsManagerController>;
 
+const replace = vi.hoisted(() => vi.fn());
 const fetchManagePageMock = vi.hoisted(() => vi.fn());
 const fetchManageSelectionItemsMock = vi.hoisted(() => vi.fn());
 const toastErrorMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ replace, refresh: vi.fn() }),
   usePathname: () => "/flashcards",
 }));
 
@@ -40,7 +41,7 @@ function ControllerHarness({
 }: Readonly<{ onController: (controller: ManagerController) => void }>) {
   const controller = useFlashcardsManagerController({
     initialPageData: emptyPageData,
-    initialPageSize: 25,
+    initialList: { pageSize: 25, pageIndex: 0 },
   });
 
   onController(controller);
@@ -106,12 +107,25 @@ describe("useFlashcardsManagerController", () => {
     },
   );
 
+  it("keeps typed search and filters when changing folder before the debounce", async () => {
+    await renderController();
+    await act(async () => {
+      controller.setFilter("archived");
+      controller.setSearchQuery("b-tree");
+    });
+    await act(async () => controller.changeFolder("deck"));
+    expect(replace).toHaveBeenLastCalledWith(
+      "/flashcards?folderId=deck&search=b-tree&filter=archived&pageSize=25",
+      { scroll: false },
+    );
+  });
+
   it("surfaces a failed page read through query state", async () => {
     fetchManagePageMock.mockRejectedValue(new Error("offline"));
     await renderController();
 
     await act(async () => {
-      controller.handleFolderChange("folder-2");
+      controller.setFilter("archived");
     });
     await vi.waitFor(() =>
       expect(controller.managePageQuery.isError).toBe(true),

@@ -23,6 +23,7 @@ interface FlashcardsManagerTableProps {
   total: number;
   selectedFlashcardIds: string[];
   pageIndex: number;
+  listHref?: string;
   pageSize: number;
   isLoading: boolean;
   /** Shows each row's lapse count, which orders the struggling filter. */
@@ -219,6 +220,7 @@ export function FlashcardsManagerTable({
   total,
   selectedFlashcardIds,
   pageIndex,
+  listHref,
   pageSize,
   isLoading,
   showLapseCount,
@@ -255,6 +257,7 @@ export function FlashcardsManagerTable({
       data={flashcards}
       columns={columns}
       pageIndex={pageIndex}
+      listHref={listHref}
       pageCount={triaging ? 1 : pageCount}
       pageSize={pageSize}
       isLoading={isLoading}

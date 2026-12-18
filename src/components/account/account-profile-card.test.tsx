@@ -102,6 +102,17 @@ it("saves a changed name when the field loses focus", async () => {
   expect(updateAccountMock).toHaveBeenCalledExactlyOnceWith({ name: "Grace" });
 });
 
+it("protects the submitted name from edits until the response arrives", async () => {
+  const result = Promise.withResolvers<{ success: true }>();
+  updateAccountMock.mockReturnValueOnce(result.promise);
+  const input = await renderProfile();
+  await typeName(input, "Grace");
+  await blur(input);
+  expect(input.readOnly).toBe(true);
+  await act(async () => result.resolve({ success: true }));
+  expect(input.readOnly).toBe(false);
+});
+
 it("does not save when the field loses focus unchanged", async () => {
   const input = await renderProfile();
   await blur(input);

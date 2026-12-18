@@ -2,6 +2,13 @@ import {
   DOCUMENT_ROUTE_SEGMENTS,
   type DocumentKind,
 } from "@/features/documents/types";
+import {
+  type FlashcardManageFilter,
+  resolveFlashcardManageFilter,
+} from "@/features/flashcards/manage-filter";
+import { LIMITS } from "@/lib/config/limits";
+import { DEFAULT_PAGE_SIZE, resolvePageSize } from "@/lib/pagination/page-size";
+import { type PageParams, pageSearchParams } from "./page-params";
 
 type DetailPageBackLabel = "flashcards";
 
@@ -15,27 +22,59 @@ interface DetailPageBackLink {
  *
  * @example withSearchParams("/flashcards", { folderId: "f1" }) // "/flashcards?folderId=f1"
  */
-export function withSearchParams(
-  pathname: string,
-  searchParams: Record<string, string | string[] | undefined>,
-) {
-  const params = new URLSearchParams();
-
-  for (const [key, value] of Object.entries(searchParams)) {
-    for (const item of [value ?? []].flat()) {
-      if (item) {
-        params.append(key, item);
-      }
-    }
-  }
-
+export function withSearchParams(pathname: string, searchParams: PageParams) {
+  const params = pageSearchParams(searchParams);
+  for (const key of new Set(params.keys())) params.delete(key, "");
   const query = params.toString();
-
-  return query.length > 0 ? `${pathname}?${query}` : pathname;
+  return query ? `${pathname}?${query}` : pathname;
 }
 
-export function getFlashcardsHref(folderId?: string) {
-  return withSearchParams("/flashcards", { folderId });
+export interface FlashcardListContext {
+  folderId?: string;
+  search?: string;
+  filter?: FlashcardManageFilter;
+  pageSize?: number;
+  pageIndex?: number;
+}
+
+/** Public page numbers start at one. The table and database use zero-based indexes. */
+export function readFlashcardList(params: Pick<URLSearchParams, "get">) {
+  const pageSize = resolvePageSize(params.get("pageSize") ?? undefined);
+  const page = Number(params.get("page"));
+  return {
+    folderId: params.get("folderId") || undefined,
+    search:
+      params.get("search")?.trim().slice(0, LIMITS.searchQueryMax) || undefined,
+    filter: resolveFlashcardManageFilter(params.get("filter") ?? undefined),
+    pageSize,
+    pageIndex:
+      Number.isSafeInteger(page * pageSize) &&
+      Number.isInteger(page) &&
+      page > 0
+        ? page - 1
+        : 0,
+  };
+}
+
+function listParams({
+  folderId,
+  search,
+  filter,
+  pageSize,
+  pageIndex,
+}: FlashcardListContext) {
+  return {
+    folderId,
+    search: search?.trim(),
+    filter,
+    pageSize:
+      pageSize && pageSize !== DEFAULT_PAGE_SIZE ? String(pageSize) : undefined,
+    page: pageIndex ? String(pageIndex + 1) : undefined,
+  };
+}
+
+export function getFlashcardsHref(context: FlashcardListContext = {}) {
+  return withSearchParams("/flashcards", listParams(context));
 }
 
 export function getReviewSessionHref(folderId?: string) {
@@ -47,9 +86,11 @@ export function isReviewSessionPath(pathname: string | null) {
   return pathname === "/review";
 }
 
-/** A card's detail page; `folderId` is the list scope its back link returns to. */
-export function getFlashcardDetailHref(flashcardId: string, folderId?: string) {
-  return withSearchParams(`/flashcards/${flashcardId}`, { folderId });
+export function getFlashcardDetailHref(
+  flashcardId: string,
+  context: FlashcardListContext = {},
+) {
+  return withSearchParams(`/flashcards/${flashcardId}`, listParams(context));
 }
 
 export function getNoteDetailHref(folderId: string, noteId: string) {
@@ -64,8 +105,8 @@ export function getDocumentDetailHref(item: {
   return `/folders/${item.folderId}/documents/${DOCUMENT_ROUTE_SEGMENTS[item.kind]}/${item.id}`;
 }
 
-export function resolveFlashcardDetailBackLink(input: {
-  folderId?: string;
-}): DetailPageBackLink {
-  return { href: getFlashcardsHref(input.folderId), label: "flashcards" };
+export function resolveFlashcardDetailBackLink(
+  input: FlashcardListContext,
+): DetailPageBackLink {
+  return { href: getFlashcardsHref(input), label: "flashcards" };
 }

@@ -57,6 +57,10 @@ verification gaps live in [Behavior Contracts](./behavior-contracts.md).
   the password-reset email callback, so they cannot bypass app approval, quota,
   or account-cleanup rules. New auth integrations must explicitly allow any
   required HTTP callbacks.
+- **Pages and read routes interpret query parameters consistently.** Convert
+  page props with [`pageSearchParams`](../src/lib/navigation/page-params.ts).
+  Use the first value for ordinary controls, all values for lists, and reject
+  ambiguous credentials such as repeated reset tokens.
 - **Reads and writes stay separate.** Server Components read feature queries
   directly; client reads use [typed fetchers](../src/lib/read-api/) and the shared
   [read-route wrapper](../src/lib/server/read-route.ts). GETs do not create or repair

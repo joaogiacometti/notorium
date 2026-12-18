@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useDebouncedValue } from "@/lib/react/use-debounced-value";
 
 interface UseManagerPageStateOptions<TFilter> {
@@ -9,7 +9,7 @@ interface UseManagerPageStateOptions<TFilter> {
   searchDebounceMs?: number;
   onSearchChange?: (value: string) => void;
   onFilterChange?: (value: TFilter) => void;
-  onInitialFilterChange?: (value: TFilter) => void;
+  initialPageIndex?: number;
 }
 
 export function useManagerPageState<TFilter>({
@@ -18,20 +18,12 @@ export function useManagerPageState<TFilter>({
   searchDebounceMs,
   onSearchChange,
   onFilterChange,
-  onInitialFilterChange,
+  initialPageIndex = 0,
 }: Readonly<UseManagerPageStateOptions<TFilter>>) {
-  const [pageIndex, setPageIndex] = useState(0);
+  const [pageIndex, setPageIndex] = useState(initialPageIndex);
   const [searchQuery, setSearchQueryState] = useState(initialSearchQuery);
   const resolvedSearchQuery = useDebouncedValue(searchQuery, searchDebounceMs);
   const [filter, setFilterState] = useState(initialFilter);
-  const onInitialFilterChangeRef = useRef(onInitialFilterChange);
-  onInitialFilterChangeRef.current = onInitialFilterChange;
-
-  useEffect(() => {
-    setFilterState(initialFilter);
-    setPageIndex(0);
-    onInitialFilterChangeRef.current?.(initialFilter);
-  }, [initialFilter]);
 
   function setSearchQuery(value: string) {
     setSearchQueryState(value);

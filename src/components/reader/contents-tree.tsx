@@ -308,7 +308,7 @@ function ContentsRow<Target>({
           >
             <ChevronRight
               className={cn(
-                "size-4 transition-transform motion-reduce:transition-none",
+                "size-4 transition-transform",
                 expanded && "rotate-90",
               )}
             />

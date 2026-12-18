@@ -150,7 +150,7 @@ function FolderSelectDropdown({
                 className="gap-2 border-border border-t"
               >
                 {isCreatingFolder ? (
-                  <Loader2 className="size-4 shrink-0 animate-spin" />
+                  <Loader2 className="size-4 shrink-0 motion-safe:animate-spin" />
                 ) : (
                   <Plus className="size-4 shrink-0" />
                 )}

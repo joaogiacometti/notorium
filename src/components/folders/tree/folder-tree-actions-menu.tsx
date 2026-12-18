@@ -110,7 +110,7 @@ export function FolderActionsMenu({
           Create flashcard
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href={getFlashcardsHref(node.id)}>
+          <Link href={getFlashcardsHref({ folderId: node.id })}>
             <CONCEPT_ICONS.flashcards className="size-4" />
             Manage flashcards
           </Link>

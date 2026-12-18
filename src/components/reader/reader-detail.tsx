@@ -51,7 +51,7 @@ export interface ReaderSurfaceProps {
 // A bar over the text: translucent, so the page reads as continuing under it,
 // and sliding off its edge rather than collapsing.
 const FLOATING_BAR =
-  "absolute inset-x-0 z-raised border-border/60 bg-card/90 backdrop-blur-md transition-transform duration-200 ease-out motion-reduce:transition-none";
+  "absolute inset-x-0 z-raised border-border/60 bg-card/90 backdrop-blur-md transition-transform duration-200 ease-out";
 
 interface ReaderDetailProps {
   file: ReaderDetailRecord;

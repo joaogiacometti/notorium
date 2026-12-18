@@ -14,10 +14,10 @@ belongs to its component and tests, even under a feature heading below.
 Make the next action easy to find and give feedback close to the action.
 When feedback appears below the fold on a phone, scroll it into view.
 An empty collection needs a way to start. A filtered list needs a way to
-broaden the search. A failed read needs a retry. A save never holds back what
-comes next; a failed one brings the work back. Describe effort and progress
-accurately, without pressure to keep a streak or claims about what someone
-has mastered.
+broaden the search. A failed read needs a retry. Keep independent actions available
+during saves. Preserve the draft on failure and never let a late response
+erase newer edits. Describe progress without pressure to keep a streak or
+claims about what someone has mastered.
 
 Keep common actions at the same menu level. A touch user must be able to
 discover them without hovering. Keep inactive controls visually quiet and
@@ -105,7 +105,11 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
 - A filter set away from its default takes `clearableTriggerClass` (selected
   fill and weight) and swaps its chevron for a `ClearFilterButton`, the same
   clear `SearchInput` shows.
-  Changing one filter keeps the others and the search.
+  Changing a filter or the search keeps the other controls and resets the page.
+- When a list opens a detail page, keep its search, filters, page and page
+  size in the URL. Both browser Back and the parent breadcrumb return to
+  those results and restore the scroll position when possible. The sidebar
+  opens the default list.
 - Row checkboxes reveal on row hover, focus, or active selection on fine
   pointers (staying subtly visible on touch devices). Selecting rows swaps the
   toolbar for select-all, "N selected", and icon actions with tooltips, ending
@@ -226,6 +230,9 @@ Dashed borders distinguish three roles:
 
 ## Dialogs
 
+- Return focus to the opener on dismissal. Let `DialogContent` focus the
+  first field or choose one in `onOpenAutoFocus`. A child's `autoFocus`
+  runs before the dialog can remember the opener.
 - Every dialog and sheet closes with the same 36px ghost icon button;
   custom headers place `DialogCloseButton` instead of building one.
 - Form dialogs end with `DialogFooter`: an outline **Cancel** (`DialogClose`)
@@ -339,9 +346,9 @@ not this visual guide.
 
 Use narrow transitions: colors for hover/focus, opacity/transform for motion.
 Animate progress with `transition-[width]`. Keep `transition-all` out of custom controls.
-Gate entrance and loading animations with `motion-safe:`. Repeated interactions never wait
-on motion: keep their transitions at 200ms or less, or run them as a view
-motion. Reduced-motion users get instant changes.
+Gate entrance, exit and loading animations with `motion-safe:`. Keep transitions
+for repeated actions at 200ms or less. With reduced motion, apply changes
+immediately, including those triggered from JavaScript.
 
 Swap a whole surface (the review card, a quiz question) with
 [`runViewMotion`](./src/lib/ui/view-motion.ts) and key its CSS on the `data-*`

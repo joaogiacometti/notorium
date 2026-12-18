@@ -15,6 +15,7 @@ import type { SearchData } from "@/features/search/types";
 import { LIMITS } from "@/lib/config/limits";
 import type { RichTextDocument } from "@/lib/editor/document";
 import {
+  type FlashcardListContext,
   getDocumentDetailHref,
   getFlashcardDetailHref,
   getNoteDetailHref,
@@ -145,14 +146,14 @@ interface FlashcardResultGroupProps {
   flashcards: SearchFlashcard[];
   highlightQuery: string;
   /** The flashcards list scope a result's back link returns to. */
-  folderId?: string;
+  listContext?: FlashcardListContext;
   onSelect: (href: string) => void;
 }
 
 export function FlashcardResultGroup({
   flashcards,
   highlightQuery,
-  folderId,
+  listContext,
   onSelect,
 }: Readonly<FlashcardResultGroupProps>) {
   if (flashcards.length === 0) {
@@ -164,7 +165,7 @@ export function FlashcardResultGroup({
         <CommandItem
           key={fc.id}
           value={fc.id}
-          onSelect={() => onSelect(getFlashcardDetailHref(fc.id, folderId))}
+          onSelect={() => onSelect(getFlashcardDetailHref(fc.id, listContext))}
           className={RESULT_ITEM_CLASS}
         >
           <div className="flex w-full min-w-0 items-center gap-2">
