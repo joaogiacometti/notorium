@@ -8,14 +8,7 @@ import { cache } from "react";
 import { getDb } from "@/db/index";
 import * as schema from "@/db/schema";
 import { user } from "@/db/schema";
-import { getServerEnv } from "@/env";
-import { authHttpPolicy } from "@/lib/auth/http-policy";
 import { allowSessionFor } from "@/lib/auth/sign-in-access";
-import { sendEmail } from "@/lib/email/provider";
-import { renderPasswordResetEmail } from "@/lib/email/templates/password-reset";
-import { logServerFailure } from "@/lib/server/log-failure";
-
-const resetPasswordTokenExpiresInSeconds = 60 * 60;
 
 function createAuth() {
   return betterAuth({
@@ -25,38 +18,9 @@ function createAuth() {
     }),
     emailAndPassword: {
       enabled: true,
-      resetPasswordTokenExpiresIn: resetPasswordTokenExpiresInSeconds,
-      revokeSessionsOnPasswordReset: true,
       // New accounts start pending, so sign-up never opens a session; this
       // also answers a taken email exactly like a new one.
       autoSignIn: false,
-      sendResetPassword: async ({ user: authUser, url }) => {
-        const env = getServerEnv();
-        const appUrl = env.BETTER_AUTH_URL.replace(/\/$/, "");
-        const baseUrl = new URL(appUrl);
-        const resetUrl = new URL(url, baseUrl);
-        resetUrl.protocol = baseUrl.protocol;
-        resetUrl.host = baseUrl.host;
-
-        const { subject, html } = renderPasswordResetEmail({
-          userName: authUser.name,
-          resetUrl: resetUrl.toString(),
-        });
-
-        const result = await sendEmail({
-          to: authUser.email,
-          subject,
-          html,
-        });
-
-        if (!result.success) {
-          logServerFailure(
-            "email_send_failed",
-            "auth.passwordReset",
-            result.error,
-          );
-        }
-      },
     },
     user: {
       additionalFields: {
@@ -78,7 +42,7 @@ function createAuth() {
         },
       },
     },
-    plugins: [authHttpPolicy(), nextCookies()],
+    plugins: [nextCookies()],
   });
 }
 

@@ -27,12 +27,10 @@ jobs:
     env:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
-      # Required at startup, but evals use no database, email, storage, or auth.
+      # Required at startup, but evals use no database, storage, or auth.
       DATABASE_URL: postgres://stub
       BETTER_AUTH_SECRET: evals-placeholder-secret-not-used-here
       BLOB_READ_WRITE_TOKEN: evals-placeholder
-      RESEND_API_KEY: evals-placeholder
-      RESEND_FROM_EMAIL: evals@example.com
       CRON_SECRET: evals-placeholder-secret-not-used-here
       REDIS_URL: redis://localhost:6379
 

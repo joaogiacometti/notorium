@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { LIMITS } from "@/lib/config/limits";
 
-// Match Better Auth's email casing before app approval and quota checks.
+// Match Better Auth's email casing before rate-limit checks.
 const authEmailSchema = z
   .string()
   .trim()
@@ -52,24 +52,3 @@ export const signupSchema = z
   });
 
 export type SignupForm = z.infer<typeof signupSchema>;
-
-export const requestPasswordResetSchema = z.object({
-  email: authEmailSchema,
-});
-
-export type RequestPasswordResetForm = z.infer<
-  typeof requestPasswordResetSchema
->;
-
-export const resetPasswordSchema = z
-  .object({
-    token: z.string().trim().min(1, "Reset token is required."),
-    password: authPasswordSchema,
-    confirmPassword: z.string().min(1, "Please confirm your password."),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    error: "Passwords do not match.",
-    path: ["confirmPassword"],
-  });
-
-export type ResetPasswordForm = z.infer<typeof resetPasswordSchema>;

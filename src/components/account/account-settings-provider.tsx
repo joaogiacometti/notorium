@@ -33,7 +33,7 @@ interface AccountSettingsProviderProps {
 /**
  * Holds the settings dialog state, lazily fetches its data when opened, and
  * exposes an opener via context. Also honours a `?settings=<section>` deep link
- * (used by reminder emails) by opening the dialog once on mount.
+ * by opening the dialog once on mount.
  */
 export function AccountSettingsProvider({
   userId,

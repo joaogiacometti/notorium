@@ -5,8 +5,6 @@ import { cn } from "@/lib/utils";
 export interface AuthFieldSkeleton {
   /** Tailwind width of the label placeholder, e.g. `w-12`. */
   label: string;
-  /** A right-aligned link beside the label (e.g. "Forgot password?"). */
-  trailingLink?: boolean;
   /** Helper text below the input. */
   description?: boolean;
 }
@@ -69,15 +67,8 @@ export function AuthFormSkeleton({
 function FieldSkeleton({ field }: Readonly<{ field: AuthFieldSkeleton }>) {
   return (
     <div className="flex flex-col gap-3">
-      {/* The trailing link is a taller inline button than a bare label. */}
-      <div
-        className={cn(
-          "flex items-center justify-between gap-2",
-          field.trailingLink ? "h-6" : "h-5",
-        )}
-      >
+      <div className="flex h-5 items-center">
         <Skeleton className={cn("h-4", field.label)} />
-        {field.trailingLink ? <Skeleton className="h-4 w-28" /> : null}
       </div>
       <Skeleton className="h-11 w-full" />
       {/* Helper text is left-aligned, unlike the centered heading lines. */}

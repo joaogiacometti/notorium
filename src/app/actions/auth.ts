@@ -1,9 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { getServerEnv } from "@/env";
 import { claimInitialAdminAccess } from "@/features/auth/mutations";
-import { getApprovedUserByEmail } from "@/features/auth/queries";
 import type {
   AuthRedirectResult,
   AuthRedirectSuccessResult,
@@ -11,25 +9,14 @@ import type {
 import { getAuth } from "@/lib/auth/auth";
 import { checkAuthRateLimit } from "@/lib/auth/rate-limit";
 import { deniedSignInStatus } from "@/lib/auth/sign-in-access";
-import { LIMITS } from "@/lib/config/limits";
-import { consumeUserDailyRateLimit } from "@/lib/rate-limit/user-rate-limit";
 import { runValidatedAction } from "@/lib/server/action-runner";
-import {
-  actionError,
-  type MutationResult,
-} from "@/lib/server/server-action-errors";
+import { actionError } from "@/lib/server/server-action-errors";
 import {
   type LoginForm,
   loginSchema,
-  type RequestPasswordResetForm,
-  type ResetPasswordForm,
-  requestPasswordResetSchema,
-  resetPasswordSchema,
   type SignupForm,
   signupSchema,
 } from "@/lib/validations/auth";
-
-const passwordResetSuccess = { success: true } as const;
 
 const deniedLoginErrors = {
   pending: "auth.accessPending",
@@ -127,72 +114,6 @@ export const signUpAction = async (
       }
 
       return createAuthRedirectResult("/login?pendingApproval=1");
-    },
-  );
-};
-
-export const requestPasswordResetAction = async (
-  data: RequestPasswordResetForm,
-): Promise<MutationResult> => {
-  return runValidatedAction(
-    "auth.requestPasswordResetAction",
-    requestPasswordResetSchema,
-    data,
-    "auth.invalidInput",
-    async (parsedData) => {
-      const approvedUser = await getApprovedUserByEmail(parsedData.email);
-      if (!approvedUser) {
-        return passwordResetSuccess;
-      }
-
-      const rateLimit = await consumeUserDailyRateLimit({
-        prefix: LIMITS.passwordResetRateLimitPrefix,
-        userId: approvedUser.id,
-        limit: LIMITS.passwordResetRateLimitPerDay,
-      });
-
-      if (rateLimit.limited) {
-        return actionError("auth.rateLimited");
-      }
-
-      try {
-        const appUrl = getServerEnv().BETTER_AUTH_URL.replace(/\/$/, "");
-        await getAuth().api.requestPasswordReset({
-          body: {
-            email: approvedUser.email,
-            redirectTo: `${appUrl}/reset-password`,
-          },
-        });
-      } catch {
-        return actionError("auth.passwordResetRequestFailed");
-      }
-
-      return passwordResetSuccess;
-    },
-  );
-};
-
-export const resetPasswordAction = async (
-  data: ResetPasswordForm,
-): Promise<MutationResult> => {
-  return runValidatedAction(
-    "auth.resetPasswordAction",
-    resetPasswordSchema,
-    data,
-    "auth.invalidInput",
-    async (parsedData) => {
-      try {
-        await getAuth().api.resetPassword({
-          body: {
-            token: parsedData.token,
-            newPassword: parsedData.password,
-          },
-        });
-      } catch {
-        return actionError("auth.passwordResetFailed");
-      }
-
-      return passwordResetSuccess;
     },
   );
 };

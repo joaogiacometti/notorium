@@ -10,7 +10,7 @@ Notorium is a self-hosted study app built with Next.js. It uses server-rendered
 pages and interactive client editors. Folders organize notes, files, quizzes,
 and flashcards in a user-owned hierarchy. PostgreSQL stores user records and
 material through Drizzle. Redis or Upstash supplies rate limiting. AI features
-use OpenRouter, private media uses Vercel Blob, and email uses Resend.
+use OpenRouter, and private media uses Vercel Blob.
 AI requests send conversation and active material text to OpenRouter and the
 selected provider. Scheduled HTTP
 jobs, triggered by [GitHub workflows](../.github/workflows), perform FSRS
@@ -51,16 +51,13 @@ verification gaps live in [Behavior Contracts](./behavior-contracts.md).
 
 ## Boundary Decisions
 
-- **Auth HTTP exposure is opt-in.** Authentication mutations use Server Actions
-  and Better Auth's internal `auth.api`. A request-only
-  [policy](../src/lib/auth/http-policy.ts) blocks direct auth HTTP endpoints except
-  the password-reset email callback, so they cannot bypass app approval, quota,
-  or account-cleanup rules. New auth integrations must explicitly allow any
-  required HTTP callbacks.
+- **Auth stays behind Server Actions.** Authentication mutations use Server
+  Actions and Better Auth's internal `auth.api`; no Better Auth HTTP route is
+  mounted, so requests cannot bypass app approval, quota, or account-cleanup
+  rules. New auth integrations must expose only the HTTP callbacks they need.
 - **Pages and read routes interpret query parameters consistently.** Convert
   page props with [`pageSearchParams`](../src/lib/navigation/page-params.ts).
-  Use the first value for ordinary controls, all values for lists, and reject
-  ambiguous credentials such as repeated reset tokens.
+  Use the first value for ordinary controls and all values for lists.
 - **Reads and writes stay separate.** Server Components read feature queries
   directly; client reads use [typed fetchers](../src/lib/read-api/) and the shared
   [read-route wrapper](../src/lib/server/read-route.ts). GETs do not create or repair

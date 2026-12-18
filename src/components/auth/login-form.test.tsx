@@ -38,12 +38,6 @@ function queryByAriaLabel(container: HTMLElement, label: string) {
   return container.querySelector(`[aria-label="${label}"]`);
 }
 
-function queryLinkByText(container: HTMLElement, text: string) {
-  return Array.from(container.querySelectorAll("a")).find(
-    (element) => element.textContent === text,
-  );
-}
-
 describe("LoginForm", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -90,16 +84,6 @@ describe("LoginForm", () => {
     expect(
       queryByText(container, "Account created successfully."),
     ).toBeUndefined();
-  });
-
-  it("shows the password reset link", async () => {
-    await act(async () => {
-      root.render(<LoginForm />);
-    });
-
-    const link = queryLinkByText(container, "Forgot password?");
-    expect(link).toBeTruthy();
-    expect(link?.getAttribute("href")).toBe("/forgot-password");
   });
 
   it("renders password input without a custom reveal button", async () => {

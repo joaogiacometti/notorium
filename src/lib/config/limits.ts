@@ -95,8 +95,6 @@ export const LIMITS = {
   authRateLimitMaxAttempts: 10,
   authRateLimitWindowSeconds: 60,
   authRateLimitPrefix: "ratelimit:auth",
-  passwordResetRateLimitPrefix: "ratelimit:auth:password-reset",
-  passwordResetRateLimitPerDay: 3,
   deleteAccountRateLimitPrefix: "ratelimit:auth:delete-account",
   // Bounds password guesses through a signed-in session, whatever the IP.
   deleteAccountAttemptsPerDay: 10,

@@ -7,15 +7,11 @@ const SERVER_ENV_KEYS = [
   "OPENROUTER_API_KEY",
   "OPENROUTER_MODEL",
   "OPENROUTER_REASONING_EFFORT",
-  "NOTORIUM_EMAIL_FIXTURE_MODE",
-  "NOTORIUM_EMAIL_FIXTURE_INBOX_PATH",
   "NOTORIUM_MEDIA_STORAGE_FIXTURE_DIR",
   "VERCEL",
   "RATE_LIMIT_BACKEND",
   "BLOB_READ_WRITE_TOKEN",
   "CRON_SECRET",
-  "RESEND_API_KEY",
-  "RESEND_FROM_EMAIL",
 ] as const;
 
 type ServerEnvKey = (typeof SERVER_ENV_KEYS)[number];
@@ -46,8 +42,6 @@ function setRequiredServerEnv() {
   process.env.OPENROUTER_API_KEY = "openrouter-key";
   process.env.OPENROUTER_MODEL = "openrouter/model";
   process.env.BLOB_READ_WRITE_TOKEN = "blob-token";
-  process.env.RESEND_API_KEY = "resend-key";
-  process.env.RESEND_FROM_EMAIL = "Notorium <notifications@example.com>";
   process.env.CRON_SECRET = "12345678901234567890123456789012";
 }
 
@@ -89,8 +83,6 @@ describe("server env", () => {
     "OPENROUTER_API_KEY",
     "OPENROUTER_MODEL",
     "BLOB_READ_WRITE_TOKEN",
-    "RESEND_API_KEY",
-    "RESEND_FROM_EMAIL",
     "CRON_SECRET",
   ] as const)("requires %s", async (key) => {
     setRequiredServerEnv();
@@ -117,21 +109,6 @@ describe("server env", () => {
     const { getServerEnv } = await import("@/env");
 
     expect(() => getServerEnv()).toThrowError("OPENROUTER_REASONING_EFFORT");
-  });
-
-  it("parses Playwright email fixture settings when set", async () => {
-    setRequiredServerEnv();
-    process.env.NOTORIUM_EMAIL_FIXTURE_MODE = "playwright";
-    process.env.NOTORIUM_EMAIL_FIXTURE_INBOX_PATH =
-      "test-results/email-fixture-inbox.jsonl";
-
-    const { getServerEnv } = await import("@/env");
-    const env = getServerEnv();
-
-    expect(env.NOTORIUM_EMAIL_FIXTURE_MODE).toBe("playwright");
-    expect(env.NOTORIUM_EMAIL_FIXTURE_INBOX_PATH).toBe(
-      "test-results/email-fixture-inbox.jsonl",
-    );
   });
 
   it("allows the media storage fixture outside Vercel", async () => {

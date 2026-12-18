@@ -40,7 +40,7 @@ openssl rand -hex 32
 ```
 
 Set `BETTER_AUTH_SECRET` in `.env` to the result. The other placeholders
-let the app start. Set real credentials for AI, uploads or email if you plan
+let the app start. Set real credentials for AI or uploads if you plan
 to use those features. Start the database, Redis and the app.
 
 ```bash

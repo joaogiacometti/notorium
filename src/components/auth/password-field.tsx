@@ -1,7 +1,7 @@
 "use client";
 
 import { Keyboard } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { type KeyboardEvent, useState } from "react";
 import {
   Field,
   FieldDescription,
@@ -20,7 +20,6 @@ interface PasswordFieldProps {
   invalid: boolean;
   error?: { message?: string };
   helperText?: string;
-  trailingSlot?: ReactNode;
 }
 
 export function PasswordField({
@@ -33,7 +32,6 @@ export function PasswordField({
   invalid,
   error,
   helperText,
-  trailingSlot,
 }: Readonly<PasswordFieldProps>) {
   const [capsLockActive, setCapsLockActive] = useState(false);
 
@@ -43,10 +41,7 @@ export function PasswordField({
 
   return (
     <Field data-invalid={invalid}>
-      <div className="flex items-center gap-2">
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        {trailingSlot ? <div className="ml-auto">{trailingSlot}</div> : null}
-      </div>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input
         id={id}
         type="password"

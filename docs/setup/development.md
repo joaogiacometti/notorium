@@ -30,7 +30,7 @@ Lefthook installs on `npm install`. It checks staged files before commits and ru
 
 Playwright uses PostgreSQL and Redis from `compose.test.yml`, separate from local development. [`.env.test.example`](../../.env.test.example) defines the isolated service ports and app URL.
 
-Playwright configures local email and media fixtures under `test-results/` instead of calling Resend or Vercel Blob. Never set `NOTORIUM_EMAIL_FIXTURE_*` or `NOTORIUM_MEDIA_STORAGE_FIXTURE_DIR` on a deployment.
+Playwright configures a local media fixture under `test-results/` instead of calling Vercel Blob. Never set `NOTORIUM_MEDIA_STORAGE_FIXTURE_DIR` on a deployment.
 
 ```bash
 cp .env.test.example .env.test
