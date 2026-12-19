@@ -1,12 +1,13 @@
+import { redirect } from "next/navigation";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DeleteAccountDialog } from "@/components/account/delete-account-dialog";
 import { themeStorageKey } from "@/lib/theme";
-import { stubWindowLocationAssign } from "@/test/fake-window-location";
 
-const { deleteAccountMock, toastErrorMock } = vi.hoisted(() => ({
+const { deleteAccountMock, setThemeMock, toastErrorMock } = vi.hoisted(() => ({
   deleteAccountMock: vi.fn(),
+  setThemeMock: vi.fn(),
   toastErrorMock: vi.fn(),
 }));
 
@@ -16,6 +17,12 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
 
 vi.mock("@/app/actions/account", () => ({
   deleteAccount: deleteAccountMock,
+}));
+
+vi.mock("next-themes", () => ({
+  useTheme: () => ({
+    setTheme: setThemeMock,
+  }),
 }));
 
 vi.mock("sonner", () => ({
@@ -156,13 +163,12 @@ describe("DeleteAccountDialog", () => {
       },
       configurable: true,
     });
-    stubWindowLocationAssign();
     deleteAccountMock.mockReset();
+    setThemeMock.mockReset();
     toastErrorMock.mockReset();
   });
 
   afterEach(async () => {
-    vi.unstubAllGlobals();
     await act(async () => {
       root.unmount();
     });
@@ -233,8 +239,8 @@ describe("DeleteAccountDialog", () => {
     expect(container.textContent).toContain("Incorrect password.");
   });
 
-  it("sends the password, clears the stored theme, and navigates to login after deletion", async () => {
-    deleteAccountMock.mockResolvedValue({ success: true });
+  it("sends the password and resets the theme when deletion redirects to login", async () => {
+    deleteAccountMock.mockImplementationOnce(async () => redirect("/login"));
 
     await act(async () => {
       root.render(<DeleteAccountDialog open onOpenChange={vi.fn()} />);
@@ -245,8 +251,8 @@ describe("DeleteAccountDialog", () => {
     expect(deleteAccountMock).toHaveBeenCalledWith({
       password: "correct-password",
     });
+    expect(setThemeMock).toHaveBeenCalledWith("system");
     expect(removeItemMock).toHaveBeenCalledWith(themeStorageKey);
-    expect(window.location.assign).toHaveBeenCalledWith("/login");
     expect(toastErrorMock).not.toHaveBeenCalled();
   });
 
@@ -264,11 +270,11 @@ describe("DeleteAccountDialog", () => {
 
     expect(container.textContent).toContain("Incorrect password.");
     expect(toastErrorMock).not.toHaveBeenCalled();
+    expect(setThemeMock).not.toHaveBeenCalled();
     expect(removeItemMock).not.toHaveBeenCalled();
-    expect(window.location.assign).not.toHaveBeenCalled();
   });
 
-  it("does not navigate when deletion fails", async () => {
+  it("does not clear the theme when deletion fails", async () => {
     deleteAccountMock.mockResolvedValue({
       success: false,
       errorCode: "account.deleteFailed",
@@ -281,8 +287,8 @@ describe("DeleteAccountDialog", () => {
     await clickDelete(container);
 
     expect(deleteAccountMock).toHaveBeenCalledOnce();
+    expect(setThemeMock).not.toHaveBeenCalled();
     expect(removeItemMock).not.toHaveBeenCalled();
-    expect(window.location.assign).not.toHaveBeenCalled();
     expect(toastErrorMock).toHaveBeenCalledWith("Failed to delete account.");
   });
 
@@ -296,8 +302,8 @@ describe("DeleteAccountDialog", () => {
     await clickDelete(container);
 
     expect(deleteAccountMock).toHaveBeenCalledOnce();
+    expect(setThemeMock).not.toHaveBeenCalled();
     expect(removeItemMock).not.toHaveBeenCalled();
-    expect(window.location.assign).not.toHaveBeenCalled();
     expect(toastErrorMock).toHaveBeenCalledWith(
       "Request failed. Wait a minute and try again.",
     );

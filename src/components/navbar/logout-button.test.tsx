@@ -1,12 +1,14 @@
+import { redirect } from "next/navigation";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LogoutButton } from "@/components/navbar/logout-button";
 import { themeStorageKey } from "@/lib/theme";
-import { stubWindowLocationAssign } from "@/test/fake-window-location";
 
-const { logoutActionMock } = vi.hoisted(() => ({
+const { logoutActionMock, setThemeMock, toastErrorMock } = vi.hoisted(() => ({
   logoutActionMock: vi.fn(),
+  setThemeMock: vi.fn(),
+  toastErrorMock: vi.fn(),
 }));
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
@@ -15,6 +17,18 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
 
 vi.mock("@/app/actions/auth", () => ({
   logoutAction: logoutActionMock,
+}));
+
+vi.mock("next-themes", () => ({
+  useTheme: () => ({
+    setTheme: setThemeMock,
+  }),
+}));
+
+vi.mock("sonner", () => ({
+  toast: {
+    error: toastErrorMock,
+  },
 }));
 
 vi.mock("@/components/ui/dropdown-menu", () => ({
@@ -60,12 +74,10 @@ describe("LogoutButton", () => {
       },
       configurable: true,
     });
-    stubWindowLocationAssign();
-    logoutActionMock.mockResolvedValue({ success: true });
+    logoutActionMock.mockImplementation(async () => redirect("/login"));
   });
 
   afterEach(async () => {
-    vi.unstubAllGlobals();
     await act(async () => {
       root.unmount();
     });
@@ -74,7 +86,7 @@ describe("LogoutButton", () => {
     vi.clearAllMocks();
   });
 
-  it("clears the stored theme and navigates to login after a successful logout", async () => {
+  it("resets and clears the stored theme when logout redirects to login", async () => {
     await act(async () => {
       root.render(<LogoutButton />);
     });
@@ -90,9 +102,57 @@ describe("LogoutButton", () => {
     });
 
     expect(logoutActionMock).toHaveBeenCalledOnce();
+    expect(setThemeMock).toHaveBeenCalledWith("system");
     expect(globalThis.localStorage.removeItem).toHaveBeenCalledWith(
       themeStorageKey,
     );
-    expect(globalThis.location.assign).toHaveBeenCalledWith("/login");
+    expect(toastErrorMock).not.toHaveBeenCalled();
+  });
+
+  it("shows an error toast and keeps the theme when logout returns an error", async () => {
+    logoutActionMock.mockResolvedValue({
+      success: false,
+      errorCode: "common.generic",
+    });
+
+    await act(async () => {
+      root.render(<LogoutButton />);
+    });
+
+    const button = container.querySelector(
+      '[data-testid="account-menu-logout"]',
+    );
+
+    await act(async () => {
+      button?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(setThemeMock).not.toHaveBeenCalled();
+    expect(globalThis.localStorage.removeItem).not.toHaveBeenCalled();
+    expect(toastErrorMock).toHaveBeenCalledWith(
+      "Something went wrong. Please try again.",
+    );
+  });
+
+  it("shows an error toast and keeps the theme when logout rejects", async () => {
+    logoutActionMock.mockRejectedValue(new Error("network offline"));
+
+    await act(async () => {
+      root.render(<LogoutButton />);
+    });
+
+    const button = container.querySelector(
+      '[data-testid="account-menu-logout"]',
+    );
+
+    await act(async () => {
+      button?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(setThemeMock).not.toHaveBeenCalled();
+    expect(globalThis.localStorage.removeItem).not.toHaveBeenCalled();
+    expect(toastErrorMock).toHaveBeenCalledWith(
+      "Something went wrong. Please try again.",
+    );
   });
 });

@@ -2,6 +2,7 @@
 
 import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { deleteAccountForUser } from "@/features/account/mutations";
 import { timeZoneSchema } from "@/features/account/time-zones";
 import {
@@ -35,6 +36,7 @@ import {
 } from "@/lib/server/action-runner";
 import { revalidateAppShell } from "@/lib/server/revalidate-views";
 import {
+  type ActionErrorResult,
   actionError,
   type MutationResult,
 } from "@/lib/server/server-action-errors";
@@ -153,13 +155,19 @@ export async function resetFlashcardSchedulerOptimization(): Promise<MutationRes
 
 export async function deleteAccount(
   data: DeleteAccountForm,
-): Promise<MutationResult> {
+): Promise<ActionErrorResult> {
   return runValidatedUserAction(
     "account.deleteAccount",
     deleteAccountSchema,
     data,
     "account.invalidData",
-    (userId, parsedData) => deleteAccountForUser(userId, parsedData.password),
+    async (userId, parsedData) => {
+      const result = await deleteAccountForUser(userId, parsedData.password);
+      if (result.success) {
+        redirect("/login");
+      }
+      return result;
+    },
   );
 }
 

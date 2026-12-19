@@ -1,10 +1,12 @@
 "use client";
 
+import { useTheme } from "next-themes";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { deleteAccount } from "@/app/actions/account";
 import { PasswordField } from "@/components/auth/password-field";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
+import { isNextRedirectError } from "@/lib/navigation/is-next-redirect-error";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 import { clearStoredTheme } from "@/lib/theme";
 
@@ -17,6 +19,7 @@ export function DeleteAccountDialog({
   open,
   onOpenChange,
 }: Readonly<DeleteAccountDialogProps>) {
+  const { setTheme } = useTheme();
   const [isPending, startTransition] = useTransition();
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -35,24 +38,23 @@ export function DeleteAccountDialog({
 
   function handleDelete() {
     startTransition(async () => {
-      // A firewall refusal or network failure can reject before the action runs.
-      const result = await deleteAccount({ password }).catch(() => null);
-      if (!result) {
-        toast.error("Request failed. Wait a minute and try again.");
-        return;
-      }
-      if (!result.success) {
+      try {
+        const result = await deleteAccount({ password });
         const message = resolveActionErrorMessage(result);
         if (result.errorCode === "account.invalidPassword") {
           setPasswordError(message);
         } else {
           toast.error(message);
         }
-        return;
+      } catch (error) {
+        if (isNextRedirectError(error)) {
+          setTheme("system");
+          clearStoredTheme();
+          return;
+        }
+        // A firewall refusal or network failure can reject before the action runs.
+        toast.error("Request failed. Wait a minute and try again.");
       }
-
-      clearStoredTheme();
-      window.location.assign("/login");
     });
   }
 

@@ -1,20 +1,49 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useEffect } from "react";
-import { isAppTheme, resolveThemeChromeColor } from "@/lib/theme";
+import { useEffect, useRef } from "react";
+import {
+  type AppTheme,
+  clearStoredTheme,
+  isAppTheme,
+  resolveThemeChromeColor,
+} from "@/lib/theme";
 
 const THEME_COLOR_SELECTOR = 'meta[name="theme-color"]';
 
+interface ThemeColorMetaProps {
+  accountId?: string | null;
+  accountTheme?: AppTheme;
+}
+
 /**
- * Keeps browser and PWA chrome aligned with the active app theme, and resets
- * a stored theme that no longer exists (a retired theme) to the system default.
+ * Keeps browser and PWA chrome aligned with the active app theme, resets
+ * a retired stored theme to the system default, and applies the next
+ * account's theme when auth actions navigate without reloading the root layout.
  *
  * @example
- * <ThemeColorMeta />
+ * <ThemeColorMeta accountId={session?.user.id ?? null} accountTheme={userTheme} />
  */
-export function ThemeColorMeta() {
+export function ThemeColorMeta({
+  accountId = null,
+  accountTheme = "system",
+}: Readonly<ThemeColorMetaProps>) {
   const { theme, resolvedTheme, setTheme } = useTheme();
+  const previousAccountIdRef = useRef(accountId);
+
+  useEffect(() => {
+    if (previousAccountIdRef.current === accountId) {
+      return;
+    }
+    previousAccountIdRef.current = accountId;
+
+    if (accountId === null) {
+      setTheme("system");
+      clearStoredTheme();
+    } else {
+      setTheme(accountTheme);
+    }
+  }, [accountId, accountTheme, setTheme]);
 
   useEffect(() => {
     if (theme && !isAppTheme(theme)) {

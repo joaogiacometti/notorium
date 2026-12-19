@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+  deleteAccountForUserMock,
   getAuthenticatedUserIdMock,
   resetFsrsOptimizationForUserMock,
   updateUserFake,
@@ -10,6 +11,7 @@ const {
   revalidateAppShellMock,
   requestHeaders,
 } = vi.hoisted(() => ({
+  deleteAccountForUserMock: vi.fn(),
   getAuthenticatedUserIdMock: vi.fn(),
   resetFsrsOptimizationForUserMock: vi.fn(),
   updateUserFake: vi.fn(),
@@ -28,7 +30,7 @@ vi.mock("next/headers", () => ({
 }));
 
 vi.mock("@/features/account/mutations", () => ({
-  deleteAccountForUser: vi.fn(),
+  deleteAccountForUser: deleteAccountForUserMock,
 }));
 
 vi.mock("@/features/flashcards/fsrs/settings-mutations", () => ({
@@ -185,6 +187,34 @@ describe("account actions", () => {
       success: false,
       errorCode: "flashcards.fsrsOptimization.updateFailed",
       errorParams: undefined,
+    });
+  });
+
+  it("redirects to login after deleting the account", async () => {
+    deleteAccountForUserMock.mockResolvedValueOnce({ success: true });
+    const { deleteAccount } = await import("@/app/actions/account");
+
+    await expect(
+      deleteAccount({ password: "correct-password" }),
+    ).rejects.toMatchObject({
+      digest: expect.stringContaining("NEXT_REDIRECT;replace;/login;"),
+    });
+    expect(deleteAccountForUserMock).toHaveBeenCalledExactlyOnceWith(
+      "user-1",
+      "correct-password",
+    );
+  });
+
+  it("returns the deletion error without redirecting when deletion fails", async () => {
+    deleteAccountForUserMock.mockResolvedValueOnce({
+      success: false,
+      errorCode: "account.invalidPassword",
+    });
+    const { deleteAccount } = await import("@/app/actions/account");
+
+    expect(await deleteAccount({ password: "wrong-password" })).toEqual({
+      success: false,
+      errorCode: "account.invalidPassword",
     });
   });
 });

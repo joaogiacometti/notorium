@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeColorMeta } from "@/components/navbar/theme-color-meta";
-import { themeChromeColorById } from "@/lib/theme";
+import { themeChromeColorById, themeStorageKey } from "@/lib/theme";
 
 const { themeState, setThemeMock } = vi.hoisted(() => ({
   setThemeMock: vi.fn(),
@@ -85,5 +85,36 @@ describe("ThemeColorMeta", () => {
     });
 
     expect(setThemeMock).toHaveBeenCalledWith("system");
+  });
+
+  it("applies the account theme on sign-in and clears it on sign-out", async () => {
+    const removeItem = vi.fn();
+    Object.defineProperty(window, "localStorage", {
+      value: {
+        getItem: vi.fn(),
+        setItem: vi.fn(),
+        removeItem,
+        clear: vi.fn(),
+      },
+      configurable: true,
+    });
+
+    await act(async () => {
+      root.render(<ThemeColorMeta accountId={null} accountTheme="system" />);
+    });
+    expect(setThemeMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      root.render(
+        <ThemeColorMeta accountId="user-1" accountTheme="halloween" />,
+      );
+    });
+    expect(setThemeMock).toHaveBeenLastCalledWith("halloween");
+
+    await act(async () => {
+      root.render(<ThemeColorMeta accountId={null} accountTheme="system" />);
+    });
+    expect(setThemeMock).toHaveBeenLastCalledWith("system");
+    expect(removeItem).toHaveBeenCalledWith(themeStorageKey);
   });
 });

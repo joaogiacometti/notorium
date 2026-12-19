@@ -1,15 +1,17 @@
 "use server";
 
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { getResumeHrefForUser } from "@/app/(app)/resume-href";
 import { claimInitialAdminAccess } from "@/features/auth/mutations";
-import type {
-  AuthRedirectResult,
-  AuthRedirectSuccessResult,
-} from "@/features/auth/types";
 import { getAuth } from "@/lib/auth/auth";
 import { deniedSignInStatus } from "@/lib/auth/sign-in-access";
+import { runCatchingActionFailure } from "@/lib/server/action-failure";
 import { runValidatedAction } from "@/lib/server/action-runner";
-import { actionError } from "@/lib/server/server-action-errors";
+import {
+  type ActionErrorResult,
+  actionError,
+} from "@/lib/server/server-action-errors";
 import {
   type LoginForm,
   loginSchema,
@@ -22,33 +24,24 @@ const deniedLoginErrors = {
   blocked: "auth.accessBlocked",
 } as const;
 
-function createAuthRedirectResult(
-  redirectTo: string,
-): AuthRedirectSuccessResult {
-  return {
-    success: true,
-    data: {
-      redirectTo,
-    },
-  };
-}
-
 export const loginAction = async (
   data: LoginForm,
-): Promise<AuthRedirectResult> => {
+): Promise<ActionErrorResult> => {
   return runValidatedAction(
     "auth.loginAction",
     loginSchema,
     data,
     "auth.invalidInput",
     async (parsedData) => {
+      let userId: string;
       try {
-        await getAuth().api.signInEmail({
+        const result = await getAuth().api.signInEmail({
           body: {
             email: parsedData.email,
             password: parsedData.password,
           },
         });
+        userId = result.user.id;
       } catch (error) {
         const denied = deniedSignInStatus(error);
         return actionError(
@@ -56,14 +49,19 @@ export const loginAction = async (
         );
       }
 
-      return createAuthRedirectResult("/");
+      // Redirecting from the action skips re-rendering the departing route
+      // after the session cookie changes, avoiding aborted Flight streams.
+      const resumeHref = await getResumeHrefForUser(userId).catch(
+        () => undefined,
+      );
+      redirect(resumeHref ?? "/home");
     },
   );
 };
 
 export const signUpAction = async (
   data: SignupForm,
-): Promise<AuthRedirectResult> => {
+): Promise<ActionErrorResult> => {
   return runValidatedAction(
     "auth.signUpAction",
     signupSchema,
@@ -99,18 +97,20 @@ export const signUpAction = async (
           return actionError("auth.signupFailed");
         }
 
-        return createAuthRedirectResult("/");
+        redirect("/home");
       }
 
-      return createAuthRedirectResult("/login?pendingApproval=1");
+      redirect("/login?pendingApproval=1");
     },
   );
 };
 
-export const logoutAction = async () => {
-  await getAuth().api.signOut({
-    headers: await headers(),
-  });
+export const logoutAction = async (): Promise<ActionErrorResult> => {
+  return runCatchingActionFailure("auth.logoutAction", async () => {
+    await getAuth().api.signOut({
+      headers: await headers(),
+    });
 
-  return { success: true } as const;
+    redirect("/login");
+  });
 };

@@ -46,6 +46,7 @@ export default async function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body>
         <ThemeProvider
+          accountId={session?.user.id ?? null}
           attribute="class"
           defaultTheme={userTheme}
           enableSystem

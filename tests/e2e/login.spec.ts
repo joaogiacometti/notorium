@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectNoDocumentOpen } from "./support/app-shell";
 import { clearUserSessions, ensureE2EUser } from "./support/db";
 
-test("approved user can log in", async ({ page }) => {
+test("approved user can log in and log out", async ({ page }) => {
   const user = await ensureE2EUser("approved");
 
   await page.goto("/login");
@@ -13,6 +13,15 @@ test("approved user can log in", async ({ page }) => {
   await page.waitForURL((url) => url.pathname === "/home");
   await expectNoDocumentOpen(page);
   await expect(page.getByTestId("account-menu-trigger")).toBeVisible();
+
+  await page.getByTestId("account-menu-trigger").click();
+  await page.getByTestId("account-menu-logout").click();
+
+  await page.waitForURL((url) => url.pathname === "/login");
+  await expect(
+    page.getByRole("heading", { name: "Sign in to Notorium", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
 });
 
 test("pending user learns the status only with the right password", async ({

@@ -1,19 +1,32 @@
 "use client";
 
 import { LogOut } from "lucide-react";
+import { useTheme } from "next-themes";
+import { toast } from "sonner";
 import { logoutAction } from "@/app/actions/auth";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { isNextRedirectError } from "@/lib/navigation/is-next-redirect-error";
+import {
+  getActionErrorMessage,
+  resolveActionErrorMessage,
+} from "@/lib/server/server-action-errors";
 import { clearStoredTheme } from "@/lib/theme";
 
 export function LogoutButton() {
-  const handleLogout = async () => {
-    const result = await logoutAction();
-    if (!result.success) {
-      return;
-    }
+  const { setTheme } = useTheme();
 
-    clearStoredTheme();
-    window.location.assign("/login");
+  const handleLogout = async () => {
+    try {
+      const result = await logoutAction();
+      toast.error(resolveActionErrorMessage(result));
+    } catch (error) {
+      if (isNextRedirectError(error)) {
+        setTheme("system");
+        clearStoredTheme();
+        return;
+      }
+      toast.error(getActionErrorMessage("common.generic"));
+    }
   };
 
   return (
