@@ -11,6 +11,7 @@ import {
 import { useAssistantPortalTarget } from "@/components/assistant/use-assistant-portal-target";
 import { useAssistantToggleShortcut } from "@/components/assistant/use-assistant-toggle-shortcut";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isPlainEscapeKey } from "@/lib/shortcuts/escape-layer";
 import { cn } from "@/lib/utils";
 
 function loadAssistantPanel() {
@@ -81,8 +82,16 @@ function StudyAssistantSurface({
           open ? "flex" : "hidden",
         )}
         onKeyDown={(event) => {
+          // React bubbles events from portals (e.g. a proposed-card dialog) up
+          // to this ancestor; ignore anything outside the panel DOM.
+          if (
+            !(event.target instanceof Node) ||
+            !event.currentTarget.contains(event.target)
+          ) {
+            return;
+          }
           event.stopPropagation();
-          if (event.key === "Escape" && open) {
+          if (open && isPlainEscapeKey(event)) {
             event.preventDefault();
             minimize();
           }

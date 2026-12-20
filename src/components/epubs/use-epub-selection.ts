@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   isInsideSelectionActions,
   type SettledSelection,
 } from "@/components/reader/selection-action-bar";
 import { selectionTextSchema } from "@/features/assistant/selection-explanation-contract";
 import { LIMITS } from "@/lib/config/limits";
+import { useEscapeLayer } from "@/lib/shortcuts/escape-layer";
 
 const SETTLE_DELAY_MS = 180;
 const CONTEXT_CHARS = 350;
@@ -93,6 +94,7 @@ export function useEpubSelection(
 ) {
   const [settled, setSettled] = useState<SettledSelection | null>(null);
   const [kept, setKept] = useState<string | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // A new chapter on screen means the selection is no longer what is read.
   const [keptIn, setKeptIn] = useState(docs);
   if (keptIn !== docs) {
@@ -101,15 +103,22 @@ export function useEpubSelection(
     setSettled(null);
   }
 
+  const dismiss = () => {
+    clearTimeout(timerRef.current);
+    setSettled(null);
+  };
+
+  useEscapeLayer({
+    enabled: settled !== null,
+    tier: "selection",
+    onEscape: dismiss,
+  });
+
   useEffect(() => {
     const cleanups: (() => void)[] = [];
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const clear = () => {
-      clearTimeout(timer);
+      clearTimeout(timerRef.current);
       setSettled(null);
-    };
-    const keyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") clear();
     };
     const scroll = (event: Event) => {
       if (!isInsideSelectionActions(event.target)) clear();
@@ -125,8 +134,8 @@ export function useEpubSelection(
         setSettled(readSettled(doc));
       };
       const schedule = () => {
-        clearTimeout(timer);
-        timer = setTimeout(read, SETTLE_DELAY_MS);
+        clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(read, SETTLE_DELAY_MS);
       };
       // Reading waits for the selection to settle, not every handle move.
       const selectionChange = () => {
@@ -146,24 +155,20 @@ export function useEpubSelection(
       doc.addEventListener("pointerdown", pointerDown);
       doc.addEventListener("pointerup", pointerUp);
       doc.addEventListener("pointercancel", pointerUp);
-      doc.addEventListener("keydown", keyDown);
       doc.defaultView?.addEventListener("scroll", scroll, true);
       cleanups.push(() => {
         doc.removeEventListener("selectionchange", selectionChange);
         doc.removeEventListener("pointerdown", pointerDown);
         doc.removeEventListener("pointerup", pointerUp);
         doc.removeEventListener("pointercancel", pointerUp);
-        doc.removeEventListener("keydown", keyDown);
         doc.defaultView?.removeEventListener("scroll", scroll, true);
       });
     }
-    document.addEventListener("keydown", keyDown);
     window.addEventListener("resize", clear);
     surface?.addEventListener("scroll", scroll);
     return () => {
-      clearTimeout(timer);
+      clearTimeout(timerRef.current);
       for (const cleanup of cleanups) cleanup();
-      document.removeEventListener("keydown", keyDown);
       window.removeEventListener("resize", clear);
       surface?.removeEventListener("scroll", scroll);
     };
@@ -171,12 +176,12 @@ export function useEpubSelection(
 
   return {
     settled,
-    dismiss: () => setSettled(null),
+    dismiss,
     kept,
     clearKept: () => {
       for (const doc of docs) doc.getSelection()?.removeAllRanges();
       setKept(null);
-      setSettled(null);
+      dismiss();
     },
   };
 }

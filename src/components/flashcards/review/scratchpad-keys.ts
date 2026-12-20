@@ -3,7 +3,7 @@ import { getChordKey } from "@/lib/shortcuts/chord-key";
 
 export type ScratchpadKeyAction =
   | { type: "tool"; tool: ScratchpadTool }
-  | { type: "undo" | "redo" | "clear" | "deleteSelection" | "deselect" };
+  | { type: "undo" | "redo" | "clear" | "deleteSelection" };
 
 // Tools take single letters like drawing apps (Excalidraw's V, P, E), matched
 // by the typed key so every layout follows its labels. They exist only while
@@ -15,8 +15,8 @@ const toolKeys: Record<string, ScratchpadTool> = {
 };
 
 /**
- * The scratchpad action a key press asks for. Delete and Esc act only on a
- * selection, so without one they keep their usual meaning (Esc exits review).
+ * The scratchpad action a key press asks for. Delete acts only on a selection;
+ * Escape is handled separately through the shared Escape layer stack.
  *
  * @example getScratchpadKeyAction(event, true); // { type: "deleteSelection" }
  */
@@ -40,7 +40,6 @@ export function getScratchpadKeyAction(
   if (hasSelection && (event.key === "Delete" || event.key === "Backspace")) {
     return { type: "deleteSelection" };
   }
-  if (hasSelection && event.key === "Escape") return { type: "deselect" };
   const tool = toolKeys[event.key.toLowerCase()];
   return tool ? { type: "tool", tool } : null;
 }

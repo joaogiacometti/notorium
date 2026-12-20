@@ -72,6 +72,9 @@ For isolated E2E services and migrations, follow [Development](docs/setup/develo
 - React Compiler is enabled. Avoid manual memoization unless correctness requires it;
   explain the exception.
 - Shortcut changes must update `src/lib/shortcuts/registry.ts` and its tests.
+- Layered `Esc` dismissal uses `useEscapeLayer` (`src/lib/shortcuts/escape-layer.ts`,
+  tiers `selection` → `mode` → `view`) so nested overlays, selections, and modes
+  unwind one layer at a time.
 - Overriding a primitive's or container's class needs its variants too:
   `bg-transparent` leaves Input's `dark:bg-input/30`, `px-0` leaves `sm:px-6`.
 

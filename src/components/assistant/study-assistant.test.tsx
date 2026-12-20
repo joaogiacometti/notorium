@@ -634,6 +634,35 @@ describe("study assistant", () => {
     expect(panel?.classList.contains("hidden")).toBe(true);
     expect(panel?.querySelector("section")).not.toBeNull();
   });
+
+  it("minimizes on Escape inside the panel, but ignores already-handled Escape events", async () => {
+    await openStudyAssistant();
+    const textarea = getByLabel<HTMLTextAreaElement>("Message the assistant");
+    textarea.focus();
+
+    const prevented = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    prevented.preventDefault();
+    await act(async () => {
+      textarea.dispatchEvent(prevented);
+    });
+    const panel = container.querySelector("#study-assistant-panel");
+    expect(panel?.classList.contains("hidden")).toBe(false);
+
+    await act(async () => {
+      textarea.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(panel?.classList.contains("hidden")).toBe(true);
+  });
 });
 
 // React tracks the last value it set; going through the native setter makes

@@ -32,6 +32,7 @@ import {
 } from "@/components/flashcards/review/scratchpad-selection";
 import type { EraserTrail } from "@/components/flashcards/review/use-eraser-trail";
 import type { ReviewScratchpadControls } from "@/components/flashcards/review/use-review-scratchpad";
+import { useEscapeLayer } from "@/lib/shortcuts/escape-layer";
 import {
   closestFromTarget,
   isActivatableTarget,
@@ -197,6 +198,20 @@ export function useScratchpadInput(
     }
   });
 
+  const hasSelection = controls.tool === "select" && ink.selectedIds.length > 0;
+
+  useEscapeLayer({
+    enabled: keysEnabled && hasSelection,
+    tier: "selection",
+    onEscape: () => setInk(clearSelection),
+  });
+
+  useEscapeLayer({
+    enabled: keysEnabled,
+    tier: "mode",
+    onEscape: controls.close,
+  });
+
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (
       !keysEnabled ||
@@ -207,11 +222,8 @@ export function useScratchpadInput(
     ) {
       return;
     }
-    const hasSelection =
-      controls.tool === "select" && ink.selectedIds.length > 0;
     const action = getScratchpadKeyAction(event, hasSelection);
     if (!action) return;
-    // Also keeps Esc from exiting review while it only clears a selection.
     event.preventDefault();
     if (action.type === "tool") controls.setTool(action.tool);
     else setInk(inkKeyActions[action.type]);
@@ -242,7 +254,6 @@ const inkKeyActions: Record<
   redo: redoInk,
   clear: clearInk,
   deleteSelection,
-  deselect: clearSelection,
 };
 
 /** The review page under a press that ink may start on, if any. */

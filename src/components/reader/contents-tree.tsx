@@ -23,6 +23,7 @@ import {
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useEscapeLayer } from "@/lib/shortcuts/escape-layer";
 import { closestFromTarget } from "@/lib/shortcuts/event-target";
 import { cn } from "@/lib/utils";
 
@@ -127,6 +128,12 @@ function ContentsColumn({
   const columnRef = useRef<HTMLElement>(null);
   const close = useEffectEvent(onClose);
 
+  useEscapeLayer({
+    enabled: true,
+    tier: "mode",
+    onEscape: onClose,
+  });
+
   useEffect(() => {
     function pressed(event: PointerEvent) {
       const target = event.target;
@@ -137,20 +144,9 @@ function ContentsColumn({
       if (closestFromTarget(target, OVERLAY_SELECTOR)) return;
       close();
     }
-    function keyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      // Taken on the body, on its way to the document, so it closes the
-      // contents instead of leaving zen mode, which listens there. Menus open
-      // over the column take it first, while it travels down.
-      event.preventDefault();
-      close();
-    }
-    const { body } = document;
     document.addEventListener("pointerdown", pressed);
-    body.addEventListener("keydown", keyDown);
     return () => {
       document.removeEventListener("pointerdown", pressed);
-      body.removeEventListener("keydown", keyDown);
     };
   }, [id]);
 

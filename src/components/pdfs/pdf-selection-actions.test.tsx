@@ -10,6 +10,7 @@ import type {
   ExplanationSelection,
   SelectionExplanation,
 } from "@/features/assistant/selection-explanation-contract";
+import { useZenMode } from "@/lib/editor/use-zen-mode";
 import { FakeFlashcardEditChat } from "@/test/fake-flashcard-edit-chat";
 
 const lookup = vi.hoisted(() => ({
@@ -31,6 +32,28 @@ const ASK = "Ask assistant about selected text";
 
 const passage =
   "A concept can have several connected parts that are easier to understand together.\nThe second line describes how those parts interact and why their relationships matter.";
+
+function ZenPdfHarness() {
+  const pagesRef = useRef<HTMLDivElement>(null);
+  const { isZenMode, toggleZenMode } = useZenMode();
+  return (
+    <div>
+      <button
+        type="button"
+        data-zen={String(isZenMode)}
+        onClick={toggleZenMode}
+      >
+        Toggle zen
+      </button>
+      <div ref={pagesRef}>
+        <div data-page-number="1">
+          <p id="term">{passage}</p>
+        </div>
+      </div>
+      <PdfSelectionActions pagesRef={pagesRef} />
+    </div>
+  );
+}
 
 /** An observable lookup boundary; can fail or hold a reply while selection moves. */
 class FakeSelectionLookup {
@@ -402,6 +425,45 @@ describe("PDF selection actions", () => {
       expect(button("Explain selected text")).toBeUndefined();
     },
   );
+
+  it("dismisses the selection bar on Escape without exiting zen mode", async () => {
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <ZenPdfHarness />
+        </QueryClientProvider>,
+      );
+    });
+    const zenButton = container.querySelector<HTMLButtonElement>("[data-zen]");
+    await act(async () => zenButton?.click());
+    expect(zenButton?.dataset.zen).toBe("true");
+
+    await select();
+    expect(button("Explain selected text")).toBeDefined();
+
+    await act(async () => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(button("Explain selected text")).toBeUndefined();
+    expect(zenButton?.dataset.zen).toBe("true");
+
+    await act(async () => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(zenButton?.dataset.zen).toBe("false");
+  });
 
   it("caches repeated lookups while keeping different context separate", async () => {
     await select();

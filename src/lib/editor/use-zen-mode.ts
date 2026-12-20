@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useEscapeLayer } from "@/lib/shortcuts/escape-layer";
 
 export interface ZenModeState {
   isZenMode: boolean;
@@ -9,9 +10,7 @@ export interface ZenModeState {
 
 /**
  * Tracks the distraction-free zen mode for document detail pages and exits it
- * on Escape. Skips Escape presses already consumed by another handler (Radix
- * dialogs and menus call preventDefault when they dismiss) so closing an open
- * dialog does not also leave zen mode.
+ * on Escape after any inner selection, panel, or overlay has been dismissed.
  *
  * @example
  * const { isZenMode, toggleZenMode } = useZenMode();
@@ -19,22 +18,11 @@ export interface ZenModeState {
 export function useZenMode(): ZenModeState {
   const [isZenMode, setIsZenMode] = useState(false);
 
-  useEffect(() => {
-    if (!isZenMode) {
-      return;
-    }
-
-    function exitZenModeOnEscape(event: KeyboardEvent) {
-      if (event.key !== "Escape" || event.defaultPrevented) {
-        return;
-      }
-
-      setIsZenMode(false);
-    }
-
-    document.addEventListener("keydown", exitZenModeOnEscape);
-    return () => document.removeEventListener("keydown", exitZenModeOnEscape);
-  }, [isZenMode]);
+  useEscapeLayer({
+    enabled: isZenMode,
+    tier: "view",
+    onEscape: () => setIsZenMode(false),
+  });
 
   return {
     isZenMode,

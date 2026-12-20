@@ -13,6 +13,7 @@ export interface ReviewScratchpadControls {
    */
   penSeen: boolean;
   toggle: () => void;
+  close: () => void;
   setTool: (tool: ScratchpadTool) => void;
   markPenSeen: () => void;
 }
@@ -33,6 +34,7 @@ export function useReviewScratchpad(): ReviewScratchpadControls {
     tool,
     penSeen,
     toggle: () => setOpen((current) => !current),
+    close: () => setOpen(false),
     setTool,
     markPenSeen: () => setPenSeen(true),
   };

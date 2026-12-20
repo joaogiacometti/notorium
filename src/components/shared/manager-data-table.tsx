@@ -21,6 +21,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination/page-size";
 import { useSmoothedLoadingState } from "@/lib/react/use-smoothed-loading-state";
+import { useEscapeLayer } from "@/lib/shortcuts/escape-layer";
 import { cn } from "@/lib/utils";
 
 export interface ManagerColumn<TRow> {
@@ -164,6 +165,13 @@ export function ManagerDataTable<TRow>({
   const hasActiveSelection = selectedIds.length > 0;
   const selectedIdSet = new Set(selectedIds);
   const visibleRowIds = visibleRows.map(getRowId);
+
+  useEscapeLayer({
+    enabled: hasSelection && hasActiveSelection,
+    tier: "selection",
+    ignoreEditable: true,
+    onEscape: () => onSelectedRowIdsChange?.([]),
+  });
 
   // Clicks on the row's own link (or other controls) are left to the browser;
   // the rest of the row mirrors that link: Ctrl/Cmd and middle-click open a

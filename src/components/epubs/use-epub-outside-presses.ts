@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import { isPlainEscapeKey } from "@/lib/shortcuts/escape-layer";
 
 /**
- * Lets a press on the book close the page's open menus and panels. The book
- * renders in frames, whose presses never reach this page's document, where
- * those overlays listen for presses outside them. Some close on the press,
- * others only on the click that ends it, so both are passed on.
+ * Lets a press or Escape inside the book close the page's open overlays and
+ * modes. The book renders in frames whose events never reach this page's
+ * document, where overlays and the Escape layer stack listen.
  *
  * @example useEpubOutsidePresses(docs);
  */
@@ -16,14 +16,26 @@ export function useEpubOutsidePresses(docs: readonly Document[]): void {
       document.dispatchEvent(new PointerEvent("pointerdown", { button }));
     const click = ({ button }: MouseEvent) =>
       document.dispatchEvent(new MouseEvent("click", { button }));
+    const keyDown = (event: KeyboardEvent) => {
+      if (!isPlainEscapeKey(event)) return;
+      const forwarded = new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      });
+      document.dispatchEvent(forwarded);
+      if (forwarded.defaultPrevented) event.preventDefault();
+    };
     for (const doc of docs) {
       doc.addEventListener("pointerdown", press);
       doc.addEventListener("click", click);
+      doc.addEventListener("keydown", keyDown);
     }
     return () => {
       for (const doc of docs) {
         doc.removeEventListener("pointerdown", press);
         doc.removeEventListener("click", click);
+        doc.removeEventListener("keydown", keyDown);
       }
     };
   }, [docs]);

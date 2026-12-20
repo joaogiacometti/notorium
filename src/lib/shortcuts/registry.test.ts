@@ -173,6 +173,21 @@ describe("shortcutRegistry", () => {
     });
   });
 
+  it("describes layered Escape behavior in flashcard review", () => {
+    expect(getShortcutById("flashcard-scratchpad-deselect")).toMatchObject({
+      kind: "keys",
+      keys: ["escape"],
+      description: "Scratchpad: deselect ink, then close scratchpad",
+      category: ShortcutCategory.FlashcardReview,
+    });
+    expect(getShortcutById("flashcard-exit-session")).toMatchObject({
+      kind: "keys",
+      keys: ["escape"],
+      description: "Close card editor, then exit review",
+      category: ShortcutCategory.FlashcardReview,
+    });
+  });
+
   it("checks a written quiz answer with Ctrl/⌘ + Enter, since Enter adds a line", () => {
     expect(getShortcutById("quiz-check-written")).toMatchObject({
       kind: "keys",
@@ -253,6 +268,10 @@ describe("EPUB and PDF reader shortcuts", () => {
       expect.objectContaining({
         id: "reader-tap-turn",
         keys: ["Tap right side", "Tap left side"],
+      }),
+      expect.objectContaining({
+        id: "reader-dismiss",
+        keys: ["escape"],
       }),
     ]);
     expect(

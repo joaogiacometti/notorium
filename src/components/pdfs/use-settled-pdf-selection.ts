@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { readPdfTextSelection } from "@/components/pdfs/pdf-selection";
 import { normalizePdfText } from "@/components/pdfs/pdf-text";
 import {
@@ -9,20 +9,32 @@ import {
 } from "@/components/reader/selection-action-bar";
 import { selectionTextSchema } from "@/features/assistant/selection-explanation-contract";
 import { LIMITS } from "@/lib/config/limits";
+import { useEscapeLayer } from "@/lib/shortcuts/escape-layer";
 
 /** The selection to offer actions for, once it settles, without touching copy. */
 export function useSettledPdfSelection(
   pagesRef: RefObject<HTMLElement | null>,
 ) {
   const [selection, setSelection] = useState<SettledSelection | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const dismiss = () => {
+    clearTimeout(timerRef.current);
+    setSelection(null);
+  };
+
+  useEscapeLayer({
+    enabled: selection !== null,
+    tier: "selection",
+    onEscape: dismiss,
+  });
+
   useEffect(() => {
     const pages = pagesRef.current;
     if (!pages) return;
     let pressing = false;
     let selectedDuringPress = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const clear = () => {
-      clearTimeout(timer);
+      clearTimeout(timerRef.current);
       setSelection(null);
     };
     const read = () => {
@@ -31,8 +43,8 @@ export function useSettledPdfSelection(
       setSelection(native ? readSettledSelection(native, pages) : null);
     };
     const schedule = () => {
-      clearTimeout(timer);
-      timer = setTimeout(read, 180);
+      clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(read, 180);
     };
     const selectionChange = () => {
       if (pressing) selectedDuringPress = true;
@@ -56,9 +68,6 @@ export function useSettledPdfSelection(
       if (selectedDuringPress) schedule();
       else clear();
     };
-    const keyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") clear();
-    };
     const scroll = (event: Event) => {
       if (!isInsideSelectionActions(event.target)) clear();
     };
@@ -66,21 +75,19 @@ export function useSettledPdfSelection(
     document.addEventListener("pointerdown", pointerDown);
     document.addEventListener("pointerup", pointerUp);
     document.addEventListener("pointercancel", pointerCancel);
-    document.addEventListener("keydown", keyDown);
     window.addEventListener("scroll", scroll, true);
     window.addEventListener("resize", clear);
     return () => {
-      clearTimeout(timer);
+      clearTimeout(timerRef.current);
       document.removeEventListener("selectionchange", selectionChange);
       document.removeEventListener("pointerdown", pointerDown);
       document.removeEventListener("pointerup", pointerUp);
       document.removeEventListener("pointercancel", pointerCancel);
-      document.removeEventListener("keydown", keyDown);
       window.removeEventListener("scroll", scroll, true);
       window.removeEventListener("resize", clear);
     };
   }, [pagesRef]);
-  return { selection, dismiss: () => setSelection(null) };
+  return { selection, dismiss };
 }
 
 function readSettledSelection(

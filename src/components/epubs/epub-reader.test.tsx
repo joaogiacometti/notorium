@@ -742,32 +742,23 @@ describe("EpubReader", () => {
       expect(contentsOpen()).toBe(false);
     });
 
-    it("takes Esc for itself, before zen mode sees it", async () => {
-      // Zen mode listens on the document from before the contents open, and
-      // leaves on any Esc nothing else has taken.
-      const escapesLeft: boolean[] = [];
-      const zen = (event: KeyboardEvent) => {
-        if (event.key === "Escape") escapesLeft.push(!event.defaultPrevented);
-      };
-      document.addEventListener("keydown", zen);
-      try {
-        await openReader();
-        await act(async () => button("Table of contents").click());
-        act(() => {
-          document.body.dispatchEvent(
-            new KeyboardEvent("keydown", {
-              key: "Escape",
-              bubbles: true,
-              cancelable: true,
-            }),
-          );
-        });
+    it("closes contents on Esc pressed inside the book frame", async () => {
+      await openReader();
+      const chapter = view().loadChapter();
+      await act(async () => button("Table of contents").click());
+      expect(contentsOpen()).toBe(true);
 
-        expect(contentsOpen()).toBe(false);
-        expect(escapesLeft).toEqual([false]);
-      } finally {
-        document.removeEventListener("keydown", zen);
-      }
+      const esc = new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      });
+      await act(async () => {
+        chapter.body.dispatchEvent(esc);
+      });
+
+      expect(contentsOpen()).toBe(false);
+      expect(esc.defaultPrevented).toBe(true);
     });
 
     it("scrolls the chapter being read into view when it is out of sight", async () => {

@@ -504,4 +504,82 @@ describe("ManagerDataTable", () => {
       "true",
     ]);
   });
+
+  it("clears active row selection on Escape, but yields to overlays and inputs", async () => {
+    await act(async () => {
+      root.render(
+        <>
+          <input aria-label="Search rows" />
+          <SelectionHarness rows={selectionRows} />
+        </>,
+      );
+    });
+
+    await clickSelectCell(container, "table-body", 0);
+    await clickSelectCell(container, "table-body", 1);
+    expect(readCheckboxStates(container, "table-body")).toEqual([
+      "true",
+      "true",
+      "false",
+    ]);
+
+    // Escape in an input leaves table selection intact.
+    const search = container.querySelector<HTMLInputElement>(
+      'input[aria-label="Search rows"]',
+    );
+    await act(async () => {
+      search?.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(readCheckboxStates(container, "table-body")).toEqual([
+      "true",
+      "true",
+      "false",
+    ]);
+
+    // Escape while an overlay is open leaves table selection intact.
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("data-state", "open");
+    document.body.append(dialog);
+    try {
+      await act(async () => {
+        document.body.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Escape",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+      expect(readCheckboxStates(container, "table-body")).toEqual([
+        "true",
+        "true",
+        "false",
+      ]);
+    } finally {
+      dialog.remove();
+    }
+
+    // Otherwise Escape clears the row selection.
+    await act(async () => {
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(readCheckboxStates(container, "table-body")).toEqual([
+      "false",
+      "false",
+      "false",
+    ]);
+  });
 });

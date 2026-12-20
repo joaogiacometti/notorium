@@ -60,9 +60,11 @@ export function FlashcardEditorDialogContent({
           event.target.closest("[data-study-assistant]")
         ) {
           event.preventDefault();
+          if (event.repeat) return;
           // Radix sees Escape in capture, before the composer's menu can dismiss it.
           if (event.target.closest("[aria-activedescendant]")) return;
           workspace.setOpen(false);
+          workspace.inlineLauncher?.focus();
         }
       }}
       // The chat lives in this layer while the editor is open, so it must not

@@ -166,7 +166,7 @@ export function ReviewScratchpad({
               icon={X}
               label="Close scratchpad"
               shortcutId="flashcard-scratchpad-toggle"
-              onClick={controls.toggle}
+              onClick={controls.close}
             />
           </TooltipProvider>
         </div>

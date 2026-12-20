@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReviewScratchpad } from "@/components/flashcards/review/review-scratchpad";
 import { ReviewScratchpadToggle } from "@/components/flashcards/review/review-scratchpad-toggle";
 import { useReviewScratchpad } from "@/components/flashcards/review/use-review-scratchpad";
+import { useFlashcardReviewShortcuts } from "@/features/flashcard-review/shortcuts";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -13,12 +14,32 @@ function ReviewPageHarness({
   keysEnabled = true,
   inkKey = "card-1",
   onShowAnswer,
+  onExit,
 }: Readonly<{
   keysEnabled?: boolean;
   inkKey?: string;
   onShowAnswer: () => void;
+  onExit?: () => void;
 }>) {
   const scratchpad = useReviewScratchpad();
+  useFlashcardReviewShortcuts({
+    shortcutsSuspended: !keysEnabled || !onExit,
+    revealed: false,
+    hasCurrentCard: true,
+    canUndoReview: false,
+    isPending: false,
+    isDialogOpen: false,
+    onReveal: onShowAnswer,
+    onEdit: () => {},
+    onDelete: () => {},
+    onReset: () => {},
+    onUndo: () => {},
+    onToggleStudyLater: () => {},
+    onArchive: () => {},
+    onToggleScratchpad: scratchpad.toggle,
+    onGrade: () => {},
+    onExit: onExit ?? (() => {}),
+  });
   return (
     <div data-review-session="">
       <ReviewScratchpadToggle
@@ -358,7 +379,7 @@ describe("ReviewScratchpad", () => {
     expect(hasInk()).toBe(false);
   });
 
-  it("clears a selection on Esc instead of leaving review", () => {
+  it("deselects ink on Esc, then closes the scratchpad before exiting review", () => {
     renderOpen();
     drawLine(question(), 40);
     keyDown({ key: "v", code: "KeyV" });
@@ -366,10 +387,41 @@ describe("ReviewScratchpad", () => {
     pointer("pointerup", question(), { clientX: 70, clientY: 40 });
     expect(buttonNamed("Delete selection")).toBeTruthy();
 
+    // 1. Selection active -> Esc clears only the selection.
     expect(pressEscape().defaultPrevented).toBe(true);
     expect(hasInk()).toBe(true);
-    // With nothing selected, Esc is left to exit review.
+    expect(document.querySelector('[role="toolbar"]')).toBeTruthy();
+
+    // 2. Scratchpad open (no selection) -> Esc closes the scratchpad.
+    expect(pressEscape().defaultPrevented).toBe(true);
+    expect(document.querySelector('[role="toolbar"]')).toBeNull();
+
+    // 3. Scratchpad closed -> Esc is left for the parent review session.
     expect(pressEscape().defaultPrevented).toBe(false);
+  });
+
+  it("closes the scratchpad on Esc while using the pen or eraser, then exits review on the next Esc", () => {
+    const onExit = vi.fn();
+    act(() => {
+      root.render(
+        <ReviewPageHarness onShowAnswer={onShowAnswer} onExit={onExit} />,
+      );
+    });
+    act(() => buttonNamed("Draw").click());
+    drawLine(question(), 40);
+
+    expect(pressEscape().defaultPrevented).toBe(true);
+    expect(document.querySelector('[role="toolbar"]')).toBeNull();
+    expect(onExit).not.toHaveBeenCalled();
+
+    act(() => buttonNamed("Draw").click());
+    keyDown({ key: "e", code: "KeyE" });
+    expect(pressEscape().defaultPrevented).toBe(true);
+    expect(document.querySelector('[role="toolbar"]')).toBeNull();
+    expect(onExit).not.toHaveBeenCalled();
+
+    expect(pressEscape().defaultPrevented).toBe(true);
+    expect(onExit).toHaveBeenCalledOnce();
   });
 
   it("ignores a resting palm once a pen has drawn", () => {

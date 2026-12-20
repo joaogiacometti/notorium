@@ -6,6 +6,7 @@ import {
   reviewGradeValues,
 } from "@/features/flashcards/fsrs";
 import { getChordKey } from "@/lib/shortcuts/chord-key";
+import { useEscapeLayer } from "@/lib/shortcuts/escape-layer";
 import {
   isActivatableTarget,
   isEditableTarget,
@@ -116,6 +117,12 @@ const cardActionKeyMap: Record<
 export function useFlashcardReviewShortcuts(
   options: UseFlashcardReviewShortcutsOptions,
 ) {
+  useEscapeLayer({
+    enabled: !options.shortcutsSuspended && !options.isDialogOpen,
+    tier: "view",
+    onEscape: options.onExit,
+  });
+
   const handleReviewKeyDown = useEffectEvent((event: KeyboardEvent) => {
     handleFlashcardReviewKeyDown(event, options);
   });
@@ -187,11 +194,6 @@ function handleFlashcardReviewKeyDown(
     event.defaultPrevented ||
     isOverlayActive(event.target)
   ) {
-    return;
-  }
-  if (event.key === "Escape") {
-    event.preventDefault();
-    options.onExit();
     return;
   }
   const action = getFlashcardReviewShortcutAction({

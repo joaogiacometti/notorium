@@ -15,6 +15,7 @@ import {
 } from "@/components/flashcards/shared/flashcard-folder-field";
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog";
+import { useShortcutsDialogOpen } from "@/components/shortcuts/shortcuts-suspension-context";
 import { Button } from "@/components/ui/button";
 import type { FlashcardReviewState } from "@/features/flashcard-review/types";
 import type { FlashcardEntity } from "@/features/flashcards/types";
@@ -22,6 +23,7 @@ import {
   type FlashcardFormValues,
   flashcardFormSchema,
 } from "@/features/flashcards/validation";
+import { useEscapeLayer } from "@/lib/shortcuts/escape-layer";
 
 type ReviewCard = FlashcardReviewState["cards"][number];
 
@@ -79,22 +81,23 @@ export function ReviewCardEditor({
     foldersLoading,
     blocked: session.isSubmitting || isUploading,
   });
+  const shortcutsSuspended = useShortcutsDialogOpen();
   const saveBlocked = session.isSubmitting || isUploading || review.blocked;
   const save = form.handleSubmit(async (values) => {
     if (!saveBlocked) await session.handleSubmit(values);
   });
 
+  useEscapeLayer({
+    enabled:
+      !shortcutsSuspended &&
+      !session.discardDialogOpen &&
+      !session.isSubmitting,
+    tier: "mode",
+    onEscape: () => session.handleOpenChange(false),
+  });
+
   const content = (
-    <form
-      inert={session.isSubmitting}
-      id={formId}
-      onSubmit={save}
-      onKeyDown={(event) => {
-        if (event.key !== "Escape" || event.defaultPrevented) return;
-        event.preventDefault();
-        session.handleOpenChange(false);
-      }}
-    >
+    <form inert={session.isSubmitting} id={formId} onSubmit={save}>
       <div className="mb-4 min-w-0">
         <FlashcardFolderField
           form={form}

@@ -135,4 +135,40 @@ describe("ReviewCardEditor", () => {
     expect(onClose).toHaveBeenCalledOnce();
     expect(editFlashcard).not.toHaveBeenCalled();
   });
+
+  it("closes on Escape even when focus is outside the form, but yields to overlays", async () => {
+    const { onClose } = await render();
+
+    const overlay = document.createElement("div");
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("data-state", "open");
+    document.body.append(overlay);
+    try {
+      await act(async () => {
+        document.body.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Escape",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+      expect(onClose).not.toHaveBeenCalled();
+    } finally {
+      overlay.remove();
+    }
+
+    await act(async () => {
+      button("Cancel").focus();
+      button("Cancel").dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });

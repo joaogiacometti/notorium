@@ -77,7 +77,7 @@ export const shortcutRegistry: Shortcut[] = [
     id: "assistant-command-dismiss",
     kind: "keys",
     keys: ["escape"],
-    description: "Dismiss the composer command menu",
+    description: "Dismiss composer menu, then minimize assistant",
     category: ShortcutCategory.StudyAssistant,
   },
   {
@@ -322,14 +322,14 @@ export const shortcutRegistry: Shortcut[] = [
     id: "flashcard-scratchpad-deselect",
     kind: "keys",
     keys: ["escape"],
-    description: "Scratchpad: deselect (before exiting review)",
+    description: "Scratchpad: deselect ink, then close scratchpad",
     category: ShortcutCategory.FlashcardReview,
   },
   {
     id: "flashcard-exit-session",
     kind: "keys",
     keys: ["escape"],
-    description: "Exit review",
+    description: "Close card editor, then exit review",
     category: ShortcutCategory.FlashcardReview,
   },
   {
@@ -365,6 +365,13 @@ export const shortcutRegistry: Shortcut[] = [
     kind: "typed",
     keys: ["Tap right side", "Tap left side"],
     description: "Next or previous page (a screenful when scrolling)",
+    category: ShortcutCategory.BookReader,
+  },
+  {
+    id: "reader-dismiss",
+    kind: "keys",
+    keys: ["escape"],
+    description: "Dismiss selection, close contents, or exit zen mode",
     category: ShortcutCategory.BookReader,
   },
   {
