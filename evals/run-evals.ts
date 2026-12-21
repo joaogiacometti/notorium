@@ -8,6 +8,7 @@
  */
 
 import { describe, it } from "vitest";
+import { DEFAULT_AI_MODEL } from "@/lib/ai/config";
 import { appendTranscript, readTrialCount } from "./transcripts";
 import { takeModelUsage } from "./usage-recorder";
 
@@ -31,7 +32,7 @@ export function runEvals<Case extends EvalCase<Result>, Result>(
   cases: Case[],
   run: (evalCase: Case) => Promise<Result>,
 ): void {
-  const model = process.env.OPENROUTER_MODEL;
+  const model = process.env.OPENROUTER_MODEL?.trim() || DEFAULT_AI_MODEL;
   const trials = Array.from({ length: readTrialCount() }, (_, index) => index);
   const runs = cases.flatMap((evalCase) =>
     trials.map((trial) => ({ evalCase, trial: trial + 1 })),
@@ -52,7 +53,7 @@ export function runEvals<Case extends EvalCase<Result>, Result>(
         appendTranscript(area, {
           runId: process.env.EVAL_RUN_ID ?? "",
           at: new Date().toISOString(),
-          model: model ?? "",
+          model,
           commit: process.env.EVAL_COMMIT ?? "",
           dirty: process.env.EVAL_DIRTY === "true",
           area,

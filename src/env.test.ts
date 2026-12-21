@@ -36,7 +36,6 @@ function setRequiredServerEnv() {
     "postgresql://postgres:postgres@localhost:5432/notorium";
   process.env.BETTER_AUTH_SECRET = "12345678901234567890123456789012";
   process.env.OPENROUTER_API_KEY = "openrouter-key";
-  process.env.OPENROUTER_MODEL = "openrouter/model";
   process.env.BLOB_READ_WRITE_TOKEN = "blob-token";
   process.env.CRON_SECRET = "12345678901234567890123456789012";
 }
@@ -72,12 +71,25 @@ describe("server env", () => {
 
     const { getServerEnv } = await import("@/env");
 
+    expect(getServerEnv().OPENROUTER_MODEL).toBeUndefined();
     expect(getServerEnv().OPENROUTER_REASONING_EFFORT).toBeUndefined();
+  });
+
+  it("treats a blank OPENROUTER_MODEL as unset and keeps a non-empty override", async () => {
+    setRequiredServerEnv();
+    process.env.OPENROUTER_MODEL = "   ";
+
+    let { getServerEnv } = await import("@/env");
+    expect(getServerEnv().OPENROUTER_MODEL).toBeUndefined();
+
+    vi.resetModules();
+    process.env.OPENROUTER_MODEL = "  openrouter/model  ";
+    ({ getServerEnv } = await import("@/env"));
+    expect(getServerEnv().OPENROUTER_MODEL).toBe("openrouter/model");
   });
 
   it.each([
     "OPENROUTER_API_KEY",
-    "OPENROUTER_MODEL",
     "BLOB_READ_WRITE_TOKEN",
     "CRON_SECRET",
   ] as const)("requires %s", async (key) => {

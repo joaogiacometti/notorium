@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { TriageCard } from "@/features/flashcard-triage/contract";
 import type { FlashcardTriageBatch } from "@/features/flashcard-triage/queries";
-import { resolveTriageReport } from "@/features/flashcard-triage/report";
+import {
+  resolveTriageReport,
+  triageReportInputSchema,
+} from "@/features/flashcard-triage/report";
 
 function card(id: string, folderPath = "Networks"): TriageCard {
   return {
@@ -157,5 +160,38 @@ describe("resolveTriageReport", () => {
     );
 
     expect(result.suggestions).toEqual([]);
+  });
+
+  it("accepts suggestions that omit fields meant for other kinds", () => {
+    const parsed = triageReportInputSchema.parse({
+      suggestions: [
+        {
+          kind: "merge",
+          card: "A1",
+          duplicates: ["A2"],
+          reason: "Same recall target.",
+        },
+        {
+          kind: "archive",
+          card: "A3",
+          reason: "Exam-only detail.",
+        },
+      ],
+    });
+
+    const result = resolveTriageReport(parsed, batch);
+    expect(result.suggestions).toEqual([
+      {
+        kind: "merge",
+        keep: card("a1"),
+        duplicates: [card("a2")],
+        reason: "Same recall target.",
+      },
+      {
+        kind: "archive",
+        card: card("a3"),
+        reason: "Exam-only detail.",
+      },
+    ]);
   });
 });

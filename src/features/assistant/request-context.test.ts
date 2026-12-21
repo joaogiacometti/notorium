@@ -117,6 +117,31 @@ describe("assembleAssistantMessages", () => {
     );
   });
 
+  it("reminds to withhold answers during an active quiz unless learning support is off", () => {
+    const quizContext = {
+      kind: "quiz" as const,
+      title: "Tides",
+      phase: "question" as const,
+      partial: false,
+      content: "Question 1 of 2\nWhy twice daily?\n1) Gravity\n2) Wind",
+    };
+    const reminderFor = (bypassLearning: boolean) => {
+      const part = assembleAssistantMessages({
+        messages: conversation,
+        bypassLearning,
+        context: quizContext,
+      })
+        .at(-1)
+        ?.parts.at(-1);
+      return part?.type === "text" ? part.text : "";
+    };
+
+    expect(reminderFor(false)).toContain("material_rules");
+    expect(reminderFor(false)).toContain("$$...$$");
+    expect(reminderFor(false)).not.toContain("quick fact");
+    expect(reminderFor(true)).not.toContain("Follow material_rules");
+  });
+
   it.each([
     { request: "Explain it.", front: "Marés" },
     { request: "Explique isso.", front: "Tides" },

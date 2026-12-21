@@ -78,7 +78,7 @@ const modelQuizSchema = (types: QuestionTypes) =>
                 .string()
                 .optional()
                 .describe(
-                  "Wrong options only: one sentence to a student who picked it, saying what reasoning leads here and why it fails.",
+                  "Required on every wrong option (omit on the correct option): one sentence to a student who picked it, saying what reasoning leads here and why it fails.",
                 ),
             }),
           )

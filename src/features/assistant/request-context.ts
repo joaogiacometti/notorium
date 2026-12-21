@@ -35,12 +35,16 @@ const BYPASS_REMINDER =
   "Unless they ask for depth or the task needs more, stay under about 150 words.";
 // Restates MATH_RULE where the reply starts; without it, some models drift to
 // \(...\) delimiters, which chat does not render.
-const MATH_REMINDER = "Write math with $...$ or $...$ only.";
+const MATH_REMINDER = "Write math with $...$ or $$...$$ only.";
 // Points to the teaching guide where the reply starts, so a lesson loads it.
 const TEACHING_REMINDER =
   "If you are teaching, follow the teaching guide. A quick fact gets only the answer.";
 const LOAD_TEACHING_REMINDER =
   "If the user wants to learn something, is working on a problem, or is answering your question, load the teaching guide and follow it. A quick fact gets only the answer.";
+// Restates the quiz hint constraint where the reply starts, so a direct request
+// for the answer during an active quiz does not override material_rules.
+const QUIZ_QUESTION_REMINDER =
+  "Follow material_rules above: give a conceptual hint only, without revealing or ruling out any answer or option.";
 
 /**
  * Wrap the latest user turn with labeled request context first, the user's
@@ -86,6 +90,9 @@ export function assembleAssistantMessages(
 
 function learningReminder(input: AssistantContextInput): string {
   if (input.bypassLearning) return BYPASS_REMINDER;
+  if (input.context?.kind === "quiz" && input.context.phase === "question") {
+    return QUIZ_QUESTION_REMINDER;
+  }
   return loadedGuides(input.messages).has("teaching")
     ? TEACHING_REMINDER
     : LOAD_TEACHING_REMINDER;

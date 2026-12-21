@@ -27,9 +27,11 @@ export const triageReportInputSchema = z.object({
           ),
         duplicates: z
           .array(z.string())
+          .optional()
           .describe("merge only: refs of the cards to merge into `card`."),
         concept: z
           .string()
+          .optional()
           .describe(
             "rewrite only: the recall target the new card asks, as a short phrase; when splitting, what the new cards each ask.",
           ),
@@ -87,7 +89,7 @@ export function resolveTriageReport(
     if (item.kind === "merge") {
       // Refs resolve to one object per card, so equal cards are the same one.
       const duplicates = uniqueItems(
-        item.duplicates.flatMap((ref) => available(ref) ?? []),
+        (item.duplicates ?? []).flatMap((ref) => available(ref) ?? []),
       ).filter((duplicate) => duplicate.id !== card.id);
       const group = [card, ...duplicates];
       if (
@@ -114,7 +116,7 @@ export function resolveTriageReport(
       continue;
     }
     const concept = clipModelText(
-      item.concept,
+      item.concept ?? "",
       LIMITS.flashcardTriageConceptMaxChars,
     );
     // A rewrite without its concept is dropped, not archived: it may be about

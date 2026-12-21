@@ -96,7 +96,7 @@ export function buildAssistantTools(
     }),
     proposeFlashcardEdits: tool({
       description:
-        "Propose requested front, back, or folder changes to the current flashcard draft, including conversational follow-ups. Target this draft only when the request refers to it. Follow the flashcards guide, loaded first with loadGuide. Send only changed fields in one call for per-field review inside the editor. Acceptance changes the unsaved draft; discarded, skipped, or stale fields remain unapplied.",
+        "Propose requested front, back, or folder changes to the current flashcard draft, including conversational follow-ups. Target this draft only when the request refers to it. Follow the flashcards guide, loaded in an earlier step with loadGuide (not in parallel). Send only changed fields in one call for per-field review inside the editor. Acceptance changes the unsaved draft; discarded, skipped, or stale fields remain unapplied.",
       inputSchema: guardEditSchema(flashcardEditsInputSchema, [
         flashcardsGuideLoaded,
         ...guardsFor(draft, findFlashcardEditProblems),
@@ -105,7 +105,7 @@ export function buildAssistantTools(
     }),
     proposeFlashcards: tool({
       description:
-        "Propose new flashcards. They appear in chat, where the user keeps or leaves out each card, edits it, and creates the ones kept. Use it for every request for new cards, whether from the conversation, open material, or a topic, and to correct cards proposed earlier, whatever editor is open; proposeFlashcardEdits changes only the card open in the editor. Write the cards by the flashcards guide, loaded first with loadGuide. Send every card in one call, with a folder chosen from listFolders. Only created outcomes mean a card was saved; dismissed and skipped cards were not.",
+        "Propose new flashcards. They appear in chat, where the user keeps or leaves out each card, edits it, and creates the ones kept. Use it for every request for new cards, whether from the conversation, open material, or a topic, and to correct cards proposed earlier, whatever editor is open; proposeFlashcardEdits changes only the card open in the editor. Write the cards by the flashcards guide, loaded in an earlier step with loadGuide (not in parallel). Send every card in one call, with a folder chosen from listFolders. Only created outcomes mean a card was saved; dismissed and skipped cards were not.",
       inputSchema: guardEditSchema(flashcardProposalInputSchema, [
         flashcardsGuideLoaded,
         (input) => findFlashcardProposalProblems(input, { review, draft }),

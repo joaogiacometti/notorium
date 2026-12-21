@@ -153,6 +153,6 @@ export const AI_LIMITS = {
   // The review's share of the generation time; a slow review is skipped
   // rather than failing a quiz that already passed its checks.
   quizReviewTimeoutMs: 100_000,
-  // One grade with the low-effort thinking grading always uses.
-  quizGradeMaxOutputTokens: 3000,
+  // One grade with the medium-effort thinking grading uses.
+  quizGradeMaxOutputTokens: 6000,
 } as const;

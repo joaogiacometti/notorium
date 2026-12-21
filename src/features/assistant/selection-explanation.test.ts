@@ -33,8 +33,14 @@ describe("selection explanations", () => {
     expect(JSON.stringify(call.prompt[0])).not.toContain(selection.context);
     expect(call.prompt[1]).toMatchObject({
       role: "user",
-      content: [{ type: "text", text: JSON.stringify(selection) }],
+      content: [
+        {
+          type: "text",
+          text: expect.stringMatching(/^<selection [^>]+>\n.*\n<\/selection>$/),
+        },
+      ],
     });
+    expect(JSON.stringify(call.prompt[1])).toContain(selection.context);
     expect(call.tools ?? []).toEqual([]);
   });
 

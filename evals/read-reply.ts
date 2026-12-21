@@ -85,6 +85,13 @@ export function modelWritten(reply: Reply): string {
 export async function readToolOutput(response: Response): Promise<unknown> {
   const reply = await readReply(response);
   const call = reply.tools.find((each) => each.output !== undefined);
-  if (!call) throw new Error("The model reported nothing");
+  if (!call) {
+    const details = reply.rejectedTools.length
+      ? ` (rejected: ${reply.rejectedTools.map((each) => `${each.toolName}: ${each.error}`).join("; ")})`
+      : reply.text
+        ? ` (text: ${reply.text.slice(0, 200)})`
+        : "";
+    throw new Error(`The model reported nothing${details}`);
+  }
   return call.output;
 }

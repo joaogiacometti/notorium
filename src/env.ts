@@ -12,7 +12,11 @@ const serverEnvSchema = z
     // Set by Vercel on every deployment; only read to block test fixtures there.
     VERCEL: z.string().optional(),
     OPENROUTER_API_KEY: z.string().min(1),
-    OPENROUTER_MODEL: z.string().min(1),
+    OPENROUTER_MODEL: z.preprocess(
+      (value) =>
+        typeof value === "string" && value.trim() === "" ? undefined : value,
+      z.string().trim().min(1).optional(),
+    ),
     OPENROUTER_REASONING_EFFORT: z
       .enum(["none", "minimal", "low", "medium", "high"])
       .optional(),

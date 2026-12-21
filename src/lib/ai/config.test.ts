@@ -8,7 +8,6 @@ vi.mock("@/env", () => ({ getServerEnv: () => serverEnv.current }));
 
 const openRouterEnv = {
   OPENROUTER_API_KEY: "sk-or-v1-test",
-  OPENROUTER_MODEL: "google/gemini-3.1-flash-lite",
 };
 
 describe("resolveAiSettings", () => {
@@ -16,16 +15,24 @@ describe("resolveAiSettings", () => {
     serverEnv.current = { ...openRouterEnv };
   });
 
-  it("turns thinking off by default", async () => {
+  it("defaults to openai/gpt-6-luna and turns thinking off", async () => {
     const { resolveAiSettings } = await import("@/lib/ai/config");
 
-    expect(resolveAiSettings()?.reasoningEffort).toBe("none");
+    expect(resolveAiSettings()).toEqual({
+      model: "openai/gpt-6-luna",
+      apiKey: "sk-or-v1-test",
+      reasoningEffort: "none",
+    });
   });
 
-  it("uses the configured reasoning effort", async () => {
+  it("uses the configured model and reasoning effort overrides", async () => {
+    serverEnv.current.OPENROUTER_MODEL = "anthropic/claude-haiku-5.5";
     serverEnv.current.OPENROUTER_REASONING_EFFORT = "low";
     const { resolveAiSettings } = await import("@/lib/ai/config");
 
-    expect(resolveAiSettings()?.reasoningEffort).toBe("low");
+    expect(resolveAiSettings()).toMatchObject({
+      model: "anthropic/claude-haiku-5.5",
+      reasoningEffort: "low",
+    });
   });
 });

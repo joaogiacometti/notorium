@@ -71,17 +71,44 @@ describe("quiz answer grading", () => {
   });
 
   it.each([
-    { keyPointsMet: [true, true], wrongClaim: false, verdict: "correct" },
-    { keyPointsMet: [true, false], wrongClaim: false, verdict: "partial" },
-    { keyPointsMet: [true, true], wrongClaim: true, verdict: "partial" },
-    { keyPointsMet: [false, false], wrongClaim: false, verdict: "incorrect" },
+    {
+      keyPointJudgments: ["met", "met"],
+      wrongClaim: false,
+      verdict: "correct",
+    },
+    {
+      keyPointJudgments: ["met", "invalid"],
+      wrongClaim: false,
+      verdict: "correct",
+    },
+    {
+      keyPointJudgments: ["met", "unmet"],
+      wrongClaim: false,
+      verdict: "partial",
+    },
+    {
+      keyPointJudgments: ["met", "met"],
+      wrongClaim: true,
+      verdict: "partial",
+    },
+    {
+      keyPointJudgments: ["unmet", "unmet"],
+      wrongClaim: false,
+      verdict: "incorrect",
+    },
+    {
+      keyPointJudgments: ["unmet", "invalid"],
+      wrongClaim: false,
+      verdict: "incorrect",
+    },
     // A judgment left out counts as unmet, never as met.
-    { keyPointsMet: [true], wrongClaim: false, verdict: "partial" },
+    { keyPointJudgments: ["met"], wrongClaim: false, verdict: "partial" },
   ])(
-    "derives $verdict from the per-point judgments $keyPointsMet (wrong claim: $wrongClaim)",
-    async ({ keyPointsMet, wrongClaim, verdict }) => {
+    "derives $verdict from the per-point judgments $keyPointJudgments (wrong claim: $wrongClaim)",
+    async ({ keyPointJudgments, wrongClaim, verdict }) => {
       const chunk = await gradeOutput({
-        keyPointsMet,
+        workedAnswer: "Ice is less dense than liquid water.",
+        keyPointJudgments,
         wrongClaim,
         feedback: "  Think about density.  ",
       });
@@ -95,7 +122,8 @@ describe("quiz answer grading", () => {
 
   it("grades against the saved question, not anything the client sends", async () => {
     const model = createFakeToolCallModel("gradeAnswer", {
-      keyPointsMet: [true, true],
+      workedAnswer: "Ice is less dense than liquid water.",
+      keyPointJudgments: ["met", "met"],
       wrongClaim: false,
       feedback: "Yes.",
     });
