@@ -1,4 +1,3 @@
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { appDescription } from "@/app/app-description";
@@ -57,7 +56,6 @@ export default async function RootLayout({
         >
           {children}
           <Toaster />
-          <SpeedInsights />
         </ThemeProvider>
       </body>
     </html>

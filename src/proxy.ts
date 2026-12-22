@@ -29,7 +29,7 @@ export const config = {
   matcher: [
     {
       // Pages only: not API routes, build assets, or public files.
-      source: "/((?!api/|_next/static|_next/image|_vercel/|.*\\.[^/]+$).*)",
+      source: "/((?!api/|_next/static|_next/image|.*\\.[^/]+$).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },
