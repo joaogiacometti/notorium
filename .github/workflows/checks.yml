@@ -1,10 +1,10 @@
 name: Checks
 
+# No run on main: the ruleset only merges up-to-date PRs, so it would retest the same code.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
