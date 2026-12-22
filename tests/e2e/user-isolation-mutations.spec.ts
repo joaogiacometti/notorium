@@ -28,6 +28,7 @@ import {
 import { testDocument } from "@/test/document";
 import { snapshotIsolationData } from "./support/isolation-data";
 import { expect, test } from "./support/isolation-test";
+import { renameOpenNote } from "./support/notes";
 
 test("note mutations reject foreign records and destinations without changing either user's rows", async ({
   isolation,
@@ -378,8 +379,6 @@ test("a forged note-edit Server Action cannot substitute another user's note or 
     await current.page.goto(
       `/folders/${current.data.folderId}/documents/notes/${current.data.noteId}`,
     );
-    const editor = current.page.locator("#form-edit-note-title");
-    await expect(editor).toBeVisible();
     const actionResponse = Promise.withResolvers<{
       status: number;
       body: string;
@@ -409,7 +408,7 @@ test("a forged note-edit Server Action cannot substitute another user's note or 
       await route.fulfill({ response: upstream });
       actionResponse.resolve({ status: upstream.status(), body: responseBody });
     });
-    await editor.fill(attemptedTitle);
+    await renameOpenNote(current.page, attemptedTitle);
     const response = await actionResponse.promise;
     expect(response.status).toBe(200);
     expect(response.body).toContain('"errorCode":"notes.notFound"');
@@ -424,7 +423,7 @@ test("a forged note-edit Server Action cannot substitute another user's note or 
         ),
       ),
     ).toEqual(before);
-    await editor.fill("Owner authorized rename");
+    await renameOpenNote(current.page, "Owner authorized rename");
     await expect
       .poll(
         async () =>

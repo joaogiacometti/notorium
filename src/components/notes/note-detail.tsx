@@ -3,22 +3,22 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Editor } from "@tiptap/core";
-import { Copy, MoreVertical, Trash2 } from "lucide-react";
+import { Copy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { editNote } from "@/app/actions/notes";
-import { AssistantLauncherButton } from "@/components/assistant/assistant-launcher-button";
 import { AssistantSurfaceHost } from "@/components/assistant/assistant-surface-host";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
 import { buildDocumentContext } from "@/components/assistant/study-context-content";
 import { useActiveNoteEditor } from "@/components/assistant/use-active-note-editor";
 import { useStudyContext } from "@/components/assistant/use-study-context";
 import { DocumentAutosaveFeedback } from "@/components/documents/document-autosave-feedback";
+import { DocumentDetailActions } from "@/components/documents/document-detail-actions";
 import { DocumentTitleReview } from "@/components/documents/document-title-review";
 import { ZenModeToggle } from "@/components/documents/zen-mode-toggle";
-import { DeleteNoteDialog } from "@/components/notes/delete-note-dialog";
+import { ZenTopBar } from "@/components/documents/zen-top-bar";
 import { NoteDocumentReview } from "@/components/notes/note-document-review";
 import {
   NoteLinkedFrom,
@@ -27,16 +27,8 @@ import {
 import { AppPageContainer } from "@/components/shared/app-page-container";
 import { LazyTiptapEditor as TiptapEditor } from "@/components/shared/lazy-tiptap-editor";
 import { PageTopBar } from "@/components/shared/page-top-bar";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import type { NoteEntity } from "@/features/notes/types";
 import { type EditNoteForm, editNoteSchema } from "@/features/notes/validation";
 import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
@@ -80,7 +72,6 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
   const [, startNavTransition] = useTransition();
   const { isZenMode, toggleZenMode } = useZenMode();
   const assistantWorkspace = useAssistantWorkspace();
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const [isImageUploading, setIsImageUploading] = useState(false);
   const [assistantEditor, setAssistantEditor] = useState<Editor | null>(null);
   const lastSavedValuesRef = useRef(getEditValues(note));
@@ -164,37 +155,27 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
         onToggle={toggleZenMode}
         className="size-9"
       />
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-9 shrink-0"
-            aria-label="Open note actions"
-          >
-            <MoreVertical className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => void copyNoteContent("rich")}>
-            <Copy className="size-4" />
-            Copy as rich text
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => void copyNoteContent("plain")}>
-            <Copy className="size-4" />
-            Copy as plain text
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => setDeleteOpen(true)}
-          >
-            <Trash2 className="size-4" />
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <DocumentDetailActions
+        kind="note"
+        document={{ id: note.id, folderId: note.folderId, title: watchedTitle }}
+        // Autosave carries the title too, so a rename goes through the draft
+        // rather than race it.
+        onRename={(title) =>
+          form.setValue("title", title, {
+            shouldDirty: true,
+            shouldValidate: true,
+          })
+        }
+      >
+        <DropdownMenuItem onClick={() => void copyNoteContent("rich")}>
+          <Copy className="size-4" />
+          Copy as rich text
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void copyNoteContent("plain")}>
+          <Copy className="size-4" />
+          Copy as plain text
+        </DropdownMenuItem>
+      </DocumentDetailActions>
     </>
   );
 
@@ -202,11 +183,12 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
     <>
       {!isZenMode ? (
         <PageTopBar
-          breadcrumb={
-            folderName
-              ? { parent: { label: folderName, icon: "folder" } }
-              : undefined
-          }
+          breadcrumb={{
+            parent: folderName
+              ? { label: folderName, icon: "folder" }
+              : undefined,
+            current: { label: watchedTitle },
+          }}
           actions={noteActions}
         />
       ) : null}
@@ -216,21 +198,27 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
           "lg:flex lg:flex-col lg:overflow-hidden",
           isZenMode && assistantWorkspace?.open && "lg:pr-96",
           isZenMode
-            ? "fixed inset-0 z-immersive flex h-svh max-w-none flex-col overflow-hidden bg-background py-4"
-            : "lg:h-[calc(100svh-3.5rem)] lg:pb-6",
+            ? "fixed inset-0 z-immersive flex h-svh max-w-none flex-col overflow-hidden bg-background pt-0 pb-4"
+            : "pt-4 lg:h-[calc(100svh-3.5rem)] lg:pb-6",
         )}
       >
-        {isZenMode ? <AssistantSurfaceHost /> : null}
+        {isZenMode ? (
+          <>
+            <AssistantSurfaceHost />
+            <ZenTopBar
+              title={watchedTitle}
+              actions={noteActions}
+              // The page's own padding already sets it in.
+              className="px-0 sm:px-0 lg:px-0"
+            />
+          </>
+        ) : null}
         <div
           className={cn(
             "flex flex-col gap-6 lg:min-h-0 lg:flex-1",
             isZenMode ? "min-h-0 flex-1" : null,
           )}
         >
-          {/* The title is an editable field, so the page's h1 is hidden. */}
-          <h1 className="sr-only">
-            {watchedTitle || note.title || "Untitled"}
-          </h1>
           <form
             className={cn(
               "min-w-0 space-y-4",
@@ -239,51 +227,14 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
                 : "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:space-y-4",
             )}
           >
-            <div className="flex min-w-0 items-start justify-between gap-2 sm:gap-4">
-              <Controller
-                name="title"
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <div className="min-w-0 flex-1">
-                    <Input
-                      {...field}
-                      id="form-edit-note-title"
-                      aria-label="Note title"
-                      aria-invalid={fieldState.invalid}
-                      className={cn(
-                        "h-10 w-full min-w-0 rounded-md border-0 bg-transparent px-3 shadow-none dark:bg-transparent py-0 text-2xl md:text-2xl leading-10 font-bold tracking-tight hover:bg-muted/50 dark:hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring",
-                        documentReview &&
-                          documentReview.baseline.draft.title !==
-                            documentReview.prepared.title &&
-                          "hidden",
-                      )}
-                      placeholder="Untitled note"
-                    />
-                    {documentReview &&
-                    documentReview.baseline.draft.title !==
-                      documentReview.prepared.title ? (
-                      <DocumentTitleReview
-                        original={documentReview.baseline.draft.title}
-                        replacement={documentReview.prepared.title}
-                      />
-                    ) : null}
-                    {fieldState.invalid ? (
-                      <FieldError
-                        className="mt-2"
-                        errors={[fieldState.error]}
-                      />
-                    ) : null}
-                  </div>
-                )}
+            {documentReview &&
+            documentReview.baseline.draft.title !==
+              documentReview.prepared.title ? (
+              <DocumentTitleReview
+                original={documentReview.baseline.draft.title}
+                replacement={documentReview.prepared.title}
               />
-
-              {isZenMode ? (
-                <div className="flex shrink-0 items-center gap-1">
-                  {noteActions}
-                  <AssistantLauncherButton />
-                </div>
-              ) : null}
-            </div>
+            ) : null}
 
             <Controller
               name="content"
@@ -339,17 +290,6 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
           </form>
           {!isZenMode ? <NoteLinkedFrom connections={connections} /> : null}
         </div>
-
-        <DeleteNoteDialog
-          noteId={note.id}
-          noteTitle={watchedTitle || note.title}
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          onSuccess={() => {
-            setDeleteOpen(false);
-            startNavTransition(() => router.push("/home"));
-          }}
-        />
       </AppPageContainer>
     </>
   );

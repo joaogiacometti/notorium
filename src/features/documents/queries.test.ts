@@ -6,6 +6,8 @@ const getFilesByFolderForUserMock = vi.fn();
 
 const getQuizzesByFolderForUserMock = vi.fn();
 
+const getConceptMapsByFolderForUserMock = vi.fn();
+
 vi.mock("@/features/notes/queries", () => ({
   getNotesByFolderForUser: getNotesByFolderForUserMock,
 }));
@@ -18,11 +20,16 @@ vi.mock("@/features/quizzes/queries", () => ({
   getQuizzesByFolderForUser: getQuizzesByFolderForUserMock,
 }));
 
+vi.mock("@/features/concept-maps/queries", () => ({
+  getConceptMapsByFolderForUser: getConceptMapsByFolderForUserMock,
+}));
+
 describe("document queries", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getFilesByFolderForUserMock.mockResolvedValue([]);
     getQuizzesByFolderForUserMock.mockResolvedValue([]);
+    getConceptMapsByFolderForUserMock.mockResolvedValue([]);
   });
 
   it("lists a folder's notes in recency order", async () => {

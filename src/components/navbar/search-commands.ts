@@ -22,7 +22,8 @@ export type ContextFreeDialog =
   | "flashcard"
   | "note"
   | "file"
-  | "quiz";
+  | "quiz"
+  | "map";
 
 export type SearchCommandAction =
   | { kind: "navigate"; href: string }
@@ -102,6 +103,24 @@ export const searchCommands: SearchCommand[] = [
     ],
     icon: DOCUMENT_KIND_ICONS.quiz,
     action: { kind: "create", dialog: "quiz" },
+  },
+  {
+    id: "create-concept-map",
+    label: "Create concept map",
+    group: "Create",
+    keywords: [
+      "new",
+      "add",
+      "create",
+      "concept",
+      "mind map",
+      "diagram",
+      "graph",
+      "connect",
+      "document",
+    ],
+    icon: DOCUMENT_KIND_ICONS.map,
+    action: { kind: "create", dialog: "map" },
   },
   {
     id: "goto-flashcards",

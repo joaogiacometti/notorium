@@ -8,6 +8,8 @@ with quizzes based on your own material.
 
 - **Collect.** Each account has a private workspace with nested folders.
   Open the app to resume your last document or visit Home to start something new.
+- **Connect.** Draw a concept map: place ideas on a canvas and say how each one
+  relates to the next. Building it yourself, from memory, is the point.
 - **Practice.** Try to recall a card before revealing its answer. Spaced
   repetition schedules the next review. Home shows your review activity
   for the past 7 days or 4 weeks. Quiz attempts are temporary, so practice

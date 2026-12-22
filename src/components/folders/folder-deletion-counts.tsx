@@ -14,6 +14,11 @@ const COUNT_ROWS = [
   { key: "fileCount", label: "Files", icon: DOCUMENT_KIND_ICONS.file },
   { key: "quizCount", label: "Quizzes", icon: DOCUMENT_KIND_ICONS.quiz },
   {
+    key: "conceptMapCount",
+    label: "Concept maps",
+    icon: DOCUMENT_KIND_ICONS.map,
+  },
+  {
     key: "flashcardCount",
     label: "Flashcards",
     icon: CONCEPT_ICONS.flashcards,
@@ -41,8 +46,8 @@ export function FolderDeletionCounts({
     return (
       <div className="space-y-2 text-sm text-muted-foreground">
         <p>
-          Nested folders and all associated notes, quizzes, flashcards, and
-          attachments will also be deleted.
+          Nested folders and all associated notes, quizzes, concept maps,
+          flashcards, and attachments will also be deleted.
         </p>
         <p className="flex items-center gap-2">
           Couldn't load what will be deleted.

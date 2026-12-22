@@ -1,5 +1,3 @@
-import { isReviewSessionPath } from "@/lib/navigation/detail-page-back-link";
-
 export enum ShortcutCategory {
   Global = "global",
   StudyAssistant = "study_assistant",
@@ -7,6 +5,7 @@ export enum ShortcutCategory {
   FlashcardReview = "flashcard_review",
   BookReader = "book_reader",
   Quiz = "quiz",
+  ConceptMap = "concept_map",
 }
 
 /**
@@ -42,6 +41,7 @@ export const shortcutCategorySections: ShortcutCategorySection[] = [
   { category: ShortcutCategory.FlashcardReview, label: "Flashcard review" },
   { category: ShortcutCategory.BookReader, label: "EPUB and PDF reader" },
   { category: ShortcutCategory.Quiz, label: "Quiz" },
+  { category: ShortcutCategory.ConceptMap, label: "Concept map" },
 ];
 
 export const shortcutRegistry: Shortcut[] = [
@@ -409,6 +409,69 @@ export const shortcutRegistry: Shortcut[] = [
     description: "Previous question",
     category: ShortcutCategory.Quiz,
   },
+  {
+    id: "concept-map-select",
+    kind: "keys",
+    keys: ["v"],
+    description: "Select tool: drag a box around concepts",
+    category: ShortcutCategory.ConceptMap,
+  },
+  {
+    id: "concept-map-hand",
+    kind: "keys",
+    keys: ["h"],
+    description: "Hand tool: drag the canvas",
+    category: ShortcutCategory.ConceptMap,
+  },
+  {
+    id: "concept-map-grow",
+    kind: "keys",
+    keys: ["alt+arrowup", "alt+arrowdown", "alt+arrowleft", "alt+arrowright"],
+    description: "Add a linked concept in that direction",
+    category: ShortcutCategory.ConceptMap,
+  },
+  {
+    id: "concept-map-edit",
+    kind: "keys",
+    keys: ["enter"],
+    description: "Select a concept or link, then edit its words",
+    category: ShortcutCategory.ConceptMap,
+  },
+  {
+    id: "concept-map-move",
+    kind: "keys",
+    keys: ["arrowup", "arrowdown", "arrowleft", "arrowright"],
+    description: "Move the selected concepts",
+    category: ShortcutCategory.ConceptMap,
+  },
+  {
+    id: "concept-map-delete",
+    kind: "keys",
+    keys: ["delete", "backspace"],
+    description: "Delete the selection",
+    category: ShortcutCategory.ConceptMap,
+  },
+  {
+    id: "concept-map-undo",
+    kind: "keys",
+    keys: ["cmd+z", "ctrl+z"],
+    description: "Undo",
+    category: ShortcutCategory.ConceptMap,
+  },
+  {
+    id: "concept-map-redo",
+    kind: "keys",
+    keys: ["cmd+shift+z", "ctrl+shift+z"],
+    description: "Redo",
+    category: ShortcutCategory.ConceptMap,
+  },
+  {
+    id: "concept-map-dismiss",
+    kind: "keys",
+    keys: ["escape"],
+    description: "Cancel editing or linking, deselect, or exit zen mode",
+    category: ShortcutCategory.ConceptMap,
+  },
 ];
 
 export function getShortcutById(id: string): Shortcut | undefined {
@@ -417,31 +480,4 @@ export function getShortcutById(id: string): Shortcut | undefined {
 
 export function getShortcutsByCategory(category: ShortcutCategory): Shortcut[] {
   return shortcutRegistry.filter((shortcut) => shortcut.category === category);
-}
-
-/**
- * Categories whose shortcuts can fire on the given route, so the help dialog
- * can emphasize what is usable on the current page. Global always applies.
- *
- * @example
- * getActiveShortcutCategories("/review"); // [Global, FlashcardReview]
- */
-export function getActiveShortcutCategories(
-  pathname: string,
-): ShortcutCategory[] {
-  const active = [ShortcutCategory.Global];
-  if (pathname.includes("/documents/notes/")) {
-    active.push(ShortcutCategory.NotesEditor);
-  }
-  if (isReviewSessionPath(pathname)) {
-    active.push(ShortcutCategory.FlashcardReview);
-  }
-  // Files share one route; the EPUB-only keys simply do nothing in a PDF.
-  if (pathname.includes("/documents/files/")) {
-    active.push(ShortcutCategory.BookReader);
-  }
-  if (pathname.includes("/documents/quizzes/")) {
-    active.push(ShortcutCategory.Quiz);
-  }
-  return active;
 }

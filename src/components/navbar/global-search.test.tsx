@@ -20,7 +20,13 @@ type ReactActEnvironmentGlobal = typeof globalThis & {
 };
 
 class FakeSearchApi {
-  matches: SearchData = { notes: [], files: [], quizzes: [], flashcards: [] };
+  matches: SearchData = {
+    notes: [],
+    files: [],
+    quizzes: [],
+    conceptMaps: [],
+    flashcards: [],
+  };
   searchedQueries: string[] = [];
   /** When true, searches never settle, simulating a slow server. */
   holdSearches = false;
@@ -198,6 +204,7 @@ describe("GlobalSearch", () => {
       notes: [note("n1", "Cell cycle")],
       files: [],
       quizzes: [],
+      conceptMaps: [],
       flashcards: [flashcard("f1", "Cell membrane")],
     };
     await renderSearch();
@@ -215,6 +222,7 @@ describe("GlobalSearch", () => {
       notes: [],
       files: [],
       quizzes: [],
+      conceptMaps: [],
       flashcards: [
         flashcard(
           "f1",
@@ -251,6 +259,7 @@ describe("GlobalSearch", () => {
       notes: [note("n1", "Folder notes")],
       files: [],
       quizzes: [],
+      conceptMaps: [],
       flashcards: [],
     };
     await renderSearch();
@@ -277,6 +286,7 @@ describe("GlobalSearch", () => {
       notes: [note("n1", "Cell cycle")],
       files: [],
       quizzes: [],
+      conceptMaps: [],
       flashcards: [],
     };
     await renderSearch();
@@ -296,7 +306,7 @@ describe("GlobalSearch", () => {
     await typeQuery("zzzz");
 
     expect(document.body.textContent).toContain(
-      "No matching commands, notes, files, quizzes, or flashcards.",
+      "No matching commands, notes, files, quizzes, concept maps, or flashcards.",
     );
     const clear = Array.from(document.querySelectorAll("button")).find(
       (button) => button.textContent === "Clear search",
@@ -322,6 +332,7 @@ describe("GlobalSearch", () => {
       notes: [note("n1", "Cell cycle")],
       files: [],
       quizzes: [],
+      conceptMaps: [],
       flashcards: [],
     };
     const retry = Array.from(document.querySelectorAll("button")).find(
@@ -344,6 +355,7 @@ describe("GlobalSearch", () => {
       notes: [note("n1", "Cell cycle")],
       files: [],
       quizzes: [],
+      conceptMaps: [],
       flashcards: [],
     };
     await renderSearch();
@@ -359,6 +371,7 @@ describe("GlobalSearch", () => {
       notes: [],
       files: [searchFile("p1", "Cell biology textbook")],
       quizzes: [],
+      conceptMaps: [],
       flashcards: [],
     };
     await renderSearch();
@@ -378,6 +391,7 @@ describe("GlobalSearch", () => {
         searchFile("e1", "Cell book", "epub"),
       ],
       quizzes: [],
+      conceptMaps: [],
       flashcards: [],
     };
     await renderSearch();

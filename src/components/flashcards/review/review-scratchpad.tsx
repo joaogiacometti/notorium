@@ -28,17 +28,12 @@ import type {
   ScratchpadTool,
 } from "@/components/flashcards/review/use-review-scratchpad";
 import { useScratchpadInput } from "@/components/flashcards/review/use-scratchpad-input";
-import { moveToolbarFocus } from "@/components/shared/toolbar-focus";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { shortcutLabel } from "@/lib/shortcuts/format";
-import { useIsMac } from "@/lib/shortcuts/use-is-mac";
+  ToolbarButton,
+  ToolbarDivider,
+} from "@/components/shared/toolbar-button";
+import { moveToolbarFocus } from "@/components/shared/toolbar-focus";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 interface ReviewScratchpadProps {
@@ -125,7 +120,8 @@ export function ReviewScratchpad({
         >
           <TooltipProvider delayDuration={500}>
             {tools.map(({ tool, icon, label }) => (
-              <ToolButton
+              <ToolbarButton
+                className="rounded-full"
                 key={tool}
                 icon={icon}
                 label={label}
@@ -135,14 +131,16 @@ export function ReviewScratchpad({
               />
             ))}
             <ToolbarDivider />
-            <ToolButton
+            <ToolbarButton
+              className="rounded-full"
               icon={Undo2}
               label="Undo ink"
               shortcutId="flashcard-scratchpad-undo"
               disabled={ink.past.length === 0}
               onClick={() => setInk(undoInk)}
             />
-            <ToolButton
+            <ToolbarButton
+              className="rounded-full"
               icon={Redo2}
               label="Redo ink"
               shortcutId="flashcard-scratchpad-redo"
@@ -150,7 +148,8 @@ export function ReviewScratchpad({
               onClick={() => setInk(redoInk)}
             />
             {/* With a selection, the bin deletes just that (touch has no Delete key). */}
-            <ToolButton
+            <ToolbarButton
+              className="rounded-full"
               icon={Trash2}
               label={hasSelection ? "Delete selection" : "Clear ink"}
               shortcutId={
@@ -162,7 +161,8 @@ export function ReviewScratchpad({
               onClick={() => setInk(hasSelection ? deleteSelection : clearInk)}
             />
             <ToolbarDivider />
-            <ToolButton
+            <ToolbarButton
+              className="rounded-full"
               icon={X}
               label="Close scratchpad"
               shortcutId="flashcard-scratchpad-toggle"
@@ -191,60 +191,5 @@ function InkPath({
         erasing && "opacity-25",
       )}
     />
-  );
-}
-
-function ToolbarDivider() {
-  return (
-    <Separator
-      orientation="vertical"
-      className="mx-0.5 data-[orientation=vertical]:h-5"
-    />
-  );
-}
-
-interface ToolButtonProps {
-  icon: LucideIcon;
-  label: string;
-  shortcutId: string;
-  pressed?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-}
-
-function ToolButton({
-  icon: Icon,
-  label,
-  shortcutId,
-  pressed,
-  disabled = false,
-  onClick,
-}: Readonly<ToolButtonProps>) {
-  const isMac = useIsMac();
-  const shortcut = shortcutLabel(shortcutId, isMac);
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant={pressed ? "secondary" : "ghost"}
-          size="icon"
-          className={cn(
-            "rounded-full",
-            pressed === false && "text-muted-foreground hover:text-foreground",
-          )}
-          aria-label={label}
-          aria-pressed={pressed}
-          disabled={disabled}
-          onClick={onClick}
-        >
-          <Icon className="size-4" />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>
-        {shortcut ? `${label} (${shortcut})` : label}
-      </TooltipContent>
-    </Tooltip>
   );
 }

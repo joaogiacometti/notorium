@@ -1,5 +1,6 @@
 "use client";
 
+import { CreateConceptMapDialog } from "@/components/concept-maps/create-concept-map-dialog";
 import { AddFileDialog } from "@/components/files/add-file-dialog";
 import { CreateFlashcardDialog } from "@/components/flashcards/dialogs/create-flashcard-dialog";
 import { CreateFolderDialog } from "@/components/folders/create-folder-dialog";
@@ -80,6 +81,21 @@ export function SearchCreateDialogs({
         folders={folders}
         open={activeDialog === "quiz"}
         onClose={onClose}
+      />
+      <CreateConceptMapDialog
+        folderId={folderId ?? undefined}
+        folders={folders}
+        open={activeDialog === "map"}
+        onOpenChange={handleOpenChange}
+        onSuccess={(id, createdFolderId) =>
+          onNavigate(
+            getDocumentDetailHref({
+              kind: "map",
+              folderId: createdFolderId,
+              id,
+            }),
+          )
+        }
       />
     </>
   );

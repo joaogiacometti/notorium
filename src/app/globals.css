@@ -3,6 +3,9 @@
  * --intent-* variables below. Design conventions live in DESIGN.md.
  */
 
+/* The concept map editor loads React Flow's layer later; it still ranks here. */
+@layer theme, base, xyflow, components, utilities;
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "katex/dist/katex.min.css";
@@ -404,10 +407,41 @@ html[data-review-exit] [data-review-card] {
   html:has([data-review-session]) {
     --toast-inset-bottom: 4.75rem;
   }
+
+  /* The dock of a concept map. */
+  html:has([data-concept-map]) {
+    --toast-inset-bottom: 3.75rem;
+  }
 }
 
 html[data-quiz-step] [data-quiz-question] {
   view-transition-name: quiz-question;
+}
+
+/* Selected concepts show it themselves, and React Flow's box over them would
+   take their clicks. */
+[data-concept-map] .react-flow__nodesselection-rect {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-concept-map] .react-flow__pane.selection,
+[data-concept-map] .react-flow__pane.selection::before {
+  cursor: default;
+}
+
+/* React Flow asks for its credit to stay visible; it only takes our colors. */
+[data-concept-map] .react-flow__attribution {
+  --xy-attribution-background-color: transparent;
+  padding: 0.25rem 0.5rem;
+}
+
+[data-concept-map] .react-flow__attribution a {
+  color: var(--muted-foreground);
+}
+
+html[data-map-step] [data-concept-map] {
+  view-transition-name: concept-map;
 }
 
 /* View motions (see view-motion.ts) capture only their named element: the
@@ -513,6 +547,37 @@ html[data-quiz-step]::view-transition-group(quiz-question) {
 
   .quiz-option-wrong {
     animation: quiz-option-shake 360ms ease-in-out;
+  }
+
+  /* The browser's own cross-fade: what stays the same holds still. */
+  html[data-map-step]::view-transition-group(concept-map),
+  html[data-map-step]::view-transition-old(concept-map),
+  html[data-map-step]::view-transition-new(concept-map) {
+    animation-duration: 180ms;
+  }
+
+  /* A new concept springs up, and its link draws itself toward it. */
+  .concept-pop {
+    animation: concept-pop 200ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  .concept-link-draw {
+    stroke-dasharray: 1;
+    animation: concept-link-draw 200ms ease-out;
+  }
+
+  @keyframes concept-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+
+  @keyframes concept-link-draw {
+    from {
+      opacity: 0;
+      stroke-dashoffset: 1;
+    }
   }
 
   @keyframes quiz-option-pop {

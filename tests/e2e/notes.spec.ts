@@ -22,6 +22,7 @@ import {
   expandFolderSidebarRow,
   openFolderInSidebar,
 } from "./support/folders";
+import { renameOpenNote } from "./support/notes";
 
 function escapeRegex(value: string) {
   return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
@@ -55,7 +56,9 @@ async function openNoteDetailByTitle(page: Page, noteTitle: string) {
   await Promise.all([page.waitForURL(noteUrlPattern), noteLink.click()]);
   await expect(page).toHaveURL(noteUrlPattern);
 
-  await expect(page.locator("#form-edit-note-title")).toHaveValue(noteTitle);
+  await expect(
+    page.getByRole("heading", { level: 1, name: noteTitle, exact: true }),
+  ).toBeVisible();
 }
 
 async function openNoteActions(page: Page) {
@@ -80,7 +83,9 @@ async function createSidebarNote(
   await createDialog.locator("#form-create-note-title-input").fill(title);
   await createDialog.getByRole("button", { name: "Create note" }).click();
   await expect(createDialog).toHaveCount(0);
-  await expect(page.locator("#form-edit-note-title")).toHaveValue(title);
+  await expect(
+    page.getByRole("heading", { level: 1, name: title, exact: true }),
+  ).toBeVisible();
 }
 
 test("can create and open a note", async ({ page, e2eUser }) => {
@@ -99,7 +104,9 @@ test("can create and open a note", async ({ page, e2eUser }) => {
     await createNoteFromDialog(page, noteTitle);
 
     await expect(page).toHaveURL(/\/folders\/.+\/documents\/notes\/.+$/);
-    await expect(page.locator("#form-edit-note-title")).toHaveValue(noteTitle);
+    await expect(
+      page.getByRole("heading", { level: 1, name: noteTitle, exact: true }),
+    ).toBeVisible();
     await page.locator("#form-edit-note-content").click();
     await page.keyboard.type(noteContent);
     await expect(page.getByText(noteContent)).toBeVisible();
@@ -131,7 +138,9 @@ test("reopens the last opened note from the root route", async ({
     await expectNoDocumentOpen(page);
 
     await page.goto(getNoteDetailHref(createdFolder.id, note.id));
-    await expect(page.locator("#form-edit-note-title")).toHaveValue(noteTitle);
+    await expect(
+      page.getByRole("heading", { level: 1, name: noteTitle, exact: true }),
+    ).toBeVisible();
     // The cookie is saved by a Server Action the page doesn't wait for.
     await expect
       .poll(async () =>
@@ -147,7 +156,9 @@ test("reopens the last opened note from the root route", async ({
     await page.getByRole("link", { name: "Home", exact: true }).click();
     await expect(page).toHaveURL(/\/home$/);
     await page.getByRole("link", { name: "Reopen document" }).click();
-    await expect(page.locator("#form-edit-note-title")).toHaveValue(noteTitle);
+    await expect(
+      page.getByRole("heading", { level: 1, name: noteTitle, exact: true }),
+    ).toBeVisible();
 
     await page.goto("/");
     await expect(page).toHaveURL(
@@ -183,7 +194,7 @@ test("can edit a note", async ({ page, e2eUser }) => {
     await expandFolderSidebarRow(page, folderName);
     await openNoteDetailByTitle(page, initialTitle);
 
-    await page.locator("#form-edit-note-title").fill(updatedTitle);
+    await renameOpenNote(page, updatedTitle);
     await expect
       .poll(async () => {
         const editedNote = await getNoteById(user.userId, createdNote.id);
@@ -202,9 +213,9 @@ test("can edit a note", async ({ page, e2eUser }) => {
       .toContain(updatedContent);
 
     await page.reload();
-    await expect(page.locator("#form-edit-note-title")).toHaveValue(
-      updatedTitle,
-    );
+    await expect(
+      page.getByRole("heading", { level: 1, name: updatedTitle, exact: true }),
+    ).toBeVisible();
     await expect(page.getByText(updatedContent)).toBeVisible();
   } finally {
     await clearUserFoldersByNames(user.userId, [folderName]);
@@ -319,7 +330,7 @@ test("links notes with [[, follows the link, and tracks backlinks and renames", 
       linkedFrom.getByRole("link", { name: sourceTitle }),
     ).toBeVisible();
 
-    await page.locator("#form-edit-note-title").fill(renamedTitle);
+    await renameOpenNote(page, renamedTitle);
     await expect
       .poll(async () => (await getNoteById(e2eUser.userId, target.id))?.title)
       .toBe(renamedTitle);

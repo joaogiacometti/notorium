@@ -1,5 +1,4 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +8,7 @@ import { testDocument, testDocumentHtml } from "@/test/document";
 
 const {
   copyNoteContentMock,
+  deleteNoteMock,
   editNoteMock,
   pushMock,
   refreshMock,
@@ -17,6 +17,7 @@ const {
   toastSuccessMock,
 } = vi.hoisted(() => ({
   copyNoteContentMock: vi.fn(),
+  deleteNoteMock: vi.fn(),
   editNoteMock: vi.fn(),
   pushMock: vi.fn(),
   refreshMock: vi.fn(),
@@ -38,29 +39,11 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/app/actions/notes", () => ({
   editNote: editNoteMock,
+  deleteNote: deleteNoteMock,
 }));
-
-vi.mock("@/components/notes/delete-note-dialog", () => ({
-  DeleteNoteDialog: ({
-    noteId,
-    noteTitle,
-    open,
-    onSuccess,
-  }: {
-    noteId: string;
-    noteTitle: string;
-    open: boolean;
-    onSuccess?: () => void;
-  }) =>
-    open ? (
-      <div data-note-id={noteId} data-testid="delete-note-dialog">
-        {noteTitle}
-        <button type="button" onClick={onSuccess}>
-          Confirm mocked delete
-        </button>
-      </div>
-    ) : null,
-}));
+vi.mock("@/app/actions/concept-maps", () => ({}));
+vi.mock("@/app/actions/files", () => ({}));
+vi.mock("@/app/actions/quizzes", () => ({}));
 
 vi.mock("@/components/shared/lazy-tiptap-editor", () => ({
   LazyTiptapEditor: ({
@@ -77,37 +60,6 @@ vi.mock("@/components/shared/lazy-tiptap-editor", () => ({
       onChange={(event) => onChange(testDocument(event.currentTarget.value))}
     />
   ),
-}));
-
-vi.mock("@/components/ui/dropdown-menu", () => ({
-  DropdownMenu: ({ children }: { children: ReactNode }) => children,
-  DropdownMenuTrigger: ({ children }: { children: ReactNode }) => children,
-  DropdownMenuContent: ({ children }: { children: ReactNode }) => (
-    <div>{children}</div>
-  ),
-  DropdownMenuItem: ({
-    children,
-    disabled,
-    onClick,
-    onSelect,
-    title,
-  }: {
-    children: ReactNode;
-    disabled?: boolean;
-    onClick?: () => void;
-    onSelect?: () => void;
-    title?: string;
-  }) => (
-    <button
-      type="button"
-      onClick={onClick ?? onSelect}
-      disabled={disabled}
-      title={title}
-    >
-      {children}
-    </button>
-  ),
-  DropdownMenuSeparator: () => <hr />,
 }));
 
 vi.mock("@/lib/clipboard/note-content", () => ({
@@ -153,8 +105,43 @@ function findButton(container: HTMLElement, text: string) {
   );
 }
 
-function getTitleInput(container: HTMLElement) {
-  return container.querySelector<HTMLInputElement>("#form-edit-note-title");
+function getTitle(container: HTMLElement) {
+  return container.querySelector("h1")?.textContent;
+}
+
+/** Opens the note's menu; its items and dialogs render outside the container. */
+async function openMenu(container: HTMLElement) {
+  await act(async () => {
+    container
+      .querySelector('button[aria-label="Open note actions"]')
+      ?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+  });
+}
+
+async function chooseMenuItem(container: HTMLElement, label: string) {
+  await openMenu(container);
+  await act(async () => {
+    [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+      .find((item) => item.textContent === label)
+      ?.click();
+  });
+  await act(async () => vi.advanceTimersByTimeAsync(50));
+}
+
+async function rename(container: HTMLElement, title: string) {
+  await chooseMenuItem(container, "Rename");
+  await act(async () =>
+    changeFormControlValue(
+      document.querySelector<HTMLInputElement>('[role="dialog"] input'),
+      title,
+    ),
+  );
+  await act(async () => {
+    findButton(document.body, "Save title")?.click();
+    await vi.advanceTimersByTimeAsync(0);
+  });
 }
 
 function getContentInput(container: HTMLElement) {
@@ -211,37 +198,17 @@ describe("NoteDetail", () => {
     vi.clearAllMocks();
   });
 
-  it("renders editable title and content without an edit action", async () => {
+  it("titles the page in the top bar, beside its folder and menu", async () => {
     await act(async () => {
       renderNoteDetail(root);
     });
 
-    const titleInput = getTitleInput(container);
-
-    expect(titleInput?.value).toBe(note.title);
-    expect(titleInput?.getAttribute("aria-label")).toBe("Note title");
+    expect(getTitle(container)).toBe(note.title);
+    const nav = container.querySelector('nav[aria-label="Breadcrumb"]');
+    expect(nav?.textContent).toBe(`Folder 1${note.title}`);
     expect(getContentInput(container)?.value).toBe(
       testDocumentHtml(note.content),
     );
-    expect(
-      container.querySelector('button[aria-label="Open note actions"]'),
-    ).toBeTruthy();
-  });
-
-  it("places note actions in the top bar and avoids repeating the title in the breadcrumb", async () => {
-    await act(async () => {
-      renderNoteDetail(root);
-    });
-
-    const nav = container.querySelector('nav[aria-label="Breadcrumb"]');
-    expect(nav?.textContent).toBe("Folder 1");
-    expect(nav?.textContent).not.toContain(note.title);
-
-    const actionsButton = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Open note actions"]',
-    );
-    expect(actionsButton).toBeTruthy();
-    expect(nav?.parentElement?.contains(actionsButton ?? null)).toBe(true);
   });
 
   it("does not show idle auto-save status", async () => {
@@ -252,19 +219,20 @@ describe("NoteDetail", () => {
     expect(container.textContent).not.toContain("Auto-save enabled");
   });
 
-  it("autosaves title and content edits", async () => {
+  it("autosaves a rename together with unsaved content", async () => {
     await act(async () => {
       renderNoteDetail(root);
     });
 
     await act(async () => {
-      changeFormControlValue(getTitleInput(container), "Updated note");
       changeFormControlValue(getContentInput(container), "Updated content");
     });
+    await rename(container, "Updated note");
+    expect(getTitle(container)).toBe("Updated note");
 
     await waitForAutosave();
 
-    expect(editNoteMock).toHaveBeenCalledWith({
+    expect(editNoteMock).toHaveBeenLastCalledWith({
       id: note.id,
       title: "Updated note",
       content: testDocument("Updated content"),
@@ -291,22 +259,13 @@ describe("NoteDetail", () => {
     expect(findButton(container, "Retry save")).toBeUndefined();
   });
 
-  it("shows an invalid title without a retry and clears it once the title is valid", async () => {
+  it("refuses to rename a note to nothing", async () => {
     await act(async () => renderNoteDetail(root));
-    await act(async () => changeFormControlValue(getTitleInput(container), ""));
+    await rename(container, "");
     await waitForAutosave();
-    expect(container.textContent).toContain("Title is required.");
-    expect(findButton(container, "Retry save")).toBeUndefined();
-    expect(container.textContent).toContain("Not saved");
-
-    await act(async () =>
-      changeFormControlValue(getTitleInput(container), "Restored title"),
-    );
-
-    expect(container.textContent).not.toContain("Title is required.");
-    expect(getTitleInput(container)?.getAttribute("aria-invalid")).toBe(
-      "false",
-    );
+    expect(document.body.textContent).toContain("Title is required.");
+    expect(getTitle(container)).toBe(note.title);
+    expect(editNoteMock).not.toHaveBeenCalled();
   });
 
   it("keeps newer local content when saved note props refresh", async () => {
@@ -339,17 +298,19 @@ describe("NoteDetail", () => {
     expect(getContentInput(container)?.value).toBe("<p>Newer local draft</p>");
   });
 
-  it("offers document actions without dedicated flashcard generation", async () => {
+  it("offers the note's actions in its menu", async () => {
     await act(async () => {
       renderNoteDetail(root);
     });
+    await openMenu(container);
 
-    expect(findButton(container, "Generate flashcards")).toBeUndefined();
-    // The title is edited inline, so the header menu has no Edit action.
-    expect(findButton(container, "Edit")).toBeUndefined();
-    for (const label of ["Copy as rich text", "Copy as plain text", "Delete"]) {
-      expect(findButton(container, label)).toBeDefined();
-    }
+    const items = [...document.querySelectorAll('[role="menuitem"]')];
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Rename",
+      "Copy as rich text",
+      "Copy as plain text",
+      "Delete",
+    ]);
   });
 
   it("copies note content as rich text", async () => {
@@ -357,9 +318,7 @@ describe("NoteDetail", () => {
       renderNoteDetail(root);
     });
 
-    await act(async () => {
-      findButton(container, "Copy as rich text")?.click();
-    });
+    await chooseMenuItem(container, "Copy as rich text");
 
     expect(copyNoteContentMock).toHaveBeenCalledWith(note.content, "rich");
     expect(toastSuccessMock).toHaveBeenCalledWith("Note copied.");
@@ -370,9 +329,7 @@ describe("NoteDetail", () => {
       renderNoteDetail(root);
     });
 
-    await act(async () => {
-      findButton(container, "Copy as plain text")?.click();
-    });
+    await chooseMenuItem(container, "Copy as plain text");
 
     expect(copyNoteContentMock).toHaveBeenCalledWith(note.content, "plain");
     expect(toastSuccessMock).toHaveBeenCalledWith("Note copied.");
@@ -385,47 +342,27 @@ describe("NoteDetail", () => {
       renderNoteDetail(root);
     });
 
-    await act(async () => {
-      findButton(container, "Copy as rich text")?.click();
-    });
+    await chooseMenuItem(container, "Copy as rich text");
 
     expect(toastErrorMock).toHaveBeenCalledWith("Could not copy note.");
     expect(toastSuccessMock).not.toHaveBeenCalled();
   });
 
-  it("opens the delete dialog from the note actions menu", async () => {
+  it("returns home after the note is deleted", async () => {
+    deleteNoteMock.mockResolvedValue({ success: true });
     await act(async () => {
       renderNoteDetail(root);
     });
-
-    const deleteButtons = Array.from(
-      container.querySelectorAll("button"),
-    ).filter((button) => button.textContent?.includes("Delete"));
-
+    await chooseMenuItem(container, "Delete");
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      note.title,
+    );
     await act(async () => {
-      deleteButtons.at(-1)?.click();
+      findButton(document.body, "Delete")?.click();
+      await vi.advanceTimersByTimeAsync(0);
     });
 
-    expect(
-      container.querySelector('[data-testid="delete-note-dialog"]'),
-    ).toBeTruthy();
-  });
-
-  it("returns home after the document deletion succeeds", async () => {
-    await act(async () => {
-      renderNoteDetail(root);
-    });
-    const deleteButtons = Array.from(
-      container.querySelectorAll("button"),
-    ).filter((button) => button.textContent?.includes("Delete"));
-    await act(async () => {
-      deleteButtons.at(-1)?.click();
-    });
-
-    await act(async () => {
-      findButton(container, "Confirm mocked delete")?.click();
-    });
-
+    expect(deleteNoteMock).toHaveBeenCalledWith({ id: note.id });
     expect(pushMock).toHaveBeenCalledWith("/home");
   });
 
@@ -448,7 +385,7 @@ describe("NoteDetail", () => {
     expect(
       container.querySelector('button[aria-label="Exit zen mode"]'),
     ).toBeTruthy();
-    expect(getTitleInput(container)).toBeTruthy();
+    expect(getTitle(container)).toBe(note.title);
     expect(getContentInput(container)).toBeTruthy();
   });
 

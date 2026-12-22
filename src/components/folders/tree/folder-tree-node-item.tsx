@@ -44,6 +44,7 @@ interface FolderTreeNodeItemProps {
   onCreateNote: (folderId: string) => void;
   onAddFile: (folderId: string) => void;
   onCreateQuiz: (folderId: string) => void;
+  onCreateMap: (folderId: string) => void;
   onCreateFlashcard: (folderId: string) => void;
   onEdit: (folder: FolderEditTarget) => void;
   onDelete: (folder: FolderDeleteTarget) => void;
@@ -70,6 +71,7 @@ export function FolderTreeNodeItem(props: Readonly<FolderTreeNodeItemProps>) {
     onCreateNote,
     onAddFile,
     onCreateQuiz,
+    onCreateMap,
     onCreateFlashcard,
     onEdit,
     onDelete,
@@ -141,6 +143,7 @@ export function FolderTreeNodeItem(props: Readonly<FolderTreeNodeItemProps>) {
           onCreateNote={onCreateNote}
           onAddFile={onAddFile}
           onCreateQuiz={onCreateQuiz}
+          onCreateMap={onCreateMap}
           onCreateFlashcard={onCreateFlashcard}
           onEdit={onEdit}
           onDelete={onDelete}

@@ -76,6 +76,7 @@ function renderNode(node: FolderTreeNode, options: RenderNodeOptions = {}) {
         onCreateNote={noop}
         onAddFile={noop}
         onCreateQuiz={noop}
+        onCreateMap={noop}
         onCreateFlashcard={noop}
         onEdit={noop}
         onDelete={noop}

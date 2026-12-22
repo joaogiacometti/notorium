@@ -161,7 +161,7 @@ describe("DeleteFolderDialog", () => {
     await renderFolderDialog(root, queryClient);
 
     expect(container.textContent).toContain(
-      "Nested folders and all associated notes, quizzes, flashcards, and attachments will also be deleted.",
+      "Nested folders and all associated notes, quizzes, concept maps, flashcards, and attachments will also be deleted.",
     );
     expect(container.textContent).toContain(
       "Couldn't load what will be deleted.",
@@ -187,6 +187,7 @@ const emptySummary = {
   noteCount: 0,
   fileCount: 0,
   quizCount: 0,
+  conceptMapCount: 0,
   flashcardCount: 0,
 };
 

@@ -49,6 +49,14 @@ export const LIMITS = {
   quizWrittenAnswerMaxChars: 3000,
   quizGradeFeedbackMaxChars: 1500,
 
+  conceptMapTitleMax: 200,
+  // Far more than one readable map holds; bounds each autosave's body.
+  conceptsPerMapMax: 200,
+  conceptLinksPerMapMax: 400,
+  conceptTextMax: 200,
+  conceptLinkLabelMax: 80,
+  conceptMapCoordinateMax: 100_000,
+
   flashcardFrontMax: 1000,
   flashcardBackMax: 4000,
   // Ids per GET /api/flashcards/contents request. 100 UUIDs keep the query

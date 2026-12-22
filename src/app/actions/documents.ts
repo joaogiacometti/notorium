@@ -1,5 +1,6 @@
 "use server";
 
+import { moveConceptMapForUser } from "@/features/concept-maps/mutations";
 import type {
   DocumentKind,
   MoveDocumentMutationInput,
@@ -19,6 +20,7 @@ const MOVE_DOCUMENT_BY_KIND = {
   note: moveNoteForUser,
   file: moveFileForUser,
   quiz: moveQuizForUser,
+  map: moveConceptMapForUser,
 } satisfies Record<
   DocumentKind,
   (
@@ -28,7 +30,7 @@ const MOVE_DOCUMENT_BY_KIND = {
 >;
 
 /**
- * Moves a note, file, or quiz to another folder (tree drag-and-drop). Revalidates the origin and
+ * Moves a note, file, quiz, or concept map to another folder (tree drag-and-drop). Revalidates the origin and
  * destination folder so each sidebar branch reflects the change.
  *
  * @example moveDocument({ kind: "note", id, folderId: targetId })

@@ -1,5 +1,9 @@
 import type { StudyContext } from "@/features/assistant/study-context";
 import { STUDY_CONTEXT_MAX_CHARS } from "@/features/assistant/study-context";
+import {
+  type ConceptMapContent,
+  conceptMapText,
+} from "@/features/concept-maps/contract";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { documentToModelMarkdown } from "@/lib/editor/document-markdown";
 
@@ -15,6 +19,24 @@ export function buildDocumentContext(
   const text = documentToModelMarkdown(content);
   return {
     kind,
+    title,
+    folderPath,
+    content: text.slice(0, STUDY_CONTEXT_MAX_CHARS),
+    partial: text.length > STUDY_CONTEXT_MAX_CHARS,
+  };
+}
+
+/** Build a bounded snapshot of a concept map's links and ideas.
+ * @example buildConceptMapContext(title, folderPath, content);
+ */
+export function buildConceptMapContext(
+  title: string,
+  folderPath: string,
+  content: ConceptMapContent,
+): Extract<StudyContext, { kind: "concept-map" }> {
+  const text = conceptMapText(content);
+  return {
+    kind: "concept-map",
     title,
     folderPath,
     content: text.slice(0, STUDY_CONTEXT_MAX_CHARS),

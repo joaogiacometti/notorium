@@ -306,6 +306,9 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
                 onCreateQuiz={(folderId) =>
                   setCreateDocumentTarget({ kind: "quiz", folderId })
                 }
+                onCreateMap={(folderId) =>
+                  setCreateDocumentTarget({ kind: "map", folderId })
+                }
                 onCreateFlashcard={openCreateFlashcard}
                 onEdit={setEditTarget}
                 onDelete={setDeleteTarget}

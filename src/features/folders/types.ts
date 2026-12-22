@@ -9,6 +9,7 @@ export type FolderDeletionSummary = {
   noteCount: number;
   fileCount: number;
   quizCount: number;
+  conceptMapCount: number;
   flashcardCount: number;
 };
 export interface FolderOption extends FolderEntity {

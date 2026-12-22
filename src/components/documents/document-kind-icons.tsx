@@ -5,6 +5,7 @@ import {
   FileText,
   type LucideIcon,
   NotebookPen,
+  Waypoints,
 } from "lucide-react";
 import type { DocumentKind } from "@/features/documents/types";
 import type { FileType } from "@/features/files/types";
@@ -17,6 +18,7 @@ export const DOCUMENT_KIND_ICONS = {
   note: NotebookPen,
   file: File,
   quiz: ClipboardCheck,
+  map: Waypoints,
 } as const satisfies Record<DocumentKind, LucideIcon>;
 
 interface FileTypeDisplay {
@@ -37,6 +39,7 @@ const FILE_TYPE_DISPLAY: Record<string, FileTypeDisplay> = {
 export type DocumentIconTarget =
   | { kind: "note" }
   | { kind: "quiz" }
+  | { kind: "map" }
   | { kind: "file"; type: FileType };
 
 interface DocumentDisplayProps {
@@ -51,7 +54,7 @@ function getFileTypeDisplay(
     : undefined;
 }
 
-/** A document's decorative icon: notes and quizzes by kind, files by format,
+/** A document's decorative icon: files by format, the rest by kind,
  * and the generic file icon for a format this client does not know.
  * @example <DocumentIcon document={document} className="size-4 shrink-0" />
  */
@@ -66,6 +69,8 @@ export function DocumentIcon({
   return <Icon className={className} aria-hidden />;
 }
 
+const KIND_FORMAT_LABELS = { quiz: "quiz", map: "concept map" };
+
 /** Screen-reader ", PDF" or ", quiz" after a title, since its icon is
  * decorative. Renders nothing for notes and unknown formats.
  * @example <span>{document.title}</span><DocumentFormatLabel document={document} />
@@ -74,6 +79,8 @@ export function DocumentFormatLabel({
   document,
 }: Readonly<DocumentDisplayProps>) {
   const label =
-    document.kind === "quiz" ? "quiz" : getFileTypeDisplay(document)?.label;
+    document.kind === "quiz" || document.kind === "map"
+      ? KIND_FORMAT_LABELS[document.kind]
+      : getFileTypeDisplay(document)?.label;
   return label ? <span className="sr-only">, {label}</span> : null;
 }

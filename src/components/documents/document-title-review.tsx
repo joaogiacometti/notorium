@@ -16,7 +16,7 @@ export function DocumentTitleReview({
   return (
     <fieldset
       aria-label="Suggested title changes"
-      className="min-w-0 flex-1 border-0 px-3 text-lg font-semibold tracking-tight"
+      className="min-w-0 border-0 px-3 text-lg font-semibold tracking-tight"
     >
       <del className={cn("mr-2", getStatusToneClasses("danger").text)}>
         {original}

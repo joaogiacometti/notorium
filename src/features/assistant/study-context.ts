@@ -16,6 +16,8 @@ const documentFields = {
  */
 export const studyContextSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("note"), ...documentFields }),
+  // Each line is a link between two ideas, or an idea not linked yet.
+  z.object({ kind: z.literal("concept-map"), ...documentFields }),
   // Text extracted from the user's selection or the visible page; empty when
   // that page has no text layer (scanned images).
   z.object({
@@ -88,7 +90,8 @@ export function describeStudyContext(context: StudyContext): string {
           : "results";
     return `Using quiz: ${context.title || "Untitled"} · ${phaseLabel}${context.partial ? " · partial context" : ""}`;
   }
-  return `Using ${context.kind}: ${context.title || "Untitled"}${context.partial ? " · partial context" : ""}`;
+  const kind = context.kind === "concept-map" ? "concept map" : context.kind;
+  return `Using ${kind}: ${context.title || "Untitled"}${context.partial ? " · partial context" : ""}`;
 }
 
 function describePdfContext(

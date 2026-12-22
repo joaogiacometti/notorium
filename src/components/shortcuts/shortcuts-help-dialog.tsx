@@ -10,9 +10,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
+import { getActiveShortcutCategories } from "@/lib/shortcuts/active-categories";
 import { resolvePlatformShortcutKeys } from "@/lib/shortcuts/format";
 import {
-  getActiveShortcutCategories,
   getShortcutsByCategory,
   type Shortcut,
   ShortcutCategory,

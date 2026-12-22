@@ -8,9 +8,9 @@ behavior. Update it when those boundaries or decisions change.
 
 Notorium is a self-hosted study app built with Next.js. It uses server-rendered
 pages and interactive client editors. Folders organize notes, files, quizzes,
-and flashcards in a user-owned hierarchy. PostgreSQL stores user records and
-material through Drizzle. AI features use OpenRouter, and private media uses
-Vercel Blob.
+concept maps, and flashcards in a user-owned hierarchy. PostgreSQL stores user
+records and material through Drizzle. AI features use OpenRouter, and private
+media uses Vercel Blob.
 AI requests send conversation and active material text to OpenRouter and the
 selected provider. Scheduled HTTP
 jobs, triggered by [GitHub workflows](../.github/workflows), perform FSRS

@@ -1,6 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/index";
-import { file, folder, note, quiz } from "@/db/schema";
+import { conceptMap, file, folder, note, quiz } from "@/db/schema";
+import { getConceptMapsByFolderForUser } from "@/features/concept-maps/queries";
+import type { ConceptMapListItem } from "@/features/concept-maps/types";
 import type {
   DocumentKind,
   DocumentListItem,
@@ -37,6 +39,10 @@ function toQuizListItems(rows: QuizListItem[]): DocumentListItem[] {
   return rows.map((row) => ({ ...row, kind: "quiz" }));
 }
 
+function toMapListItems(rows: ConceptMapListItem[]): DocumentListItem[] {
+  return rows.map((row) => ({ ...row, kind: "map" }));
+}
+
 function sortByMostRecent(items: DocumentListItem[]): DocumentListItem[] {
   return items.sort(
     (left, right) => right.updatedAt.getTime() - left.updatedAt.getTime(),
@@ -44,7 +50,7 @@ function sortByMostRecent(items: DocumentListItem[]): DocumentListItem[] {
 }
 
 /**
- * Lists a folder's notes, files, and quizzes ordered by recency, used
+ * Lists a folder's notes, files, quizzes, and concept maps ordered by recency, used
  * by the unified documents sidebar and the folder documents preview.
  *
  * @example
@@ -54,23 +60,27 @@ export async function getFolderDocumentsForUser(
   userId: string,
   folderId: string,
 ): Promise<DocumentListItem[]> {
-  const [notes, files, quizzes] = await Promise.all([
+  const [notes, files, quizzes, maps] = await Promise.all([
     getNotesByFolderForUser(userId, folderId),
     getFilesByFolderForUser(userId, folderId),
     getQuizzesByFolderForUser(userId, folderId),
+    getConceptMapsByFolderForUser(userId, folderId),
   ]);
 
   return sortByMostRecent([
     ...toNoteListItems(notes),
     ...toFileListItems(files),
     ...toQuizListItems(quizzes),
+    ...toMapListItems(maps),
   ]);
 }
 
-const DOCUMENT_TABLES = { note, file, quiz } as const satisfies Record<
-  DocumentKind,
-  unknown
->;
+const DOCUMENT_TABLES = {
+  note,
+  file,
+  quiz,
+  map: conceptMap,
+} as const satisfies Record<DocumentKind, unknown>;
 
 /**
  * The folder holding one of the user's documents, or null when it is gone or

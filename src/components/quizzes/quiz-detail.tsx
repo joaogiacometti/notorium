@@ -1,25 +1,8 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { MoreVertical, Pencil, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
-import { DeleteDocumentDialog } from "@/components/documents/delete-document-dialog";
-import {
-  DOCUMENT_KIND_ACTIONS,
-  runDocumentAction,
-} from "@/components/documents/document-kind-actions";
-import { RenameDocumentDialog } from "@/components/documents/rename-document-dialog";
+import { DocumentDetailActions } from "@/components/documents/document-detail-actions";
 import { QuizPlayer } from "@/components/quizzes/quiz-player";
 import { DetailPageLayout } from "@/components/shared/detail-page-layout";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import type { QuizQuestion } from "@/features/quizzes/contract";
 
 interface QuizDetailProps {
@@ -46,133 +29,25 @@ export function QuizDetail({
   folderPath,
   initialSeed,
 }: Readonly<QuizDetailProps>) {
-  // Plain router so deleting the open quiz leaves the removed route without
-  // tripping an active attempt's leave guard.
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const [, startNavTransition] = useTransition();
-  const [renameOpen, setRenameOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-
   const parentLabel = folderPath.split("::").at(-1) ?? "";
 
   return (
-    <>
-      <DetailPageLayout
-        breadcrumb={{
-          parent: parentLabel
-            ? { label: parentLabel, icon: "folder" }
-            : undefined,
-          current: { label: quiz.title },
-        }}
-        actions={
-          <QuizActionsMenu
-            onRename={() => setRenameOpen(true)}
-            onDelete={() => setDeleteOpen(true)}
-          />
-        }
-        maxWidth="3xl"
-        className="py-4 sm:py-5"
-      >
-        <QuizPlayer
-          quiz={{ id: quiz.id, title: quiz.title, questions: quiz.questions }}
-          folderPath={folderPath}
-          initialSeed={initialSeed}
-        />
-      </DetailPageLayout>
-
-      <RenameDocumentDialog
-        kindLabel={DOCUMENT_KIND_ACTIONS.quiz.label}
-        title={quiz.title}
-        titleSchema={DOCUMENT_KIND_ACTIONS.quiz.titleSchema}
-        open={renameOpen}
-        onOpenChange={setRenameOpen}
-        onRename={(title) =>
-          runDocumentAction(
-            queryClient,
-            () => DOCUMENT_KIND_ACTIONS.quiz.rename(quiz.id, title),
-            quiz.folderId,
-          )
-        }
-        onSuccess={() => {
-          setRenameOpen(false);
-          router.refresh();
-        }}
+    <DetailPageLayout
+      breadcrumb={{
+        parent: parentLabel
+          ? { label: parentLabel, icon: "folder" }
+          : undefined,
+        current: { label: quiz.title },
+      }}
+      actions={<DocumentDetailActions kind="quiz" document={quiz} />}
+      maxWidth="3xl"
+      className="py-4 sm:py-5"
+    >
+      <QuizPlayer
+        quiz={{ id: quiz.id, title: quiz.title, questions: quiz.questions }}
+        folderPath={folderPath}
+        initialSeed={initialSeed}
       />
-      <DeleteDocumentDialog
-        kindLabel={DOCUMENT_KIND_ACTIONS.quiz.label}
-        title={quiz.title}
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        onDelete={() =>
-          runDocumentAction(
-            queryClient,
-            () => DOCUMENT_KIND_ACTIONS.quiz.remove(quiz.id),
-            quiz.folderId,
-          )
-        }
-        onSuccess={() => {
-          setDeleteOpen(false);
-          startNavTransition(() => router.push("/home"));
-        }}
-      />
-    </>
-  );
-}
-
-interface QuizActionsMenuProps {
-  onRename: () => void;
-  onDelete: () => void;
-}
-
-function QuizActionsMenu({
-  onRename,
-  onDelete,
-}: Readonly<QuizActionsMenuProps>) {
-  // Defer opening the dialog until the menu finishes closing so its focus trap
-  // does not steal focus from the rename input.
-  const pendingActionRef = useRef<(() => void) | null>(null);
-  function openDialog(action: () => void) {
-    pendingActionRef.current = action;
-  }
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-9 shrink-0"
-          aria-label="Open quiz actions"
-        >
-          <MoreVertical className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        onCloseAutoFocus={(event) => {
-          const action = pendingActionRef.current;
-          if (action) {
-            pendingActionRef.current = null;
-            event.preventDefault();
-            action();
-          }
-        }}
-      >
-        <DropdownMenuItem onClick={() => openDialog(onRename)}>
-          <Pencil className="size-4" />
-          Rename
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          onClick={() => openDialog(onDelete)}
-        >
-          <Trash2 className="size-4" />
-          Delete
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    </DetailPageLayout>
   );
 }

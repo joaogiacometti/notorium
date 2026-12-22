@@ -19,7 +19,7 @@ export function FolderTreeEmptyState({
   return (
     <div className="mt-1 rounded-lg border border-dashed border-muted-foreground/45 bg-muted/20 p-4 text-center">
       <p className="text-sm text-muted-foreground">
-        Keep notes, files and quizzes together by subject.
+        Keep notes, files, quizzes and concept maps together by subject.
       </p>
       <Button
         type="button"

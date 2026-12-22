@@ -87,7 +87,7 @@ test("server-rendered detail pages do not disclose another user's documents or c
       );
       await expect(
         current.page.locator(
-          "#form-edit-note-title, #form-edit-flashcard-front",
+          "#form-edit-note-content, #form-edit-flashcard-front",
         ),
       ).toHaveCount(0);
     }
@@ -95,9 +95,13 @@ test("server-rendered detail pages do not disclose another user's documents or c
     await current.page.goto(
       `/folders/${own.folderId}/documents/notes/${own.noteId}`,
     );
-    await expect(current.page.locator("#form-edit-note-title")).toHaveValue(
-      `${isolation.term}-${index} note`,
-    );
+    await expect(
+      current.page.getByRole("heading", {
+        level: 1,
+        name: `${isolation.term}-${index} note`,
+        exact: true,
+      }),
+    ).toBeVisible();
     await current.page.goto(
       `/folders/${own.folderId}/documents/files/${own.fileId}`,
     );

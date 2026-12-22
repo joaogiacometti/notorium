@@ -1,18 +1,11 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { Download, MoreVertical, Pencil, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { type ReactNode, useState, useTransition } from "react";
+import { Download } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { AssistantLauncherButton } from "@/components/assistant/assistant-launcher-button";
 import { AssistantSurfaceHost } from "@/components/assistant/assistant-surface-host";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
-import { DeleteDocumentDialog } from "@/components/documents/delete-document-dialog";
-import {
-  DOCUMENT_KIND_ACTIONS,
-  runDocumentAction,
-} from "@/components/documents/document-kind-actions";
-import { RenameDocumentDialog } from "@/components/documents/rename-document-dialog";
+import { DocumentDetailActions } from "@/components/documents/document-detail-actions";
 import { ZenModeToggle } from "@/components/documents/zen-mode-toggle";
 import type { ReaderChrome } from "@/components/reader/reader-chrome";
 import { useElementSize } from "@/components/reader/use-element-size";
@@ -24,14 +17,7 @@ import { AppPageContainer } from "@/components/shared/app-page-container";
 import { MobileMenuButton } from "@/components/shared/mobile-sidebar-sheet";
 import { PageTopBar } from "@/components/shared/page-top-bar";
 import { PageTopBarTitle } from "@/components/shared/page-top-bar-title";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { getAttachmentReadUrl } from "@/features/attachments/pathname";
 import type { FileEntity } from "@/features/files/types";
 import { useZenMode } from "@/lib/editor/use-zen-mode";
@@ -71,13 +57,8 @@ export function ReaderDetail({
   folderName,
   renderReader,
 }: Readonly<ReaderDetailProps>) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const [, startNavTransition] = useTransition();
   const { isZenMode, toggleZenMode } = useZenMode();
   const assistantWorkspace = useAssistantWorkspace();
-  const [renameOpen, setRenameOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const phone = useMediaQuery(PHONE_QUERY);
   // On phones and in zen mode the title and reading bar float over the text
   // and leave while reading down. They slide rather than collapse, so the
@@ -117,12 +98,14 @@ export function ReaderDetail({
           className="size-9"
         />
       ) : null}
-      <FileActionsMenu
-        downloadUrl={fileUrl}
-        fileName={file.fileName}
-        onRename={() => setRenameOpen(true)}
-        onDelete={() => setDeleteOpen(true)}
-      />
+      <DocumentDetailActions kind="file" document={file}>
+        <DropdownMenuItem asChild>
+          <a href={fileUrl} download={file.fileName}>
+            <Download className="size-4" />
+            Download
+          </a>
+        </DropdownMenuItem>
+      </DocumentDetailActions>
     </>
   );
 
@@ -251,87 +234,7 @@ export function ReaderDetail({
           ) : null}
         </div>
       </AppPageContainer>
-
-      <RenameDocumentDialog
-        kindLabel={DOCUMENT_KIND_ACTIONS.file.label}
-        title={file.title}
-        titleSchema={DOCUMENT_KIND_ACTIONS.file.titleSchema}
-        open={renameOpen}
-        onOpenChange={setRenameOpen}
-        onRename={(title) =>
-          runDocumentAction(
-            queryClient,
-            () => DOCUMENT_KIND_ACTIONS.file.rename(file.id, title),
-            file.folderId,
-          )
-        }
-        onSuccess={() => setRenameOpen(false)}
-      />
-      <DeleteDocumentDialog
-        kindLabel={DOCUMENT_KIND_ACTIONS.file.label}
-        title={file.title}
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        onDelete={() =>
-          runDocumentAction(
-            queryClient,
-            () => DOCUMENT_KIND_ACTIONS.file.remove(file.id),
-            file.folderId,
-          )
-        }
-        onSuccess={() => {
-          setDeleteOpen(false);
-          startNavTransition(() => router.push("/home"));
-        }}
-      />
     </>
-  );
-}
-
-interface FileActionsMenuProps {
-  downloadUrl: string;
-  fileName: string;
-  onRename: () => void;
-  onDelete: () => void;
-}
-
-function FileActionsMenu({
-  downloadUrl,
-  fileName,
-  onRename,
-  onDelete,
-}: Readonly<FileActionsMenuProps>) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-9 shrink-0"
-          aria-label="Open file actions"
-        >
-          <MoreVertical className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={onRename}>
-          <Pencil className="size-4" />
-          Rename
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <a href={downloadUrl} download={fileName}>
-            <Download className="size-4" />
-            Download
-          </a>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onClick={onDelete}>
-          <Trash2 className="size-4" />
-          Delete
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }
 

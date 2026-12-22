@@ -62,10 +62,9 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
   button (below `lg`), the breadcrumb, page-level actions (`size-9` icon buttons
   and autosave feedback), and the assistant launcher pinned on the right.
 - Never repeat the page title below `PageTopBar`. Every page has one `h1`:
-  `PageTopBar`'s `current` crumb renders as the visible `h1` for pages whose
-  title is read-only or section-level (files, quizzes, flashcards, admin). When
-  the canvas owns an editable title (notes), omit `current` from `PageTopBar`
-  so only the parent folder appears there, and render an `sr-only` `h1`.
+  `PageTopBar`'s `current` crumb. Every document kind (notes, files, quizzes,
+  concept maps) shows its title there and changes it through **Rename** in its
+  actions menu, never through a field on the page.
 - A section is one page, not views behind tabs. A recurring task gets its own
   sidebar link with a count, like Review, instead of a button on a list page.
 - Section indexes use `FeaturePageShell`: the page fits the viewport at every
@@ -179,10 +178,11 @@ questions, study material, corrections, and errors. Give feedback about the
 work the learner completed. Keep position, progress, and accuracy distinct.
 
 Use `bg-scene` for illustrated surfaces, `bg-sidebar` for navigation, and
-`bg-card` for paper and controls. Reserve illustration colors for artwork and
-decorative icon backgrounds. Use the theme foreground for text on those tints.
-A heavier lower edge can distinguish a card or an answer choice. Avoid
-decorative shadows and nested bordered panels.
+`bg-card` for paper and controls. Reserve illustration colors for artwork,
+decorative icon backgrounds, and colors learners pick for their own material.
+Use the theme foreground for text on those tints. A heavier lower edge can
+distinguish a card or an answer choice. Avoid decorative shadows and nested
+bordered panels.
 
 Settings are divided rows, not cards: title and description on the left, the
 control on the right, richer content below. They save on change (fields on
@@ -265,8 +265,8 @@ These hold in every theme, Halloween included; WCAG 2.2 AA is the floor.
   exceptions run on every item. In review, press Enter or Space to reveal
   the answer and again to grade it Good. Keys 1–4 select a grade. In a quiz,
   1–5 choose an answer. A drawing surface may give its tools single letters
-  like drawing apps (the review scratchpad: V select, P pen, E eraser), only while it
-  is open and never in a text field. Match the typed `event.key` so
+  like drawing apps (V select, H hand, P pen, E eraser), only while it is open
+  and never in a text field. Match the typed `event.key` so
   every layout matches its labels, and fall back to `event.code` only when Alt
   changes the character (macOS Option). Register every shortcut in
   [the registry](./src/lib/shortcuts/registry.ts).
@@ -280,7 +280,7 @@ guards against numeric/arbitrary utilities outside shadcn primitives.
 | ------------- | ---------------------------------------------------- |
 | `z-raised`    | Content above siblings, such as sticky table headers |
 | `z-chrome`    | Sticky page bars, mobile header, global sidebar      |
-| `z-immersive` | Note/PDF zen mode                                    |
+| `z-immersive` | Note, reader and concept map zen mode                |
 | `z-overlay`   | Dialogs, sheets, menus, popovers, selects, tooltips  |
 
 Overlays share one layer and stack by portal DOM order. Fix the portal host or

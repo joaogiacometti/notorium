@@ -11,6 +11,7 @@ const NO_SEARCH_DATA: SearchData = {
   notes: [],
   files: [],
   quizzes: [],
+  conceptMaps: [],
   flashcards: [],
 };
 
@@ -18,6 +19,7 @@ interface SearchResults {
   notes: SearchData["notes"];
   files: SearchData["files"];
   quizzes: SearchData["quizzes"];
+  conceptMaps: SearchData["conceptMaps"];
   flashcards: SearchData["flashcards"];
   /** True while a typed query has no matches to show yet. */
   isSearching: boolean;
@@ -29,8 +31,8 @@ interface SearchResults {
 }
 
 /**
- * Loads notes, files, quizzes, and flashcards matching `query` (debounced). Nothing loads until
- * the query reaches the search minimum, and a refined query keeps the previous
+ * Loads the library matches for `query` (debounced). Nothing loads until the
+ * query reaches the search minimum, and a refined query keeps the previous
  * matches on screen until its own arrive, so typing never blanks the list.
  */
 export function useSearchResults(
@@ -60,12 +62,13 @@ export function useSearchResults(
     // Typed past the minimum but still debouncing.
     return idleResults(true, retry);
   }
-  const { notes, files, quizzes, flashcards } =
+  const { notes, files, quizzes, conceptMaps, flashcards } =
     searchQuery.data ?? NO_SEARCH_DATA;
   return {
     notes,
     files,
     quizzes,
+    conceptMaps,
     flashcards,
     isSearching: searchQuery.isPending,
     hasError: searchQuery.isError,

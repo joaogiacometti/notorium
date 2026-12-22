@@ -1,169 +1,29 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
 import { createNote } from "@/app/actions/notes";
-import { FolderSelect } from "@/components/shared/folder-select";
-import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
-import { useCreateInlineFolderPicker } from "@/components/shared/use-create-inline-folder-picker";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import type { FolderOption } from "@/features/folders/types";
-import {
-  type CreateNoteForm,
-  createNoteSchema,
-} from "@/features/notes/validation";
-import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
+  type CreateDocumentDialogProps,
+  CreateTitledDocumentDialog,
+} from "@/components/documents/create-titled-document-dialog";
+import { createNoteSchema } from "@/features/notes/validation";
 import { emptyDocument } from "@/lib/editor/document";
-import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
-interface CreateNoteTitleDialogProps {
-  folderId?: string;
-  folders?: FolderOption[];
-  trigger?: React.ReactNode;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSuccess: (noteId: string, folderId: string) => void;
-}
+const titleSchema = createNoteSchema.pick({ folderId: true, title: true });
 
-export function CreateNoteTitleDialog({
-  folderId,
-  folders: initialFolders,
-  trigger,
-  open,
-  onOpenChange,
-  onSuccess,
-}: Readonly<CreateNoteTitleDialogProps>) {
-  const queryClient = useQueryClient();
-  const form = useForm<CreateNoteForm>({
-    resolver: zodResolver(createNoteSchema),
-    defaultValues: {
-      folderId: folderId ?? "",
-      title: "",
-      content: emptyDocument(),
-    },
-  });
-  const { folders, foldersLoading, handleCreateFolder } =
-    useCreateInlineFolderPicker({
-      initialFolders,
-      open,
-      onFolderCreated: (createdFolderId) =>
-        form.setValue("folderId", createdFolderId, {
-          shouldDirty: true,
-          shouldValidate: true,
-        }),
-    });
-
-  useEffect(() => {
-    if (open) {
-      form.reset({
-        folderId: folderId ?? "",
-        title: "",
-        content: emptyDocument(),
-      });
-    }
-  }, [form, open, folderId]);
-
-  const { isSubmitting } = form.formState;
-
-  async function handleSubmit(data: CreateNoteForm) {
-    const result = await createNote({
-      folderId: data.folderId,
-      title: data.title,
-      content: emptyDocument(),
-    });
-
-    if (!result.success) {
-      toast.error(resolveActionErrorMessage(result));
-      return;
-    }
-
-    await invalidateDocumentViews(queryClient, [result.folderId]);
-    onOpenChange(false);
-    onSuccess(result.noteId, data.folderId);
-  }
-
+export function CreateNoteTitleDialog(
+  props: Readonly<CreateDocumentDialogProps>,
+) {
   return (
-    <Dialog open={open} onOpenChange={isSubmitting ? undefined : onOpenChange}>
-      {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
-      <DialogContent
-        className="sm:max-w-sm"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          form.setFocus("title");
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>Create note</DialogTitle>
-          <DialogDescription className="sr-only">
-            Create a note with a title.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          id="form-create-note-title"
-          onSubmit={form.handleSubmit(handleSubmit)}
-        >
-          <FieldGroup className="gap-4">
-            {initialFolders ? (
-              <Controller
-                name="folderId"
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <FolderSelect
-                    disabled={isSubmitting}
-                    loading={foldersLoading}
-                    value={field.value}
-                    onChange={(value) => field.onChange(value ?? "")}
-                    folders={folders}
-                    id="form-create-note-folder"
-                    error={fieldState.error?.message}
-                    ariaInvalid={fieldState.invalid}
-                    onCreateFolder={handleCreateFolder}
-                  />
-                )}
-              />
-            ) : null}
-            <Controller
-              name="title"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="form-create-note-title-input">
-                    Title
-                  </FieldLabel>
-                  <Input
-                    readOnly={isSubmitting}
-                    {...field}
-                    id="form-create-note-title-input"
-                    placeholder="e.g. Chapter 3 Summary"
-                    aria-invalid={fieldState.invalid}
-                  />
-                  {fieldState.invalid ? (
-                    <FieldError errors={[fieldState.error]} />
-                  ) : null}
-                </Field>
-              )}
-            />
-            <FormDialogFooter pending={isSubmitting} idleLabel="Create note" />
-          </FieldGroup>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <CreateTitledDocumentDialog
+      {...props}
+      kindLabel="note"
+      formId="form-create-note"
+      titlePlaceholder="e.g. Chapter 3 Summary"
+      schema={titleSchema}
+      create={async (data) => {
+        const result = await createNote({ ...data, content: emptyDocument() });
+        return result.success ? { ...result, id: result.noteId } : result;
+      }}
+    />
   );
 }

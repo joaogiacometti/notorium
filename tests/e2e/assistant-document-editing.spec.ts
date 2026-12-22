@@ -62,9 +62,13 @@ test("reviews note changes, applies through autosave, and preserves them after r
         ),
       });
     await page.reload();
-    await expect(page.locator("#form-edit-note-title")).toHaveValue(
-      "Improved note title",
-    );
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Improved note title",
+        exact: true,
+      }),
+    ).toBeVisible();
     await expect(page.locator("#form-edit-note-content")).toContainText(
       "A clearer explanation.",
     );

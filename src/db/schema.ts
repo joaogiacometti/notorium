@@ -20,6 +20,7 @@ import {
   flashcardStateEnum,
   userAccessStatusEnum,
 } from "@/db/schema-enums";
+import type { ConceptMapContent } from "@/features/concept-maps/contract";
 import type { FlashcardReviewSchedulingSnapshot } from "@/features/flashcard-review/types";
 import type { QuizQuestion } from "@/features/quizzes/contract";
 import type { RichTextDocument } from "@/lib/editor/document";
@@ -258,6 +259,39 @@ export const quiz = pgTable(
     index("quiz_folderId_idx").on(table.folderId),
     index("quiz_userId_updatedAt_idx").on(table.userId, table.updatedAt),
     unaccentTrigramIndex("quiz_title_unaccent_trgm_idx", table.title),
+  ],
+);
+
+export const conceptMap = pgTable(
+  "concept_map",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    title: text("title").notNull(),
+    content: jsonb("content").$type<ConceptMapContent>().notNull(),
+    // Derived from `content` in the same write, for search.
+    contentText: text("content_text").notNull().default(""),
+    folderId: text("folder_id")
+      .notNull()
+      .references((): AnyPgColumn => folder.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("concept_map_folderId_idx").on(table.folderId),
+    index("concept_map_userId_updatedAt_idx").on(table.userId, table.updatedAt),
+    unaccentTrigramIndex("concept_map_title_unaccent_trgm_idx", table.title),
+    unaccentTrigramIndex(
+      "concept_map_content_unaccent_trgm_idx",
+      table.contentText,
+    ),
   ],
 );
 

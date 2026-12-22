@@ -55,7 +55,7 @@ interface GlobalSearchProps {
 }
 
 /**
- * One dialog for both finding notes, files, quizzes, and flashcards and running
+ * One dialog for both finding notes, files, quizzes, concept maps, and flashcards and running
  * commands (create, go to, settings). Opened with Cmd/Ctrl+K or from the sidebar.
  */
 export function GlobalSearch({
@@ -139,6 +139,7 @@ export function GlobalSearch({
     results.notes.length +
       results.files.length +
       results.quizzes.length +
+      results.conceptMaps.length +
       results.flashcards.length >
     0;
 
@@ -151,7 +152,7 @@ export function GlobalSearch({
         open={open}
         onOpenChange={handleOpenChange}
         title="Search and commands"
-        description="Search your notes, files, quizzes, and flashcards or run a command"
+        description="Search your notes, files, quizzes, concept maps, and flashcards or run a command"
         commandProps={{ shouldFilter: false }}
       >
         <CommandInput
@@ -159,7 +160,7 @@ export function GlobalSearch({
           value={query}
           onValueChange={setQuery}
           maxLength={LIMITS.searchQueryMax}
-          placeholder="Search notes, files, quizzes, and flashcards, or run a command…"
+          placeholder="Search notes, files, quizzes, concept maps, and flashcards, or run a command…"
         />
         <CommandList>
           {!results.isSearching &&
@@ -168,7 +169,8 @@ export function GlobalSearch({
             !hasResults && (
               <CommandEmpty>
                 <p>
-                  No matching commands, notes, files, quizzes, or flashcards.
+                  No matching commands, notes, files, quizzes, concept maps, or
+                  flashcards.
                 </p>
                 <Button
                   size="sm"
@@ -204,6 +206,15 @@ export function GlobalSearch({
             documents={results.quizzes.map((quiz) => ({
               ...quiz,
               icon: { kind: "quiz" },
+            }))}
+            highlightQuery={results.highlightQuery}
+            onSelect={navigate}
+          />
+          <DocumentResultGroup
+            heading="Concept maps"
+            documents={results.conceptMaps.map((map) => ({
+              ...map,
+              icon: { kind: "map" },
             }))}
             highlightQuery={results.highlightQuery}
             onSelect={navigate}

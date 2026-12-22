@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { CreateConceptMapDialog } from "@/components/concept-maps/create-concept-map-dialog";
 import { AddFileDialog } from "@/components/files/add-file-dialog";
 import { LazyCreateFlashcardDialog } from "@/components/flashcards/dialogs/lazy-create-flashcard-dialog";
 import { CreateFolderDialog } from "@/components/folders/create-folder-dialog";
@@ -37,7 +38,7 @@ interface FolderTreeDialogsProps {
 
 /**
  * Renders every dialog the folder tree can open (create/edit/delete folder,
- * create note/file/quiz/flashcard) plus the shared
+ * create note/file/quiz/concept map/flashcard) plus the shared
  * document kebab dialog host. Split out of `folder-tree-sidebar.tsx` to keep
  * that file focused on tree state and within the file-size guard.
  */
@@ -132,6 +133,7 @@ export function FolderTreeDialogs({
 const CREATE_DOCUMENT_DIALOGS = {
   note: LazyCreateNoteTitleDialog,
   file: AddFileDialog,
+  map: CreateConceptMapDialog,
 } satisfies Record<Exclude<DocumentCreateTarget["kind"], "quiz">, unknown>;
 
 interface CreateDocumentDialogProps {

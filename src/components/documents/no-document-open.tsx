@@ -33,6 +33,7 @@ const createDetails = {
   file: ["Read a PDF or EPUB", "bg-(--petal)/25"],
   flashcard: ["Remember a key fact", "bg-(--sunshine)/35"],
   quiz: ["Test yourself on notes or PDFs", "bg-(--leaf)/30"],
+  map: ["Connect ideas from memory", "bg-(--sky)/30"],
   folder: ["Organize a subject", "bg-(--honey)/25"],
 } satisfies Record<ContextFreeDialog, [string, string]>;
 
@@ -76,6 +77,7 @@ export function NoDocumentOpen({
     "add-file",
     "create-flashcard",
     "create-quiz",
+    "create-concept-map",
     "create-folder",
   ]) {
     const command = searchCommands.find((candidate) => candidate.id === id);

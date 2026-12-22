@@ -120,7 +120,9 @@ test("nested folders expose their documents through folder routes", async ({
     await expect(page).toHaveURL(
       `/folders/${child.id}/documents/notes/${note.id}`,
     );
-    await expect(page.locator("#form-edit-note-title")).toHaveValue(title);
+    await expect(
+      page.getByRole("heading", { level: 1, name: title, exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole("main").getByText("Saved content", { exact: true }),
     ).toBeVisible();

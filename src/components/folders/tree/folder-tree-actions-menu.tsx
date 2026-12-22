@@ -29,6 +29,7 @@ interface FolderActionsMenuProps {
   onCreateNote: (folderId: string) => void;
   onAddFile: (folderId: string) => void;
   onCreateQuiz: (folderId: string) => void;
+  onCreateMap: (folderId: string) => void;
   onCreateFlashcard: (folderId: string) => void;
   onEdit: (folder: FolderEditTarget) => void;
   onDelete: (folder: FolderDeleteTarget) => void;
@@ -41,6 +42,7 @@ export function FolderActionsMenu({
   onCreateNote,
   onAddFile,
   onCreateQuiz,
+  onCreateMap,
   onCreateFlashcard,
   onEdit,
   onDelete,
@@ -102,6 +104,12 @@ export function FolderActionsMenu({
         >
           <DOCUMENT_KIND_ICONS.quiz className="size-4" />
           Create quiz
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => openDialog(() => onCreateMap(node.id))}
+        >
+          <DOCUMENT_KIND_ICONS.map className="size-4" />
+          Create concept map
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => openDialog(() => onCreateFlashcard(node.id))}

@@ -244,6 +244,7 @@ describe("read route handlers", () => {
       notes: [],
       files: [],
       quizzes: [],
+      conceptMaps: [],
       flashcards: [],
     });
     expect(queries.getSearchDataForUser).toHaveBeenCalledTimes(1);

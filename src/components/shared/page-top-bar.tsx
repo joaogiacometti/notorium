@@ -23,8 +23,7 @@ export interface BreadcrumbItem {
 /**
  * Where the page sits: an optional parent (a folder, or a section that links
  * back) and an optional current page, which renders as the page's visible
- * `<h1>` and is never linked. Omit `current` when the canvas owns an editable
- * title so the title is never stated twice.
+ * `<h1>` and is never linked.
  */
 export interface Breadcrumb {
   parent?: BreadcrumbItem;
