@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { logoutAction } from "@/app/actions/auth";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { isNextRedirectError } from "@/lib/navigation/is-next-redirect-error";
+import { forgetReadingFiles } from "@/lib/read-api/reading-file";
 import {
   getActionErrorMessage,
   resolveActionErrorMessage,
@@ -23,6 +24,7 @@ export function LogoutButton() {
       if (isNextRedirectError(error)) {
         setTheme("system");
         clearStoredTheme();
+        void forgetReadingFiles();
         return;
       }
       toast.error(getActionErrorMessage("common.generic"));

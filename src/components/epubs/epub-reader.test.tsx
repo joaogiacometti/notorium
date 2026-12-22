@@ -70,7 +70,7 @@ class FakeFoliateView extends HTMLElement {
     canGoBack: false,
     back: () => this.calls.push("back"),
   });
-  readonly renderer = {
+  readonly renderer = Object.assign(new EventTarget(), {
     attributes: new Map<string, string>(),
     getAttribute(name: string) {
       return this.attributes.get(name) ?? null;
@@ -103,7 +103,7 @@ class FakeFoliateView extends HTMLElement {
     atStart: undefined as boolean | undefined,
     atEnd: undefined as boolean | undefined,
     getContents: () => this.renderer.contents,
-  };
+  });
 
   get isFixedLayout() {
     return this.book.rendition?.layout === "pre-paginated";
@@ -170,6 +170,9 @@ class FakeFoliateView extends HTMLElement {
     };
     this.lastLocation = location;
     this.dispatchEvent(new CustomEvent("relocate", { detail: location }));
+    this.renderer.dispatchEvent(
+      new CustomEvent("relocate", { detail: { reason: "navigation" } }),
+    );
   }
 }
 
@@ -398,9 +401,10 @@ describe("EpubReader", () => {
     expect(view().calls).toContain("goTo c2.xhtml#page-xii");
   });
 
-  it("saves where reading settles", async () => {
+  it("saves where reading settles, but not where the book opens", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    await openReader();
+    await openReader({ location: SAVED_CFI, progress: 0.4 });
+    act(() => vi.advanceTimersByTime(1500));
     act(() => view().relocate({ section: 2 }));
     expect(saves.saves).toEqual([]);
 

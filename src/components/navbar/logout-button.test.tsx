@@ -3,7 +3,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LogoutButton } from "@/components/navbar/logout-button";
+import { fetchReadingFile } from "@/lib/read-api/reading-file";
 import { themeStorageKey } from "@/lib/theme";
+import { FakeCacheStorage } from "@/test/fake-cache-storage";
 
 const { logoutActionMock, setThemeMock, toastErrorMock } = vi.hoisted(() => ({
   logoutActionMock: vi.fn(),
@@ -84,9 +86,15 @@ describe("LogoutButton", () => {
     container.remove();
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
   });
 
-  it("resets and clears the stored theme when logout redirects to login", async () => {
+  it("clears the stored theme and kept files when logout redirects to login", async () => {
+    const storage = new FakeCacheStorage();
+    vi.stubGlobal("caches", storage);
+    vi.stubGlobal("fetch", async () => new Response("book"));
+    await fetchReadingFile("/book.epub");
+    await vi.waitFor(() => expect(storage.fileCount).toBe(1));
     await act(async () => {
       root.render(<LogoutButton />);
     });
@@ -106,6 +114,7 @@ describe("LogoutButton", () => {
     expect(globalThis.localStorage.removeItem).toHaveBeenCalledWith(
       themeStorageKey,
     );
+    expect(storage.fileCount).toBe(0);
     expect(toastErrorMock).not.toHaveBeenCalled();
   });
 

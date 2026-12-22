@@ -78,8 +78,9 @@ verification gaps live in [Behavior Contracts](./behavior-contracts.md).
   route; files upload directly to private storage with a scoped short-lived token,
   then a Server Action verifies the stored object before creating its record.
   Readers download whole files through [one fetcher](../src/lib/read-api/reading-file.ts).
-  The browser can keep a private copy. Reopening checks the session, the owned file
-  record, and the ETag from storage. Retry requests a fresh copy.
+  It keeps a private copy in Cache Storage, since some browsers don't hold large files
+  in their HTTP cache. Reopening checks the session, the owned file record, and the
+  ETag from storage. Retry requests a fresh copy; signing out deletes them all.
 - **Uploaded files share one record.** Every format is a `file` row whose `type`
   comes from the stored object's content type, not the browser's claim. A new
   format adds a type and its own reader; upload, storage, limits, moves, and

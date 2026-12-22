@@ -7,6 +7,7 @@ import { deleteAccount } from "@/app/actions/account";
 import { PasswordField } from "@/components/auth/password-field";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
 import { isNextRedirectError } from "@/lib/navigation/is-next-redirect-error";
+import { forgetReadingFiles } from "@/lib/read-api/reading-file";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 import { clearStoredTheme } from "@/lib/theme";
 
@@ -50,6 +51,7 @@ export function DeleteAccountDialog({
         if (isNextRedirectError(error)) {
           setTheme("system");
           clearStoredTheme();
+          void forgetReadingFiles();
           return;
         }
         // A firewall refusal or network failure can reject before the action runs.

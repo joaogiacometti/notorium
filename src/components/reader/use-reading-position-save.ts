@@ -6,7 +6,12 @@ const SAVE_DELAY_MS = 1500;
 
 interface ReadingPositionSaveOptions<Position> {
   fileId: string;
-  /** Null until the reader has shown a position. */
+  /**
+   * Where the user last went: null, or the position it opened at, until they
+   * turn, scroll, or jump. Never what a new layout happens to show: the same
+   * saved place starts on a different page on every screen, so saving that
+   * page would move the place each time the file is opened.
+   */
   position: Position | null;
   /** Names a position, so one already saved isn't sent again. */
   keyOf: (position: Position) => string;
@@ -16,7 +21,7 @@ interface ReadingPositionSaveOptions<Position> {
 }
 
 /**
- * Saves where the reader is once moving settles, and right away when the tab
+ * Saves where the user went once moving settles, and right away when the tab
  * is hidden, closed, or the reader unmounts. A failed save is dropped: the
  * next move retries, and losing one update is harmless.
  *

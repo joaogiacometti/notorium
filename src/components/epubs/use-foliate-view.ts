@@ -28,6 +28,8 @@ interface FoliateViewState {
   open: FoliateViewStatus;
   /** Null until the book shows its first location. */
   location: FoliateLocation | null;
+  /** Where the reader last went by turning, scrolling, or jumping, if they did. */
+  movedTo: FoliateLocation | null;
   /** The chapter documents on screen, inside the book's frames. */
   docs: readonly Document[];
   canGoBack: boolean;
@@ -49,6 +51,7 @@ const NO_DOCS: readonly Document[] = [];
 const INITIAL_STATE: FoliateViewState = {
   open: { status: "loading" },
   location: null,
+  movedTo: null,
   docs: NO_DOCS,
   canGoBack: false,
   pageEdges: null,
@@ -202,6 +205,23 @@ function listen(
   });
 }
 
+// Listens on the renderer, which says why it moved. "anchor" is foliate-js
+// putting the same text back after a resize, new styles, or a loaded image. Any
+// touch ends in a "snap" to a page, which for a tap is the one already shown.
+function listenForMoves(
+  view: FoliateView,
+  update: (change: Partial<FoliateViewState>) => void,
+): void {
+  let shown = view.lastLocation?.cfi;
+  view.renderer.addEventListener("relocate", (event) => {
+    const { reason } = (event as CustomEvent<{ reason?: string }>).detail;
+    const now = view.lastLocation;
+    const tapped = reason === "snap" && now?.cfi === shown;
+    if (reason !== "anchor" && !tapped) update({ movedTo: now });
+    shown = now?.cfi;
+  });
+}
+
 /**
  * Downloads an EPUB, opens it in a `<foliate-view>` inside `hostRef`, and
  * moves to where the reader left off, then follows where reading goes.
@@ -264,6 +284,8 @@ export function useFoliateView({
         lastLocation: startTarget(nextView, location, progress),
         showTextStart: true,
       });
+      // Only now: opening the book reports a move that isn't the reader's.
+      listenForMoves(nextView, update);
     }
 
     open().catch((error: unknown) => {

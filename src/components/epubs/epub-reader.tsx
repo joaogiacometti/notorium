@@ -75,14 +75,15 @@ export function EpubReader({
   const [attempt, setAttempt] = useState(0);
   const [contentsOpen, setContentsOpen] = useState(false);
   const [settings, changeSettings] = useEpubViewMemory();
-  const { open, location, docs, canGoBack, pageEdges } = useFoliateView({
-    hostRef,
-    fileUrl,
-    attempt,
-    initialLocation,
-    initialProgress,
-    settings,
-  });
+  const { open, location, movedTo, docs, canGoBack, pageEdges } =
+    useFoliateView({
+      hostRef,
+      fileUrl,
+      attempt,
+      initialLocation,
+      initialProgress,
+      settings,
+    });
   const view = open.status === "ready" ? open.view : null;
   const book = open.status === "ready" ? open.book : null;
   const fixedLayout = view?.isFixedLayout ?? false;
@@ -108,7 +109,6 @@ export function EpubReader({
     if (view) applyEpubAnimated(view, !reducedMotion);
   }, [view, reducedMotion]);
 
-  const progress = location ? progressOf(location) : null;
   const selection = useEpubSelection(docs, view);
   useEpubStudyContext({
     book: { id: fileId, title },
@@ -119,12 +119,11 @@ export function EpubReader({
   });
   useReadingPositionSave({
     fileId,
-    position:
-      location && progress !== null
-        ? { location: location.cfi, progress }
-        : null,
+    position: movedTo
+      ? { location: movedTo.cfi, progress: progressOf(movedTo) }
+      : null,
     keyOf: (at) => at.location,
-    initialKey: null,
+    initialKey: initialLocation,
     save: (id, at) => saveFileReadingLocation({ id, ...at }),
   });
   const paged = settings.flow === "paginated" || fixedLayout;

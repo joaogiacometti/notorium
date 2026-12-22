@@ -3,7 +3,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DeleteAccountDialog } from "@/components/account/delete-account-dialog";
+import { fetchReadingFile } from "@/lib/read-api/reading-file";
 import { themeStorageKey } from "@/lib/theme";
+import { FakeCacheStorage } from "@/test/fake-cache-storage";
 
 const { deleteAccountMock, setThemeMock, toastErrorMock } = vi.hoisted(() => ({
   deleteAccountMock: vi.fn(),
@@ -175,6 +177,7 @@ describe("DeleteAccountDialog", () => {
     container.remove();
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("keeps deletion disabled until the password is entered", async () => {
@@ -239,7 +242,12 @@ describe("DeleteAccountDialog", () => {
     expect(container.textContent).toContain("Incorrect password.");
   });
 
-  it("sends the password and resets the theme when deletion redirects to login", async () => {
+  it("sends the password and clears the theme and kept files when deletion redirects to login", async () => {
+    const storage = new FakeCacheStorage();
+    vi.stubGlobal("caches", storage);
+    vi.stubGlobal("fetch", async () => new Response("book"));
+    await fetchReadingFile("/book.epub");
+    await vi.waitFor(() => expect(storage.fileCount).toBe(1));
     deleteAccountMock.mockImplementationOnce(async () => redirect("/login"));
 
     await act(async () => {
@@ -253,6 +261,7 @@ describe("DeleteAccountDialog", () => {
     });
     expect(setThemeMock).toHaveBeenCalledWith("system");
     expect(removeItemMock).toHaveBeenCalledWith(themeStorageKey);
+    expect(storage.fileCount).toBe(0);
     expect(toastErrorMock).not.toHaveBeenCalled();
   });
 

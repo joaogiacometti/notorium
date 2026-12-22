@@ -3,8 +3,8 @@ import {
   type PageLayout,
 } from "@/components/pdfs/pdf-page-layout";
 
-// Scroll offsets this close count as the same place.
-const SAME_OFFSET_PX = 1;
+/** Scroll offsets this close count as the same place. */
+export const SAME_OFFSET_PX = 1;
 
 /** The part of the scroll column the reader sees clear of the controls. */
 export interface ReadingWindow {

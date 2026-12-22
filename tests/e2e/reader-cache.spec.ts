@@ -5,10 +5,14 @@ import { buildEpub } from "./support/epub-file";
 import { createStoredFile } from "./support/files";
 import { buildTextPdf } from "./support/pdf-file";
 
+// Larger than any one entry the test browser's in-memory HTTP cache accepts, so
+// only the reader's own copy can save the second download.
+const LARGE_PAGE_BYTES = 4 * 1024 * 1024;
+
 // Playwright routing disables the browser cache. Seed storage directly so
-// both opens exercise the real HTTP cache and authenticated file route.
+// both opens exercise the real browser storage and authenticated file route.
 for (const type of ["pdf", "epub"] as const) {
-  test(`downloads the whole ${type} and reopens it from the browser cache`, async ({
+  test(`downloads the whole ${type} and reopens the copy kept in the browser`, async ({
     page,
     e2eUser,
   }) => {
@@ -16,7 +20,7 @@ for (const type of ["pdf", "epub"] as const) {
     const folder = await createFolder(e2eUser.userId, folderName);
     const bytes =
       type === "pdf"
-        ? buildTextPdf([["Opening"], ["Closing"]], 1024 * 1024)
+        ? buildTextPdf([["Opening"], ["Closing"]], LARGE_PAGE_BYTES)
         : buildEpub({
             printPages: true,
             chapters: ["Opening", "Closing"].map((title) => ({
@@ -46,21 +50,10 @@ for (const type of ["pdf", "epub"] as const) {
 
       // A fresh document rules out the reader's in-memory state.
       await page.goto("/home");
+      const reopened = page.waitForResponse(response.url());
       await page.goto(url);
+      expect((await reopened).status()).toBe(304);
       await expect(number).toHaveValue("1");
-      // Revalidation transfers headers only. A second full download
-      // would transfer the encoded body as well.
-      const timing = await page.evaluate((url) => {
-        const [entry] = performance.getEntriesByName(
-          url,
-          "resource",
-        ) as PerformanceResourceTiming[];
-        return {
-          transferred: entry.transferSize,
-          encoded: entry.encodedBodySize,
-        };
-      }, response.url());
-      expect(timing.transferred).toBeLessThan(timing.encoded);
       await number.fill("2");
       await number.press("Enter");
       await expect(number).toHaveValue("2");
