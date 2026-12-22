@@ -3,9 +3,13 @@ import { getDb } from "@/db/index";
 import { flashcard, flashcardReviewLog } from "@/db/schema";
 import { isCardDueWithLearnAhead } from "@/features/flashcard-review/constants";
 import { getReviewableFlashcardForUser } from "@/features/flashcard-review/queries";
-import { scheduleGradeAt } from "@/features/flashcard-review/state";
+import {
+  scheduleGradeAt,
+  schedulingOf,
+} from "@/features/flashcard-review/state";
 import type {
   FlashcardReviewEntity,
+  FlashcardReviewScheduling,
   FlashcardReviewSchedulingSnapshot,
   ReviewFlashcardResult,
   UndoFlashcardReviewResult,
@@ -57,31 +61,12 @@ const flashcardReviewSelection = {
 };
 
 function getPreviousSchedulingState(
-  card: Pick<
-    FlashcardReviewEntity,
-    | "state"
-    | "dueAt"
-    | "stability"
-    | "stabilityFast"
-    | "difficulty"
-    | "intervalDays"
-    | "learningStep"
-    | "lastReviewedAt"
-    | "reviewCount"
-    | "lapseCount"
-  >,
+  card: FlashcardReviewScheduling,
 ): FlashcardReviewSchedulingSnapshot {
   return {
-    state: card.state,
+    ...schedulingOf(card),
     dueAt: card.dueAt.toISOString(),
-    stability: card.stability,
-    stabilityFast: card.stabilityFast,
-    difficulty: card.difficulty,
-    intervalDays: card.intervalDays,
-    learningStep: card.learningStep,
     lastReviewedAt: card.lastReviewedAt?.toISOString() ?? null,
-    reviewCount: card.reviewCount,
-    lapseCount: card.lapseCount,
   };
 }
 
@@ -164,7 +149,6 @@ async function applyFlashcardReviewForUser(
     reviewedAt,
   });
 
-  const reviewLogId = crypto.randomUUID();
   let updatedCard: FlashcardReviewEntity | undefined;
 
   try {
@@ -189,7 +173,7 @@ async function applyFlashcardReviewForUser(
       }
 
       await tx.insert(flashcardReviewLog).values({
-        id: reviewLogId,
+        id: crypto.randomUUID(),
         flashcardId: existingCard.id,
         folderId: existingCard.folderId,
         userId,
@@ -212,8 +196,6 @@ async function applyFlashcardReviewForUser(
 
   return {
     success: true,
-    reviewedCardId: existingCard.id,
-    reviewLogId,
     flashcard: updatedCard,
   };
 }
@@ -226,6 +208,7 @@ async function getLatestReviewForUndo(
   const rows = await tx
     .select({
       id: flashcardReviewLog.id,
+      clientReviewId: flashcardReviewLog.clientReviewId,
       reviewedAt: flashcardReviewLog.reviewedAt,
       reviewCountAfter: flashcardReviewLog.reviewCountAfter,
       previousSchedulingState: flashcardReviewLog.previousSchedulingState,
@@ -244,7 +227,7 @@ async function getLatestReviewForUndo(
     .limit(1);
 
   const latestReview = rows[0];
-  if (!latestReview || latestReview.id !== data.reviewLogId) {
+  if (!latestReview || latestReview.clientReviewId !== data.clientReviewId) {
     return null;
   }
 
@@ -258,14 +241,14 @@ export async function undoFlashcardReviewForUser(
   const restoredAt = new Date();
 
   try {
-    const restoredCard = await getDb().transaction(async (tx) => {
+    const restored = await getDb().transaction(async (tx) => {
       const latestReview = await getLatestReviewForUndo(tx, userId, data);
       if (
         !latestReview?.previousSchedulingState ||
         latestReview.reviewCountAfter === null ||
         !canRestoreSchedulingState(latestReview.previousSchedulingState)
       ) {
-        return null;
+        return false;
       }
 
       const updatedCards = await tx
@@ -284,11 +267,10 @@ export async function undoFlashcardReviewForUser(
             eq(flashcard.lastReviewedAt, latestReview.reviewedAt),
           ),
         )
-        .returning(flashcardReviewSelection);
+        .returning({ id: flashcard.id });
 
-      const updatedCard = updatedCards[0];
-      if (!updatedCard) {
-        return null;
+      if (updatedCards.length === 0) {
+        return false;
       }
 
       await tx
@@ -300,14 +282,14 @@ export async function undoFlashcardReviewForUser(
           ),
         );
 
-      return updatedCard;
+      return true;
     });
 
-    if (!restoredCard) {
+    if (!restored) {
       return actionError("flashcards.review.undoUnavailable");
     }
 
-    return { success: true, flashcard: restoredCard };
+    return { success: true };
   } catch {
     return actionError("flashcards.review.undoUnavailable");
   }

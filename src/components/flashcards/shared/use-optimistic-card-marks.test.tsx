@@ -57,7 +57,9 @@ function MarkedCard({ initial }: Readonly<{ initial: Marks }>) {
       </button>
       <button
         type="button"
-        onClick={() => marks.toggleArchived(card, keepSaved)}
+        onClick={() =>
+          void marks.setArchived(card.id, card.archivedAt === null, keepSaved)
+        }
       >
         Toggle archived
       </button>

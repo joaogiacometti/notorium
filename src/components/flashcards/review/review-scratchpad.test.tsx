@@ -27,7 +27,7 @@ function ReviewPageHarness({
     revealed: false,
     hasCurrentCard: true,
     canUndoReview: false,
-    isPending: false,
+    exiting: false,
     isDialogOpen: false,
     onReveal: onShowAnswer,
     onEdit: () => {},

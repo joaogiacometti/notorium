@@ -2,17 +2,27 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { reviewFlashcard } from "@/app/actions/flashcard-review";
 import {
+  reviewFlashcard,
+  undoFlashcardReview,
+} from "@/app/actions/flashcard-review";
+import {
+  gradeCurrentCard,
   makeCard,
   makeReviewState,
+  pressAlt,
+  savedReview,
 } from "@/components/flashcards/review/flashcard-review-client-test-support";
 import { FlashcardReviewSession } from "@/components/flashcards/review/flashcard-review-session";
 import { useFrontSpeech } from "@/components/flashcards/review/use-front-speech";
 import { QueryProvider } from "@/components/shared/query-provider";
-import type { FlashcardReviewEntity } from "@/features/flashcard-review/types";
+import type {
+  FlashcardReviewEntity,
+  UndoFlashcardReviewResult,
+} from "@/features/flashcard-review/types";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { documentToHtml } from "@/lib/editor/document-html";
+import { createDeferred } from "@/test/deferred";
 import { testDocument } from "@/test/document";
 import { FakeSpeechSynthesis } from "@/test/fake-speech-synthesis";
 
@@ -177,6 +187,21 @@ describe("reading the front aloud in review", () => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "3" }));
     });
     expect(speech.speaking).toBeNull();
+  });
+
+  it("keeps reading an undone card while the undo saves", async () => {
+    const speech = new FakeSpeechSynthesis().install();
+    const card = speakingCard("card-1");
+    const undo = createDeferred<UndoFlashcardReviewResult>();
+    reviewFlashcardMock.mockResolvedValue(savedReview("card-1"));
+    vi.mocked(undoFlashcardReview).mockReturnValue(undo.promise);
+    await renderReview([card]);
+    await gradeCurrentCard();
+    await pressAlt("u");
+
+    await act(async () => pressAltS());
+    await act(async () => undo.resolve({ success: true }));
+    expect(speech.speaking?.text).toBe("card-1 front");
   });
 
   it("stops reading when the session closes", async () => {

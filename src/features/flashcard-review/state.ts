@@ -2,6 +2,7 @@ import { isCardDueWithLearnAhead } from "@/features/flashcard-review/constants";
 import type {
   FlashcardReviewEntity,
   FlashcardReviewSchedulerSettings,
+  FlashcardReviewScheduling,
   FlashcardReviewState,
 } from "@/features/flashcard-review/types";
 import {
@@ -209,23 +210,25 @@ export function shouldRefillFlashcardReviewState(
 }
 
 /**
- * Remove cards from the local review state and lower the due/total counts,
- * for when the server state cannot be re-read (e.g. after a delete or a move
- * out of scope while offline).
+ * Remove cards from the local review state, lowering the due count for those
+ * still queued: an archived card, or one deleted or moved out of scope when
+ * the server state cannot be re-read.
  *
  * @example
  * commitReviewState(removeFlashcardsFromReviewState(state, [deletedId]));
  */
 export function removeFlashcardsFromReviewState(
   state: FlashcardReviewState,
-  removedIds: string[],
+  removedIds: Iterable<string>,
 ): FlashcardReviewState {
   const removedIdSet = new Set(removedIds);
+  const cards = state.cards.filter((card) => !removedIdSet.has(card.id));
+  const removedCount = state.cards.length - cards.length;
   return {
     ...state,
-    cards: state.cards.filter((card) => !removedIdSet.has(card.id)),
+    cards,
     summary: {
-      dueCount: Math.max(0, state.summary.dueCount - removedIds.length),
+      dueCount: Math.max(0, state.summary.dueCount - removedCount),
     },
   };
 }
@@ -262,6 +265,38 @@ export function scheduleGradeAt({
 }
 
 /**
+ * Only the fields a review schedules, without the card's content or marks.
+ *
+ * @example
+ * const undone = { ...editedCard, ...schedulingOf(cardBeforeGrade) };
+ */
+export function schedulingOf({
+  state,
+  dueAt,
+  stability,
+  stabilityFast,
+  difficulty,
+  intervalDays,
+  learningStep,
+  lastReviewedAt,
+  reviewCount,
+  lapseCount,
+}: FlashcardReviewScheduling): FlashcardReviewScheduling {
+  return {
+    state,
+    dueAt,
+    stability,
+    stabilityFast,
+    difficulty,
+    intervalDays,
+    learningStep,
+    lastReviewedAt,
+    reviewCount,
+    lapseCount,
+  };
+}
+
+/**
  * The card as it will look after the server applies the grade, so the review
  * queue can advance before the save round-trip finishes.
  *
@@ -277,16 +312,7 @@ export function gradeFlashcardLocally(
   const next = scheduleGradeAt({ card, grade, scheduler, reviewedAt });
   return {
     ...card,
-    state: next.state,
-    dueAt: next.dueAt,
-    stability: next.stability,
-    stabilityFast: next.stabilityFast,
-    difficulty: next.difficulty,
-    intervalDays: next.intervalDays,
-    learningStep: next.learningStep,
-    lastReviewedAt: reviewedAt,
-    reviewCount: next.reviewCount,
-    lapseCount: next.lapseCount,
+    ...schedulingOf({ ...next, lastReviewedAt: reviewedAt }),
   };
 }
 
@@ -313,25 +339,45 @@ export function restoreFlashcardToFront(
 }
 
 /**
- * Drop cards from a fetched state whose grade had not been saved when the
- * fetch was answered: the server still reports them as due, and keeping them
- * would show an already-graded card again.
+ * Put a card back at the front as it was before a grade. One still queued
+ * (graded Again) only gets its scheduling back, keeping any edit, move, or
+ * study-later mark made since.
  *
  * @example
- * const fresh = excludeFlashcardsFromFetchedState(fetched, new Set([gradedId]));
+ * commitReviewState(undoGradeLocally(state, cardBeforeGrade));
  */
-export function excludeFlashcardsFromFetchedState(
+export function undoGradeLocally(
   state: FlashcardReviewState,
-  excludedIds: ReadonlySet<string>,
+  before: FlashcardReviewEntity,
 ): FlashcardReviewState {
-  const cards = state.cards.filter((card) => !excludedIds.has(card.id));
-  const removedCount = state.cards.length - cards.length;
+  const queued = state.cards.find((card) => card.id === before.id);
+  return restoreFlashcardToFront(state, {
+    ...before,
+    ...queued,
+    ...schedulingOf(before),
+  });
+}
+
+/**
+ * Lay the local queue over a fetched state for cards with a write the server
+ * may not have reflected: one that left the queue (graded, archived) stays
+ * out, and one still queued (an undone archive) stays in, ahead of its queue
+ * group.
+ *
+ * @example
+ * const fresh = keepUnsavedFlashcards(fetched, current.cards, new Set([gradedId]), new Date());
+ */
+export function keepUnsavedFlashcards(
+  fetched: FlashcardReviewState,
+  queue: FlashcardReviewEntity[],
+  unsavedIds: ReadonlySet<string>,
+  now: Date,
+): FlashcardReviewState {
+  const saved = removeFlashcardsFromReviewState(fetched, unsavedIds);
+  const unsaved = queue.filter((card) => unsavedIds.has(card.id));
   return {
-    ...state,
-    cards,
-    summary: {
-      ...state.summary,
-      dueCount: Math.max(0, state.summary.dueCount - removedCount),
-    },
+    ...saved,
+    cards: orderReviewQueue([...unsaved, ...saved.cards], now),
+    summary: { dueCount: saved.summary.dueCount + unsaved.length },
   };
 }

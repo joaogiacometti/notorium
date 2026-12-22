@@ -1,13 +1,12 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   mergeFlashcards,
   replaceFlashcard,
 } from "@/app/actions/flashcard-triage";
-import { saveFlashcardsArchived } from "@/components/flashcards/shared/save-flashcard-mark";
 import {
   type DraftedSuggestion,
   type FixSuggestion,
@@ -51,12 +50,15 @@ export interface TriageEntry {
  * of its cards is deleted, archived, or changed, here or in another tab.
  *
  * @example
- * const triage = useFlashcardTriage({ onDraft: openDraftInCreateDialog });
+ * const triage = useFlashcardTriage({ archiveCard, onDraft: openDraftInCreateDialog, onStale });
  */
 export function useFlashcardTriage({
+  archiveCard,
   onDraft,
   onStale,
 }: Readonly<{
+  /** Archives a card; resolves to whether that was saved. */
+  archiveCard: (cardId: string) => Promise<boolean>;
   /**
    * The user opened a suggestion and its drafted cards are ready. Open them
    * for review unless another review is open: a suggestion opened while its
@@ -71,7 +73,6 @@ export function useFlashcardTriage({
    */
   onStale: (cardIds: ReadonlySet<string>) => void;
 }>) {
-  const queryClient = useQueryClient();
   const [entries, setEntries] = useState<TriageEntry[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
   // Only makes entry keys unique across runs; nothing renders it.
@@ -96,6 +97,8 @@ export function useFlashcardTriage({
 
   const byCard = new Map<string, TriageEntry>();
   for (const entry of entries) {
+    // An accepted archive is done as far as the list shows.
+    if (entry.saving && entry.suggestion.kind === "archive") continue;
     for (const card of suggestionCards(entry.suggestion)) {
       byCard.set(card.id, entry);
     }
@@ -280,17 +283,17 @@ export function useFlashcardTriage({
     /** How many suggestions cover these cards; a merge counts once. */
     countFor: (cardIds: string[]) =>
       new Set(cardIds.flatMap((id) => byCard.get(id) ?? [])).size,
-    /** Accept a low-value suggestion: its card is archived. */
-    archive: async (entry: TriageEntry) => {
-      if (entry.saving || entry.suggestion.kind !== "archive") return;
-      update(entry.key, { saving: true });
-      const saved = await saveFlashcardsArchived(
-        queryClient,
-        [entry.suggestion.card.id],
-        true,
+    /**
+     * Accept a low-value suggestion: its card is archived. The suggestion goes
+     * at once and returns if the save fails.
+     */
+    archive: async ({ suggestion }: TriageEntry) => {
+      if (suggestion.kind !== "archive") return;
+      const cardId = suggestion.card.id;
+      await settle(
+        cardId,
+        archiveCard(cardId).then((success) => ({ success })),
       );
-      if (saved) drop(entry.key);
-      else update(entry.key, { saving: false });
     },
     /**
      * Open a merge's or rewrite's drafted cards for review, as soon as they

@@ -100,8 +100,6 @@ describe("FlashcardReviewSession sound cues", () => {
     vi.mocked(reviewFlashcard)
       .mockResolvedValueOnce({
         success: true,
-        reviewedCardId: card1.id,
-        reviewLogId: "log-1",
         flashcard: { ...card1, dueAt: new Date("2099-01-01T00:00:00.000Z") },
       })
       .mockReturnValueOnce(new Promise(() => {}));
@@ -156,8 +154,6 @@ describe("FlashcardReviewSession sound cues", () => {
     const card = makeCard("card-1");
     vi.mocked(reviewFlashcard).mockResolvedValueOnce({
       success: true,
-      reviewedCardId: card.id,
-      reviewLogId: "log-1",
       flashcard: { ...card, dueAt: new Date("2099-01-01T00:00:00.000Z") },
     });
 

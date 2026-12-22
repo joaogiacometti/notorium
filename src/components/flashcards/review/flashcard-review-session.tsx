@@ -142,7 +142,6 @@ export function FlashcardReviewSession({
     wasCompletedRef.current = isCompletedSession;
   }, [isCompletedSession]);
 
-  const isPending = controller.isPending || exitRequested;
   const frontSpeech = useFrontSpeech(currentCard);
   const scratchpad = useReviewScratchpad();
   // The graded card is stamped with its grade and drops back toward its side
@@ -156,7 +155,7 @@ export function FlashcardReviewSession({
     revealed,
     hasCurrentCard: currentCard !== null,
     canUndoReview: controller.canUndoReview,
-    isPending,
+    exiting: exitRequested,
     isDialogOpen,
     onReveal: () => setRevealed(true),
     onEdit: () => setEditing(true),
@@ -180,7 +179,6 @@ export function FlashcardReviewSession({
         progress={sessionSize > 0 ? (sessionSize - dueCount) / sessionSize : 0}
         revealed={revealed}
         frontSpeech={frontSpeech}
-        isPending={controller.isPending}
         exiting={exitRequested}
         onReveal={() => setRevealed(true)}
         onGrade={handleGrade}

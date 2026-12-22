@@ -83,7 +83,7 @@ export function FlashcardsManager({
   const {
     cards: flashcards,
     toggleStudyLater,
-    toggleArchived,
+    setArchived,
   } = useOptimisticCardMarks(savedFlashcards);
   const bulkMarks = useBulkCardMarks({
     flashcards,
@@ -94,6 +94,7 @@ export function FlashcardsManager({
   const [drafting, setDrafting] = useState<TriageDrafting | null>(null);
   const filtered = Boolean(filter || searchQuery.trim());
   const triage = useFlashcardTriage({
+    archiveCard: (cardId) => setArchived(cardId, true),
     onDraft: (suggestion) =>
       // Drafts that finish during another review wait for the user.
       setDrafting((current) => current ?? startDrafting(suggestion)),
@@ -181,7 +182,11 @@ export function FlashcardsManager({
               toggleStudyLater(item, clearSelection)
             }
             onArchiveToggleRequested={(item) =>
-              toggleArchived(item, clearSelection)
+              void setArchived(
+                item.id,
+                item.archivedAt === null,
+                clearSelection,
+              )
             }
             onSelectedFlashcardIdsChange={setSelectedFlashcardIds}
             getRowHref={(row) => getFlashcardDetailHref(row.id, listContext)}

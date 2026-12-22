@@ -40,15 +40,16 @@ export function useOptimisticCardMarks<T extends MarkedCard>(savedCards: T[]) {
   async function save(
     change: CardMarkChange,
     write: () => Promise<CardMarkChange | null>,
-    onSaved: (saved: CardMarkChange) => void,
-  ) {
+    onSaved?: (saved: CardMarkChange) => void,
+  ): Promise<boolean> {
     setPending((changes) => [...changes, change]);
     const saved = await write();
     if (saved) {
       setCachedFlashcardMark(queryClient, saved);
-      onSaved(saved);
+      onSaved?.(saved);
     }
     setPending((changes) => changes.filter((pending) => pending !== change));
+    return saved !== null;
   }
 
   function toggleStudyLater(
@@ -68,22 +69,24 @@ export function useOptimisticCardMarks<T extends MarkedCard>(savedCards: T[]) {
     );
   }
 
-  // Archiving clears the study-later mark, as the server does.
-  function toggleArchived(
-    card: MarkedCard,
-    onSaved: (saved: CardMarkChange) => void,
-  ) {
-    const archiving = card.archivedAt === null;
-    const change = archiving
-      ? { id: card.id, archivedAt: new Date(), studyLaterAt: null }
-      : { id: card.id, archivedAt: null };
-    void save(
+  // Archiving clears the study-later mark, as the server does. Takes the side
+  // to end on, since `cards` may already show a change still saving. Resolves
+  // to whether it was saved.
+  function setArchived(
+    cardId: string,
+    archived: boolean,
+    onSaved?: (saved: CardMarkChange) => void,
+  ): Promise<boolean> {
+    const change = archived
+      ? { id: cardId, archivedAt: new Date(), studyLaterAt: null }
+      : { id: cardId, archivedAt: null };
+    return save(
       change,
       async () => {
         const saved = await saveFlashcardsArchived(
           queryClient,
-          [card.id],
-          archiving,
+          [cardId],
+          archived,
         );
         return saved && { ...change, archivedAt: saved.archivedAt };
       },
@@ -94,6 +97,6 @@ export function useOptimisticCardMarks<T extends MarkedCard>(savedCards: T[]) {
   return {
     cards: pending.reduce(applyMark<T>, savedCards),
     toggleStudyLater,
-    toggleArchived,
+    setArchived,
   };
 }

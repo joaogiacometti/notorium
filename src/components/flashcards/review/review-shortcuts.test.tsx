@@ -42,7 +42,7 @@ function ReviewShortcutsHarness({
     revealed,
     hasCurrentCard: true,
     canUndoReview: true,
-    isPending: false,
+    exiting: false,
     isDialogOpen: false,
     ...handlers,
   });

@@ -165,7 +165,11 @@ export function FlashcardDetail({
                 }
                 archived={archivedAt !== null}
                 onToggleArchived={() =>
-                  marks.toggleArchived(shownMarks, keepSavedMarks)
+                  void marks.setArchived(
+                    flashcard.id,
+                    archivedAt === null,
+                    keepSavedMarks,
+                  )
                 }
                 onReset={() => setResetOpen(true)}
                 onDelete={() => setDeleteOpen(true)}

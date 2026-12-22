@@ -1,7 +1,9 @@
-import { vi } from "vitest";
+import { act } from "react";
+import { expect, vi } from "vitest";
 import type {
   FlashcardReviewEntity,
   FlashcardReviewState,
+  ReviewFlashcardResult,
 } from "@/features/flashcard-review/types";
 import { getDefaultFsrsWeights } from "@/features/flashcards/fsrs";
 import { testDocument } from "@/test/document";
@@ -72,4 +74,44 @@ export function installFakePreloadImage(): string[] {
     },
   );
   return requested;
+}
+
+/** What the server answers once a grade is saved and the card is no longer due. */
+export function savedReview(cardId: string): ReviewFlashcardResult {
+  return {
+    success: true,
+    flashcard: {
+      ...makeCard(cardId),
+      dueAt: new Date("2099-01-01T00:00:00.000Z"),
+      reviewCount: 1,
+    },
+  };
+}
+
+async function press(init: KeyboardEventInit) {
+  await act(async () => {
+    document.dispatchEvent(new KeyboardEvent("keydown", init));
+  });
+}
+
+/** Presses a review shortcut, an Alt (Option) chord. */
+export function pressAlt(letter: string) {
+  return press({
+    key: letter,
+    code: `Key${letter.toUpperCase()}`,
+    altKey: true,
+  });
+}
+
+/** Reveals the current card and grades it from the keyboard. */
+export async function gradeCurrentCard(grade: "again" | "good" = "good") {
+  await press({ key: "Enter" });
+  await press({ key: grade === "again" ? "1" : "3" });
+}
+
+/** Waits for the card's front: rich text renders a moment after the card. */
+export async function expectCurrentCard(container: Element, cardId: string) {
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain(`${cardId} front`),
+  );
 }

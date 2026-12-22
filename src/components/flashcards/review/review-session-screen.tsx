@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Loader2, MoreVertical, Undo2 } from "lucide-react";
+import { Eye, MoreVertical, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { ReviewCardEditor } from "@/components/flashcards/review/review-card-editor";
 import {
@@ -40,7 +40,6 @@ interface ReviewSessionScreenProps {
   progress: number;
   revealed: boolean;
   frontSpeech: FrontSpeech;
-  isPending: boolean;
   exiting?: boolean;
   onReveal: () => void;
   onGrade: (grade: ReviewGrade) => void;
@@ -73,7 +72,7 @@ interface ReviewSessionScreenProps {
  * Routes the review session page to its empty or active card presentation.
  *
  * @example
- * <ReviewSessionScreen currentCard={card} headerText="3 left" folders={folders} progress={0} revealed={false} isPending={false} onReveal={showBack} onGrade={gradeCard} onExit={exit} />
+ * <ReviewSessionScreen currentCard={card} headerText="3 left" folders={folders} progress={0} revealed={false} onReveal={showBack} onGrade={gradeCard} onExit={exit} />
  */
 export function ReviewSessionScreen(props: Readonly<ReviewSessionScreenProps>) {
   if (!props.currentCard) {
@@ -84,7 +83,6 @@ export function ReviewSessionScreen(props: Readonly<ReviewSessionScreenProps>) {
         gradeCounts={props.gradeCounts}
         onRetry={props.onRetry}
         isLoadingMoreCards={props.isLoadingMoreCards ?? false}
-        isPending={props.isPending}
         exiting={props.exiting ?? false}
         canUndoReview={props.canUndoReview}
         onUndoReview={props.onUndoReview}
@@ -147,7 +145,6 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
             onToggle={props.onToggleScratchpad}
           />
           <SessionCardActions
-            isPending={props.isPending}
             disabled={exiting}
             canUndoReview={props.canUndoReview}
             onUndoReview={props.onUndoReview}
@@ -163,7 +160,7 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
       }
       footer={getSessionFooter({
         revealed: props.revealed,
-        isPending: props.isPending || exiting,
+        disabled: exiting,
         onReveal: props.onReveal,
         onGrade: props.onGrade,
       })}
@@ -181,7 +178,6 @@ function ActiveSessionScreen(props: Readonly<SessionScreenProps>) {
 }
 
 interface SessionCardActionsProps {
-  isPending: boolean;
   disabled?: boolean;
   canUndoReview: boolean;
   studyLaterMarked: boolean;
@@ -195,7 +191,6 @@ interface SessionCardActionsProps {
 }
 
 function SessionCardActions({
-  isPending,
   disabled = false,
   canUndoReview,
   studyLaterMarked,
@@ -207,10 +202,6 @@ function SessionCardActions({
   onResetFlashcard,
   onDeleteFlashcard,
 }: Readonly<SessionCardActionsProps>) {
-  if (isPending) {
-    return <SessionCardActionsPendingButton />;
-  }
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -247,30 +238,16 @@ function SessionCardActions({
   );
 }
 
-function SessionCardActionsPendingButton() {
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Review action in progress"
-      aria-busy="true"
-      disabled
-    >
-      <Loader2 aria-hidden="true" className="size-4 motion-safe:animate-spin" />
-    </Button>
-  );
-}
-
 interface SessionFooterParams {
   revealed: boolean;
-  isPending: boolean;
+  disabled: boolean;
   onReveal: () => void;
   onGrade: (grade: ReviewGrade) => void;
 }
 
 function getSessionFooter({
   revealed,
-  isPending,
+  disabled,
   onReveal,
   onGrade,
 }: Readonly<SessionFooterParams>) {
@@ -279,7 +256,7 @@ function getSessionFooter({
       <Button
         size="lg"
         className="h-16 w-full text-base @lg:h-14"
-        disabled={isPending}
+        disabled={disabled}
         onClick={onReveal}
         aria-keyshortcuts="Enter Space"
       >
@@ -295,7 +272,7 @@ function getSessionFooter({
     );
   }
 
-  return <ReviewGradeButtons isPending={isPending} onGrade={onGrade} />;
+  return <ReviewGradeButtons disabled={disabled} onGrade={onGrade} />;
 }
 
 function copyReviewCard(

@@ -152,10 +152,10 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
   spinner for full-surface waits, or pulsing dots for an awaiting AI reply.
   Pair every visual-only loader with an `sr-only` status label.
 - **Background saves:** Frequent single-item writes that are reversible and
-  safe to retry (review grades, Study later, Archive) show their result at
-  once and save behind it; the next card and the session summary never wait
-  for them. A failed save restores the saved state with an error toast.
-  `useBeforeUnload` guards closing the tab while a save is pending; an exit
+  safe to retry (review grades, Study later, Archive, and undoing them) show
+  their result at once and save behind it; Undo is offered right away, and the
+  next card and the session summary never wait for them. A failed save restores
+  the saved state with an error toast. `useBeforeUnload` guards closing the tab while a save is pending; an exit
   that must land on fresh data (review) waits with its control pending. Word
   results by what the learner did (`3 reviews done.`), not by what the server
   confirmed.

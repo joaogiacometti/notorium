@@ -23,7 +23,6 @@ interface ReviewSessionEndProps {
   gradeCounts?: Record<ReviewGrade, number>;
   onRetry?: () => void;
   isLoadingMoreCards: boolean;
-  isPending: boolean;
   exiting: boolean;
   canUndoReview: boolean;
   onUndoReview: () => void;
@@ -36,7 +35,7 @@ interface ReviewSessionEndProps {
  * never hold back the summary; only leaving waits for them, on Exit.
  *
  * @example
- * <ReviewSessionEnd reviewCount={3} recoveredCards={0} isLoadingMoreCards={false} isPending={false} exiting={false} canUndoReview onUndoReview={undo} onExit={exit} />
+ * <ReviewSessionEnd reviewCount={3} recoveredCards={0} isLoadingMoreCards={false} exiting={false} canUndoReview onUndoReview={undo} onExit={exit} />
  */
 export function ReviewSessionEnd({
   reviewCount,
@@ -44,7 +43,6 @@ export function ReviewSessionEnd({
   gradeCounts,
   onRetry,
   isLoadingMoreCards,
-  isPending,
   exiting,
   canUndoReview,
   onUndoReview,
@@ -56,15 +54,11 @@ export function ReviewSessionEnd({
         <Button
           variant="ghost"
           className="absolute top-3 right-4 text-muted-foreground"
-          disabled={isPending || exiting}
-          aria-busy={isPending || undefined}
+          disabled={exiting}
           onClick={onUndoReview}
         >
-          <AsyncButtonContent
-            pending={isPending}
-            idleLabel="Undo last review"
-            idleIcon={<Undo2 aria-hidden className="size-4" />}
-          />
+          <Undo2 aria-hidden className="size-4" />
+          Undo last review
         </Button>
       ) : null}
       {isLoadingMoreCards ? (

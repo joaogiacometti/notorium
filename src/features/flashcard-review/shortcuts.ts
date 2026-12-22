@@ -61,7 +61,7 @@ interface GetFlashcardReviewShortcutActionInput {
   revealed: boolean;
   hasCurrentCard: boolean;
   canUndoReview: boolean;
-  isPending: boolean;
+  exiting: boolean;
   isDialogOpen: boolean;
   isEditableTarget: boolean;
   isActivatableTarget?: boolean;
@@ -73,7 +73,7 @@ interface UseFlashcardReviewShortcutsOptions {
   revealed: boolean;
   hasCurrentCard: boolean;
   canUndoReview: boolean;
-  isPending: boolean;
+  exiting: boolean;
   isDialogOpen: boolean;
   onReveal: () => void;
   onEdit: () => void;
@@ -112,7 +112,7 @@ const cardActionKeyMap: Record<
  * Wires flashcard review keyboard shortcuts for the review session page.
  *
  * @example
- * useFlashcardReviewShortcuts({ shortcutsSuspended, revealed, hasCurrentCard, canUndoReview, isPending, isDialogOpen, onReveal, onEdit, onDelete, onReset, onUndo, onGrade, onExit });
+ * useFlashcardReviewShortcuts({ shortcutsSuspended, revealed, hasCurrentCard, canUndoReview, exiting, isDialogOpen, onReveal, onEdit, onDelete, onReset, onUndo, onGrade, onExit });
  */
 export function useFlashcardReviewShortcuts(
   options: UseFlashcardReviewShortcutsOptions,
@@ -141,14 +141,14 @@ export function getFlashcardReviewShortcutAction({
   revealed,
   hasCurrentCard,
   canUndoReview,
-  isPending,
+  exiting,
   isDialogOpen,
   isEditableTarget,
   isActivatableTarget = false,
   isRepeat,
 }: GetFlashcardReviewShortcutActionInput): FlashcardReviewShortcutAction | null {
   if (
-    isPending ||
+    exiting ||
     isDialogOpen ||
     isEditableTarget ||
     ctrlOrMetaKey ||
@@ -204,7 +204,7 @@ function handleFlashcardReviewKeyDown(
     revealed: options.revealed,
     hasCurrentCard: options.hasCurrentCard,
     canUndoReview: options.canUndoReview,
-    isPending: options.isPending,
+    exiting: options.exiting,
     isDialogOpen: false,
     isEditableTarget: isEditableTarget(event.target),
     isActivatableTarget: isActivatableTarget(event.target),

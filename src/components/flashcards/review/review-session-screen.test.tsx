@@ -272,33 +272,6 @@ describe("ReviewSessionScreen", () => {
     expect(baseHandlers.onExit).toHaveBeenCalledOnce();
   });
 
-  it("keeps the card actions menu disabled while review actions are pending", async () => {
-    await renderReviewSessionScreen({ isPending: true });
-
-    const headerButtons = container.querySelectorAll("button");
-    const actionsButton = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Review action in progress"]',
-    );
-
-    expect(actionsButton).toBeTruthy();
-    expect(actionsButton?.disabled).toBe(true);
-    expect(actionsButton?.getAttribute("aria-busy")).toBe("true");
-    expect(headerButtons[1]).toBe(actionsButton);
-    expect(headerButtons[2]?.getAttribute("aria-label")).toBe("Exit review");
-
-    await act(async () => {
-      actionsButton?.dispatchEvent(
-        new PointerEvent("pointerdown", {
-          bubbles: true,
-          button: 0,
-          ctrlKey: false,
-        }),
-      );
-    });
-
-    expect(document.body.querySelector('[role="menuitem"]')).toBeNull();
-  });
-
   it("does not show scheduling outcomes before the user grades the card", async () => {
     await renderReviewSessionScreen({
       revealed: true,
@@ -365,7 +338,6 @@ describe("ReviewSessionScreen", () => {
           progress={0}
           revealed={false}
           frontSpeech={{ status: "off" }}
-          isPending={false}
           canUndoReview={false}
           editing={false}
           onToggleScratchpad={vi.fn()}

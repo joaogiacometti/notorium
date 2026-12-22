@@ -1,7 +1,10 @@
 import type { InferSelectModel } from "drizzle-orm";
 import type { flashcardReviewLog } from "@/db/schema";
 import type { FlashcardEntity } from "@/features/flashcards/types";
-import type { ActionResult } from "@/lib/server/server-action-errors";
+import type {
+  ActionResult,
+  MutationResult,
+} from "@/lib/server/server-action-errors";
 
 export type FlashcardSchedulingState =
   | "new"
@@ -50,6 +53,21 @@ export type FlashcardReviewEntity = Pick<
   folderPath?: string;
 };
 
+/** What a review schedules, apart from the card's content and marks. */
+export type FlashcardReviewScheduling = Pick<
+  FlashcardReviewEntity,
+  | "state"
+  | "dueAt"
+  | "stability"
+  | "stabilityFast"
+  | "difficulty"
+  | "intervalDays"
+  | "learningStep"
+  | "lastReviewedAt"
+  | "reviewCount"
+  | "lapseCount"
+>;
+
 export interface FlashcardReviewSummary {
   dueCount: number;
 }
@@ -66,10 +84,6 @@ export interface FlashcardReviewState {
 }
 
 export type ReviewFlashcardResult = ActionResult<{
-  reviewedCardId: string;
-  reviewLogId: string;
   flashcard: FlashcardReviewEntity;
 }>;
-export type UndoFlashcardReviewResult = ActionResult<{
-  flashcard: FlashcardReviewEntity;
-}>;
+export type UndoFlashcardReviewResult = MutationResult;

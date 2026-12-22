@@ -6,6 +6,7 @@ import { reviewFlashcard } from "@/app/actions/flashcard-review";
 import {
   makeCard,
   makeReviewState,
+  savedReview,
 } from "@/components/flashcards/review/flashcard-review-client-test-support";
 import { FlashcardReviewSession } from "@/components/flashcards/review/flashcard-review-session";
 import { QueryProvider } from "@/components/shared/query-provider";
@@ -232,15 +233,7 @@ describe("FlashcardReviewSession exit navigation", () => {
   });
 
   it("confirms saved reviews with a toast when exiting mid-session", async () => {
-    reviewFlashcardMock.mockResolvedValue({
-      success: true,
-      reviewedCardId: "card-1",
-      reviewLogId: "review-log-1",
-      flashcard: {
-        ...makeCard("card-1"),
-        dueAt: new Date("2099-01-01T00:00:00.000Z"),
-      },
-    });
+    reviewFlashcardMock.mockResolvedValue(savedReview("card-1"));
     await openReviewFrom("/home", {
       cards: [makeCard("card-1"), makeCard("card-2")],
     });
@@ -253,15 +246,7 @@ describe("FlashcardReviewSession exit navigation", () => {
   });
 
   it("confirms saved reviews when exiting from a paused refill failure", async () => {
-    reviewFlashcardMock.mockResolvedValue({
-      success: true,
-      reviewedCardId: "card-1",
-      reviewLogId: "review-log-1",
-      flashcard: {
-        ...makeCard("card-1"),
-        dueAt: new Date("2099-01-01T00:00:00.000Z"),
-      },
-    });
+    reviewFlashcardMock.mockResolvedValue(savedReview("card-1"));
     getFlashcardReviewStateMock.mockRejectedValue(new Error("Offline"));
     await openReviewFrom("/home", {
       cards: [makeCard("card-1")],
@@ -294,15 +279,7 @@ describe("FlashcardReviewSession exit navigation", () => {
     expect(router.backCalls).toBe(0);
 
     await act(async () => {
-      save.resolve({
-        success: true,
-        reviewedCardId: "card-1",
-        reviewLogId: "review-log-1",
-        flashcard: {
-          ...makeCard("card-1"),
-          dueAt: new Date("2099-01-01T00:00:00.000Z"),
-        },
-      });
+      save.resolve(savedReview("card-1"));
       await save.promise;
     });
 

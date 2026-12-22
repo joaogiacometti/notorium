@@ -249,8 +249,6 @@ describe("reviewFlashcardForUser", () => {
 
     expect(result).toEqual({
       success: true,
-      reviewedCardId: "flashcard-1",
-      reviewLogId: expect.any(String),
       flashcard: expect.objectContaining({
         id: "flashcard-1",
         reviewCount: 11,
@@ -421,6 +419,7 @@ describe("reviewFlashcardForUser", () => {
     limitMock.mockResolvedValueOnce([
       {
         id: "review-log-1",
+        clientReviewId: "client-review-1",
         reviewedAt,
         reviewCountAfter: 11,
         previousSchedulingState: {
@@ -460,16 +459,10 @@ describe("reviewFlashcardForUser", () => {
     );
     const result = await undoFlashcardReviewForUser("user-1", {
       id: "flashcard-1",
-      reviewLogId: "review-log-1",
+      clientReviewId: "client-review-1",
     });
 
-    expect(result).toEqual({
-      success: true,
-      flashcard: expect.objectContaining({
-        id: "flashcard-1",
-        reviewCount: 10,
-      }),
-    });
+    expect(result).toEqual({ success: true });
     expect(setMock).toHaveBeenCalledWith(
       expect.objectContaining({
         dueAt: new Date("2026-03-13T11:00:00.000Z"),
@@ -484,6 +477,7 @@ describe("reviewFlashcardForUser", () => {
     limitMock.mockResolvedValueOnce([
       {
         id: "review-log-1",
+        clientReviewId: "client-review-1",
         reviewedAt: new Date("2026-03-13T12:00:00.000Z"),
         reviewCountAfter: 11,
         previousSchedulingState: {
@@ -512,7 +506,7 @@ describe("reviewFlashcardForUser", () => {
     );
     const result = await undoFlashcardReviewForUser("user-1", {
       id: "flashcard-1",
-      reviewLogId: "review-log-1",
+      clientReviewId: "client-review-1",
     });
 
     expect(result).toMatchObject({

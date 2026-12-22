@@ -12,6 +12,7 @@ import {
 import { arrangeDuplicateBlocks } from "@/components/flashcards/manage/triage-rows";
 import { TriageProvider } from "@/components/flashcards/manage/triage-suggestion-cell";
 import { useFlashcardTriage } from "@/components/flashcards/manage/use-flashcard-triage";
+import { useOptimisticCardMarks } from "@/components/flashcards/shared/use-optimistic-card-marks";
 import {
   type DraftedSuggestion,
   type FixSuggestion,
@@ -195,7 +196,9 @@ function TriageHarness({
   total?: number;
 }>) {
   const [reviewing, setReviewing] = useState<TriageDrafting | null>(null);
+  const { setArchived } = useOptimisticCardMarks(cards);
   const triage = useFlashcardTriage({
+    archiveCard: (cardId) => setArchived(cardId, true),
     onDraft: (suggestion) => {
       onDraft(suggestion);
       setReviewing((current) => current ?? startDrafting(suggestion));

@@ -17,6 +17,7 @@ import {
   suggestionCards,
   triageDraft,
 } from "@/features/flashcard-triage/contract";
+import { createDeferred } from "@/test/deferred";
 
 const {
   endpoint,
@@ -205,6 +206,28 @@ describe("triage in the manage list", () => {
       ids: ["x"],
       archived: true,
     });
+    expect(buttons("Archive")).toHaveLength(1);
+  });
+
+  it("drops an accepted suggestion before the archive saves and returns it on failure", async () => {
+    if (endpoint.current) {
+      endpoint.current.next = {
+        suggestions: [
+          { kind: "archive", card: card("x"), reason: "Course logistics." },
+        ],
+      };
+    }
+    const save = createDeferred<{ success: false; errorCode: string }>();
+    setFlashcardsArchivedMock.mockReturnValueOnce(save.promise);
+    await render([row("x")]);
+    await click("Analyze");
+
+    await click("Archive");
+    expect(buttons("Archive")).toHaveLength(0);
+
+    await act(async () =>
+      save.resolve({ success: false, errorCode: "common.generic" }),
+    );
     expect(buttons("Archive")).toHaveLength(1);
   });
 

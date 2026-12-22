@@ -5,14 +5,15 @@ import {
 } from "@/features/flashcard-review/constants";
 import {
   applyReviewedFlashcardToState,
-  excludeFlashcardsFromFetchedState,
   gradeFlashcardLocally,
+  keepUnsavedFlashcards,
   mergeFlashcardReviewStates,
   removeFlashcardsFromReviewState,
   replaceFlashcardInReviewState,
   restoreFlashcardToFront,
   scheduleGradeAt,
   shouldRefillFlashcardReviewState,
+  undoGradeLocally,
 } from "@/features/flashcard-review/state";
 import type { FlashcardReviewState } from "@/features/flashcard-review/types";
 import { testDocument } from "@/test/document";
@@ -527,21 +528,81 @@ describe("restoreFlashcardToFront", () => {
   });
 });
 
-describe("excludeFlashcardsFromFetchedState", () => {
-  it("drops excluded cards and lowers the due count", () => {
+describe("undoGradeLocally", () => {
+  it("restores the schedule of a card still queued and keeps what changed since", () => {
     const now = new Date("2026-03-07T12:00:00.000Z");
+    const before = {
+      ...makeReviewCard("a", now, { folderId: "folder-1" }),
+      folderPath: "Old",
+    };
+    const queued = {
+      ...gradeFlashcardLocally(before, "again", testReviewScheduler, now),
+      folderId: "folder-2",
+      folderPath: undefined,
+      studyLaterAt: now,
+    };
     const state: FlashcardReviewState = {
-      cards: [makeReviewCard("a", now), makeReviewCard("b", now)],
+      cards: [makeReviewCard("b", now), queued],
       summary: { dueCount: 2 },
       scheduler: testReviewScheduler,
     };
 
-    const next = excludeFlashcardsFromFetchedState(
-      state,
-      new Set(["a", "missing"]),
+    const next = undoGradeLocally(state, before);
+
+    expect(next.cards.map((card) => card.id)).toEqual(["a", "b"]);
+    expect(next.cards[0]).toEqual({
+      ...before,
+      folderId: "folder-2",
+      folderPath: undefined,
+      studyLaterAt: now,
+    });
+    expect(next.summary).toEqual({ dueCount: 2 });
+  });
+});
+
+describe("keepUnsavedFlashcards", () => {
+  it("keeps unsaved cards as the local queue has them", () => {
+    const now = new Date("2026-03-07T12:00:00.000Z");
+    const fetched: FlashcardReviewState = {
+      cards: [makeReviewCard("graded", now), makeReviewCard("b", now)],
+      summary: { dueCount: 2 },
+      scheduler: testReviewScheduler,
+    };
+    const queue = [makeReviewCard("unarchived", now), makeReviewCard("b", now)];
+
+    const next = keepUnsavedFlashcards(
+      fetched,
+      queue,
+      new Set(["graded", "unarchived"]),
+      now,
     );
 
-    expect(next.cards.map((card) => card.id)).toEqual(["b"]);
-    expect(next.summary).toEqual({ dueCount: 1 });
+    expect(next.cards.map((card) => card.id)).toEqual(["unarchived", "b"]);
+    expect(next.summary).toEqual({ dueCount: 2 });
+  });
+
+  it("leaves an unsaved learning card behind the cards due now", () => {
+    const now = new Date("2026-03-07T12:00:00.000Z");
+    const again = makeReviewCard(
+      "again",
+      new Date("2026-03-07T12:10:00.000Z"),
+      {
+        state: "learning",
+      },
+    );
+    const fetched: FlashcardReviewState = {
+      cards: [makeReviewCard("b", now)],
+      summary: { dueCount: 1 },
+      scheduler: testReviewScheduler,
+    };
+
+    const next = keepUnsavedFlashcards(
+      fetched,
+      [again],
+      new Set(["again"]),
+      now,
+    );
+
+    expect(next.cards.map((card) => card.id)).toEqual(["b", "again"]);
   });
 });

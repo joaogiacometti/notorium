@@ -22,7 +22,7 @@ import { getStatusToneClasses } from "@/lib/ui/status-tones";
 import { cn } from "@/lib/utils";
 
 interface ReviewGradeButtonsProps {
-  isPending: boolean;
+  disabled: boolean;
   onGrade: (grade: ReviewGrade) => void;
 }
 
@@ -35,7 +35,7 @@ const gradeHints: Record<ReviewGrade, string> = {
 
 // Keep hints off the study surface and never preview scheduling intervals.
 export function ReviewGradeButtons({
-  isPending,
+  disabled,
   onGrade,
 }: Readonly<ReviewGradeButtonsProps>) {
   return (
@@ -55,7 +55,7 @@ export function ReviewGradeButtons({
                   data-grade={grade}
                   style={gradeFill(grade)}
                   onClick={() => onGrade(grade)}
-                  disabled={isPending}
+                  disabled={disabled}
                   aria-keyshortcuts={String(index + 1)}
                   className="h-16 min-w-0 flex-col gap-1 px-1 shadow-none hover:border-primary/60 hover:bg-muted/50 has-[>svg]:px-1 @lg:h-14 @lg:flex-row @lg:gap-2 @lg:text-base motion-safe:transition-[background-color,border-color,translate] motion-safe:active:translate-y-px"
                 >

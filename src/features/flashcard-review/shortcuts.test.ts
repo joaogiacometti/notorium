@@ -9,7 +9,7 @@ const defaultInput = {
   revealed: false,
   hasCurrentCard: true,
   canUndoReview: true,
-  isPending: false,
+  exiting: false,
   isDialogOpen: false,
   isEditableTarget: false,
   isRepeat: false,
@@ -146,7 +146,7 @@ describe("getFlashcardReviewShortcutAction", () => {
   });
 
   it.each([
-    ["a review mutation is pending", { isPending: true }],
+    ["the session is closing", { exiting: true }],
     ["the edit dialog is open", { isDialogOpen: true }],
     ["the focused target is editable", { isEditableTarget: true }],
     ["the keydown repeats", { isRepeat: true }],

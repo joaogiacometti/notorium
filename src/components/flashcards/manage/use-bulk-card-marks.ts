@@ -2,11 +2,11 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, useTransition } from "react";
-import { toast } from "sonner";
 import {
   saveFlashcardsArchived,
   saveFlashcardsStudyLater,
 } from "@/components/flashcards/shared/save-flashcard-mark";
+import { showUndoToast } from "@/components/flashcards/shared/show-undo-toast";
 import type {
   FlashcardManageItem,
   FlashcardSelectionItem,
@@ -65,20 +65,6 @@ export function resolveBulkMarkIntents(selected: MarkableItem[]): {
     selected.length > 0 && selected.every((card) => isArchived(card));
 
   return { studyLater, archive: allArchived ? "unarchive" : "archive" };
-}
-
-function showUndoToast(message: string, undo: () => Promise<void>) {
-  let undone = false;
-  toast(message, {
-    action: {
-      label: "Undo",
-      onClick: () => {
-        if (undone) return;
-        undone = true;
-        void undo();
-      },
-    },
-  });
 }
 
 function buildConfirmationCopy(
@@ -169,7 +155,7 @@ export function useBulkCardMarks({
       if (!(await save())) return;
       setPendingAction(null);
       onSaved();
-      if (undo) showUndoToast(toastMessage, undo);
+      if (undo) showUndoToast(toastMessage, () => void undo());
     });
   }
 
