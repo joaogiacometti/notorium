@@ -1,4 +1,4 @@
-import { relations, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import type { AnyPgColumn, IndexBuilder } from "drizzle-orm/pg-core";
 import {
   boolean,
@@ -160,7 +160,6 @@ export const folder = pgTable(
       table.name,
     ),
     index("folder_parentFolderId_idx").on(table.parentFolderId),
-    index("folder_userId_idx").on(table.userId),
     unaccentTrigramIndex("folder_name_unaccent_trgm_idx", table.name),
   ],
 );
@@ -188,7 +187,6 @@ export const note = pgTable(
   },
   (table) => [
     index("note_folderId_idx").on(table.folderId),
-    index("note_userId_idx").on(table.userId),
     index("note_userId_updatedAt_idx").on(table.userId, table.updatedAt),
     unaccentTrigramIndex("note_title_unaccent_trgm_idx", table.title),
     unaccentTrigramIndex("note_content_unaccent_trgm_idx", table.contentText),
@@ -229,7 +227,6 @@ export const file = pgTable(
   },
   (table) => [
     index("file_folderId_idx").on(table.folderId),
-    index("file_userId_idx").on(table.userId),
     index("file_userId_updatedAt_idx").on(table.userId, table.updatedAt),
   ],
 );
@@ -259,7 +256,6 @@ export const quiz = pgTable(
   },
   (table) => [
     index("quiz_folderId_idx").on(table.folderId),
-    index("quiz_userId_idx").on(table.userId),
     index("quiz_userId_updatedAt_idx").on(table.userId, table.updatedAt),
     unaccentTrigramIndex("quiz_title_unaccent_trgm_idx", table.title),
   ],
@@ -316,15 +312,12 @@ export const flashcard = pgTable(
       table.frontNormalized,
     ),
     index("flashcard_folderId_idx").on(table.folderId),
-    index("flashcard_userId_idx").on(table.userId),
-    index("flashcard_dueAt_idx").on(table.dueAt),
     // Partial: archived cards keep a past dueAt forever, so leaving them out
     // keeps due-range scans (review queue, due counts, sidebar badge) from
     // reading them. Every due query applies `activeFlashcardFilter`.
     index("flashcard_userId_dueAt_idx")
       .on(table.userId, table.dueAt)
       .where(sql`${table.archivedAt} is null`),
-    // ON DELETE SET NULL looks up cards by source; unindexed it scans flashcard.
     index("flashcard_userId_updatedAt_idx").on(table.userId, table.updatedAt),
     index("flashcard_userId_folderId_updatedAt_idx").on(
       table.userId,
@@ -399,9 +392,6 @@ export const flashcardReviewLog = pgTable(
       .notNull(),
   },
   (table) => [
-    index("flashcard_review_log_flashcardId_idx").on(table.flashcardId),
-    index("flashcard_review_log_userId_idx").on(table.userId),
-    index("flashcard_review_log_folderId_idx").on(table.folderId),
     index("flashcard_review_log_userId_reviewedAt_idx").on(
       table.userId,
       table.reviewedAt,
@@ -415,114 +405,4 @@ export const flashcardReviewLog = pgTable(
       .on(table.userId, table.clientReviewId)
       .where(sql`${table.clientReviewId} is not null`),
   ],
-);
-
-export const userRelations = relations(user, ({ many }) => ({
-  sessions: many(session),
-  accounts: many(account),
-  folders: many(folder),
-  notes: many(note),
-  files: many(file),
-  quizzes: many(quiz),
-  flashcards: many(flashcard),
-  flashcardReviewLogs: many(flashcardReviewLog),
-}));
-
-export const sessionRelations = relations(session, ({ one }) => ({
-  user: one(user, {
-    fields: [session.userId],
-    references: [user.id],
-  }),
-}));
-
-export const accountRelations = relations(account, ({ one }) => ({
-  user: one(user, {
-    fields: [account.userId],
-    references: [user.id],
-  }),
-}));
-
-export const folderRelations = relations(folder, ({ one, many }) => ({
-  parentFolder: one(folder, {
-    fields: [folder.parentFolderId],
-    references: [folder.id],
-    relationName: "folderHierarchy",
-  }),
-  childFolders: many(folder, { relationName: "folderHierarchy" }),
-  user: one(user, {
-    fields: [folder.userId],
-    references: [user.id],
-  }),
-  notes: many(note),
-  files: many(file),
-  quizzes: many(quiz),
-  flashcards: many(flashcard),
-}));
-
-export const noteRelations = relations(note, ({ one }) => ({
-  folder: one(folder, {
-    fields: [note.folderId],
-    references: [folder.id],
-  }),
-  user: one(user, {
-    fields: [note.userId],
-    references: [user.id],
-  }),
-}));
-
-export const fileRelations = relations(file, ({ one }) => ({
-  folder: one(folder, {
-    fields: [file.folderId],
-    references: [folder.id],
-  }),
-  user: one(user, {
-    fields: [file.userId],
-    references: [user.id],
-  }),
-}));
-
-export const quizRelations = relations(quiz, ({ one }) => ({
-  folder: one(folder, {
-    fields: [quiz.folderId],
-    references: [folder.id],
-  }),
-  user: one(user, {
-    fields: [quiz.userId],
-    references: [user.id],
-  }),
-}));
-
-export const flashcardRelations = relations(flashcard, ({ one }) => ({
-  folder: one(folder, {
-    fields: [flashcard.folderId],
-    references: [folder.id],
-  }),
-  user: one(user, {
-    fields: [flashcard.userId],
-    references: [user.id],
-  }),
-}));
-
-export const flashcardSchedulerSettingsRelations = relations(
-  flashcardSchedulerSettings,
-  ({ one }) => ({
-    user: one(user, {
-      fields: [flashcardSchedulerSettings.userId],
-      references: [user.id],
-    }),
-  }),
-);
-
-export const flashcardReviewLogRelations = relations(
-  flashcardReviewLog,
-  ({ one }) => ({
-    flashcard: one(flashcard, {
-      fields: [flashcardReviewLog.flashcardId],
-      references: [flashcard.id],
-    }),
-    user: one(user, {
-      fields: [flashcardReviewLog.userId],
-      references: [user.id],
-    }),
-  }),
 );
