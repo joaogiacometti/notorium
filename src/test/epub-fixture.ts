@@ -14,6 +14,8 @@ export interface EpubFixtureChapter {
 export interface EpubFixtureOptions {
   title?: string;
   chapters: EpubFixtureChapter[];
+  /** A stylesheet file every chapter links to. */
+  css?: string;
   /** Marks each chapter's first paragraph as a numbered print page. */
   printPages?: boolean;
   /** Pre-paginated (fixed layout), like comics and picture books. */
@@ -35,16 +37,19 @@ function escapeXml(text: string): string {
 function chapterXhtml(
   chapter: EpubFixtureChapter,
   index: number,
-  printPages: boolean,
+  options: EpubFixtureOptions,
 ): string {
-  const pageMark = printPages
+  const stylesheet = options.css
+    ? '<link rel="stylesheet" type="text/css" href="book.css"/>'
+    : "";
+  const pageMark = options.printPages
     ? `<span epub:type="pagebreak" id="page${index + 1}" title="${index + 1}"/>`
     : "";
   const paragraphs = chapter.paragraphs
     .map((text) => `<p>${escapeXml(text)}</p>`)
     .join("");
   return `<?xml version="1.0" encoding="UTF-8"?>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>${escapeXml(chapter.title)}</title></head><body>${pageMark}<h1 id="c${index + 1}">${escapeXml(chapter.title)}</h1>${paragraphs}${chapter.extraBody ?? ""}</body></html>`;
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>${escapeXml(chapter.title)}</title>${stylesheet}</head><body>${pageMark}<h1 id="c${index + 1}">${escapeXml(chapter.title)}</h1>${paragraphs}${chapter.extraBody ?? ""}</body></html>`;
 }
 
 function navXhtml(options: EpubFixtureOptions): string {
@@ -76,11 +81,14 @@ function packageOpf(options: EpubFixtureOptions): string {
   const spine = options.chapters
     .map((_, index) => `<itemref idref="c${index + 1}"/>`)
     .join("");
+  const stylesheet = options.css
+    ? '<item id="css" href="book.css" media-type="text/css"/>'
+    : "";
   const layout = options.fixedLayout
     ? '<meta property="rendition:layout">pre-paginated</meta>'
     : "";
   return `<?xml version="1.0" encoding="UTF-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:uuid:00000000-0000-4000-8000-000000000000</dc:identifier><dc:title>${escapeXml(options.title ?? "Untitled")}</dc:title><dc:language>en</dc:language><meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>${layout}</metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>${items}</manifest><spine>${spine}</spine></package>`;
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:uuid:00000000-0000-4000-8000-000000000000</dc:identifier><dc:title>${escapeXml(options.title ?? "Untitled")}</dc:title><dc:language>en</dc:language><meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>${layout}</metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>${stylesheet}${items}</manifest><spine>${spine}</spine></package>`;
 }
 
 function encryptionXml(options: EpubFixtureOptions): string {
@@ -108,9 +116,10 @@ export function buildEpubFixture(options: EpubFixtureOptions): Uint8Array {
     ["OEBPS/nav.xhtml", navXhtml(options)],
     ...options.chapters.map((chapter, index): [string, string] => [
       `OEBPS/c${index + 1}.xhtml`,
-      chapterXhtml(chapter, index, options.printPages ?? false),
+      chapterXhtml(chapter, index, options),
     ]),
   ];
+  if (options.css) files.push(["OEBPS/book.css", options.css]);
   if (options.drm) {
     files.push(["META-INF/encryption.xml", encryptionXml(options)]);
   }

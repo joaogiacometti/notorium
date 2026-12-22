@@ -91,6 +91,11 @@ const BOOK_FONTS: Record<OverrideFont, BookFont> = {
 const FONT_OVERRIDE_SELECTOR =
   "body *:not(code, code *, pre, pre *, kbd, kbd *, samp, samp *, tt, tt *, math, math *, svg, svg *)";
 
+// Zoom also scales text a book sizes in `px`, as Readium CSS does. On iOS it
+// needs patches there, so iOS scales the root font size instead.
+const ZOOM_SUPPORT =
+  "@supports (zoom: 1) and (not (-webkit-touch-callout: none))";
+
 /** Widest a text column grows, in CSS pixels, for each width setting. */
 export const EPUB_COLUMN_WIDTH_PX: Record<EpubColumnWidth, number> = {
   narrow: 560,
@@ -151,10 +156,19 @@ export function buildBookStyles({
   origin: string;
 }): string {
   const dark = paper === "dark";
+  const zoom = fontScale / 100;
   const bookFont = font === "original" ? null : BOOK_FONTS[font];
   const rules = [
     ...(bookFont ? buildFontFaceRules(bookFont, origin) : []),
     `html { color-scheme: ${dark ? "dark" : "light"}; font-size: ${fontScale}% !important; }`,
+    // Images keep their size, so they still fit the page; those sized in `em`,
+    // like symbols inside a line, grow with the text. Parts of a drawing are
+    // left alone, or Firefox would shrink them twice.
+    `${ZOOM_SUPPORT} {
+      html { font-size: 100% !important; }
+      body { zoom: ${zoom} !important; }
+      :is(img, svg, video):not(svg *) { zoom: ${1 / zoom} !important; font-size: ${zoom}em; }
+    }`,
     `html, body { background: ${colors.paper} !important; color: ${colors.ink}; }`,
     "img, svg, video { max-width: 100%; }",
   ];
@@ -166,6 +180,7 @@ export function buildBookStyles({
   }
   if (dark) {
     rules.push(
+      `body { color: ${colors.ink} !important; }`,
       "body * { color: inherit !important; background-color: transparent !important; border-color: currentColor !important; }",
       "a:link, a:visited { color: oklch(0.8 0.1 250) !important; }",
     );

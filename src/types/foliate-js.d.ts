@@ -54,7 +54,7 @@ interface FoliateBook {
   toc?: FoliateTocItem[];
   pageList?: FoliateTocItem[];
   sections: { linear?: string; size: number }[];
-  /** Fires `load` (may veto a resource) and `data` (may rewrite one). */
+  /** Fires `data` for each file it loads, which may rewrite it. */
   transformTarget?: EventTarget;
 }
 

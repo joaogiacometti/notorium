@@ -134,8 +134,9 @@ Detailed contributor rules belong in [AGENTS.md](../AGENTS.md), not here.
   allows only scripts that carry it or that the app's own scripts load. It is
   app-wide because client navigation keeps the first document's policy. E-book
   chapters render in `blob:` frames that inherit it, so book scripts cannot run
-  even where the reader's frame sandbox allows them; book markup is sanitized
-  as well. New script, frame, or connection origins must be added to the policy.
+  even where the reader's frame sandbox allows them. Each chapter adds a stricter
+  [policy of its own](../src/components/epubs/epub-book.ts) that limits it to the
+  book's files. New script, frame, or connection origins must be added to the policy.
 - **Search must match its indexes.** [Shared SQL builders](../src/features/search/match-sql.ts)
   use the same accent-folding expression as the database indexes; different wrapping
   can prevent index use. Schema and migrations own the exact database definitions.

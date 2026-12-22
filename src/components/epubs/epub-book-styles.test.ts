@@ -75,6 +75,22 @@ describe("buildBookStyles", () => {
     }
   });
 
+  it("shows light text on dark paper even when the book colors its body", () => {
+    mountChapter(
+      buildBookStyles({
+        fontScale: 100,
+        font: "original",
+        paper: "dark",
+        colors: { paper: "rgb(0, 0, 0)", ink: "rgb(238, 238, 238)" },
+        origin: ORIGIN,
+      }),
+    );
+    document.body.style.color = "rgb(17, 17, 17)";
+
+    expect(getComputedStyle(document.body).color).toBe("rgb(238, 238, 238)");
+    document.body.removeAttribute("style");
+  });
+
   it("overrides publisher prose fonts while preserving code, math, and SVG text", () => {
     const css = buildBookStyles({
       fontScale: 100,

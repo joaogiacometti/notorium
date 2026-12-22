@@ -8,8 +8,9 @@
  * Scripts run only with the request's nonce (Next stamps it on its own
  * scripts) or when loaded by such a script, so a book's inline scripts,
  * event handlers, and `javascript:` links never run. Images stay open to
- * `https:` because notes may embed external images; the book sanitizer, not
- * this policy, keeps books from loading remote files.
+ * `https:` because notes may embed external images; a stricter policy inside
+ * each chapter (src/components/epubs/epub-book.ts) keeps books from loading
+ * remote files.
  */
 
 const VERCEL_BLOB_API = "https://vercel.com/api/blob/";
@@ -22,8 +23,9 @@ interface ContentSecurityPolicyInput {
 
 // Every directive but `script-src`, which carries each response's nonce.
 const FIXED_DIRECTIVES = Object.entries({
-  // Components set inline styles and foliate-js styles its shadow roots.
-  "style-src": ["'self'", "'unsafe-inline'"],
+  // Components set inline styles and foliate-js styles its shadow roots; it
+  // loads a book's own stylesheets from `blob:` URLs.
+  "style-src": ["'self'", "'unsafe-inline'", "blob:"],
   "img-src": ["'self'", "blob:", "data:", "https:"],
   "font-src": ["'self'", "blob:", "data:"],
   "media-src": ["'self'", "blob:"],

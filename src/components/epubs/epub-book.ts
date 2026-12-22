@@ -1,14 +1,23 @@
 import { assertNoDrm, openEpubArchive } from "@/components/epubs/epub-archive";
-import {
-  isSanitizedBookType,
-  sanitizeBookCss,
-  sanitizeBookMarkup,
-} from "@/components/epubs/epub-sanitize";
 
-interface LoadEventDetail {
-  isScript: boolean;
-  allow: boolean | Promise<boolean>;
-}
+const XHTML = "application/xhtml+xml";
+const HTML = "text/html";
+
+/**
+ * What a chapter may load, on top of the app's own policy
+ * (src/lib/server/content-security-policy.ts), which its frame inherits:
+ * files packed in the book, which foliate-js points at `blob:` URLs, and the
+ * reader's fonts. No scripts, frames, forms, or remote files.
+ */
+const CHAPTER_POLICY = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline' blob:",
+  "img-src blob: data:",
+  "media-src blob: data:",
+  "font-src 'self' blob: data:",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ");
 
 interface DataEventDetail {
   type: string;
@@ -16,27 +25,37 @@ interface DataEventDetail {
 }
 
 /**
- * Keeps scripts out of a book: script files are never loaded, and every
- * chapter, SVG, and stylesheet is cleaned before foliate-js turns it into the
- * `blob:` URL a frame loads.
+ * A chapter's markup with its policy added.
+ * @example restrictChapter(xhtml, "application/xhtml+xml");
  */
+export function restrictChapter(
+  markup: string,
+  type: typeof XHTML | typeof HTML,
+): string {
+  const doc = new DOMParser().parseFromString(markup, type);
+  const policy = doc.createElement("meta");
+  policy.httpEquiv = "Content-Security-Policy";
+  policy.content = CHAPTER_POLICY;
+  // Browsers accept a policy only in the head, and it covers what follows it.
+  if (!doc.head) doc.documentElement.prepend(doc.createElement("head"));
+  doc.head.prepend(policy);
+  return type === HTML
+    ? `<!DOCTYPE html>${doc.documentElement.outerHTML}`
+    : new XMLSerializer().serializeToString(doc);
+}
+
+/** Restricts every chapter as foliate-js loads it. */
 function protectBook(book: FoliateBook): void {
-  const target = book.transformTarget;
-  if (!target) throw new Error("foliate-js no longer exposes book resources");
-  target.addEventListener("load", (event) => {
-    const detail = (event as CustomEvent<LoadEventDetail>).detail;
-    if (detail.isScript) detail.allow = false;
-  });
-  target.addEventListener("data", (event) => {
+  if (!book.transformTarget) {
+    throw new Error("foliate-js no longer exposes book resources");
+  }
+  book.transformTarget.addEventListener("data", (event) => {
     const detail = (event as CustomEvent<DataEventDetail>).detail;
     const { type } = detail;
-    if (!isSanitizedBookType(type)) return;
-    detail.data = Promise.resolve(detail.data).then((data) => {
-      if (typeof data !== "string") return data;
-      return type === "text/css"
-        ? sanitizeBookCss(data)
-        : sanitizeBookMarkup(data, type);
-    });
+    if (type !== XHTML && type !== HTML) return;
+    detail.data = Promise.resolve(detail.data).then((data) =>
+      typeof data === "string" ? restrictChapter(data, type) : data,
+    );
   });
 }
 
