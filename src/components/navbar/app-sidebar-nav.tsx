@@ -1,39 +1,16 @@
 "use client";
 
-import { House, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import {
   SidebarNavLink,
   sidebarRowClassName,
 } from "@/components/navbar/sidebar-nav-row";
-import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
+import { sidebarSections } from "@/components/navbar/sidebar-sections";
 import { Kbd } from "@/components/ui/kbd";
-import { getReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
 import { resolvePlatformShortcutKeys } from "@/lib/shortcuts/format";
 import { getShortcutById } from "@/lib/shortcuts/registry";
 import { useIsMac } from "@/lib/shortcuts/use-is-mac";
 import { cn } from "@/lib/utils";
-
-/**
- * The global section links, shared by the full sidebar and the collapsed rail.
- * Review starts a session over every folder; folder badges scope one.
- */
-export const sidebarSections = [
-  { href: "/home", label: "Home", icon: House, exact: true, review: false },
-  {
-    href: getReviewSessionHref(),
-    label: "Review",
-    icon: CONCEPT_ICONS.review,
-    exact: true,
-    review: true,
-  },
-  {
-    href: "/flashcards",
-    label: "Flashcards",
-    icon: CONCEPT_ICONS.flashcards,
-    exact: false,
-    review: false,
-  },
-] as const;
 
 interface AppSidebarNavProps {
   onOpenSearch: () => void;

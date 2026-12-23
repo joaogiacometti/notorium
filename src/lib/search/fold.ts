@@ -23,16 +23,6 @@ export function foldSearchText(value: string): string {
   return Array.from(value, foldSearchCharacter).join("");
 }
 
-/**
- * Accent- and case-insensitive substring test, matching global search.
- *
- * @example
- * includesFoldedText("Revolução Francesa", "revolucao"); // true
- */
-export function includesFoldedText(value: string, query: string): boolean {
-  return foldSearchText(value).includes(foldSearchText(query));
-}
-
 // Rare path for text whose lowercase changes length (such as "İ").
 function foldSearchCharacter(character: string): string {
   const lower = character.toLowerCase();

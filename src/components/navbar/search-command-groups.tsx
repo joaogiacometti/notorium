@@ -1,9 +1,8 @@
 "use client";
 
-import {
-  type SearchCommand,
-  type SearchCommandAction,
-  searchCommandGroupOrder,
+import type {
+  SearchCommand,
+  SearchCommandAction,
 } from "@/components/navbar/search-commands";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 
@@ -13,7 +12,7 @@ interface SearchCommandGroupsProps {
 }
 
 /**
- * Renders commands grouped by command section, skipping empty groups.
+ * Renders commands under their group headings, in the order they come in.
  *
  * @example
  * <SearchCommandGroups commands={filterSearchCommands(query)} onRun={runAction} />
@@ -22,19 +21,16 @@ export function SearchCommandGroups({
   commands,
   onRun,
 }: Readonly<SearchCommandGroupsProps>) {
-  return searchCommandGroupOrder.map((group) => {
-    const groupCommands = commands.filter((command) => command.group === group);
-    if (groupCommands.length === 0) {
-      return null;
-    }
-    return (
-      <CommandGroup key={group} heading={group}>
-        {groupCommands.map((command) => (
+  const groups = [...new Set(commands.map((command) => command.group))];
+  return groups.map((group) => (
+    <CommandGroup key={group} heading={group}>
+      {commands
+        .filter((command) => command.group === group)
+        .map((command) => (
           <SearchCommandItem key={command.id} command={command} onRun={onRun} />
         ))}
-      </CommandGroup>
-    );
-  });
+    </CommandGroup>
+  ));
 }
 
 interface SearchCommandItemProps {

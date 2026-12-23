@@ -10,8 +10,9 @@ import {
   UserCog,
 } from "lucide-react";
 import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
+import { sidebarSections } from "@/components/navbar/sidebar-sections";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
-import { includesFoldedText } from "@/lib/search/fold";
+import { foldSearchText } from "@/lib/search/fold";
 import type { AppTheme } from "@/lib/theme";
 
 export type SearchCommandGroup = "Create" | "Go to" | "Settings";
@@ -36,17 +37,31 @@ export interface SearchCommand {
   id: string;
   label: string;
   group: SearchCommandGroup;
+  /** Words besides the label that find the command. */
   keywords: string[];
   icon: LucideIcon;
   action: SearchCommandAction;
 }
 
+const goToCommands = sidebarSections.map(
+  (section): SearchCommand => ({
+    id: `goto-${section.label.toLowerCase()}`,
+    label: `Go to ${section.label}`,
+    group: "Go to",
+    keywords: section.keywords,
+    icon: section.icon,
+    action: { kind: "navigate", href: section.href },
+  }),
+);
+
+/** Every command, in the order search lists them and their groups. */
 export const searchCommands: SearchCommand[] = [
+  ...goToCommands,
   {
     id: "create-folder",
     label: "Create folder",
     group: "Create",
-    keywords: ["new", "add", "create", "folder", "directory", "organize"],
+    keywords: ["new", "add", "directory", "organize"],
     icon: FolderPlus,
     action: { kind: "create", dialog: "folder" },
   },
@@ -54,7 +69,7 @@ export const searchCommands: SearchCommand[] = [
     id: "create-flashcard",
     label: "Create flashcard",
     group: "Create",
-    keywords: ["new", "add", "create", "flashcard", "card"],
+    keywords: ["new", "add", "card"],
     icon: CONCEPT_ICONS.flashcards,
     action: { kind: "create", dialog: "flashcard" },
   },
@@ -62,7 +77,7 @@ export const searchCommands: SearchCommand[] = [
     id: "create-note",
     label: "Create note",
     group: "Create",
-    keywords: ["new", "add", "create", "note", "document"],
+    keywords: ["new", "add", "document"],
     icon: DOCUMENT_KIND_ICONS.note,
     action: { kind: "create", dialog: "note" },
   },
@@ -72,10 +87,8 @@ export const searchCommands: SearchCommand[] = [
     group: "Create",
     keywords: [
       "new",
-      "add",
       "create",
       "upload",
-      "file",
       "pdf",
       "epub",
       "ebook",
@@ -92,9 +105,7 @@ export const searchCommands: SearchCommand[] = [
     keywords: [
       "new",
       "add",
-      "create",
       "generate",
-      "quiz",
       "test",
       "exam",
       "practice",
@@ -111,8 +122,6 @@ export const searchCommands: SearchCommand[] = [
     keywords: [
       "new",
       "add",
-      "create",
-      "concept",
       "mind map",
       "diagram",
       "graph",
@@ -123,18 +132,10 @@ export const searchCommands: SearchCommand[] = [
     action: { kind: "create", dialog: "map" },
   },
   {
-    id: "goto-flashcards",
-    label: "Go to Flashcards",
-    group: "Go to",
-    keywords: ["flashcards", "review", "cards", "folders"],
-    icon: CONCEPT_ICONS.flashcards,
-    action: { kind: "navigate", href: "/flashcards" },
-  },
-  {
     id: "open-settings",
     label: "Open settings",
     group: "Settings",
-    keywords: ["account", "settings", "profile", "preferences"],
+    keywords: ["account", "profile", "preferences"],
     icon: UserCog,
     action: { kind: "open-settings" },
   },
@@ -142,7 +143,7 @@ export const searchCommands: SearchCommand[] = [
     id: "theme-light",
     label: "Theme: Light",
     group: "Settings",
-    keywords: ["theme", "appearance", "light", "bright"],
+    keywords: ["appearance", "bright"],
     icon: Sun,
     action: { kind: "theme", theme: "light" },
   },
@@ -150,7 +151,7 @@ export const searchCommands: SearchCommand[] = [
     id: "theme-dark",
     label: "Theme: Dark",
     group: "Settings",
-    keywords: ["theme", "appearance", "dark", "night"],
+    keywords: ["appearance", "night"],
     icon: Moon,
     action: { kind: "theme", theme: "dark" },
   },
@@ -158,7 +159,7 @@ export const searchCommands: SearchCommand[] = [
     id: "theme-halloween",
     label: "Theme: Halloween",
     group: "Settings",
-    keywords: ["theme", "appearance", "halloween", "spooky", "pumpkin", "dark"],
+    keywords: ["appearance", "spooky", "pumpkin", "dark"],
     icon: Ghost,
     action: { kind: "theme", theme: "halloween" },
   },
@@ -166,7 +167,7 @@ export const searchCommands: SearchCommand[] = [
     id: "theme-system",
     label: "Theme: System",
     group: "Settings",
-    keywords: ["theme", "appearance", "system", "auto"],
+    keywords: ["appearance", "auto"],
     icon: LaptopMinimal,
     action: { kind: "theme", theme: "system" },
   },
@@ -174,34 +175,34 @@ export const searchCommands: SearchCommand[] = [
     id: "shortcuts-help",
     label: "Show keyboard shortcuts",
     group: "Settings",
-    keywords: ["keyboard", "shortcuts", "help", "keys"],
+    keywords: ["help", "keys"],
     icon: Keyboard,
     action: { kind: "shortcuts-help" },
   },
 ];
 
-/** Group order for rendering commands in the search dialog. */
-export const searchCommandGroupOrder: SearchCommandGroup[] = [
-  "Create",
-  "Go to",
-  "Settings",
-];
-
 /**
- * Commands whose label or keywords contain `query`, ignoring case and accents.
- * A blank query returns every command.
+ * Commands where every word of `query` starts a word of the label or keywords,
+ * in any order, ignoring case and accents. Matching inside words would put
+ * commands above the library results by accident ("art" in "start"). A blank
+ * query returns every command.
  *
  * @example
- * filterSearchCommands("THEME").map((command) => command.id); // theme commands
+ * filterSearchCommands("new note").map((command) => command.label); // ["Create note"]
  */
 export function filterSearchCommands(query: string): SearchCommand[] {
-  const trimmed = query.trim();
-  if (trimmed.length === 0) {
-    return searchCommands;
-  }
-  return searchCommands.filter((command) =>
-    [command.label, ...command.keywords].some((text) =>
-      includesFoldedText(text, trimmed),
-    ),
-  );
+  const queryWords = foldedWords(query);
+  return searchCommands.filter((command) => {
+    const commandWords = foldedWords(
+      [command.label, ...command.keywords].join(" "),
+    );
+    return queryWords.every((queryWord) =>
+      commandWords.some((word) => word.startsWith(queryWord)),
+    );
+  });
+}
+
+// Punctuation stays, so "c++" is not the "c" that starts "cards".
+function foldedWords(text: string): string[] {
+  return foldSearchText(text).split(/\s+/).filter(Boolean);
 }

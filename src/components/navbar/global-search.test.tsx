@@ -247,7 +247,7 @@ describe("GlobalSearch", () => {
 
   it("filters commands without a server search for a one-character query", async () => {
     await renderSearch();
-    await typeQuery("m");
+    await typeQuery("t");
 
     expect(optionLabels()).toContain("Theme: Dark");
     expect(optionLabels()).not.toContain("Create folder");
@@ -409,6 +409,21 @@ describe("GlobalSearch", () => {
     );
     expect(paper?.textContent).toContain("Cell paper, PDF");
     expect(book?.textContent).toContain("Cell book, EPUB");
+  });
+
+  it("preselects and opens Review over creating a quiz for practice", async () => {
+    await renderSearch();
+    await typeQuery("practice");
+
+    expect(optionLabels()).toEqual(["Go to Review", "Create quiz"]);
+    expect(
+      document
+        .querySelector('[cmdk-item][aria-selected="true"]')
+        ?.textContent?.trim(),
+    ).toBe("Go to Review");
+
+    clickOption("Go to Review");
+    expect(routerPushMock).toHaveBeenCalledWith("/review");
   });
 
   it("runs a command and closes the dialog", async () => {

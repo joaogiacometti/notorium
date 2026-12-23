@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   filterSearchCommands,
-  searchCommandGroupOrder,
   searchCommands,
 } from "@/components/navbar/search-commands";
 import { validThemes } from "@/lib/theme";
@@ -12,10 +11,9 @@ describe("searchCommands", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("gives every command keywords and a known group", () => {
+  it("gives every command keywords", () => {
     for (const command of searchCommands) {
       expect(command.keywords.length).toBeGreaterThan(0);
-      expect(searchCommandGroupOrder).toContain(command.group);
     }
   });
 
@@ -36,6 +34,10 @@ describe("searchCommands", () => {
   });
 });
 
+function labelsFor(query: string) {
+  return filterSearchCommands(query).map((command) => command.label);
+}
+
 describe("filterSearchCommands", () => {
   it("returns every command for a blank query", () => {
     expect(filterSearchCommands("  ")).toEqual(searchCommands);
@@ -51,7 +53,29 @@ describe("filterSearchCommands", () => {
     ]);
   });
 
-  it("returns nothing when no command matches", () => {
-    expect(filterSearchCommands("zzzz")).toEqual([]);
+  it.each([
+    ["home", ["Go to Home"]],
+    ["review", ["Go to Review"]],
+    ["start review", ["Go to Review"]],
+    ["study", ["Go to Review"]],
+    ["flashcards", ["Go to Flashcards"]],
+    ["new note", ["Create note"]],
+    ["new card", ["Create flashcard"]],
+  ])("finds the commands for %j", (query, labels) => {
+    expect(labelsFor(query)).toEqual(labels);
+  });
+
+  it("matches words in any order, ignoring accents", () => {
+    expect(labelsFor("note new")).toEqual(["Create note"]);
+    expect(labelsFor("réview")).toEqual(["Go to Review"]);
+  });
+
+  it("matches from the start of a word, not its middle", () => {
+    expect(labelsFor("rev")).toEqual(["Go to Review"]);
+    expect(labelsFor("art")).toEqual([]);
+  });
+
+  it.each(["new zzzz", "c++"])("finds nothing for %j", (query) => {
+    expect(labelsFor(query)).toEqual([]);
   });
 });

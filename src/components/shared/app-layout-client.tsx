@@ -8,12 +8,12 @@ import { AssistantAppFrame } from "@/components/assistant/assistant-app-frame";
 import { AssistantWorkspaceProvider } from "@/components/assistant/assistant-workspace-provider";
 import { StudyAssistant } from "@/components/assistant/study-assistant";
 import { AppSidebar } from "@/components/navbar/app-sidebar";
-import { sidebarSections } from "@/components/navbar/app-sidebar-nav";
 import { GlobalSearch } from "@/components/navbar/global-search";
 import {
   isSectionActive,
   sidebarRowTone,
 } from "@/components/navbar/sidebar-nav-row";
+import { sidebarSections } from "@/components/navbar/sidebar-sections";
 import { DueCountContext } from "@/components/shared/due-count-context";
 import { MobileSidebarSheet } from "@/components/shared/mobile-sidebar-sheet";
 import { ReviewReturnProvider } from "@/components/shared/review-return-context";
