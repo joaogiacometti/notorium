@@ -165,6 +165,13 @@ export const shortcutRegistry: Shortcut[] = [
     category: ShortcutCategory.NotesEditor,
   },
   {
+    id: "editor-code-language",
+    kind: "keys",
+    keys: ["alt+enter"],
+    description: "Change the language of a code block",
+    category: ShortcutCategory.NotesEditor,
+  },
+  {
     id: "editor-focus-toolbar",
     kind: "keys",
     keys: ["alt+f10"],

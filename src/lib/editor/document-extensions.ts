@@ -3,10 +3,12 @@ import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
 import { OrderedList, TaskItem, TaskList } from "@tiptap/extension-list";
 import StarterKit from "@tiptap/starter-kit";
+import type { RenderCodeBlockHeader } from "@/lib/editor/code-block-frame";
+import { PLAIN_TEXT_LANGUAGE } from "@/lib/editor/code-languages";
+import { CodeBlock } from "@/lib/editor/tiptap-code-block";
 import { tiptapLowlight } from "@/lib/editor/tiptap-lowlight";
 import type { MathExtensionOptions } from "@/lib/editor/tiptap-math-extensions";
 import { buildMathExtensions } from "@/lib/editor/tiptap-math-extensions";
-import { MermaidCodeBlock } from "@/lib/editor/tiptap-mermaid-code-block";
 import { NoteLink } from "@/lib/editor/tiptap-note-link";
 import { buildTableExtensions } from "@/lib/editor/tiptap-table-extensions";
 
@@ -48,6 +50,8 @@ export function buildDocumentExtensions(
      */
     image?: typeof Image;
     keepDiagramSource?: boolean;
+    /** Draws the language and controls above each code block. */
+    codeBlockHeader?: RenderCodeBlockHeader;
   } = {},
 ) {
   return [
@@ -63,11 +67,12 @@ export function buildDocumentExtensions(
         enableClickSelection: true,
       },
     }),
-    MermaidCodeBlock.configure({
-      defaultLanguage: "plaintext",
+    CodeBlock.configure({
+      defaultLanguage: PLAIN_TEXT_LANGUAGE,
       enableTabIndentation: Boolean(options.editable),
       lowlight: tiptapLowlight,
       keepDiagramSource: Boolean(options.keepDiagramSource),
+      renderHeader: options.codeBlockHeader ?? null,
     }),
     Highlight,
     (options.image ?? Image).configure({

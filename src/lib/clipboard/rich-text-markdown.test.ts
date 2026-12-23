@@ -25,7 +25,7 @@ describe("richTextToMarkdown", () => {
           "<table><tbody><tr><th><p>Term</p></th></tr><tr><td><p>a|b</p></td></tr></tbody></table>",
       ),
     ).toBe(
-      "- Parent\n  - Child\n\n```ts\nconst a = 1;\n```\n\n\n| Term |\n| ---- |\n| a\\|b |",
+      "- Parent\n  - Child\n\n```typescript\nconst a = 1;\n```\n\n\n| Term |\n| ---- |\n| a\\|b |",
     );
   });
 

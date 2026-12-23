@@ -4,6 +4,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import Typography from "@tiptap/extension-typography";
 import { type Editor, EditorContent, useEditor } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
+import { renderCodeBlockHeader } from "@/components/shared/code-block-header";
 import {
   type LinkDialogState,
   LinkEditDialog,
@@ -161,6 +162,7 @@ export function TiptapEditor({
       DocumentTitleHistory,
       ...buildDocumentExtensions({
         editable: true,
+        codeBlockHeader: renderCodeBlockHeader,
         noteLink: EditableNoteLink.configure({
           targets: noteLinkTargets,
           navigate: noteLinks

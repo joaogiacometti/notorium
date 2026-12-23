@@ -69,10 +69,14 @@ describe("shortcutRegistry", () => {
     );
     expect(formatShortcutKeys(["arrowup", "arrowdown"])).toEqual(["↑", "↓"]);
   });
-  it("documents the note link trigger under the notes editor", () => {
+  it("documents the note link and code language keys under the notes editor", () => {
     expect(getShortcutsByCategory(ShortcutCategory.NotesEditor)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: "editor-note-link", keys: ["[["] }),
+        expect.objectContaining({
+          id: "editor-code-language",
+          keys: ["alt+enter"],
+        }),
       ]),
     );
   });

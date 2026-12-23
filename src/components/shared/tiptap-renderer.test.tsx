@@ -96,7 +96,7 @@ describe("TiptapRenderer", () => {
     });
 
     const prose = container.querySelector(".ProseMirror");
-    expect(prose?.lastElementChild?.tagName).toBe("PRE");
+    expect(prose?.lastElementChild?.textContent).toBe("x");
     act(() => root.unmount());
   });
 });

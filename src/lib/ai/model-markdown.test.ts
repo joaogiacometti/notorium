@@ -134,7 +134,7 @@ describe("model Markdown import", () => {
     expect(documentText(value)).toBe("Use $x$, pay $5 or $10 echo '$x$'");
     expect(value.content[1]).toEqual({
       type: "codeBlock",
-      attrs: { language: "sh" },
+      attrs: { language: "bash" },
       content: [{ type: "text", text: "echo '$x$'" }],
     });
   });

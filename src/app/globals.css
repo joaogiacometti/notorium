@@ -886,11 +886,26 @@ html[data-quiz-step]::view-transition-group(quiz-question) {
   @apply bg-transparent p-0;
 }
 
+:is(.tiptap-content, .tiptap-wrapper .tiptap) .code-block {
+  @apply mb-3 rounded-lg bg-muted last:mb-0;
+}
+
+:is(.tiptap-content, .tiptap-wrapper .tiptap) .code-block > pre {
+  @apply mb-0 rounded-none bg-transparent pt-1;
+}
+
+/* A fixed height, so showing the controls never moves the code. */
+.code-block-header {
+  @apply flex h-9 items-center gap-2 px-4 pt-1 text-xs font-medium text-muted-foreground select-none;
+}
+
 :is(.tiptap-content, .tiptap-wrapper .tiptap) .mermaid-block {
   @apply mb-3 flex flex-col gap-2 last:mb-0;
 }
 
-:is(.tiptap-content, .tiptap-wrapper .tiptap) .mermaid-block > pre {
+:is(.tiptap-content, .tiptap-wrapper .tiptap)
+  .mermaid-block
+  > :is(pre, .code-block) {
   @apply mb-0;
 }
 
@@ -1217,9 +1232,10 @@ html[data-quiz-step]::view-transition-group(quiz-question) {
 
 /* The trailing empty paragraph only gives the caret a line below an image,
    list or code block; collapse it (and the margin above it) until the field
-   is focused, so a face ends where its content does. */
+   is focused, so a face ends where its content does. An open language list
+   holds focus for the field, which must not move under it. */
 .tiptap-wrapper.tiptap-bare
-  .tiptap:not(.ProseMirror-focused)
+  .tiptap:not(.ProseMirror-focused, .picking-code-language)
   > p:last-child:not(:first-child):has(
     > br.ProseMirror-trailingBreak:only-child
   ) {
@@ -1227,7 +1243,7 @@ html[data-quiz-step]::view-transition-group(quiz-question) {
 }
 
 .tiptap-wrapper.tiptap-bare
-  .tiptap:not(.ProseMirror-focused)
+  .tiptap:not(.ProseMirror-focused, .picking-code-language)
   > :has(+ p:last-child > br.ProseMirror-trailingBreak:only-child) {
   @apply mb-0;
 }

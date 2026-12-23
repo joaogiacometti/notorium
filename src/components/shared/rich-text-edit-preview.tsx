@@ -2,6 +2,7 @@
 
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useEffect, useRef } from "react";
+import { renderCodeBlockHeader } from "@/components/shared/code-block-header";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { buildDocumentExtensions } from "@/lib/editor/document-extensions";
 import { documentToNode } from "@/lib/editor/document-schema";
@@ -34,7 +35,10 @@ export function RichTextEditPreview({
   const editor = useEditor(
     {
       extensions: [
-        ...buildDocumentExtensions({ keepDiagramSource: true }),
+        ...buildDocumentExtensions({
+          keepDiagramSource: true,
+          codeBlockHeader: renderCodeBlockHeader,
+        }),
         buildRichTextReviewExtension(documentToNode(original), segments),
       ],
       content: replacement,

@@ -21,8 +21,13 @@ export function preloadAssistantRichReply(): void {
   void loadTiptapRenderer();
 }
 
-interface AssistantRichReplyProps {
+interface AssistantPlainReplyProps {
   text: string;
+}
+
+interface AssistantRichReplyProps extends AssistantPlainReplyProps {
+  /** See `TiptapRenderer`: off where the reply is the face of a control. */
+  codeBlockHeaders?: boolean;
 }
 
 /**
@@ -35,6 +40,7 @@ interface AssistantRichReplyProps {
  */
 export function AssistantRichReply({
   text,
+  codeBlockHeaders,
 }: Readonly<AssistantRichReplyProps>) {
   const plainReply = <AssistantPlainReply text={text} />;
 
@@ -43,6 +49,7 @@ export function AssistantRichReply({
       <TiptapRenderer
         content={modelMarkdownToDocument(text)}
         fallback={plainReply}
+        codeBlockHeaders={codeBlockHeaders}
       />
     </Suspense>
   );
@@ -56,6 +63,6 @@ export function AssistantRichReply({
  */
 export function AssistantPlainReply({
   text,
-}: Readonly<AssistantRichReplyProps>) {
+}: Readonly<AssistantPlainReplyProps>) {
   return <p className="whitespace-pre-wrap">{text}</p>;
 }

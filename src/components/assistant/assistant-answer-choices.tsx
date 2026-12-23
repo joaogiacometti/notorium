@@ -41,7 +41,7 @@ export function AssistantAnswerChoices({
     <fieldset className="min-w-0 space-y-2 text-sm">
       <legend className="sr-only">{question}</legend>
       <div aria-hidden="true">
-        <AssistantRichReply text={question} />
+        <AssistantRichReply text={question} codeBlockHeaders={false} />
       </div>
       {options.map((option, index) => (
         <div key={option} className="relative">
@@ -63,6 +63,7 @@ export function AssistantAnswerChoices({
           >
             <AssistantRichReply
               text={`${String.fromCharCode(65 + index)}) ${option}`}
+              codeBlockHeaders={false}
             />
           </div>
         </div>

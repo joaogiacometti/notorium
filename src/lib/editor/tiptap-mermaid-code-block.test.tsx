@@ -54,7 +54,7 @@ function renderReadOnly(source: string) {
 
 // Visually replaced source keeps its text for screen readers.
 function isSourceShown(container: HTMLElement) {
-  return !container.querySelector("pre")?.classList.contains("sr-only");
+  return !container.querySelector("pre")?.closest(".sr-only");
 }
 
 function isDrawingShown(container: HTMLElement) {
@@ -63,7 +63,7 @@ function isDrawingShown(container: HTMLElement) {
 }
 
 function statusOf(container: HTMLElement) {
-  const status = container.querySelector<HTMLElement>('[role="status"]');
+  const status = container.querySelector<HTMLElement>('p[role="status"]');
   return status?.hidden ? null : status?.textContent;
 }
 
@@ -112,9 +112,9 @@ describe("Mermaid code blocks", () => {
       />,
     );
 
-    expect(container.querySelector("pre code.language-js")).not.toBeNull();
+    expect(container.querySelector("pre")?.textContent).toBe("const x = 1;");
     expect(isSourceShown(container)).toBe(true);
-    expect(container.querySelector('[aria-hidden="true"]')).toBeNull();
+    expect(isDrawingShown(container)).toBe(false);
     unmount();
   });
 
