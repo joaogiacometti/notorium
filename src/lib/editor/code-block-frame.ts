@@ -149,6 +149,7 @@ export function codeBlockFrame({
   renderHeader,
 }: CodeBlockFrameOptions) {
   const { dom: pre, contentDOM } = renderCodeBlock(initial);
+  pre.setAttribute("spellcheck", "false");
   let node = initial;
   let activity = readActivity(decorations);
 

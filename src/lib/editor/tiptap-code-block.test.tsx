@@ -1,8 +1,12 @@
 import { Editor } from "@tiptap/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { RichTextDocument } from "@/lib/editor/document";
+import { documentFromJSON, type RichTextDocument } from "@/lib/editor/document";
 import { buildDocumentExtensions } from "@/lib/editor/document-extensions";
-import { documentFromMarkdown } from "@/lib/editor/document-markdown";
+import { documentToHtml } from "@/lib/editor/document-html";
+import {
+  documentFromMarkdown,
+  documentToMarkdown,
+} from "@/lib/editor/document-markdown";
 
 describe("code block languages", () => {
   let editor: Editor;
@@ -91,5 +95,119 @@ describe("code block languages", () => {
     });
 
     expect(editorBlock().language).toBe("js");
+  });
+});
+
+describe("code spell checking", () => {
+  let editor: Editor | undefined;
+
+  afterEach(() => {
+    editor?.destroy();
+    editor = undefined;
+  });
+
+  const fakeHeader = () => ({
+    element: document.createElement("div"),
+    update: () => {},
+    destroy: () => {},
+  });
+
+  function startEditor(
+    content: RichTextDocument,
+    options: Parameters<typeof buildDocumentExtensions>[0] = { editable: true },
+  ) {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: buildDocumentExtensions(options),
+      content,
+    });
+    return editor;
+  }
+
+  function spellcheck(selector?: string) {
+    const target = selector
+      ? editor?.view.dom.querySelector(selector)
+      : editor?.view.dom;
+    return target?.getAttribute("spellcheck") ?? null;
+  }
+
+  it.each(["csharp", "plaintext", null, "mermaid"])(
+    "turns off spell checking in %s code blocks while keeping it on around them",
+    (language) => {
+      startEditor(
+        {
+          version: 1,
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Before" }] },
+            {
+              type: "codeBlock",
+              attrs: { language },
+              content: [{ type: "text", text: 'Console.WriteLine("abcdefg")' }],
+            },
+          ],
+        },
+        { editable: true, codeBlockHeader: fakeHeader },
+      );
+
+      expect(spellcheck()).toBeNull();
+      expect(spellcheck("p")).toBeNull();
+      expect(spellcheck("pre")).toBe("false");
+    },
+  );
+
+  it("turns off spell checking in code blocks even without a header", () => {
+    startEditor(
+      documentFromMarkdown('```csharp\nConsole.WriteLine("abcdefg")\n```'),
+    );
+
+    expect(spellcheck("pre")).toBe("false");
+  });
+
+  it("turns off spell checking in inline code while keeping surrounding text checked", () => {
+    startEditor(documentFromMarkdown("Call `WriteLine` in a sentence."));
+
+    expect(spellcheck()).toBeNull();
+    expect(spellcheck("p")).toBeNull();
+    expect(spellcheck("code")).toBe("false");
+  });
+
+  it("turns off spell checking when inline code is added while editing", () => {
+    const active = startEditor(documentFromMarkdown("WriteLine"));
+    active.chain().selectAll().setCode().run();
+
+    expect(spellcheck("code")).toBe("false");
+  });
+
+  it("keeps spellcheck out of saved documents, Markdown, and copied HTML", () => {
+    const active = startEditor(
+      documentFromMarkdown(
+        'Call `WriteLine` here.\n\n```csharp\nConsole.WriteLine("abcdefg")\n```',
+      ),
+      { editable: true, codeBlockHeader: fakeHeader },
+    );
+
+    const saved = documentFromJSON(active.getJSON());
+    active.commands.selectAll();
+    const clipboard: Record<string, string> = {};
+    const event = Object.assign(
+      new Event("copy", { bubbles: true, cancelable: true }),
+      {
+        clipboardData: {
+          clearData: () => {},
+          setData: (type: string, value: string) => {
+            clipboard[type] = value;
+          },
+        },
+      },
+    );
+    active.view.dom.dispatchEvent(event);
+
+    expect(JSON.stringify(saved)).not.toContain("spellcheck");
+    expect(documentToMarkdown(saved)).not.toContain("spellcheck");
+    expect(documentToHtml(saved)).not.toContain("spellcheck");
+    expect(clipboard["text/html"]).toContain("<code>WriteLine</code>");
+    expect(clipboard["text/html"]).toContain("Console.WriteLine");
+    expect(clipboard["text/html"]).not.toContain("spellcheck");
   });
 });

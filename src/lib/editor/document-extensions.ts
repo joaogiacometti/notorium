@@ -1,7 +1,9 @@
-import type { AnyExtension } from "@tiptap/core";
+import { type AnyExtension, Extension } from "@tiptap/core";
 import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
 import { OrderedList, TaskItem, TaskList } from "@tiptap/extension-list";
+import { DOMSerializer } from "@tiptap/pm/model";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import type { RenderCodeBlockHeader } from "@/lib/editor/code-block-frame";
 import { PLAIN_TEXT_LANGUAGE } from "@/lib/editor/code-languages";
@@ -31,6 +33,34 @@ const CommonMarkOrderedList = OrderedList.extend({
       ...(token.start > 1 ? { attrs: { start: token.start } } : {}),
       content: helpers.parseChildren(token.items ?? []),
     };
+  },
+});
+
+// Turns off browser spell checking on inline code while editing. Using a mark
+// view keeps `spellcheck="false"` out of saved documents, Markdown, and copied
+// HTML.
+const InlineCodeNoSpellcheck = Extension.create({
+  name: "inlineCodeNoSpellcheck",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey("inlineCodeNoSpellcheck"),
+        props: {
+          markViews: {
+            code(mark, _view, inline) {
+              const spec = mark.type.spec.toDOM?.(mark, inline);
+              if (!spec) throw new Error("Code marks must define toDOM.");
+              const { dom, contentDOM } = DOMSerializer.renderSpec(
+                document,
+                spec,
+              );
+              dom.setAttribute("spellcheck", "false");
+              return { dom, contentDOM };
+            },
+          },
+        },
+      }),
+    ];
   },
 });
 
@@ -93,5 +123,6 @@ export function buildDocumentExtensions(
     ...buildTableExtensions(),
     ...buildMathExtensions(options.math),
     options.noteLink ?? NoteLink,
+    ...(options.editable ? [InlineCodeNoSpellcheck] : []),
   ];
 }

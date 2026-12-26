@@ -124,12 +124,13 @@ export const CodeBlock = CodeBlockLowlight.extend<
 
   addNodeView() {
     const { keepDiagramSource, renderHeader } = this.options;
-    return ({ node, editor, getPos, decorations }) => {
+    return ({ node, view, editor, getPos, decorations }) => {
       const options = { node, editor, getPos, decorations, renderHeader };
       if (isMermaid(node)) return mermaidView(options, keepDiagramSource);
       // ProseMirror renders a view without DOM from the node's own toDOM,
-      // so blocks without a header stay plain code.
-      return renderHeader
+      // so read-only blocks without a header stay plain code. Editable blocks
+      // still go through codeBlockFrame to turn off spell checking.
+      return renderHeader || view.editable
         ? codeBlockFrame(options)
         : (null as unknown as NodeView);
     };
