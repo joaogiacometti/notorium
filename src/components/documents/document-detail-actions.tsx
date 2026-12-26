@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { MoreVertical, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useRef, useState, useTransition } from "react";
 import { DeleteDocumentDialog } from "@/components/documents/delete-document-dialog";
@@ -10,6 +10,7 @@ import {
   runDocumentAction,
 } from "@/components/documents/document-kind-actions";
 import { RenameDocumentDialog } from "@/components/documents/rename-document-dialog";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -147,7 +148,7 @@ function ActionsMenu({
         }}
       >
         <DropdownMenuItem onClick={() => openDialog(onRename)}>
-          <Pencil className="size-4" />
+          <CONCEPT_ICONS.edit className="size-4" />
           Rename
         </DropdownMenuItem>
         {children}

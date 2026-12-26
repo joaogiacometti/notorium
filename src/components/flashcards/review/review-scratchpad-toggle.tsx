@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -43,7 +43,7 @@ export function ReviewScratchpadToggle({
             disabled={disabled}
             onClick={onToggle}
           >
-            <Pencil className="size-4" />
+            <CONCEPT_ICONS.draw className="size-4" />
           </Button>
         </TooltipTrigger>
         <TooltipContent>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { FileUp, FolderPlus, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { FileUp, FolderPlus, MoreVertical, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
 import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
@@ -136,7 +136,7 @@ export function FolderActionsMenu({
             openDialog(() => onEdit({ id: node.id, name: node.name }))
           }
         >
-          <Pencil className="size-4" />
+          <CONCEPT_ICONS.edit className="size-4" />
           Rename
         </DropdownMenuItem>
         <DropdownMenuItem

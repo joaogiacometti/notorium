@@ -1,15 +1,7 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import {
-  Eraser,
-  MousePointer2,
-  Pencil,
-  Redo2,
-  Trash2,
-  Undo2,
-  X,
-} from "lucide-react";
+import { Eraser, MousePointer2, Redo2, Trash2, Undo2, X } from "lucide-react";
 import {
   clearInk,
   type InkStroke,
@@ -28,6 +20,7 @@ import type {
   ScratchpadTool,
 } from "@/components/flashcards/review/use-review-scratchpad";
 import { useScratchpadInput } from "@/components/flashcards/review/use-scratchpad-input";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import {
   ToolbarButton,
   ToolbarDivider,
@@ -46,7 +39,7 @@ interface ReviewScratchpadProps {
 
 const tools: { tool: ScratchpadTool; icon: LucideIcon; label: string }[] = [
   { tool: "select", icon: MousePointer2, label: "Select" },
-  { tool: "pen", icon: Pencil, label: "Pen" },
+  { tool: "pen", icon: CONCEPT_ICONS.draw, label: "Pen" },
   { tool: "eraser", icon: Eraser, label: "Eraser" },
 ];
 

@@ -97,6 +97,20 @@ describe("ReviewSessionScreen", () => {
     expect(headerButtons[2]?.getAttribute("aria-label")).toBe("Exit review");
   });
 
+  it("uses distinct icons for Draw in the header and Edit in the actions menu", async () => {
+    await renderReviewSessionScreen();
+
+    const drawIcon = container.querySelector(
+      'button[aria-label="Draw"] svg',
+    )?.innerHTML;
+    const editItem = await clickMenuItem("Edit");
+    const editIcon = editItem?.querySelector("svg")?.innerHTML;
+
+    expect(drawIcon).toBeTruthy();
+    expect(editIcon).toBeTruthy();
+    expect(drawIcon).not.toBe(editIcon);
+  });
+
   it("runs edit, reset, and delete from the card actions menu", async () => {
     await renderReviewSessionScreen();
 

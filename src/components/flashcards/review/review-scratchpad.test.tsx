@@ -276,6 +276,11 @@ describe("ReviewScratchpad", () => {
     renderOpen();
     expect(document.querySelector('[role="toolbar"]')).not.toBeNull();
     expect(buttonNamed("Draw").getAttribute("aria-pressed")).toBe("true");
+    expect(buttonNamed("Pen").getAttribute("aria-pressed")).toBe("true");
+    const drawIcon = buttonNamed("Draw").querySelector("svg")?.innerHTML;
+    const penIcon = buttonNamed("Pen").querySelector("svg")?.innerHTML;
+    expect(drawIcon).toBeTruthy();
+    expect(penIcon).toBe(drawIcon);
 
     act(() => buttonNamed("Close scratchpad").click());
 

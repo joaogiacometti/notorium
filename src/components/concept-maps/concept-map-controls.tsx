@@ -12,7 +12,6 @@ import {
   Maximize,
   MousePointer2,
   Palette,
-  Pencil,
   Plus,
   Redo2,
   Spline,
@@ -32,6 +31,7 @@ import {
   PHONE_QUERY,
   useMediaQuery,
 } from "@/components/reader/use-media-query";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { NotoMark } from "@/components/shared/noto";
 import {
   ToolbarButton,
@@ -232,7 +232,7 @@ export function SelectionToolbar({
       {onlyId ? (
         <ToolbarButton
           label={isOneConcept ? "Edit concept" : "Edit link"}
-          icon={Pencil}
+          icon={CONCEPT_ICONS.edit}
           shortcutId="concept-map-edit"
           onClick={() => dispatch({ type: "edit", id: onlyId })}
         />

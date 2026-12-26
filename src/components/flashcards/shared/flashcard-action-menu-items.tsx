@@ -5,11 +5,11 @@ import {
   ArchiveRestore,
   ArrowRightLeft,
   Copy,
-  Pencil,
   RotateCcw,
   Trash2,
 } from "lucide-react";
 import { StudyLaterMenuItem } from "@/components/flashcards/shared/study-later-menu-item";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -55,7 +55,7 @@ export function FlashcardActionMenuItems({
     <>
       {onEdit ? (
         <DropdownMenuItem onClick={onEdit}>
-          <Pencil className="size-4" />
+          <CONCEPT_ICONS.edit className="size-4" />
           Edit
         </DropdownMenuItem>
       ) : null}

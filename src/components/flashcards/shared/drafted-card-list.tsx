@@ -1,9 +1,9 @@
 "use client";
 
-import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { SimilarFlashcardsHint } from "@/components/flashcards/dialogs/similar-flashcards-notice";
 import { FlashcardFace } from "@/components/flashcards/shared/flashcard-face";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { TiptapRenderer } from "@/components/shared/tiptap-renderer";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -89,7 +89,7 @@ export function DraftedCardList({
                       aria-label={`Edit card ${index + 1}`}
                       onClick={() => onEdit(index)}
                     >
-                      <Pencil className="size-3.5" />
+                      <CONCEPT_ICONS.edit className="size-3.5" />
                       Edit
                     </Button>
                   }

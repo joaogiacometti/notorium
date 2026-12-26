@@ -1,7 +1,8 @@
 "use client";
 
-import { Copy, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { Copy, MoreVertical, Trash2 } from "lucide-react";
 import { useRef } from "react";
+import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { ROW_ACTION_TRIGGER_CLASS } from "@/components/shared/row-action-visibility";
 import { Button } from "@/components/ui/button";
 import {
@@ -81,7 +82,7 @@ export function DocumentRowMenu({
           <DropdownMenuItem
             onClick={() => openDialog(() => handlers.onEditRequested?.(item))}
           >
-            <Pencil className="size-4" />
+            <CONCEPT_ICONS.edit className="size-4" />
             Rename
           </DropdownMenuItem>
         ) : null}
