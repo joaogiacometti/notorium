@@ -162,7 +162,6 @@ function CardFace({ side, content, action }: Readonly<CardFaceProps>) {
 // lands while the answer is still short. Re-anchor whenever it resizes until it
 // settles, and never fight a scroll the user starts.
 const ANSWER_SETTLE_MS = 1000;
-const userScrollEvents = ["wheel", "touchstart", "keydown"] as const;
 
 function useAnswerScrollAnchor(
   answerRef: RefObject<HTMLDivElement | null>,
@@ -176,17 +175,20 @@ function useAnswerScrollAnchor(
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(anchor);
     observer.observe(answer);
-    const stop = () => observer.disconnect();
+
+    const listeners = new AbortController();
     const timer = window.setTimeout(stop, ANSWER_SETTLE_MS);
-    for (const type of userScrollEvents) {
-      window.addEventListener(type, stop, { passive: true });
-    }
-    return () => {
-      stop();
+    function stop() {
+      observer.disconnect();
+      listeners.abort();
       window.clearTimeout(timer);
-      for (const type of userScrollEvents) {
-        window.removeEventListener(type, stop);
-      }
-    };
+    }
+
+    const options = { passive: true, signal: listeners.signal };
+    window.addEventListener("wheel", stop, options);
+    window.addEventListener("touchstart", stop, options);
+    // The reveal key has already passed window capture when the document shortcut runs.
+    window.addEventListener("keydown", stop, { ...options, capture: true });
+    return stop;
   }, [answerRef, revealed]);
 }

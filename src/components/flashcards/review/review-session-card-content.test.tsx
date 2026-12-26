@@ -29,8 +29,8 @@ function AskButton() {
   );
 }
 
-async function renderCard(revealed: boolean, cardId = "card-1") {
-  await act(async () =>
+function renderCard(revealed: boolean, cardId = "card-1") {
+  return act(() =>
     root.render(
       <AssistantWorkspaceProvider transport={new FakeFlashcardEditChat()}>
         <ReviewSessionCardContent
@@ -53,6 +53,8 @@ beforeEach(() => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
 });
 
@@ -113,8 +115,7 @@ it("clears assistance when switching cards while the answer stays hidden", async
 });
 
 it("scrolls the start of the answer into view on reveal, like Anki", async () => {
-  const scrollIntoView = vi.fn();
-  Element.prototype.scrollIntoView = scrollIntoView;
+  const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
   await renderCard(false);
   expect(scrollIntoView).toHaveBeenLastCalledWith(
     expect.objectContaining({ block: "start" }),
@@ -127,7 +128,6 @@ it("scrolls the start of the answer into view on reveal, like Anki", async () =>
   expect(answerTop).not.toBe(cardTop);
   expect(answerTop.textContent).toContain("Back");
   expect(answerTop.textContent).not.toContain("Front");
-  Reflect.deleteProperty(Element.prototype, "scrollIntoView");
 });
 
 class FakeResizeObserver {
@@ -145,21 +145,43 @@ class FakeResizeObserver {
   }
 }
 
-it("keeps the answer anchored while it renders, until the user scrolls", async () => {
-  const scrollIntoView = vi.fn();
-  Element.prototype.scrollIntoView = scrollIntoView;
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  await renderCard(false);
-  await renderCard(true);
-  const callsAfterReveal = scrollIntoView.mock.calls.length;
+function keydown(key: string) {
+  return new KeyboardEvent("keydown", { key, bubbles: true });
+}
 
-  act(() => FakeResizeObserver.latest?.resize());
-  expect(scrollIntoView).toHaveBeenCalledTimes(callsAfterReveal + 1);
+it.each([
+  { via: "Space", reveal: keydown(" "), interrupt: keydown("ArrowDown") },
+  { via: "Enter", reveal: keydown("Enter"), interrupt: keydown("ArrowDown") },
+  {
+    via: "click",
+    reveal: new MouseEvent("click", { bubbles: true }),
+    interrupt: new WheelEvent("wheel"),
+  },
+  {
+    via: "click",
+    reveal: new MouseEvent("click", { bubbles: true }),
+    interrupt: new Event("touchstart"),
+  },
+])(
+  "anchors the answer after $via until $interrupt.type",
+  async ({ reveal, interrupt }) => {
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    await renderCard(false);
 
-  window.dispatchEvent(new Event("wheel"));
-  act(() => FakeResizeObserver.latest?.resize());
-  expect(scrollIntoView).toHaveBeenCalledTimes(callsAfterReveal + 1);
+    // Commit the reveal before its event bubbles from document to window.
+    document.addEventListener(reveal.type, () => renderCard(true), {
+      once: true,
+    });
+    document.dispatchEvent(reveal);
 
-  vi.unstubAllGlobals();
-  Reflect.deleteProperty(Element.prototype, "scrollIntoView");
-});
+    scrollIntoView.mockClear();
+    FakeResizeObserver.latest?.resize();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+
+    window.dispatchEvent(interrupt);
+    scrollIntoView.mockClear();
+    FakeResizeObserver.latest?.resize();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  },
+);
