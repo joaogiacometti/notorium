@@ -16,6 +16,7 @@ import {
 import {
   Popover,
   PopoverContent,
+  PopoverPortal,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { PickerChevron, pickerTriggerClass } from "@/components/ui/select";
@@ -128,37 +129,36 @@ export function FolderScopeFilter({
             onClear={() => handleSelect(allFoldersValue)}
           />
         ) : null}
-        <PopoverContent
-          align="start"
-          className="w-64 max-w-[calc(100vw-2rem)] p-0"
-        >
-          <Command shouldFilter={false}>
-            <CommandInput
-              ref={inputRef}
-              value={searchQuery}
-              onValueChange={setSearchQuery}
-              placeholder="Search folder paths"
-            />
-            <CommandList>
-              <CommandEmpty>No folders found.</CommandEmpty>
-              <ScopeCommandItem
-                value={allFoldersValue}
-                label="All folders"
-                selected={!selectedFolderId}
-                onSelect={handleSelect}
+        <PopoverPortal>
+          <PopoverContent align="start" className="w-64 p-0">
+            <Command shouldFilter={false}>
+              <CommandInput
+                ref={inputRef}
+                value={searchQuery}
+                onValueChange={setSearchQuery}
+                placeholder="Search folder paths"
               />
-              {filteredFolders.map((folder) => (
+              <CommandList>
+                <CommandEmpty>No folders found.</CommandEmpty>
                 <ScopeCommandItem
-                  key={folder.id}
-                  value={folder.id}
-                  label={formatFolderPath(folder.path)}
-                  selected={folder.id === selectedFolderId}
+                  value={allFoldersValue}
+                  label="All folders"
+                  selected={!selectedFolderId}
                   onSelect={handleSelect}
                 />
-              ))}
-            </CommandList>
-          </Command>
-        </PopoverContent>
+                {filteredFolders.map((folder) => (
+                  <ScopeCommandItem
+                    key={folder.id}
+                    value={folder.id}
+                    label={formatFolderPath(folder.path)}
+                    selected={folder.id === selectedFolderId}
+                    onSelect={handleSelect}
+                  />
+                ))}
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </PopoverPortal>
       </Popover>
     </div>
   );

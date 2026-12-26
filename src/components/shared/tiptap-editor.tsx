@@ -327,7 +327,6 @@ export function TiptapEditor({
           }
         }}
       />
-      {editor ? <TiptapTableControls editor={editor} /> : null}
       {/* The editor mounts after hydration; until then, placeholder lines
           keep a field with content from reading as empty. */}
       {editor ? null : (
@@ -356,6 +355,7 @@ export function TiptapEditor({
           !editor && "hidden",
         )}
       />
+      {editor ? <TiptapTableControls editor={editor} /> : null}
       <MathEditDialog
         editor={editor}
         state={mathDialog}

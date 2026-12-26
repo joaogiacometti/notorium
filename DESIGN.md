@@ -75,6 +75,10 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
   short for the shell's `min-h-128` floor, where the page scrolls as a whole.
 - Use `dvh` only for frames whose document does not scroll (the shells above);
   cap overlay heights with `svh`.
+- Portal popovers and floating menus (`PopoverPortal` or Floating UI
+  `mount`/`appendTo`), keep an 8px viewport margin, flip and bound their height
+  to available space with internal scrolling, and follow both container and page
+  scroll (hiding when an editor anchor scrolls out of view).
 - Note workspaces own their full-width layout for zen mode. Review sessions
   are in-flow pages with the sidebar hidden, not modal overlays or scroll locks.
 - When changing a page or header, update its matching `loading.tsx` and
@@ -260,6 +264,9 @@ These hold in every theme, Halloween included; WCAG 2.2 AA is the floor.
   standalone action keeps a short label unless its icon is universal (close,
   search, menu, more, arrows). Row-selection action bars stay icon-only at
   every width.
+- When a floating listbox keeps keyboard focus in an input or editor, link the
+  field with `aria-controls` and `aria-activedescendant` while open and scroll
+  the active option into view.
 - Every keyboard shortcut uses a modifier (Ctrl/⌘ or Alt/⌥) or a non-character
   key (Enter, Esc, arrows, Tab); never a lone letter, digit, or symbol. The
   exceptions run on every item. In review, press Enter or Space to reveal

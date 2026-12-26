@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { getNoteConnectionsForUser } from "@/features/notes/queries";
 import { getNoteDetailHref } from "@/lib/navigation/detail-page-back-link";
 import {
@@ -385,5 +385,240 @@ test("links notes with [[, follows the link, and tracks backlinks and renames", 
   } finally {
     await clearUserFoldersByNames(e2eUser.userId, [folderName]);
     await clearUserFoldersByNames(otherUser.userId, [otherFolderName]);
+  }
+});
+
+test("keeps the [[ note link menu inside the window, scrollable, attached on scroll, and wired for ARIA", async ({
+  page,
+  e2eUser,
+}) => {
+  const folderName = getUniqueFolderName("note-link-picker-placement");
+  const prefix = getUniqueNoteTitle("picker-target");
+  const sourceTitle = getUniqueNoteTitle("picker-source");
+  const longTargetTitle = `${prefix}-long-${"supercalifragilisticexpialidocious".repeat(3)}`;
+
+  await clearUserFoldersByNames(e2eUser.userId, [folderName]);
+
+  async function readBox(locator: Locator) {
+    await expect(locator).toBeVisible();
+    const box = await locator.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) throw new Error("Missing element bounding box");
+    return box;
+  }
+
+  async function expectMenuInsideViewport() {
+    const viewport = page.viewportSize();
+    expect(viewport).not.toBeNull();
+    if (!viewport) throw new Error("Missing viewport size");
+    const menu = page.getByRole("listbox", { name: "Link to note" });
+    await expect
+      .poll(async () => {
+        const box = await menu.boundingBox();
+        return (
+          box !== null &&
+          box.x >= 0 &&
+          box.y >= 0 &&
+          box.x + box.width <= viewport.width + 1 &&
+          box.y + box.height <= viewport.height + 1
+        );
+      })
+      .toBe(true);
+    return readBox(menu);
+  }
+
+  const anchorBox = () =>
+    readBox(page.locator("#form-edit-note-content .suggestion"));
+
+  try {
+    const folder = await createFolder(e2eUser.userId, folderName);
+    const longBody = Array.from(
+      { length: 45 },
+      (_, index) => `<p>Paragraph line ${index + 1} for scroll coverage.</p>`,
+    ).join("");
+    const source = await createNote(
+      e2eUser.userId,
+      folder.id,
+      sourceTitle,
+      longBody,
+    );
+    await Promise.all([
+      createNote(e2eUser.userId, folder.id, longTargetTitle, ""),
+      ...Array.from({ length: 14 }, (_, index) =>
+        createNote(
+          e2eUser.userId,
+          folder.id,
+          `${prefix}-${String(index + 1).padStart(2, "0")}`,
+          "",
+        ),
+      ),
+    ]);
+
+    await page.goto(getNoteDetailHref(folder.id, source.id));
+    const editor = page.locator("#form-edit-note-content");
+    const menu = page.getByRole("listbox", { name: "Link to note" });
+    const options = menu.getByRole("option");
+
+    // 1. Near the top: opens below the cursor, bounds height/width, scrolls active option, and follows editor scroll.
+    await editor.locator("p").nth(3).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(` [[${prefix}`);
+    await expect(options).toHaveCount(15);
+
+    const topMenuBox = await expectMenuInsideViewport();
+    const topAnchorBox = await anchorBox();
+    expect(topMenuBox.y).toBeGreaterThanOrEqual(
+      topAnchorBox.y + topAnchorBox.height - 1,
+    );
+    expect(topMenuBox.width).toBeLessThanOrEqual(290);
+
+    const metrics = await menu.evaluate((element) => ({
+      scrollHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    }));
+    expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+
+    await expect(editor).toBeFocused();
+    const menuId = await menu.getAttribute("id");
+    expect(menuId).toBeTruthy();
+    await expect(editor).toHaveAttribute("aria-controls", menuId ?? "");
+    const firstOptionId = await options.first().getAttribute("id");
+    await expect(editor).toHaveAttribute(
+      "aria-activedescendant",
+      firstOptionId ?? "",
+    );
+
+    // Wrapping to the last option scrolls it into view inside the menu.
+    await page.keyboard.press("ArrowUp");
+    const lastOption = options.last();
+    const lastOptionId = await lastOption.getAttribute("id");
+    await expect(editor).toHaveAttribute(
+      "aria-activedescendant",
+      lastOptionId ?? "",
+    );
+    await expect
+      .poll(async () => menu.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(0);
+    const activeBox = await readBox(lastOption);
+    expect(activeBox.y).toBeGreaterThanOrEqual(topMenuBox.y - 1);
+    expect(activeBox.y + activeBox.height).toBeLessThanOrEqual(
+      topMenuBox.y + topMenuBox.height + 1,
+    );
+
+    // Scrolling the editor keeps the menu attached to the typed text.
+    const wrapper = page.locator(".tiptap-wrapper");
+    await wrapper.evaluate((element) => {
+      element.scrollTop += 48;
+    });
+    await expect
+      .poll(async () => {
+        const nextAnchor = await anchorBox();
+        const nextMenu = await expectMenuInsideViewport();
+        return (
+          nextMenu.y < topMenuBox.y - 30 &&
+          Math.abs(nextMenu.y - (nextAnchor.y + nextAnchor.height + 4)) < 8
+        );
+      })
+      .toBe(true);
+
+    // Escape closes the menu, clears ARIA, and keeps focus in the editor.
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(editor).toBeFocused();
+    await expect(editor).not.toHaveAttribute("aria-controls");
+    await expect(editor).not.toHaveAttribute("aria-activedescendant");
+
+    // 2. Near the bottom of a long note: flips above the cursor across results, no-matches, searching, and error states.
+    await wrapper.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await editor.locator("p").last().click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(` [[${prefix}`);
+    await expect(options).toHaveCount(15);
+
+    async function expectMenuAboveAnchor() {
+      await expect
+        .poll(async () => {
+          const box = await expectMenuInsideViewport();
+          const anchor = await anchorBox();
+          return box.y + box.height <= anchor.y + 1;
+        })
+        .toBe(true);
+    }
+
+    await expectMenuAboveAnchor();
+
+    // No matches keeps the same above-cursor placement.
+    await page.keyboard.type("-nomatch");
+    await expect(menu.getByText("No matching notes")).toBeVisible();
+    await expectMenuAboveAnchor();
+
+    // Searching and error states also stay above the cursor and inside the viewport.
+    let releaseSearch!: () => void;
+    const searchGate = new Promise<void>((resolve) => {
+      releaseSearch = resolve;
+    });
+    await page.route("**/api/search*", async (route) => {
+      await searchGate;
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "Search unavailable" }),
+      });
+    });
+
+    await page.keyboard.type("x");
+    await expect(menu.getByRole("status")).toBeVisible();
+    await expectMenuAboveAnchor();
+
+    releaseSearch();
+    await expect(menu.getByText(/Couldn't search notes/)).toBeVisible();
+    await expectMenuAboveAnchor();
+
+    await page.unroute("**/api/search*");
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+
+    // 3. Narrow phone viewport: stays inside the window on every side even near the right edge, and chooses with Tab.
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.keyboard.press("Enter");
+    await page.keyboard.type(`Near the right edge of a line [[${prefix}`);
+    await expect(options).toHaveCount(15);
+
+    const phoneMenuBox = await expectMenuInsideViewport();
+    expect(phoneMenuBox.width).toBeLessThanOrEqual(375 - 16);
+
+    // Page scroll keeps the menu attached on mobile.
+    const canScrollWindow = await page.evaluate(
+      () =>
+        document.documentElement.scrollHeight >
+        document.documentElement.clientHeight,
+    );
+    if (canScrollWindow) {
+      await page.evaluate(() =>
+        window.scrollBy(0, window.scrollY > 0 ? -40 : 40),
+      );
+      await expect
+        .poll(async () => {
+          const box = await expectMenuInsideViewport();
+          const anchor = await anchorBox();
+          const below = Math.abs(box.y - (anchor.y + anchor.height + 4));
+          const above = Math.abs(anchor.y - (box.y + box.height + 4));
+          return Math.min(below, above);
+        })
+        .toBeLessThan(8);
+    }
+
+    // Tab picks the highlighted note and keeps focus in the editor.
+    await page.keyboard.press("Tab");
+    await expect(menu).toHaveCount(0);
+    await expect(editor).toBeFocused();
+    await expect(editor.getByRole("link")).toHaveCount(1);
+  } finally {
+    await clearUserFoldersByNames(e2eUser.userId, [folderName]);
   }
 });

@@ -219,12 +219,26 @@ describe("note links", () => {
     } = { current: null };
     const choose = vi.fn();
     const onDismiss = vi.fn();
+    const unmount = vi.fn();
+    const mount = vi.fn(() => unmount);
+    let editorElement: HTMLDivElement;
+
+    beforeEach(() => {
+      editorElement = document.createElement("div");
+      document.body.appendChild(editorElement);
+    });
+
+    afterEach(() => {
+      act(() => root.render(null));
+      editorElement.remove();
+    });
 
     function renderPicker(query: string) {
       const session: NoteLinkPickerSession = {
         query,
-        getAnchorRect: () => null,
+        mount,
         choose,
+        editorElement,
       };
       return render(
         <NoteLinkPicker
@@ -246,15 +260,15 @@ describe("note links", () => {
       return handled;
     }
 
+    function listbox() {
+      return document.body.querySelector<HTMLElement>('[role="listbox"]');
+    }
+
     function options() {
       return Array.from(
         document.body.querySelectorAll<HTMLElement>('[role="option"]'),
       );
     }
-
-    afterEach(() => {
-      act(() => root.render(null));
-    });
 
     it("searches notes, leaving out the current one, and picks by keyboard", async () => {
       fetchSearchData.mockResolvedValue({
@@ -280,12 +294,74 @@ describe("note links", () => {
       expect(choose).toHaveBeenCalledWith({ noteId: "b", label: "Beta" });
     });
 
+    it("mounts through the suggestion helper and cleans up on close", async () => {
+      await renderPicker("");
+
+      const list = listbox();
+      expect(list).not.toBeNull();
+      expect(mount).toHaveBeenCalledTimes(1);
+      expect(mount).toHaveBeenCalledWith(list);
+      expect(unmount).not.toHaveBeenCalled();
+
+      await act(async () => root.render(null));
+      expect(unmount).toHaveBeenCalledTimes(1);
+    });
+
+    it("connects the editor with ARIA attributes, scrolls the active note into view, and cleans up", async () => {
+      fetchSearchData.mockResolvedValue({
+        notes: [
+          { id: "a", title: "Alpha", folderName: "Bio" },
+          { id: "b", title: "Beta", folderName: "Bio" },
+          { id: "c", title: "Gamma", folderName: "Bio" },
+        ],
+        files: [],
+        flashcards: [],
+      });
+
+      await renderPicker("note");
+      await settle(250);
+
+      const list = listbox();
+      const items = options();
+      expect(list?.id).toBeTruthy();
+      expect(editorElement.getAttribute("aria-controls")).toBe(list?.id);
+      expect(editorElement.getAttribute("aria-activedescendant")).toBe(
+        items[0]?.id,
+      );
+
+      const scrollSecond = vi.fn();
+      const scrollThird = vi.fn();
+      items[1].scrollIntoView = scrollSecond;
+      items[2].scrollIntoView = scrollThird;
+
+      expect(press("ArrowDown")).toBe(true);
+      expect(editorElement.getAttribute("aria-activedescendant")).toBe(
+        items[1]?.id,
+      );
+      expect(scrollSecond).toHaveBeenCalledWith({ block: "nearest" });
+
+      expect(press("ArrowDown")).toBe(true);
+      expect(editorElement.getAttribute("aria-activedescendant")).toBe(
+        items[2]?.id,
+      );
+      expect(scrollThird).toHaveBeenCalledWith({ block: "nearest" });
+
+      expect(press("Tab")).toBe(true);
+      expect(choose).toHaveBeenCalledWith({ noteId: "c", label: "Gamma" });
+
+      await act(async () => root.render(null));
+      expect(editorElement.getAttribute("aria-controls")).toBeNull();
+      expect(editorElement.getAttribute("aria-activedescendant")).toBeNull();
+    });
+
     it("waits for the search minimum and leaves Enter to the editor", async () => {
       await renderPicker("");
       await settle(250);
 
       expect(fetchSearchData).not.toHaveBeenCalled();
       expect(document.body.textContent).toContain("Type to find a note");
+      expect(editorElement.getAttribute("aria-controls")).toBe(listbox()?.id);
+      expect(editorElement.getAttribute("aria-activedescendant")).toBeNull();
       expect(press("Enter")).toBe(false);
     });
 
@@ -296,6 +372,7 @@ describe("note links", () => {
       await settle(250);
 
       expect(document.body.textContent).toContain("Couldn't search notes");
+      expect(editorElement.getAttribute("aria-activedescendant")).toBeNull();
       expect(press("Escape")).toBe(true);
       expect(onDismiss).toHaveBeenCalled();
     });

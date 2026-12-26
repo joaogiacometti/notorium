@@ -1221,7 +1221,7 @@ html[data-quiz-step]::view-transition-group(quiz-question) {
 }
 
 .tiptap-wrapper .tiptap {
-  @apply grow py-2 outline-none;
+  @apply grow shrink-0 py-2 outline-none;
   padding-inline: var(--editor-gutter, 0.75rem);
 }
 

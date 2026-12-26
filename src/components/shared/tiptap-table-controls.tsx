@@ -1,5 +1,6 @@
 "use client";
 
+import { PluginKey } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import {
@@ -9,8 +10,20 @@ import {
   ArrowUp,
   Trash2,
 } from "lucide-react";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+
+const TABLE_CONTROLS_PLUGIN_KEY = new PluginKey("tableControlsBubbleMenu");
+const TABLE_CONTROLS_PADDING = 8;
+
+const appendToBody = () => document.body;
+const shouldShowTableControls = ({ editor }: { editor: Editor }) =>
+  editor.isActive("table");
+
+function editorScrollBoundary(editor: Editor): HTMLElement | undefined {
+  return editor.view.dom.closest<HTMLElement>(".tiptap-wrapper") ?? undefined;
+}
 
 interface TiptapTableControlsProps {
   editor: Editor;
@@ -77,11 +90,55 @@ export function TiptapTableControls({ editor }: TiptapTableControlsProps) {
   const insertActions = actions.filter((a) => !a.destructive);
   const deleteActions = actions.filter((a) => a.destructive);
 
+  useEffect(() => {
+    // BubbleMenu listens on window scroll only. Capture ancestor scrolls so
+    // the menu follows the cell (and hides when scrolled out of view) inside
+    // .tiptap-wrapper regardless of when EditorContent mounts editor.view.dom.
+    const handleScroll = (event: Event) => {
+      if (editor.isDestroyed || !editor.isActive("table")) return;
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        target !== document &&
+        !target.contains(editor.view.dom)
+      ) {
+        return;
+      }
+      editor.view.dispatch(
+        editor.state.tr.setMeta(TABLE_CONTROLS_PLUGIN_KEY, "updatePosition"),
+      );
+    };
+    document.addEventListener("scroll", handleScroll, {
+      capture: true,
+      passive: true,
+    });
+    return () => document.removeEventListener("scroll", handleScroll, true);
+  }, [editor]);
+
   return (
     <BubbleMenu
+      pluginKey={TABLE_CONTROLS_PLUGIN_KEY}
       editor={editor}
-      shouldShow={() => editor.isActive("table")}
-      className="flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+      appendTo={appendToBody}
+      resizeDelay={0}
+      shouldShow={shouldShowTableControls}
+      options={{
+        strategy: "fixed",
+        placement: "top-start",
+        offset: 8,
+        flip: () => ({
+          padding: TABLE_CONTROLS_PADDING,
+          boundary: editorScrollBoundary(editor),
+        }),
+        shift: () => ({
+          padding: TABLE_CONTROLS_PADDING,
+          boundary: editorScrollBoundary(editor),
+        }),
+        hide: () => ({
+          boundary: editorScrollBoundary(editor),
+        }),
+      }}
+      className="fixed z-overlay flex max-w-[calc(100vw-1rem)] items-center gap-0.5 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
     >
       {insertActions.map((action) => (
         <Button

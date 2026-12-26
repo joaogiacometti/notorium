@@ -110,7 +110,7 @@ export function TimeZoneCard({
               aria-label={`Time zone: ${timeZone}`}
               aria-busy={saving || undefined}
               disabled={saving}
-              className={cn(pickerTriggerClass, "h-9 w-64")}
+              className={cn(pickerTriggerClass, "h-9 w-64 max-w-full")}
             >
               <span className="truncate">{zoneLabel(timeZone)}</span>
               <span className="ml-auto text-xs font-normal text-muted-foreground">

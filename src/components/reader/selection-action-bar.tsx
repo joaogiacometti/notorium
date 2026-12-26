@@ -147,7 +147,7 @@ export function SelectionActionBar({
           aria-label={`Explanation of ${title}`}
           align="start"
           sideOffset={6}
-          className="max-h-[min(24rem,calc(100dvh-2rem))] w-80 max-w-[calc(100vw-1rem)] overflow-auto p-4"
+          className="max-h-[min(24rem,calc(100svh-2rem),var(--radix-popover-content-available-height,24rem))] w-80 overflow-auto p-4"
           // Focus the card itself: starting on Close would ring it for no reason.
           onOpenAutoFocus={(event) => {
             event.preventDefault();
