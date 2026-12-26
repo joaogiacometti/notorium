@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Real Mermaid needs browser layout APIs jsdom lacks. This named fake parses
 // "@{ img" as an image node and "invalid" as a syntax error.
-vi.mock("mermaid", () => {
+function fakeMermaid() {
   const parse = async (source: string) => {
     if (source.includes("invalid")) throw new Error("Parse error");
     return source.includes("@{ img")
@@ -25,7 +25,7 @@ vi.mock("mermaid", () => {
       },
     },
   };
-});
+}
 
 async function draw(source: string) {
   const { renderMermaidDiagram } = await import("@/lib/editor/mermaid-render");
@@ -42,8 +42,14 @@ async function failureOf(source: string) {
 describe("renderMermaidDiagram", () => {
   beforeEach(() => {
     vi.resetModules();
+    vi.doMock("mermaid", fakeMermaid);
     // jsdom has no canvas; theme colors then pass through unconverted.
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  });
+
+  afterEach(() => {
+    vi.doUnmock("mermaid");
+    vi.restoreAllMocks();
   });
 
   it.each([

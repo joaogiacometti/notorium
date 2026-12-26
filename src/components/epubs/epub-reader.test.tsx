@@ -151,10 +151,12 @@ class FakeFoliateView extends HTMLElement {
   }
 
   /** Shows a chapter in a frame of its own, as foliate-js does. */
-  loadChapter(): Document {
+  async loadChapter(): Promise<Document> {
     const doc = document.implementation.createHTMLDocument("Chapter");
     this.renderer.contents = [{ doc }];
-    this.dispatchEvent(new Event("load"));
+    await act(async () => {
+      this.dispatchEvent(new Event("load"));
+    });
     return doc;
   }
 
@@ -189,7 +191,7 @@ describe("EpubReader", () => {
   let books: FakeBookShelf;
 
   beforeEach(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     localStorage.clear();
     saves = new FakeReadingLocationStore();
     books = new FakeBookShelf();
@@ -208,11 +210,12 @@ describe("EpubReader", () => {
     root = createRoot(mount);
   });
 
-  afterEach(() => {
-    act(() => root.unmount());
+  afterEach(async () => {
+    await act(async () => root.unmount());
     container.remove();
-    vi.unstubAllGlobals();
+    if (vi.isFakeTimers()) vi.clearAllTimers();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   async function openReader(
@@ -317,10 +320,7 @@ describe("EpubReader", () => {
   it("does not turn the page from a tap on the side of the book", async () => {
     localStorage.setItem("notorium:epub-flow", "paginated");
     await openReader();
-    let chapter = document;
-    act(() => {
-      chapter = view().loadChapter();
-    });
+    const chapter = await view().loadChapter();
     view().getBoundingClientRect = () =>
       DOMRect.fromRect({ x: 0, y: 0, width: 600, height: 800 });
     const tap = (clientX: number) =>
@@ -445,7 +445,7 @@ describe("EpubReader", () => {
   });
   it("closes the view settings when the reader presses the book", async () => {
     await openReader();
-    const chapter = view().loadChapter();
+    const chapter = await view().loadChapter();
     await act(async () => {
       button("View settings").dispatchEvent(
         new PointerEvent("pointerdown", { bubbles: true }),
@@ -554,9 +554,7 @@ describe("EpubReader", () => {
   it("closes foliate-js before React detaches the iframe on unmount", async () => {
     await openReader();
     const opened = view();
-    act(() => {
-      opened.loadChapter();
-    });
+    await opened.loadChapter();
 
     act(() => root.unmount());
 
@@ -575,9 +573,7 @@ describe("EpubReader", () => {
 
   it("lets the reader choose 1 or 2 pages in paged layout and remembers it", async () => {
     await openReader();
-    act(() => {
-      view().loadChapter();
-    });
+    await view().loadChapter();
     await act(async () => button("View settings").click());
     expect(button("Scrolled").getAttribute("aria-pressed")).toBe("true");
 
@@ -727,7 +723,7 @@ describe("EpubReader", () => {
 
     it("closes beside the book on a press outside it or Esc", async () => {
       await openReader();
-      const chapter = view().loadChapter();
+      const chapter = await view().loadChapter();
       await act(async () => button("Table of contents").click());
 
       await act(async () => {
@@ -748,7 +744,7 @@ describe("EpubReader", () => {
 
     it("closes contents on Esc pressed inside the book frame", async () => {
       await openReader();
-      const chapter = view().loadChapter();
+      const chapter = await view().loadChapter();
       await act(async () => button("Table of contents").click());
       expect(contentsOpen()).toBe(true);
 

@@ -4,10 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useFlashcardsManagerController } from "@/components/flashcards/manage/use-flashcards-manager-controller";
 import type { FlashcardManagePage } from "@/features/flashcards/types";
-
-type ReactActEnvironmentGlobal = typeof globalThis & {
-  IS_REACT_ACT_ENVIRONMENT?: boolean;
-};
+import { waitForReact } from "@/test/wait-for-react";
 
 type ManagerController = ReturnType<typeof useFlashcardsManagerController>;
 
@@ -69,7 +66,7 @@ describe("useFlashcardsManagerController", () => {
   }
 
   beforeEach(() => {
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -78,12 +75,11 @@ describe("useFlashcardsManagerController", () => {
   });
 
   afterEach(async () => {
-    await act(async () => {
-      root.unmount();
-    });
+    await act(async () => root.unmount());
+    queryClient.clear();
     container.remove();
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
-    vi.clearAllMocks();
+    vi.unstubAllGlobals();
+    vi.resetAllMocks();
   });
 
   it.each(["studyLater", "struggling"] as const)(
@@ -99,7 +95,7 @@ describe("useFlashcardsManagerController", () => {
       });
 
       expect(controller.pageIndex).toBe(0);
-      await vi.waitFor(() =>
+      await waitForReact(() =>
         expect(fetchManagePageMock).toHaveBeenLastCalledWith(
           expect.objectContaining({ pageIndex: 0, filter }),
         ),
@@ -127,7 +123,7 @@ describe("useFlashcardsManagerController", () => {
     await act(async () => {
       controller.setFilter("archived");
     });
-    await vi.waitFor(() =>
+    await waitForReact(() =>
       expect(controller.managePageQuery.isError).toBe(true),
     );
     expect(controller.managePageQuery.error).toBeInstanceOf(Error);

@@ -82,7 +82,7 @@ describe("rich text review decorations", () => {
     ],
     ["<p><strong>Same</strong></p>", "<p>Same</p>"],
   ])(
-    "handles structural changes without corrupting the document",
+    "handles structural changes without corrupting the document (case %#)",
     (before, after) => {
       const editor = new Editor({
         extensions: [

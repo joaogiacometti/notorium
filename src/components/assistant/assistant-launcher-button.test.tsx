@@ -6,24 +6,21 @@ import { AssistantLauncherButton } from "@/components/assistant/assistant-launch
 import { AssistantWorkspaceProvider } from "@/components/assistant/assistant-workspace-provider";
 import { StudyAssistant } from "@/components/assistant/study-assistant";
 
-type ReactActEnvironmentGlobal = typeof globalThis & {
-  IS_REACT_ACT_ENVIRONMENT?: boolean;
-};
-
 describe("assistant launcher button", () => {
   let container: HTMLDivElement;
   let root: Root;
 
   beforeEach(() => {
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
   });
 
-  afterEach(() => {
-    act(() => root.unmount());
+  afterEach(async () => {
+    await act(async () => root.unmount());
     container.remove();
+    vi.unstubAllGlobals();
   });
 
   async function render(session: ReactNode) {
@@ -101,17 +98,12 @@ describe("assistant launcher button", () => {
   it("returns focus to the header launcher after minimizing", async () => {
     await render(<AssistantLauncherButton />);
     await act(async () => launchers()[0]?.click());
-    const minimizeSelector = '[aria-label="Minimize assistant"]';
-    await vi.waitFor(
-      () => {
-        expect(document.querySelector(minimizeSelector)).not.toBeNull();
-      },
-      { timeout: 5000 },
+    await act(vi.dynamicImportSettled);
+    const minimize = document.querySelector<HTMLButtonElement>(
+      '[aria-label="Minimize assistant"]',
     );
-
-    await act(async () => {
-      document.querySelector<HTMLButtonElement>(minimizeSelector)?.click();
-    });
+    expect(minimize).not.toBeNull();
+    await act(async () => minimize?.click());
 
     expect(document.activeElement).toBe(launchers()[0]);
   });

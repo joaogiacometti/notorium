@@ -33,10 +33,6 @@ vi.mock("@/components/shared/tiptap-renderer", () => ({
     ),
 }));
 
-type ReactActEnvironmentGlobal = typeof globalThis & {
-  IS_REACT_ACT_ENVIRONMENT?: boolean;
-};
-
 type SendMessagesOptions = Parameters<
   ChatTransport<AssistantUIMessage>["sendMessages"]
 >[0];
@@ -180,17 +176,20 @@ function PdfSurface() {
 describe("study assistant", () => {
   let container: HTMLDivElement;
   let root: Root;
+  let queryClient: QueryClient;
 
   beforeEach(() => {
     fakeTiptapRenderer.ready = true;
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    queryClient = new QueryClient();
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
   });
 
-  afterEach(() => {
-    act(() => root.unmount());
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    queryClient.clear();
     container.remove();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -199,7 +198,7 @@ describe("study assistant", () => {
   async function renderPanel(transport: FakeAssistantChatTransport) {
     await act(async () => {
       root.render(
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={queryClient}>
           <AssistantWorkspaceProvider transport={transport}>
             <AssistantPanel onMinimize={() => {}} />
           </AssistantWorkspaceProvider>
@@ -410,7 +409,7 @@ describe("study assistant", () => {
   it("shows the attached PDF selection and lets the user remove it", async () => {
     await act(async () => {
       root.render(
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={queryClient}>
           <AssistantWorkspaceProvider
             transport={new FakeAssistantChatTransport()}
           >
@@ -555,7 +554,7 @@ describe("study assistant", () => {
   async function openStudyAssistant() {
     await act(async () => {
       root.render(
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={queryClient}>
           <AssistantWorkspaceProvider>
             <StudyAssistant />
             <AssistantLauncherButton />
@@ -563,12 +562,15 @@ describe("study assistant", () => {
         </QueryClientProvider>,
       );
     });
-    act(() => {
+    await act(async () => {
       getByLabel<HTMLButtonElement>("Open assistant").click();
     });
-    await vi.waitFor(() => {
-      expect(container.querySelector('[aria-label="New chat"]')).not.toBeNull();
-    });
+    // The frame appears before the lazily loaded chat.
+    expect(
+      container.querySelector('section[aria-label="Assistant"]'),
+    ).not.toBeNull();
+    await act(vi.dynamicImportSettled);
+    expect(container.querySelector('[aria-label="New chat"]')).not.toBeNull();
   }
 
   it("minimizes from the panel header and returns focus to the launcher", async () => {
@@ -604,27 +606,7 @@ describe("study assistant", () => {
   });
 
   it("opens the panel from the header launcher and keeps it when closed", async () => {
-    await act(async () => {
-      root.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <AssistantWorkspaceProvider>
-            <StudyAssistant />
-            <AssistantLauncherButton />
-          </AssistantWorkspaceProvider>
-        </QueryClientProvider>,
-      );
-    });
-
-    act(() => {
-      getByLabel<HTMLButtonElement>("Open assistant").click();
-    });
-    // The frame shows at once, before the lazily loaded chat arrives.
-    expect(
-      container.querySelector('section[aria-label="Assistant"]'),
-    ).not.toBeNull();
-    await vi.waitFor(() => {
-      expect(container.querySelector('[aria-label="New chat"]')).not.toBeNull();
-    });
+    await openStudyAssistant();
 
     await act(async () => {
       getByLabel<HTMLButtonElement>("Minimize assistant").click();

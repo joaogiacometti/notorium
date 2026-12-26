@@ -8,6 +8,7 @@ import { GlobalSearchProvider } from "@/components/shared/global-search-context"
 import type { GenerateQuizResult } from "@/features/quizzes/types";
 import { quizSourcesQuery } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
+import { waitForReact } from "@/test/wait-for-react";
 
 const generation = vi.hoisted(() => ({
   requests: [] as unknown[],
@@ -65,10 +66,6 @@ vi.mock("@/components/quizzes/request-quiz-generation", () => ({
   },
 }));
 
-type ReactActEnvironmentGlobal = typeof globalThis & {
-  IS_REACT_ACT_ENVIRONMENT?: boolean;
-};
-
 function GeneratingProbe() {
   return <span data-probe>{useFolderBusyLabel("f1") ? "busy" : "idle"}</span>;
 }
@@ -100,21 +97,21 @@ function checkbox(label: string) {
   return box;
 }
 
-async function settle() {
-  for (let tick = 0; tick < 5; tick++) {
-    await act(async () => {
-      await Promise.resolve();
-    });
-  }
+async function completeGeneration(folderId = "f1") {
+  await act(async () =>
+    generation.resolve?.({ success: true, quizId: "q1", folderId }),
+  );
+  await waitForReact(() => expect(toast.success).toHaveBeenCalledOnce());
 }
 
 describe("CreateQuizDialog", () => {
   let container: HTMLDivElement;
   let root: Root;
+  let queryClient: QueryClient;
   const onClose = vi.fn();
 
   beforeEach(async () => {
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     sourcesFixture.current = {
       notes: [
         { id: "n1", title: "Limits", subPath: "", chars: 100 },
@@ -126,13 +123,14 @@ describe("CreateQuizDialog", () => {
     sourcesFixture.hold = false;
     sourcesFixture.release = null;
     generation.requests = [];
+    generation.resolve = null;
     pdfReads.urls = [];
     pdfReads.resolve = null;
     vi.clearAllMocks();
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
-    const queryClient = new QueryClient();
+    queryClient = new QueryClient();
     await act(async () => {
       root.render(
         <QueryClientProvider client={queryClient}>
@@ -141,12 +139,14 @@ describe("CreateQuizDialog", () => {
         </QueryClientProvider>,
       );
     });
-    await vi.waitFor(() => button("Generate quiz"));
+    await waitForReact(() => button("Generate quiz"));
   });
 
-  afterEach(() => {
-    act(() => root.unmount());
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    queryClient.clear();
     container.remove();
+    vi.unstubAllGlobals();
   });
 
   function probe() {
@@ -165,10 +165,7 @@ describe("CreateQuizDialog", () => {
     expect(generation.requests[0]).toMatchObject({
       format: "multiple_choice",
     });
-    await act(async () =>
-      generation.resolve?.({ success: true, quizId: "q1", folderId: "f1" }),
-    );
-    await settle();
+    await completeGeneration();
   });
 
   it("closes on generate and shows the folder busy until the quiz is saved", async () => {
@@ -189,10 +186,7 @@ describe("CreateQuizDialog", () => {
     ]);
     expect(probe()).toBe("busy");
 
-    await act(async () =>
-      generation.resolve?.({ success: true, quizId: "q1", folderId: "f1" }),
-    );
-    await settle();
+    await completeGeneration();
 
     expect(probe()).toBe("idle");
     expect(router.refresh).toHaveBeenCalled();
@@ -207,14 +201,12 @@ describe("CreateQuizDialog", () => {
     expect(pdfReads.urls).toEqual([]);
 
     await act(async () => checkbox("Lecture 3").click());
-    await vi.waitFor(() => expect(pdfReads.urls).toHaveLength(1));
-
-    expect(pdfReads.urls).toEqual(["/files/p1"]);
+    await waitForReact(() => expect(pdfReads.urls).toEqual(["/files/p1"]));
     expect(document.body.textContent).toContain("Reading PDFs");
     expect(button("Generate quiz").disabled).toBe(true);
 
     await act(async () => pdfReads.resolve?.("The chain rule."));
-    await vi.waitFor(() =>
+    await waitForReact(() =>
       expect(button("Generate quiz").disabled).toBe(false),
     );
     await act(async () => button("Generate quiz").click());
@@ -223,31 +215,27 @@ describe("CreateQuizDialog", () => {
       noteIds: ["n1", "n2"],
       pdfs: [{ id: "p1", text: "The chain rule." }],
     });
-    await act(async () =>
-      generation.resolve?.({ success: true, quizId: "q1", folderId: "f1" }),
-    );
-    await settle();
+    await completeGeneration();
   });
 
   it("keeps generate off for a PDF without selectable text", async () => {
     await act(async () => checkbox("Lecture 3").click());
-    await vi.waitFor(() => expect(pdfReads.resolve).not.toBeNull());
+    await waitForReact(() => expect(pdfReads.resolve).not.toBeNull());
     await act(async () => pdfReads.resolve?.(""));
-    await vi.waitFor(() =>
+    await waitForReact(() =>
       expect(document.body.textContent).toContain("No selectable text"),
     );
 
-    expect(document.body.textContent).toContain("No selectable text");
     expect(button("Generate quiz").disabled).toBe(true);
   });
 
   it("names a PDF too long for any quiz instead of asking to clear others", async () => {
     await act(async () => checkbox("Lecture 3").click());
-    await vi.waitFor(() => expect(pdfReads.resolve).not.toBeNull());
+    await waitForReact(() => expect(pdfReads.resolve).not.toBeNull());
     await act(async () =>
       pdfReads.resolve?.("x".repeat(LIMITS.quizMaterialMaxChars + 1)),
     );
-    await vi.waitFor(() =>
+    await waitForReact(() =>
       expect(document.body.textContent).toContain("Too long for one quiz"),
     );
     expect(button("Generate quiz").disabled).toBe(true);
@@ -261,7 +249,7 @@ describe("CreateQuizDialog", () => {
         errorCode: "quizzes.generationFailed",
       } as GenerateQuizResult),
     );
-    await settle();
+    await waitForReact(() => expect(toast.error).toHaveBeenCalledOnce());
 
     expect(probe()).toBe("idle");
     const [, options] = toast.error.mock.calls[0] ?? [];
@@ -270,10 +258,7 @@ describe("CreateQuizDialog", () => {
     expect(generation.requests).toHaveLength(2);
     expect(generation.requests[1]).toEqual(generation.requests[0]);
     expect(probe()).toBe("busy");
-    await act(async () =>
-      generation.resolve?.({ success: true, quizId: "q1", folderId: "f1" }),
-    );
-    await settle();
+    await completeGeneration();
   });
 
   it("refreshes the folder instead of retrying when the connection drops", async () => {
@@ -284,7 +269,7 @@ describe("CreateQuizDialog", () => {
         errorCode: "common.generic",
       } as GenerateQuizResult),
     );
-    await settle();
+    await waitForReact(() => expect(toast.error).toHaveBeenCalledOnce());
 
     const [, options] = toast.error.mock.calls[0] ?? [];
     expect(options.action).toBeUndefined();
@@ -293,7 +278,6 @@ describe("CreateQuizDialog", () => {
   });
 
   it("opens on the cached material and folds in the fresh list when it arrives", async () => {
-    const queryClient = new QueryClient();
     queryClient.setQueryData(quizSourcesQuery("f2").queryKey, {
       notes: [
         { id: "n1", title: "Limits", subPath: "", chars: 100 },
@@ -325,7 +309,7 @@ describe("CreateQuizDialog", () => {
     expect(document.body.textContent).toContain("All 2 notes selected");
 
     await act(async () => sourcesFixture.release?.());
-    await vi.waitFor(() =>
+    await waitForReact(() =>
       expect(document.body.textContent).toContain("All 3 notes selected"),
     );
     await act(async () => button("Generate quiz").click());
@@ -335,10 +319,7 @@ describe("CreateQuizDialog", () => {
       folderId: "f2",
       noteIds: ["n2", "n3", "n4"],
     });
-    await act(async () =>
-      generation.resolve?.({ success: true, quizId: "q1", folderId: "f2" }),
-    );
-    await settle();
+    await completeGeneration("f2");
   });
 
   it("can start a note in an empty quiz folder without losing its scope", async () => {
@@ -346,14 +327,14 @@ describe("CreateQuizDialog", () => {
     const openCreate = vi.fn();
     await act(async () =>
       root.render(
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={queryClient}>
           <GlobalSearchProvider value={{ openCreate, openSearch: vi.fn() }}>
             <CreateQuizDialog folderId="empty" onClose={onClose} />
           </GlobalSearchProvider>
         </QueryClientProvider>,
       ),
     );
-    await vi.waitFor(() =>
+    await waitForReact(() =>
       expect(document.body.textContent).toContain("Create note"),
     );
     await act(async () => button("Create note").click());
@@ -366,7 +347,6 @@ describe("CreateQuizDialog", () => {
       notes: [{ id: "n-blank", title: "Draft", subPath: "", chars: 0 }],
       pdfs: [],
     };
-    const queryClient = new QueryClient();
     await act(async () => {
       root.render(
         <QueryClientProvider client={queryClient}>
@@ -374,7 +354,7 @@ describe("CreateQuizDialog", () => {
         </QueryClientProvider>,
       );
     });
-    await vi.waitFor(() =>
+    await waitForReact(() =>
       expect(document.body.textContent).toContain(
         "Selected notes have no text",
       ),
@@ -395,7 +375,6 @@ describe("CreateQuizDialog", () => {
         url: `/files/p-${index + 1}`,
       })),
     };
-    const queryClient = new QueryClient();
     await act(async () => {
       root.render(
         <QueryClientProvider client={queryClient}>
@@ -403,7 +382,7 @@ describe("CreateQuizDialog", () => {
         </QueryClientProvider>,
       );
     });
-    await vi.waitFor(() => checkbox("Doc 1"));
+    await waitForReact(() => checkbox("Doc 1"));
 
     for (let index = 1; index <= pdfCount; index++) {
       await act(async () => checkbox(`Doc ${index}`).click());
@@ -428,7 +407,6 @@ describe("CreateQuizDialog", () => {
         updatedAt: new Date(),
       },
     ];
-    const queryClient = new QueryClient();
     await act(async () => {
       root.render(
         <QueryClientProvider client={queryClient}>
@@ -451,10 +429,8 @@ describe("CreateQuizDialog", () => {
       option?.dispatchEvent(new MouseEvent("click", { bubbles: true })),
     );
 
-    await vi.waitFor(() =>
-      expect(sourcesFixture.requestedFolders).toEqual(["f2"]),
-    );
-    await vi.waitFor(() => button("Generate quiz"));
+    await waitForReact(() => button("Generate quiz"));
+    expect(sourcesFixture.requestedFolders).toEqual(["f2"]);
     expect(document.body.textContent).toContain("Limits");
   });
 
@@ -464,7 +440,7 @@ describe("CreateQuizDialog", () => {
     expect(document.body.textContent).toContain("Series");
 
     await act(async () => toggle?.click());
-    await vi.waitFor(() => expect(pdfReads.urls).toEqual(["/files/p1"]));
+    await waitForReact(() => expect(pdfReads.urls).toEqual(["/files/p1"]));
 
     expect(document.body.textContent).toContain(
       "All 2 notes and 1 PDF selected",
@@ -473,7 +449,7 @@ describe("CreateQuizDialog", () => {
     expect(button("Generate quiz").disabled).toBe(true);
 
     await act(async () => pdfReads.resolve?.("The chain rule."));
-    await vi.waitFor(() =>
+    await waitForReact(() =>
       expect(button("Generate quiz").disabled).toBe(false),
     );
     await act(async () => button("Generate quiz").click());
@@ -485,9 +461,6 @@ describe("CreateQuizDialog", () => {
       length: "medium",
       format: "auto",
     });
-    await act(async () =>
-      generation.resolve?.({ success: true, quizId: "q1", folderId: "f1" }),
-    );
-    await settle();
+    await completeGeneration();
   });
 });

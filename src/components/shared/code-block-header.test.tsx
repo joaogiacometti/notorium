@@ -7,10 +7,7 @@ import { TiptapEditor } from "@/components/shared/tiptap-editor";
 import { TiptapRenderer } from "@/components/shared/tiptap-renderer";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { FakeClipboard } from "@/test/fake-clipboard";
-
-type ReactActEnvironmentGlobal = typeof globalThis & {
-  IS_REACT_ACT_ENVIRONMENT?: boolean;
-};
+import { waitForReact } from "@/test/wait-for-react";
 
 function codeDocument(language: string | null, code = "a = 1") {
   return {
@@ -33,7 +30,7 @@ describe("code block header", () => {
   let clipboard: FakeClipboard;
 
   beforeEach(() => {
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     // Focusing scrolls the cursor into view; jsdom has no Range layout.
     Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
     Range.prototype.getBoundingClientRect = () => new DOMRect();
@@ -49,6 +46,7 @@ describe("code block header", () => {
     Reflect.deleteProperty(Range.prototype, "getClientRects");
     Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
     clipboard.uninstall();
+    vi.unstubAllGlobals();
   });
 
   // Tiptap moves focus in an animation frame.
@@ -85,9 +83,11 @@ describe("code block header", () => {
   }
 
   async function placeCursor(editor: Editor, text: string) {
-    editor.state.doc.descendants((node, pos) => {
-      if (node.isText && node.text?.includes(text))
-        editor.chain().setTextSelection(pos).focus().run();
+    await act(async () => {
+      editor.state.doc.descendants((node, pos) => {
+        if (node.isText && node.text?.includes(text))
+          editor.chain().setTextSelection(pos).focus().run();
+      });
     });
     await settle();
   }
@@ -237,11 +237,9 @@ describe("code block header", () => {
         onAnswer={async () => true}
       />,
     );
-    await act(async () => {
-      await vi.waitFor(() =>
-        expect(container.querySelector("pre")?.textContent).toBe("x"),
-      );
-    });
+    await waitForReact(() =>
+      expect(container.querySelector("pre")?.textContent).toBe("x"),
+    );
 
     expect(buttonNamed(/copy/i)).toBeUndefined();
   });

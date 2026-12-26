@@ -7,10 +7,7 @@ import { CreateFlashcardForm } from "@/components/flashcards/dialogs/create-flas
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
 import type { FolderOption } from "@/features/folders/types";
 import { testDocument } from "@/test/document";
-
-type ReactActEnvironmentGlobal = typeof globalThis & {
-  IS_REACT_ACT_ENVIRONMENT?: boolean;
-};
+import { waitForReact } from "@/test/wait-for-react";
 
 const similarCards = vi.hoisted(() => ({
   current: [] as { id: string; frontText: string; folderPath: string }[],
@@ -119,18 +116,16 @@ describe("CreateFlashcardForm", () => {
   beforeEach(() => {
     editorCallbacks.clear();
     similarCards.current = [];
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
   });
 
   afterEach(async () => {
-    await act(async () => {
-      root.unmount();
-    });
+    await act(async () => root.unmount());
     container.remove();
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
+    vi.unstubAllGlobals();
   });
 
   it("shows a save-time duplicate error inline while allowing a retry", async () => {
@@ -271,7 +266,7 @@ describe("CreateFlashcardForm", () => {
     ];
     const front = "<p>What does DNS resolve?</p>";
     await act(async () => root.render(<Harness front={front} />));
-    await vi.waitFor(() =>
+    await waitForReact(() =>
       expect(container.textContent).toContain("1 similar card"),
     );
 

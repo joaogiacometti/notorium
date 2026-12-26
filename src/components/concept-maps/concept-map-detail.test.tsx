@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConceptMapDetail } from "@/components/concept-maps/concept-map-detail";
 import type { ConceptMapContent } from "@/features/concept-maps/contract";
+import { REDUCED_MOTION_QUERY } from "@/lib/ui/view-motion";
 
 const { saveMock } = vi.hoisted(() => ({ saveMock: vi.fn() }));
 
@@ -37,19 +38,29 @@ const weather: ConceptMapContent = {
 describe("ConceptMapDetail", () => {
   let container: HTMLDivElement;
   let root: Root;
+  let queryClient: QueryClient;
 
   beforeEach(() => {
     vi.useFakeTimers();
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    // D3 cannot animate zoom in jsdom's zero-size viewport.
+    const matchMedia = window.matchMedia;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...matchMedia(query),
+      matches: query === REDUCED_MOTION_QUERY,
+    }));
     saveMock.mockReset().mockResolvedValue({ success: true, folderId: "f1" });
+    queryClient = new QueryClient();
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
   });
 
-  afterEach(() => {
-    act(() => root.unmount());
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    queryClient.clear();
     container.remove();
+    vi.clearAllTimers();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -57,7 +68,7 @@ describe("ConceptMapDetail", () => {
   async function open(content: ConceptMapContent) {
     await act(async () => {
       root.render(
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={queryClient}>
           <ConceptMapDetail
             conceptMap={{ id: "m1", folderId: "f1", title: "Map", content }}
             folderPath="Science::Weather"

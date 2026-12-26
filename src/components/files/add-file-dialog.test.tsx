@@ -6,11 +6,9 @@ import { AddFileDialog } from "@/components/files/add-file-dialog";
 import type { CreateFileResult } from "@/features/files/types";
 import type { FolderOption } from "@/features/folders/types";
 import type { UploadFileDocumentInput } from "@/lib/attachments/upload-file-document";
+import { createDeferred } from "@/test/deferred";
 import { buildEpubFixture } from "@/test/epub-fixture";
-
-type ReactActEnvironmentGlobal = typeof globalThis & {
-  IS_REACT_ACT_ENVIRONMENT?: boolean;
-};
+import { waitForReact } from "@/test/wait-for-react";
 
 class FakeFileUploader {
   readonly uploads: UploadFileDocumentInput[] = [];
@@ -56,7 +54,7 @@ describe("AddFileDialog with a folder picker", () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     uploader = new FakeFileUploader();
     queryClient = new QueryClient();
     container = document.createElement("div");
@@ -64,9 +62,12 @@ describe("AddFileDialog with a folder picker", () => {
     root = createRoot(container);
   });
 
-  afterEach(() => {
-    act(() => root.unmount());
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    queryClient.clear();
     container.remove();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   async function renderDialog(
@@ -150,7 +151,7 @@ describe("AddFileDialog with a folder picker", () => {
     await renderDialog("folder-1");
     await pickFile(epubFile("Moby-Dick", "melville_1851.epub"));
 
-    await vi.waitFor(() =>
+    await waitForReact(() =>
       expect(formElements().title.value).toBe("Moby-Dick"),
     );
   });
@@ -158,7 +159,7 @@ describe("AddFileDialog with a folder picker", () => {
   it("retitles when another file replaces the picked one", async () => {
     await renderDialog("folder-1");
     await pickFile(epubFile("Moby-Dick", "melville_1851.epub"));
-    await vi.waitFor(() =>
+    await waitForReact(() =>
       expect(formElements().title.value).toBe("Moby-Dick"),
     );
 
@@ -170,8 +171,14 @@ describe("AddFileDialog with a folder picker", () => {
   });
 
   it("keeps a title typed while the EPUB is read", async () => {
+    const bookTitle = createDeferred<string>();
+    const archive = await import("@/components/epubs/epub-archive");
+    const readTitle = vi
+      .spyOn(archive, "readEpubTitle")
+      .mockReturnValueOnce(bookTitle.promise);
     await renderDialog("folder-1");
     await pickFile(epubFile("Moby-Dick", "melville_1851.epub"));
+    await waitForReact(() => expect(readTitle).toHaveBeenCalledOnce());
     const { title } = formElements();
     await act(async () => {
       const setValue = Object.getOwnPropertyDescriptor(
@@ -181,7 +188,7 @@ describe("AddFileDialog with a folder picker", () => {
       setValue?.call(title, "My whale notes");
       title.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await act(async () => bookTitle.resolve("Moby-Dick"));
 
     expect(title.value).toBe("My whale notes");
   });
@@ -237,7 +244,7 @@ describe("AddFileDialog with a folder picker", () => {
     await renderDialog("folder-1");
     await dropFileOnZone(epubFile("Moby-Dick", "melville_1851.epub"));
 
-    await vi.waitFor(() =>
+    await waitForReact(() =>
       expect(formElements().title.value).toBe("Moby-Dick"),
     );
   });

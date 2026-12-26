@@ -29,10 +29,6 @@ vi.mock("@/lib/read-api/quiz-grade", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-type ReactActEnvironmentGlobal = typeof globalThis & {
-  IS_REACT_ACT_ENVIRONMENT?: boolean;
-};
-
 const questions: QuizQuestion[] = [
   {
     id: "q1",
@@ -90,7 +86,8 @@ describe("QuizPlayer", () => {
   let readContext: () => StudyContext | null;
 
   beforeEach(() => {
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("scrollTo", vi.fn());
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -101,9 +98,10 @@ describe("QuizPlayer", () => {
     grader.grades = [];
   });
 
-  afterEach(() => {
-    act(() => root.unmount());
+  afterEach(async () => {
+    await act(async () => root.unmount());
     container.remove();
+    vi.unstubAllGlobals();
   });
 
   async function renderPlayer(quizQuestions: QuizQuestion[] = questions) {
@@ -178,6 +176,7 @@ describe("QuizPlayer", () => {
 
     await act(async () => button("Finish").click());
     expect(container.textContent).toContain("1 of 2 correct");
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
     expect(container.textContent).toContain("Delta was asked for.");
     expect(container.textContent).toContain(
       "Epsilon is the letter after delta.",
@@ -275,15 +274,17 @@ describe("QuizPlayer", () => {
     const link = document.createElement("a");
     link.href = "/flashcards";
     link.textContent = "Flashcards";
+    const followed = vi.fn((event: Event) => event.preventDefault());
+    link.addEventListener("click", followed);
     container.append(link);
 
     await act(async () => link.click());
+    expect(followed).toHaveBeenCalledOnce();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(router.push).not.toHaveBeenCalled();
 
+    followed.mockClear();
     await act(async () => optionButton(container, "alpha").click());
-    const followed = vi.fn((event: Event) => event.preventDefault());
-    link.addEventListener("click", followed);
     await act(async () => link.click());
 
     expect(followed).not.toHaveBeenCalled();

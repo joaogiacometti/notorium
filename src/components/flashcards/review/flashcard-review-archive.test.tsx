@@ -20,10 +20,7 @@ import { QueryProvider } from "@/components/shared/query-provider";
 import type { SetFlashcardsArchivedResult } from "@/features/flashcards/types";
 import { fetchFlashcardReviewState } from "@/lib/read-api/flashcards";
 import { createDeferred } from "@/test/deferred";
-
-type ReactActEnvironmentGlobal = typeof globalThis & {
-  IS_REACT_ACT_ENVIRONMENT?: boolean;
-};
+import { waitForReact } from "@/test/wait-for-react";
 
 vi.mock("@/app/actions/flashcard-review", () => ({
   reviewFlashcard: vi.fn(),
@@ -56,7 +53,7 @@ describe("archiving a card during review", () => {
   let root: Root;
 
   beforeEach(() => {
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -69,7 +66,7 @@ describe("archiving a card during review", () => {
     });
     container.remove();
     vi.resetAllMocks();
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
+    vi.unstubAllGlobals();
   });
 
   // Archive writes stay in flight, in order, until the test settles them.
@@ -137,7 +134,7 @@ describe("archiving a card during review", () => {
     await settle(0, failed);
 
     await expectCurrentCard(container, "card-1");
-    await vi.waitFor(() => expect(undoButton()).toBeUndefined());
+    await waitForReact(() => expect(undoButton()).toBeUndefined());
     expect(setArchivedMock).toHaveBeenCalledTimes(1);
   });
 

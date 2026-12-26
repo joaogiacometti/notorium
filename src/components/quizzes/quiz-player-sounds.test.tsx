@@ -40,10 +40,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-type ReactActEnvironmentGlobal = typeof globalThis & {
-  IS_REACT_ACT_ENVIRONMENT?: boolean;
-};
-
 function findButton(label: string): HTMLButtonElement {
   const match = Array.from(document.querySelectorAll("button")).find(
     (element) => element.textContent?.trim() === label,
@@ -83,7 +79,8 @@ describe("QuizPlayer sound cues", () => {
   let root: Root;
 
   beforeEach(() => {
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("scrollTo", vi.fn());
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -92,10 +89,10 @@ describe("QuizPlayer sound cues", () => {
     grader.grades = [];
   });
 
-  afterEach(() => {
-    act(() => root.unmount());
+  afterEach(async () => {
+    await act(async () => root.unmount());
     container.remove();
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
+    vi.unstubAllGlobals();
   });
 
   async function renderQuiz(

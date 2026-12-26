@@ -15,10 +15,6 @@ import { ShortcutsDialogOpenProvider } from "@/components/shortcuts/shortcuts-su
 import type { SearchData } from "@/features/search/types";
 import { testDocument } from "@/test/document";
 
-type ReactActEnvironmentGlobal = typeof globalThis & {
-  IS_REACT_ACT_ENVIRONMENT?: boolean;
-};
-
 class FakeSearchApi {
   matches: SearchData = {
     notes: [],
@@ -107,11 +103,15 @@ function flashcard(
 describe("GlobalSearch", () => {
   let container: HTMLDivElement;
   let root: Root;
+  let queryClient: QueryClient;
   let onOpenChange: Mock<(open: boolean) => void>;
 
   beforeEach(() => {
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     api = new FakeSearchApi();
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     routerPushMock.mockClear();
     openSettingsMock.mockClear();
     setAppThemeMock.mockClear();
@@ -124,10 +124,13 @@ describe("GlobalSearch", () => {
     vi.useFakeTimers();
   });
 
-  afterEach(() => {
-    act(() => root.unmount());
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    queryClient.clear();
     container.remove();
+    vi.clearAllTimers();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   // Each act() flushes React updates only when it exits, so the debounce
@@ -141,9 +144,6 @@ describe("GlobalSearch", () => {
   }
 
   async function renderSearch(shortcutsDialogOpen = false) {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
     await act(async () => {
       root.render(
         <QueryClientProvider client={queryClient}>
@@ -180,14 +180,16 @@ describe("GlobalSearch", () => {
     );
   }
 
-  function clickOption(label: string) {
+  async function clickOption(label: string) {
     const item = Array.from(document.querySelectorAll("[cmdk-item]")).find(
       (candidate) => candidate.textContent?.includes(label),
     );
     if (!item) {
       throw new Error(`Expected an option containing "${label}"`);
     }
-    act(() => item.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await act(async () => {
+      item.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
   }
 
   it("shows only commands before typing, without loading anything", async () => {
@@ -235,9 +237,8 @@ describe("GlobalSearch", () => {
 
     const item = document.querySelector('[cmdk-item][data-value="f1"]');
     // Snippet math loads on demand.
-    await vi.waitFor(() =>
-      expect(item?.querySelector(".katex")).not.toBe(null),
-    );
+    await act(vi.dynamicImportSettled);
+    expect(item?.querySelector(".katex")).toBeTruthy();
     expect(item?.querySelector("mark")?.textContent).toBe("Gaussian");
     // KaTeX keeps the source in hidden MathML; only the surrounding text is plain.
     const plain = item?.cloneNode(true) as HTMLElement;
@@ -360,7 +361,7 @@ describe("GlobalSearch", () => {
     };
     await renderSearch();
     await typeQuery("cell");
-    clickOption("Cell cycle");
+    await clickOption("Cell cycle");
 
     expect(routerPushMock).toHaveBeenCalledWith(expect.stringContaining("n1"));
     expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -376,7 +377,7 @@ describe("GlobalSearch", () => {
     };
     await renderSearch();
     await typeQuery("cell");
-    clickOption("Cell biology textbook");
+    await clickOption("Cell biology textbook");
 
     expect(routerPushMock).toHaveBeenCalledWith(
       "/folders/folder-1/documents/files/p1",
@@ -422,47 +423,31 @@ describe("GlobalSearch", () => {
         ?.textContent?.trim(),
     ).toBe("Go to Review");
 
-    clickOption("Go to Review");
+    await clickOption("Go to Review");
     expect(routerPushMock).toHaveBeenCalledWith("/review");
   });
 
   it("runs a command and closes the dialog", async () => {
     await renderSearch();
-    clickOption("Theme: Dark");
+    await clickOption("Theme: Dark");
 
     expect(setAppThemeMock).toHaveBeenCalledWith("dark");
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("opens the create dialog for a create command", async () => {
+  it.each([
+    ["Create note", "note"],
+    ["Add file", "file"],
+    ["Create quiz", "quiz"],
+  ])("opens the dialog for %s", async (command, dialog) => {
     await renderSearch();
-    clickOption("Create note");
+    await clickOption(command);
+    await act(vi.dynamicImportSettled);
 
-    // The create dialogs load on demand.
-    await vi.waitFor(() =>
-      expect(
-        document.querySelector('[data-testid="create-dialog"]')?.textContent,
-      ).toBe("note"),
-    );
+    expect(
+      document.querySelector('[data-testid="create-dialog"]')?.textContent,
+    ).toBe(dialog);
     expect(onOpenChange).toHaveBeenCalledWith(false);
-  });
-
-  it("opens the Add file dialog for the Add file command", async () => {
-    await renderSearch();
-    clickOption("Add file");
-
-    expect(
-      document.querySelector('[data-testid="create-dialog"]')?.textContent,
-    ).toBe("file");
-  });
-
-  it("opens the Create quiz dialog for the Create quiz command", async () => {
-    await renderSearch();
-    clickOption("Create quiz");
-
-    expect(
-      document.querySelector('[data-testid="create-dialog"]')?.textContent,
-    ).toBe("quiz");
   });
 
   it("toggles on Ctrl+K but not while the shortcuts dialog is open", async () => {

@@ -7,6 +7,7 @@ import type {
 } from "@/features/flashcard-review/types";
 import { getDefaultFsrsWeights } from "@/features/flashcards/fsrs";
 import { testDocument } from "@/test/document";
+import { waitForReact } from "@/test/wait-for-react";
 
 const scheduler = {
   desiredRetention: 0.9,
@@ -111,7 +112,7 @@ export async function gradeCurrentCard(grade: "again" | "good" = "good") {
 
 /** Waits for the card's front: rich text renders a moment after the card. */
 export async function expectCurrentCard(container: Element, cardId: string) {
-  await vi.waitFor(() =>
+  await waitForReact(() =>
     expect(container.textContent).toContain(`${cardId} front`),
   );
 }

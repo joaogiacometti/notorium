@@ -22,10 +22,7 @@ import type {
 } from "@/features/flashcard-review/types";
 import { fetchFlashcardReviewState } from "@/lib/read-api/flashcards";
 import { createDeferred } from "@/test/deferred";
-
-type ReactActEnvironmentGlobal = typeof globalThis & {
-  IS_REACT_ACT_ENVIRONMENT?: boolean;
-};
+import { waitForReact } from "@/test/wait-for-react";
 
 vi.mock("@/app/actions/flashcard-review", () => ({
   reviewFlashcard: vi.fn(),
@@ -176,21 +173,18 @@ describe("FlashcardReviewSession", () => {
     router = new FakeAppRouter();
     appRouterStandIn.current = router;
     window.sessionStorage.clear();
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
   });
 
   afterEach(async () => {
-    await act(async () => {
-      root.unmount();
-    });
+    await act(async () => root.unmount());
     container.remove();
     window.sessionStorage.clear();
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     vi.unstubAllGlobals();
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
   });
 
   it("submits grades through the review server action", async () => {
@@ -203,9 +197,7 @@ describe("FlashcardReviewSession", () => {
 
     await renderSession(makeReviewState(1, [card]));
 
-    await act(async () => {
-      document.body.querySelector<HTMLButtonElement>("button")?.click();
-    });
+    await clickButton("Grade good");
 
     expect(reviewFlashcardMock).toHaveBeenCalledWith({
       id: "card-1",
@@ -220,16 +212,12 @@ describe("FlashcardReviewSession", () => {
 
     await renderSession(makeReviewState(1, [card]));
 
-    await act(async () => {
-      document.body.querySelector<HTMLButtonElement>("button")?.click();
-    });
+    await clickButton("Grade good");
 
     expect(toast.error).toHaveBeenCalledWith(
       "Could not save the review. Please try again.",
     );
-    expect(
-      document.body.querySelector('[data-current-card-id="card-1"]'),
-    ).toBeTruthy();
+    expect(currentCardId()).toBe("card-1");
   });
 
   it("opens reset confirmation on Alt+R in the session", async () => {
@@ -264,10 +252,12 @@ describe("FlashcardReviewSession", () => {
     ).toBeTruthy();
   });
 
-  function clickButton(label: string) {
-    Array.from(document.body.querySelectorAll("button"))
-      .find((button) => button.textContent === label)
-      ?.click();
+  async function clickButton(label: string) {
+    const button = Array.from(container.querySelectorAll("button")).find(
+      (candidate) => candidate.textContent === label,
+    );
+    if (!button) throw new Error(`Missing review button "${label}"`);
+    await act(async () => button.click());
   }
 
   it("reports once when refilling the review queue keeps failing", async () => {
@@ -275,24 +265,20 @@ describe("FlashcardReviewSession", () => {
     reviewFlashcardMock.mockResolvedValue(savedReview("card-1"));
     await renderSession(makeReviewState(3, [makeCard("card-1")]), "deck-1");
 
-    await act(async () => {
-      clickButton("Grade good");
-    });
+    await clickButton("Grade good");
 
-    await vi.waitFor(() => {
-      expect(getFlashcardReviewStateMock).toHaveBeenCalledTimes(4);
+    await waitForReact(() =>
       expect(toast.error).toHaveBeenCalledWith(
         "Could not load more cards. Please try again.",
-      );
-    });
+      ),
+    );
+    expect(getFlashcardReviewStateMock).toHaveBeenCalledTimes(4);
     expect(toast.error).toHaveBeenCalledTimes(1);
     getFlashcardReviewStateMock.mockResolvedValue(
       makeReviewState(2, [makeCard("card-2"), makeCard("card-3")]),
     );
-    await act(async () => clickButton("Retry"));
-    expect(
-      document.body.querySelector('[data-current-card-id="card-2"]'),
-    ).toBeTruthy();
+    await clickButton("Retry");
+    expect(currentCardId()).toBe("card-2");
     expect(document.body.textContent).not.toContain("Retry");
   });
 
@@ -303,24 +289,16 @@ describe("FlashcardReviewSession", () => {
       "deck-1",
     );
 
-    await act(async () => {
-      clickButton("Edit card");
-    });
-    await act(async () => {
-      clickButton("Save moved card");
-    });
+    await clickButton("Edit card");
+    await clickButton("Save moved card");
 
-    await vi.waitFor(() => {
-      expect(
-        document.body.querySelector('[data-current-card-id="card-2"]'),
-      ).toBeTruthy();
-    });
+    await waitForReact(() => expect(currentCardId()).toBe("card-2"));
   });
 
   it("falls back to the folder's card list when exiting a direct review session", async () => {
     await renderSession(makeReviewState(1, [makeCard("card-1")]), "deck-1");
 
-    await act(async () => clickButton("Exit session"));
+    await clickButton("Exit session");
 
     expect(router.replacedHrefs).toEqual(["/flashcards?folderId=deck-1"]);
     expect(router.backCalls).toBe(0);
@@ -333,8 +311,8 @@ describe("FlashcardReviewSession", () => {
       makeReviewState(2, [makeCard("card-1"), makeCard("card-2")]),
     );
 
-    await act(async () => clickButton("Grade good"));
-    await act(async () => clickButton("Exit session"));
+    await clickButton("Grade good");
+    await clickButton("Exit session");
 
     expect(router.replacedHrefs).toEqual([]);
 
@@ -373,11 +351,8 @@ describe("FlashcardReviewSession", () => {
   }
 
   function currentCardId(): string | undefined {
-    return (
-      document.body
-        .querySelector("[data-current-card-id]")
-        ?.getAttribute("data-current-card-id") ?? undefined
-    );
+    return container.querySelector<HTMLElement>("[data-current-card-id]")
+      ?.dataset.currentCardId;
   }
 
   it("measures progress through this session, not the whole deck", async () => {
@@ -396,9 +371,7 @@ describe("FlashcardReviewSession", () => {
     expect(session()?.dataset.progress).toBe("0");
     expect(session()?.dataset.headerText).toBe("2 left");
 
-    await act(async () => {
-      clickButton("Grade good");
-    });
+    await clickButton("Grade good");
 
     expect(session()?.dataset.progress).toBe("0.5");
     expect(session()?.dataset.headerText).toBe("1 left");
@@ -411,9 +384,7 @@ describe("FlashcardReviewSession", () => {
       makeReviewState(2, [makeReviewCard("card-1"), makeReviewCard("card-2")]),
     );
 
-    await act(async () => {
-      clickButton("Grade good");
-    });
+    await clickButton("Grade good");
 
     expect(currentCardId()).toBe("card-2");
 
@@ -441,9 +412,7 @@ describe("FlashcardReviewSession", () => {
       new Set(["/card-1-back.webp", "/card-2-front.webp", "/card-2-back.webp"]),
     );
 
-    await act(async () => {
-      clickButton("Grade good");
-    });
+    await clickButton("Grade good");
 
     expect(currentCardId()).toBe("card-2");
     expect(requested).toEqual(
@@ -465,17 +434,12 @@ describe("FlashcardReviewSession", () => {
     const sessionReviewCount = () =>
       container.querySelector<HTMLElement>('[data-testid="review-session"]')
         ?.dataset.reviews;
-    getFlashcardReviewStateMock.mockResolvedValueOnce(
-      makeReviewState(2, [makeReviewCard("card-1"), makeReviewCard("card-2")]),
-    );
     expect(sessionReviewCount()).toBe("0");
 
-    await act(async () => {
-      clickButton("Grade good");
-    });
-    await vi.waitFor(() => {
-      expect(document.body.textContent).toContain("Undo last review");
-    });
+    await clickButton("Grade good");
+    await waitForReact(() =>
+      expect(container.textContent).toContain("Undo last review"),
+    );
     expect(sessionReviewCount()).toBe("1");
     await act(async () => {
       document.dispatchEvent(altKeyDown("KeyU"));
@@ -497,13 +461,9 @@ describe("FlashcardReviewSession", () => {
       makeReviewState(2, [makeReviewCard("card-1"), makeReviewCard("card-2")]),
     );
 
-    await act(async () => {
-      clickButton("Grade good");
-    });
+    await clickButton("Grade good");
 
-    await vi.waitFor(() => {
-      expect(currentCardId()).toBe("card-1");
-    });
+    await waitForReact(() => expect(currentCardId()).toBe("card-1"));
     expect(toast.error).toHaveBeenCalledTimes(1);
   });
 
@@ -531,13 +491,9 @@ describe("FlashcardReviewSession", () => {
       studyLater: true,
     });
 
-    await act(async () => {
-      clickButton("Grade good");
-    });
+    await clickButton("Grade good");
 
-    await vi.waitFor(() => {
-      expect(currentCardId()).toBe("card-1");
-    });
+    await waitForReact(() => expect(currentCardId()).toBe("card-1"));
   });
 
   it("clears the optimistic mark with a toast when saving study later fails", async () => {
@@ -551,12 +507,8 @@ describe("FlashcardReviewSession", () => {
     );
 
     await pressAltKey("KeyL");
-    await vi.waitFor(() => {
-      expect(toast.error).toHaveBeenCalledTimes(1);
-    });
-    await act(async () => {
-      clickButton("Grade good");
-    });
+    await waitForReact(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    await clickButton("Grade good");
     await pressAltKey("KeyL");
 
     expect(currentCardId()).toBe("card-1");
@@ -574,14 +526,10 @@ describe("FlashcardReviewSession", () => {
     );
     await renderSession(makeReviewState(2, [makeReviewCard("card-1")]));
 
-    await act(async () => {
-      clickButton("Grade good");
-    });
+    await clickButton("Grade good");
 
-    await vi.waitFor(() => {
-      expect(getFlashcardReviewStateMock).toHaveBeenCalledTimes(1);
-      expect(currentCardId()).toBe("card-2");
-    });
+    await waitForReact(() => expect(currentCardId()).toBe("card-2"));
+    expect(getFlashcardReviewStateMock).toHaveBeenCalledOnce();
   });
 
   function isLoadingMoreCards(): boolean {
@@ -607,9 +555,7 @@ describe("FlashcardReviewSession", () => {
 
     expect(dispatchBeforeUnload().defaultPrevented).toBe(false);
 
-    await act(async () => {
-      clickButton("Grade good");
-    });
+    await clickButton("Grade good");
 
     expect(dispatchBeforeUnload().defaultPrevented).toBe(true);
 
@@ -630,9 +576,7 @@ describe("FlashcardReviewSession", () => {
     getFlashcardReviewStateMock.mockReturnValue(refill.promise);
     await renderSession(makeReviewState(2, [makeReviewCard("card-1")]));
 
-    await act(async () => {
-      clickButton("Grade good");
-    });
+    await clickButton("Grade good");
 
     expect(currentCardId()).toBeUndefined();
     expect(isLoadingMoreCards()).toBe(true);
@@ -659,9 +603,7 @@ describe("FlashcardReviewSession", () => {
     );
     await renderSession(makeReviewState(2, [makeReviewCard("card-1")]));
 
-    await act(async () => {
-      clickButton("Grade good");
-    });
+    await clickButton("Grade good");
 
     expect(currentCardId()).toBeUndefined();
     expect(isLoadingMoreCards()).toBe(true);
@@ -672,9 +614,7 @@ describe("FlashcardReviewSession", () => {
       await save.promise;
     });
 
-    await vi.waitFor(() => {
-      expect(currentCardId()).toBe("card-2");
-    });
+    await waitForReact(() => expect(currentCardId()).toBe("card-2"));
   });
 
   async function renderSession(

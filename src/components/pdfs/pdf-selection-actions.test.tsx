@@ -122,9 +122,9 @@ describe("PDF selection actions", () => {
   let client: QueryClient;
   let selectionRect: DOMRect;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers();
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     selectionRect = new DOMRect(100, 100, 40, 18);
     const originalRect = HTMLElement.prototype.getBoundingClientRect;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
@@ -144,7 +144,7 @@ describe("PDF selection actions", () => {
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
-    act(() =>
+    await act(async () =>
       root.render(
         <QueryClientProvider client={client}>
           <AssistantWorkspaceProvider transport={new FakeFlashcardEditChat()}>
@@ -155,14 +155,16 @@ describe("PDF selection actions", () => {
     );
   });
 
-  afterEach(() => {
-    act(() => root.unmount());
+  afterEach(async () => {
+    await act(async () => root.unmount());
     client.clear();
     container.remove();
     window.getSelection()?.removeAllRanges();
     delete (Range.prototype as Partial<Range>).getClientRects;
     vi.restoreAllMocks();
+    vi.clearAllTimers();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   async function settle() {
@@ -429,7 +431,7 @@ describe("PDF selection actions", () => {
   it("dismisses the selection bar on Escape without exiting zen mode", async () => {
     await act(async () => {
       root.render(
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={client}>
           <ZenPdfHarness />
         </QueryClientProvider>,
       );

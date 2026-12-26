@@ -6,10 +6,6 @@ import { ReviewScratchpadToggle } from "@/components/flashcards/review/review-sc
 import { useReviewScratchpad } from "@/components/flashcards/review/use-review-scratchpad";
 import { useFlashcardReviewShortcuts } from "@/features/flashcard-review/shortcuts";
 
-type ReactActEnvironmentGlobal = typeof globalThis & {
-  IS_REACT_ACT_ENVIRONMENT?: boolean;
-};
-
 function ReviewPageHarness({
   keysEnabled = true,
   inkKey = "card-1",
@@ -165,18 +161,18 @@ describe("ReviewScratchpad", () => {
   let onShowAnswer: ReturnType<typeof vi.fn<() => void>>;
 
   beforeEach(() => {
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
     onShowAnswer = vi.fn();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     vi.restoreAllMocks();
-    act(() => root.unmount());
+    await act(async () => root.unmount());
     container.remove();
-    (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
+    vi.unstubAllGlobals();
   });
 
   function renderOpen(keysEnabled = true) {
@@ -300,9 +296,9 @@ describe("ReviewScratchpad", () => {
     expect(hasInk()).toBe(true);
   });
 
-  it("leaves the Draw button when writing starts, so Space reveals instead", () => {
+  it("leaves the Draw button when writing starts, so Space reveals instead", async () => {
     renderOpen();
-    buttonNamed("Draw").focus();
+    await act(async () => buttonNamed("Draw").focus());
 
     drawLine(question(), 40);
 
