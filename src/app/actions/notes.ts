@@ -48,7 +48,10 @@ export async function editNote(data: EditNoteForm): Promise<MutationResult> {
     async (userId, parsedData) => editNoteForUser(userId, parsedData),
   );
 
-  if (result.success) {
+  // Title-only renames come from outside the open note (sidebar/folder menu),
+  // so refresh the note page; full-document autosaves already hold the draft
+  // and dynamic note pages read fresh data on revisit.
+  if (result.success && data.content === undefined) {
     revalidateDocumentPage("note", result.folderId, data.id);
   }
 

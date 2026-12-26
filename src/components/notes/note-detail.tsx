@@ -13,7 +13,7 @@ import { AssistantSurfaceHost } from "@/components/assistant/assistant-surface-h
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
 import { buildDocumentContext } from "@/components/assistant/study-context-content";
 import { useActiveNoteEditor } from "@/components/assistant/use-active-note-editor";
-import { useStudyContext } from "@/components/assistant/use-study-context";
+import { useLazyStudyContext } from "@/components/assistant/use-study-context";
 import { DocumentAutosaveFeedback } from "@/components/documents/document-autosave-feedback";
 import { DocumentDetailActions } from "@/components/documents/document-detail-actions";
 import { DocumentTitleReview } from "@/components/documents/document-title-review";
@@ -31,13 +31,14 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { FieldError } from "@/components/ui/field";
 import type { NoteEntity } from "@/features/notes/types";
 import { type EditNoteForm, editNoteSchema } from "@/features/notes/validation";
-import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
+import { syncSavedNoteViews } from "@/lib/client-cache/invalidation";
 import {
   copyNoteContentToClipboard,
   type NoteCopyFormat,
 } from "@/lib/clipboard/note-content";
-import { emptyDocument } from "@/lib/editor/document";
+import { emptyDocument, type RichTextDocument } from "@/lib/editor/document";
 import { documentsEqual } from "@/lib/editor/document-schema";
+import { extractNoteLinkIds } from "@/lib/editor/note-links";
 import { useDocumentAutosave } from "@/lib/editor/use-document-autosave";
 import { useZenMode } from "@/lib/editor/use-zen-mode";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
@@ -66,6 +67,17 @@ function isSameNoteEdit(left: EditNoteForm, right: EditNoteForm) {
   );
 }
 
+function sameNoteLinkIds(
+  left: RichTextDocument,
+  right: RichTextDocument,
+): boolean {
+  const leftIds = extractNoteLinkIds(left);
+  const rightIds = extractNoteLinkIds(right);
+  if (leftIds.length !== rightIds.length) return false;
+  const rightSet = new Set(rightIds);
+  return leftIds.every((id) => rightSet.has(id));
+}
+
 export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -74,13 +86,12 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
   const assistantWorkspace = useAssistantWorkspace();
   const [isImageUploading, setIsImageUploading] = useState(false);
   const [assistantEditor, setAssistantEditor] = useState<Editor | null>(null);
+  const [savedRevision, setSavedRevision] = useState(0);
   const lastSavedValuesRef = useRef(getEditValues(note));
+  const hasValidationErrorRef = useRef(false);
   const form = useForm<EditNoteForm>({
     resolver: zodResolver(editNoteSchema),
     defaultValues: getEditValues(note),
-    // Autosave never submits, so the default onSubmit mode would leave a
-    // rejected save's error on screen after the field becomes valid.
-    mode: "onChange",
   });
   const watchedTitle = form.watch("title");
   const watchedContent = form.watch("content") ?? emptyDocument();
@@ -92,9 +103,15 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
     folderPath: folderName,
     blocked: isImageUploading,
   });
-  useStudyContext(
-    buildDocumentContext("note", watchedTitle, folderName, watchedContent),
-  );
+  useLazyStudyContext(() => {
+    const values = form.getValues();
+    return buildDocumentContext(
+      "note",
+      values.title,
+      folderName,
+      values.content ?? emptyDocument(),
+    );
+  }, `${note.id}\0${watchedTitle}\0${folderName}\0${savedRevision}`);
   useEffect(() => {
     const nextValues = getEditValues(note);
     const currentValues = form.getValues();
@@ -120,16 +137,36 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
     value: { id: note.id, title: watchedTitle, content: watchedContent },
     blocked: isImageUploading,
     persist: async (values) => {
-      // onChange validation already shows why; nothing to save yet.
-      if (!editNoteSchema.safeParse(values).success) return "invalid";
+      if (!editNoteSchema.safeParse(values).success) {
+        hasValidationErrorRef.current = true;
+        await form.trigger();
+        return "invalid";
+      }
+      if (hasValidationErrorRef.current) {
+        hasValidationErrorRef.current = false;
+        form.clearErrors();
+      }
       const result = await editNote(values);
       if (!result.success) {
         toast.error(resolveActionErrorMessage(result));
         return "failed";
       }
+      const previousSaved = lastSavedValuesRef.current;
+      const titleChanged = previousSaved.title !== values.title;
+      const linksChanged = !sameNoteLinkIds(
+        previousSaved.content ?? emptyDocument(),
+        values.content ?? emptyDocument(),
+      );
       if (form.getValues("id") === values.id)
         lastSavedValuesRef.current = values;
-      await invalidateDocumentViews(queryClient, [note.folderId]);
+      setSavedRevision((revision) => revision + 1);
+      await syncSavedNoteViews(queryClient, {
+        folderId: note.folderId,
+        noteId: note.id,
+        title: values.title,
+        titleChanged,
+        linksChanged,
+      });
       return "saved";
     },
     onError: () => toast.error("Couldn't save the note"),

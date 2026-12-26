@@ -275,3 +275,17 @@ it("skips a JSONB echo whose only difference is object key order", async () => {
   await advanceAutosave();
   expect(writes).toHaveLength(1);
 });
+
+it("clears the beforeunload guard if edits revert to the saved value before flushing", async () => {
+  await renderDraft("first");
+  const dirtyUnload = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(dirtyUnload);
+  expect(dirtyUnload.defaultPrevented).toBe(true);
+
+  await renderDraft("original");
+  const cleanUnload = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(cleanUnload);
+  expect(cleanUnload.defaultPrevented).toBe(false);
+  await advanceAutosave();
+  expect(persistence.writes).toEqual([]);
+});

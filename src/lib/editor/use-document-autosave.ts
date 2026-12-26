@@ -21,7 +21,10 @@ const SAVED_INDICATOR_MS = 2000;
 interface AutosaveSession<T> {
   documentId: string;
   value: T;
-  savedSnapshot: string;
+  savedValue: T;
+  savedSnapshot: string | null;
+  observedValue: T;
+  valueRevision: number;
   blocked: boolean;
   saving: boolean;
   saved: boolean;
@@ -42,15 +45,41 @@ interface DocumentAutosaveState {
   retry: () => void;
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== "object") return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function shallowValuesEqual(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (!isPlainObject(left) || !isPlainObject(right)) return false;
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  if (leftKeys.length !== rightKeys.length) return false;
+  return leftKeys.every(
+    (key) => Object.hasOwn(right, key) && Object.is(left[key], right[key]),
+  );
+}
+
+function getSavedSnapshot<T>(session: AutosaveSession<T>): string {
+  session.savedSnapshot ??= documentSnapshot(session.savedValue);
+  return session.savedSnapshot;
+}
+
+function isSessionDirty<T>(session: AutosaveSession<T>): boolean {
+  if (shallowValuesEqual(session.value, session.savedValue)) return false;
+  return documentSnapshot(session.value) !== getSavedSnapshot(session);
+}
+
 export function useDocumentAutosave<T>(
   options: DocumentAutosaveOptions<T>,
 ): DocumentAutosaveState {
   const session = useAutosaveSession(options);
-  const snapshot = documentSnapshot(options.value);
   useAutosaveLifecycle(session);
-  useAutosaveTimer(session, snapshot);
+  useAutosaveTimer(session, session.valueRevision);
   useBeforeUnload(
-    snapshot !== session.savedSnapshot || session.saving || session.blocked,
+    () => session.saving || session.blocked || isSessionDirty(session),
   );
   return {
     isSaving: session.saving,
@@ -72,6 +101,10 @@ function useAutosaveSession<T>(
     );
   }
   const session = sessionRef.current;
+  if (!shallowValuesEqual(options.value, session.observedValue)) {
+    session.observedValue = options.value;
+    session.valueRevision += 1;
+  }
   // Each document owns its queue even after teardown; later renders only refresh its pending snapshot.
   Object.assign(session, options, { blocked: options.blocked ?? false });
   return session;
@@ -83,8 +116,11 @@ function createAutosaveSession<T>(
 ): AutosaveSession<T> {
   return {
     ...options,
+    savedValue: options.initialValue,
+    savedSnapshot: null,
+    observedValue: options.initialValue,
+    valueRevision: 0,
     blocked: options.blocked ?? false,
-    savedSnapshot: documentSnapshot(options.initialValue),
     saving: false,
     saved: false,
     savedTimer: null,
@@ -118,13 +154,19 @@ function useAutosaveLifecycle<T>(session: AutosaveSession<T>): void {
 
 function useAutosaveTimer<T>(
   session: AutosaveSession<T>,
-  snapshot: string,
+  valueRevision: number,
 ): void {
   const wasBlocked = useRef(session.blocked);
   useEffect(() => {
     const uploadFinished = wasBlocked.current && !session.blocked;
     wasBlocked.current = session.blocked;
-    if (snapshot === session.savedSnapshot || session.blocked) return;
+    if (
+      session.blocked ||
+      valueRevision === 0 ||
+      shallowValuesEqual(session.value, session.savedValue)
+    ) {
+      return;
+    }
     if (session.saved) {
       clearSavedIndicator(session);
       if (session.mounted) session.notify();
@@ -134,7 +176,7 @@ function useAutosaveTimer<T>(
       uploadFinished ? 0 : 800,
     );
     return () => clearTimeout(timer);
-  }, [session, snapshot, session.blocked]);
+  }, [session, valueRevision, session.blocked]);
 }
 
 async function flushDocumentSession<T>(
@@ -142,8 +184,12 @@ async function flushDocumentSession<T>(
 ): Promise<void> {
   if (session.saving || session.blocked) return;
   const value = session.value;
+  if (shallowValuesEqual(value, session.savedValue)) return;
   const snapshot = documentSnapshot(value);
-  if (snapshot === session.savedSnapshot) return;
+  if (snapshot === getSavedSnapshot(session)) {
+    session.savedValue = value;
+    return;
+  }
   clearSavedIndicator(session);
   session.saving = true;
   session.failed = false;
@@ -152,8 +198,11 @@ async function flushDocumentSession<T>(
   session.saving = false;
   session.failed = outcome === "failed";
   session.invalid = outcome === "invalid";
-  const hasQueuedEdits = documentSnapshot(session.value) !== snapshot;
+  const hasQueuedEdits =
+    !shallowValuesEqual(session.value, value) &&
+    documentSnapshot(session.value) !== snapshot;
   if (outcome === "saved") {
+    session.savedValue = value;
     session.savedSnapshot = snapshot;
     if (!hasQueuedEdits && session.mounted) {
       session.saved = true;

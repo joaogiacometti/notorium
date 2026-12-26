@@ -126,6 +126,7 @@ export function TiptapEditor({
   const [mathDialog, setMathDialog] = useState<MathDialogState | null>(null);
   const [linkDialog, setLinkDialog] = useState<LinkDialogState | null>(null);
   const editorRef = useRef<Editor | null>(null);
+  const lastEmittedValueRef = useRef<RichTextDocument | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   onCtrlEnterRef.current = onCtrlEnter;
   onImageUploadPendingChangeRef.current = onImageUploadPendingChange;
@@ -154,7 +155,9 @@ export function TiptapEditor({
   }) => {
     // Title history changes document attributes, not the persisted body.
     if (transaction.before.content.eq(transaction.doc.content)) return;
-    onChange(documentFromJSON(editor.getJSON()));
+    const nextDocument = documentFromJSON(editor.getJSON());
+    lastEmittedValueRef.current = nextDocument;
+    onChange(nextDocument);
   };
 
   const editor = useEditor({
@@ -245,12 +248,14 @@ export function TiptapEditor({
 
   useEffect(() => {
     editorRef.current = editor;
+    lastEmittedValueRef.current = null;
     onEditorReadyRef.current?.(editor);
     return () => onEditorReadyRef.current?.(null);
   }, [editor]);
 
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || value === lastEmittedValueRef.current) return;
+    lastEmittedValueRef.current = null;
     const currentDocument = documentFromJSON(editor.getJSON());
     if (!documentsEqual(value, currentDocument)) {
       editor.commands.setContent(value, { emitUpdate: false });

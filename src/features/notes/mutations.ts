@@ -6,14 +6,12 @@ import {
   type DocumentCapacityRule,
   moveDocumentForUser,
 } from "@/features/documents/move-target";
+import { getDocumentFolderIdForUser } from "@/features/documents/queries";
 import type {
   MoveDocumentMutationInput,
   MoveDocumentResult,
 } from "@/features/documents/types";
-import {
-  countNotesByFolderForUser,
-  getNoteByIdForUser,
-} from "@/features/notes/queries";
+import { countNotesByFolderForUser } from "@/features/notes/queries";
 import type {
   CreateNoteForm,
   DeleteNoteForm,
@@ -76,22 +74,30 @@ export async function createNoteForUser(
   return { success: true, folderId: data.folderId, noteId };
 }
 
+function ownedNoteFilter(userId: string, noteId: string) {
+  return and(eq(note.id, noteId), eq(note.userId, userId));
+}
+
+function noteMutationResult(
+  rows: ReadonlyArray<{ folderId: string }>,
+): NoteMutationResult {
+  const row = rows[0];
+  return row
+    ? { success: true, folderId: row.folderId }
+    : actionError("notes.notFound");
+}
+
 export async function editNoteForUser(
   userId: string,
   data: EditNoteForm,
 ): Promise<NoteMutationResult> {
-  const existing = await getNoteByIdForUser(userId, data.id);
-
-  if (!existing) {
-    return actionError("notes.notFound");
-  }
-
-  await getDb()
-    .update(note)
-    .set(getNoteEditValues(data))
-    .where(and(eq(note.id, data.id), eq(note.userId, userId)));
-
-  return { success: true, folderId: existing.folderId };
+  return noteMutationResult(
+    await getDb()
+      .update(note)
+      .set(getNoteEditValues(data))
+      .where(ownedNoteFilter(userId, data.id))
+      .returning({ folderId: note.folderId }),
+  );
 }
 
 // Omitted content means a title-only rename, so the saved content is kept.
@@ -112,15 +118,15 @@ export function moveNoteForUser(
   data: MoveDocumentMutationInput,
 ): Promise<MoveDocumentResult> {
   return moveDocumentForUser(userId, data, {
-    findFolderId: async (ownerId, id) =>
-      (await getNoteByIdForUser(ownerId, id))?.folderId ?? null,
+    findFolderId: (ownerId, id) =>
+      getDocumentFolderIdForUser(ownerId, { kind: "note", id }),
     notFoundCode: "notes.notFound",
     rule: noteCapacityRule,
     reparent: async (ownerId, id, folderId) => {
       await getDb()
         .update(note)
         .set({ folderId })
-        .where(and(eq(note.id, id), eq(note.userId, ownerId)));
+        .where(ownedNoteFilter(ownerId, id));
     },
   });
 }
@@ -129,15 +135,10 @@ export async function deleteNoteForUser(
   userId: string,
   data: DeleteNoteForm,
 ): Promise<NoteMutationResult> {
-  const existing = await getNoteByIdForUser(userId, data.id);
-
-  if (!existing) {
-    return actionError("notes.notFound");
-  }
-
-  await getDb()
-    .delete(note)
-    .where(and(eq(note.id, data.id), eq(note.userId, userId)));
-
-  return { success: true, folderId: existing.folderId };
+  return noteMutationResult(
+    await getDb()
+      .delete(note)
+      .where(ownedNoteFilter(userId, data.id))
+      .returning({ folderId: note.folderId }),
+  );
 }

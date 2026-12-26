@@ -6,6 +6,7 @@ import {
   invalidateFlashcardViews,
   invalidateFolderViews,
   setCachedFlashcardMark,
+  syncSavedNoteViews,
 } from "@/lib/client-cache/invalidation";
 import { folderDocumentsQuery, libraryKeys } from "@/lib/client-cache/queries";
 
@@ -163,4 +164,77 @@ it("writes a saved card mark into cached flashcard list pages only", () => {
   expect(client.getQueryState(versionsKey)?.dataUpdatedAt).toBe(
     versionsUpdatedAt,
   );
+});
+
+it("updates the saved note in place without refetching folder documents or unchanged connections", async () => {
+  const older: DocumentListItem = {
+    id: "note-1",
+    title: "Old title",
+    kind: "note",
+    folderId: "folder",
+    updatedAt: new Date("2026-01-01"),
+  };
+  const newer: DocumentListItem = {
+    id: "note-2",
+    title: "Other note",
+    kind: "note",
+    folderId: "folder",
+    updatedAt: new Date("2026-02-01"),
+  };
+  client.setQueryData(libraryKeys.folderDocuments("folder"), [newer, older]);
+  client.setQueryData(libraryKeys.connections("note-1"), { backlinks: [] });
+  client.setQueryData(libraryKeys.searchResults("owner", "old"), { notes: [] });
+
+  await syncSavedNoteViews(client, {
+    folderId: "folder",
+    noteId: "note-1",
+    title: "Old title",
+    titleChanged: false,
+    linksChanged: false,
+  });
+
+  const cachedDocs = client.getQueryData<DocumentListItem[]>(
+    libraryKeys.folderDocuments("folder"),
+  );
+  expect(cachedDocs?.map((doc) => doc.id)).toEqual(["note-1", "note-2"]);
+  expect(
+    client.getQueryState(libraryKeys.folderDocuments("folder"))?.isInvalidated,
+  ).toBe(false);
+  expect(
+    client.getQueryState(libraryKeys.connections("note-1"))?.isInvalidated,
+  ).toBe(false);
+  expect(
+    client.getQueryState(libraryKeys.searchResults("owner", "old"))
+      ?.isInvalidated,
+  ).toBe(true);
+});
+
+it("invalidates note connections when a saved note changes its title or outgoing links", async () => {
+  client.setQueryData(libraryKeys.connections("note-1"), { backlinks: [] });
+
+  await syncSavedNoteViews(client, {
+    folderId: "folder",
+    noteId: "note-1",
+    title: "New title",
+    titleChanged: true,
+    linksChanged: false,
+  });
+
+  expect(
+    client.getQueryState(libraryKeys.connections("note-1"))?.isInvalidated,
+  ).toBe(true);
+
+  client.setQueryData(libraryKeys.connections("note-1"), { backlinks: [] });
+
+  await syncSavedNoteViews(client, {
+    folderId: "folder",
+    noteId: "note-1",
+    title: "New title",
+    titleChanged: false,
+    linksChanged: true,
+  });
+
+  expect(
+    client.getQueryState(libraryKeys.connections("note-1"))?.isInvalidated,
+  ).toBe(true);
 });

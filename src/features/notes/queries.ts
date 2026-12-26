@@ -5,15 +5,21 @@ import type {
   NoteConnections,
   NoteEntity,
   NoteLinkTarget,
+  NoteListItem,
 } from "@/features/notes/types";
 import { extractNoteLinkIds } from "@/lib/editor/note-links";
 
 export async function getNotesByFolderForUser(
   userId: string,
   folderId: string,
-): Promise<NoteEntity[]> {
+): Promise<NoteListItem[]> {
   return getDb()
-    .select({ note })
+    .select({
+      id: note.id,
+      title: note.title,
+      updatedAt: note.updatedAt,
+      folderId: note.folderId,
+    })
     .from(note)
     .innerJoin(folder, eq(note.folderId, folder.id))
     .where(
@@ -23,8 +29,7 @@ export async function getNotesByFolderForUser(
         eq(folder.userId, userId),
       ),
     )
-    .orderBy(desc(note.updatedAt))
-    .then((rows) => rows.map((row) => row.note));
+    .orderBy(desc(note.updatedAt));
 }
 
 export async function getNoteByIdForUser(

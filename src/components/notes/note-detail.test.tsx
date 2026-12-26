@@ -389,6 +389,32 @@ describe("NoteDetail", () => {
     expect(getContentInput(container)).toBeTruthy();
   });
 
+  it("shows a content validation error on autosave and clears it once valid", async () => {
+    await act(async () => {
+      renderNoteDetail(root);
+    });
+
+    await act(async () => {
+      changeFormControlValue(getContentInput(container), "a".repeat(100_001));
+    });
+    await waitForAutosave();
+
+    expect(editNoteMock).not.toHaveBeenCalled();
+    expect(container.textContent).toContain(
+      "Content must be at most 100,000 characters.",
+    );
+
+    await act(async () => {
+      changeFormControlValue(getContentInput(container), "Back under limit");
+    });
+    await waitForAutosave();
+
+    expect(editNoteMock).toHaveBeenCalledTimes(1);
+    expect(container.textContent).not.toContain(
+      "Content must be at most 100,000 characters.",
+    );
+  });
+
   it("exits zen mode on Escape and restores the breadcrumb", async () => {
     await act(async () => {
       renderNoteDetail(root);

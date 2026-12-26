@@ -12,23 +12,48 @@ export function useStudyContext(
   context: StudyContext | null,
   clearSelection?: () => void,
 ): void {
+  useLazyStudyContext(
+    () => context,
+    context ? JSON.stringify(context) : null,
+    clearSelection,
+  );
+}
+
+/**
+ * Register study material computed on demand rather than on every render.
+ * `refreshKey` controls when the assistant header chip refreshes; `null`
+ * unregisters the surface.
+ *
+ * @example useLazyStudyContext(() => buildDocumentContext(...), `${id}\0${title}`);
+ */
+export function useLazyStudyContext(
+  snapshot: () => StudyContext | null,
+  refreshKey: string | null,
+  clearSelection?: () => void,
+): void {
   const workspace = useAssistantWorkspace();
   const registerContext = workspace?.registerContext;
-  const latest = useRef(context);
-  latest.current = context;
-  const latestClear = useRef(clearSelection);
-  latestClear.current = clearSelection;
-  const enabled = context !== null;
-  const label = context ? JSON.stringify(context) : "";
+  const refreshContext = workspace?.refreshContext;
+  const latest = useRef({ snapshot, clearSelection, refreshKey });
+  latest.current = { snapshot, clearSelection, refreshKey };
+  const lastRefreshedKey = useRef<string | null>(refreshKey);
+  const enabled = refreshKey !== null;
+
   useEffect(() => {
     if (!enabled || !registerContext) return;
+    lastRefreshedKey.current = latest.current.refreshKey;
     return registerContext(
-      () => latest.current,
-      () => latestClear.current?.(),
+      () => latest.current.snapshot(),
+      () => latest.current.clearSelection?.(),
     );
   }, [enabled, registerContext]);
-  const refreshContext = workspace?.refreshContext;
+
   useEffect(() => {
-    if (label) refreshContext?.();
-  }, [label, refreshContext]);
+    if (refreshKey === null || refreshKey === lastRefreshedKey.current) {
+      lastRefreshedKey.current = refreshKey;
+      return;
+    }
+    lastRefreshedKey.current = refreshKey;
+    refreshContext?.();
+  }, [refreshKey, refreshContext]);
 }

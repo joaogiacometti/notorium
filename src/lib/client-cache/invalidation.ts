@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import type { DocumentListItem } from "@/features/documents/types";
 import type {
   FlashcardManageItem,
   FlashcardManagePage,
@@ -40,6 +41,52 @@ export async function invalidateDocumentViews(
           refreshQueries(client, libraryKeys.folderDocuments(id)),
         )
       : [refreshQueries(client, libraryKeys.documents)]),
+  ]);
+}
+
+/**
+ * Syncs client views after an in-editor note autosave: updates the note's
+ * cached sidebar row in place without refetching all folder documents, expires
+ * search, and only refreshes note connections when the title or outgoing
+ * `[[noteLink]]` targets changed.
+ */
+export async function syncSavedNoteViews(
+  client: QueryClient,
+  options: {
+    folderId: string;
+    noteId: string;
+    title: string;
+    titleChanged: boolean;
+    linksChanged: boolean;
+  },
+): Promise<void> {
+  const savedAt = new Date();
+  client.setQueryData<DocumentListItem[]>(
+    libraryKeys.folderDocuments(options.folderId),
+    (items) => {
+      if (
+        !items?.some(
+          (item) => item.kind === "note" && item.id === options.noteId,
+        )
+      ) {
+        return items;
+      }
+      const next = items.map((item) =>
+        item.kind === "note" && item.id === options.noteId
+          ? { ...item, title: options.title, updatedAt: savedAt }
+          : item,
+      );
+      return next.sort(
+        (left, right) => right.updatedAt.getTime() - left.updatedAt.getTime(),
+      );
+    },
+  );
+
+  await Promise.all([
+    refreshQueries(client, libraryKeys.search),
+    ...(options.titleChanged || options.linksChanged
+      ? [refreshQueries(client, libraryKeys.noteConnections)]
+      : []),
   ]);
 }
 

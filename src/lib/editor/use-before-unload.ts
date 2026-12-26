@@ -1,15 +1,22 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
-export function useBeforeUnload(enabled: boolean) {
+export function useBeforeUnload(enabled: boolean | (() => boolean)) {
+  const enabledRef = useRef(enabled);
+  enabledRef.current = enabled;
+  const active = typeof enabled === "function" || enabled;
+
   useEffect(() => {
-    if (!enabled) {
+    if (!active) {
       return;
     }
 
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
+      const current = enabledRef.current;
+      if (typeof current === "function" ? current() : current) {
+        event.preventDefault();
+      }
     };
 
     window.addEventListener("beforeunload", handleBeforeUnload);
@@ -17,5 +24,5 @@ export function useBeforeUnload(enabled: boolean) {
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
-  }, [enabled]);
+  }, [active]);
 }
