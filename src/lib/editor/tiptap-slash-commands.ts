@@ -27,7 +27,7 @@ export interface SlashCommandsOptions {
 /**
  * Tiptap extension that intercepts the Enter key on slash-command lines.
  * Typing "/table" inserts a 3×3 table; "/math" opens the block-equation dialog
- * (inline math is typed directly as $...$ — see tiptap-math-extensions.ts).
+ * (inline math is typed directly as $$...$$ — see tiptap-math-extensions.ts).
  */
 export const SlashCommands = Extension.create<SlashCommandsOptions>({
   name: "slashCommands",

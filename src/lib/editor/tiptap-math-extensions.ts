@@ -1,6 +1,7 @@
-import { InputRule, nodePasteRule } from "@tiptap/core";
+import { nodePasteRule } from "@tiptap/core";
 import { BlockMath, InlineMath } from "@tiptap/extension-mathematics";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { INLINE_DOLLAR_MATH_RE } from "@/lib/math/dollar-math";
 import { MATH_KATEX_OPTIONS } from "@/lib/math/katex";
 
 /** A math node the user clicked, surfaced so the editor can open its editor. */
@@ -19,16 +20,8 @@ export type MathExtensionOptions = {
   onClickMath?: (target: MathClickTarget) => void;
 };
 
-/**
- * Conventional inline math: a single-dollar pair like `$E = mc^2$`. The negative
- * lookbehind avoids colliding with `$$`, and `[^$\n]+?` keeps it to one line.
- * The upstream extension instead binds `$$` to inline, which surprises users
- * coming from LaTeX/Anki/Obsidian, so we override it (see buildMathExtensions).
- */
-const INLINE_MATH_INPUT_RULE = /(?<!\$)\$([^$\n]+?)\$$/;
-// Paste rules scan the whole pasted text (global flag). The lookaround keeps
-// `$...$` from matching inside a `$$...$$` block pair.
-const INLINE_MATH_PASTE_RULE = /(?<!\$)\$([^$\n]+?)\$(?!\$)/g;
+// Paste rules scan the whole pasted text (global flag). `INLINE_DOLLAR_MATH_RE`
+// rejects currency like `$20-$30` and `US$20` and leaves `$$...$$` to block math.
 const BLOCK_MATH_PASTE_RULE = /\$\$([^$\n]+?)\$\$/g;
 
 const MARKDOWN_MATH = [
@@ -36,24 +29,10 @@ const MARKDOWN_MATH = [
   [/^\$(?!\s)([^$]+?)(?<!\s)\$(?![$\d])/, "inlineMath"],
 ] as const;
 
-const ConventionalInlineMath = InlineMath.extend({
-  addInputRules() {
-    return [
-      new InputRule({
-        find: INLINE_MATH_INPUT_RULE,
-        handler: ({ state, range, match }) => {
-          const latex = match[1]?.trim();
-          if (!latex) return;
-          state.tr.replaceWith(
-            range.from,
-            range.to,
-            state.schema.node(this.name, { latex }),
-          );
-        },
-      }),
-    ];
-  },
-
+// Keeps upstream InlineMath's `$$...$$` input rule so typed prices (`$20-$30`,
+// `from $20 to $30`) stay literal text, while pasted `$...$` and Markdown still
+// convert using Pandoc-style single-dollar boundaries.
+const AppInlineMath = InlineMath.extend({
   // Markdown exchange (document-markdown.ts). Dollar math follows Pandoc's
   // tex_math_dollars rule, so "$20 and $30" stays text: the opening `$` can't
   // precede a space and the closing `$` can't follow one or precede a digit.
@@ -74,11 +53,11 @@ const ConventionalInlineMath = InlineMath.extend({
   },
   renderMarkdown: (node) => `$${String(node.attrs?.latex ?? "").trim()}$`,
 
-  // Input rules only fire on keystrokes, so pasted `$...$` needs its own rule.
+  // Pasted `$...$` converts to inline math; typing uses `$$...$$` so prices stay text.
   addPasteRules() {
     return [
       nodePasteRule({
-        find: INLINE_MATH_PASTE_RULE,
+        find: INLINE_DOLLAR_MATH_RE,
         type: this.type,
         getAttributes: (match) => ({ latex: match[1]?.trim() ?? "" }),
       }),
@@ -118,7 +97,7 @@ export function buildMathExtensions(options: MathExtensionOptions = {}) {
     : undefined;
 
   return [
-    ConventionalInlineMath.configure({
+    AppInlineMath.configure({
       katexOptions: MATH_KATEX_OPTIONS,
       onClick: makeOnClick?.("inlineMath"),
     }),

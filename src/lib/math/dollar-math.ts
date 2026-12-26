@@ -1,8 +1,19 @@
 // Dollar-delimited LaTeX in plain text: `$...$` inline and `$$...$$` block.
 // Every surface that reads or writes delimited math in text goes through here.
 
+/**
+ * Inline `$...$` math: the delimiters must touch the formula (no inner spaces),
+ * the opening `$` cannot follow `$` or a letter (keeping `US$20` / `R$10` text),
+ * and the closing `$` cannot precede `$` or a digit (keeping `$20-$30` text).
+ */
+export const INLINE_DOLLAR_MATH_RE =
+  /(?<![$\p{L}])\$(?!\s)([^$\n]*[^$\s])\$(?![$\d])/gu;
+
 /** `$$...$$` (block) is tried before `$...$` (inline) via alternation order. */
-export const MATH_MARKER_RE = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
+export const MATH_MARKER_RE = new RegExp(
+  `\\$\\$([\\s\\S]+?)\\$\\$|${INLINE_DOLLAR_MATH_RE.source}`,
+  "gu",
+);
 // Models often double-escape LaTeX inside JSON tool input, so `\frac` arrives
 // as `\\frac`. A real `\\` line break is never followed by a command name.
 const OVER_ESCAPED_COMMAND_RE = /\\\\(?=[A-Za-z])/g;

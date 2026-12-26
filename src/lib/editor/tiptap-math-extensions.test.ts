@@ -7,30 +7,52 @@ import { modelMarkdownToDocument } from "@/lib/ai/model-markdown";
 import { buildMathExtensions } from "@/lib/editor/tiptap-math-extensions";
 import { MATH_KATEX_OPTIONS } from "@/lib/math/katex";
 
-function roundTrip(html: string): string {
+function typeText(editor: Editor, text: string) {
+  for (const char of text) {
+    const { from, to } = editor.state.selection;
+    const deflt = () => editor.state.tr.insertText(char, from, to);
+    const handled = editor.view.someProp("handleTextInput", (fn) =>
+      fn(editor.view, from, to, char, deflt),
+    );
+    if (!handled) {
+      editor.view.dispatch(deflt());
+    }
+  }
+}
+
+function pastePlainText(editor: Editor, text: string) {
+  editor.view.dispatch(
+    editor.state.tr.insertText(text).setMeta("uiEvent", "paste"),
+  );
+}
+
+function withMathEditor<T>(
+  run: (editor: Editor) => T,
+  content: string | ReturnType<typeof modelMarkdownToDocument> = "<p></p>",
+): T {
   const editor = new Editor({
     extensions: [StarterKit, ...buildMathExtensions()],
-    content: html,
+    content,
   });
-  const result = editor.getHTML();
-  editor.destroy();
-  return result;
+  try {
+    return run(editor);
+  } finally {
+    editor.destroy();
+  }
+}
+
+function roundTrip(html: string): string {
+  return withMathEditor((editor) => editor.getHTML(), html);
 }
 
 describe("buildMathExtensions", () => {
   it("renders numeric answer choices through the real editor math extension", () => {
-    const editor = new Editor({
-      extensions: [StarterKit, ...buildMathExtensions()],
-      content: modelMarkdownToDocument("B) $6$"),
-    });
-    try {
+    withMathEditor((editor) => {
       const math = editor.view.dom.querySelector(".katex");
       expect(math).not.toBeNull();
       expect(math?.textContent).toContain("6");
       expect(editor.view.dom.textContent).not.toContain("$6$");
-    } finally {
-      editor.destroy();
-    }
+    }, modelMarkdownToDocument("B) $6$"));
   });
   it("returns inline and block math nodes", () => {
     const names = buildMathExtensions().map((extension) => extension.name);
@@ -48,14 +70,76 @@ describe("buildMathExtensions", () => {
     expect(MATH_KATEX_OPTIONS.throwOnError).toBe(false);
   });
 
-  it("keeps a single-dollar inline input rule but no block input rule", () => {
-    const [inline, block] = buildMathExtensions();
-    // The handler closures reference the extension only when an input rule fires,
-    // so calling addInputRules with no context here is safe.
-    const inlineRules = inline.config.addInputRules?.call(undefined as never);
-    const blockRules = block.config.addInputRules?.call(undefined as never);
-    expect(inlineRules).toHaveLength(1);
-    expect(blockRules).toHaveLength(0);
+  it("creates inline math when typing $$...$$ and keeps block input disabled", () => {
+    withMathEditor((editor) => {
+      typeText(editor, "Area $$x^2$$");
+      expect(editor.getHTML()).toBe(
+        '<p>Area <span data-latex="x^2" data-type="inline-math"></span></p>',
+      );
+
+      editor.commands.setContent("<p></p>");
+      typeText(editor, "$$$x^2$$$");
+      expect(editor.getHTML()).not.toContain('data-type="block-math"');
+    });
+  });
+
+  it("keeps typed prices as literal text even with multiple single dollars", () => {
+    for (const price of [
+      "from $20 to $30",
+      "costs $5 and $x$ too",
+      "$20-$30",
+      "$5/$10",
+      "US$20 and US$30",
+    ]) {
+      withMathEditor((editor) => {
+        typeText(editor, price);
+        expect(editor.getText()).toBe(price);
+        expect(editor.getHTML()).not.toContain("inline-math");
+      });
+    }
+
+    withMathEditor((editor) => {
+      typeText(editor, "costs $5 and $$x^2$$");
+      expect(editor.getHTML()).toBe(
+        '<p>costs $5 and <span data-latex="x^2" data-type="inline-math"></span></p>',
+      );
+    });
+  });
+
+  it("converts pasted $...$ to inline math and $$...$$ to block math while keeping pasted prices as text", () => {
+    withMathEditor((editor) => {
+      pastePlainText(editor, "Value $x^2$ here");
+      expect(editor.getHTML()).toBe(
+        '<p>Value <span data-latex="x^2" data-type="inline-math"></span> here</p>',
+      );
+    });
+
+    withMathEditor((editor) => {
+      pastePlainText(editor, "$$x^2$$");
+      expect(editor.getHTML()).toContain('data-type="block-math"');
+      expect(editor.getHTML()).toContain('data-latex="x^2"');
+    });
+
+    withMathEditor((editor) => {
+      pastePlainText(editor, "costs $5 and $x$ too");
+      expect(editor.getHTML()).toBe(
+        '<p>costs $5 and <span data-latex="x" data-type="inline-math"></span> too</p>',
+      );
+    });
+
+    for (const price of [
+      "from $20 to $30",
+      "$20-$30",
+      "$5/$10",
+      "US$20 and US$30",
+    ]) {
+      withMathEditor((editor) => {
+        pastePlainText(editor, price);
+        expect(editor.getText()).toBe(price);
+        expect(editor.getHTML()).not.toContain("inline-math");
+        expect(editor.getHTML()).not.toContain("block-math");
+      });
+    }
   });
 
   it("round-trips stored inline math through the live schema", () => {

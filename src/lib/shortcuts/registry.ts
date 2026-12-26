@@ -139,15 +139,15 @@ export const shortcutRegistry: Shortcut[] = [
   {
     id: "editor-inline-math",
     kind: "typed",
-    keys: ["$...$"],
+    keys: ["$$...$$"],
     description: "Type inline LaTeX math",
     category: ShortcutCategory.NotesEditor,
   },
   {
     id: "editor-paste-block-math",
     kind: "typed",
-    keys: ["$$...$$"],
-    description: "Paste block LaTeX math",
+    keys: ["$...$", "$$...$$"],
+    description: "Paste inline ($...$) or block ($$...$$) LaTeX math",
     category: ShortcutCategory.NotesEditor,
   },
   {

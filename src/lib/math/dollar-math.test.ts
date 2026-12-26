@@ -25,11 +25,25 @@ describe("splitDollarMath", () => {
     ]);
   });
 
-  it("keeps unpaired currency and empty delimiters literal", () => {
-    expect(splitDollarMath("Costs $100")).toEqual([
-      { kind: "text", text: "Costs $100" },
+  it("keeps unpaired currency, price pairs, and empty delimiters literal", () => {
+    for (const text of [
+      "Costs $100",
+      "from $20 to $30",
+      "$20-$30",
+      "$5/$10",
+      "US$20 and US$30",
+      "$ $",
+    ]) {
+      expect(splitDollarMath(text)).toEqual([{ kind: "text", text }]);
+    }
+  });
+
+  it("keeps a price literal beside an inline formula on the same line", () => {
+    expect(splitDollarMath("costs $5 and $x$ too")).toEqual([
+      { kind: "text", text: "costs $5 and " },
+      { kind: "math", latex: "x", display: false },
+      { kind: "text", text: " too" },
     ]);
-    expect(splitDollarMath("$ $")).toEqual([{ kind: "text", text: "$ $" }]);
   });
 });
 

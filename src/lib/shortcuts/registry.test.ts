@@ -81,6 +81,21 @@ describe("shortcutRegistry", () => {
     );
   });
 
+  it("documents typing $$...$$ for inline math and how pasting differs", () => {
+    expect(getShortcutById("editor-inline-math")).toMatchObject({
+      kind: "typed",
+      keys: ["$$...$$"],
+      description: "Type inline LaTeX math",
+      category: ShortcutCategory.NotesEditor,
+    });
+    expect(getShortcutById("editor-paste-block-math")).toMatchObject({
+      kind: "typed",
+      keys: ["$...$", "$$...$$"],
+      description: "Paste inline ($...$) or block ($$...$$) LaTeX math",
+      category: ShortcutCategory.NotesEditor,
+    });
+  });
+
   it("has at least one shortcut in every displayed category", () => {
     for (const section of shortcutCategorySections) {
       expect(getShortcutsByCategory(section.category).length).toBeGreaterThan(

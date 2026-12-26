@@ -1,7 +1,6 @@
 "use client";
 
 import Placeholder from "@tiptap/extension-placeholder";
-import Typography from "@tiptap/extension-typography";
 import { type Editor, EditorContent, useEditor } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
 import { renderCodeBlockHeader } from "@/components/shared/code-block-header";
@@ -48,6 +47,7 @@ import {
 } from "@/lib/editor/tiptap-editable-note-link";
 import { NoteLinkSuggestion } from "@/lib/editor/tiptap-note-link-suggestion";
 import { SlashCommands } from "@/lib/editor/tiptap-slash-commands";
+import { EditorTypography } from "@/lib/editor/tiptap-typography";
 import { cn } from "@/lib/utils";
 
 /** Note link behavior for editors of a saved note. */
@@ -180,7 +180,7 @@ export function TiptapEditor({
         },
       }),
       Placeholder.configure({ placeholder: resolvedPlaceholder }),
-      Typography,
+      EditorTypography,
       SlashCommands.configure({
         onRequestBlockMath: (range) =>
           setMathDialog({ mode: "insert-block", range }),
