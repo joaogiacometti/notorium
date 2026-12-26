@@ -73,8 +73,10 @@ export function FolderActionsMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="end"
-        className="w-56 p-1.5 [&_[role=menuitem]]:min-h-9"
+        side="right"
+        align="start"
+        sideOffset={6}
+        className="w-52"
         onCloseAutoFocus={(event) => {
           const action = pendingActionRef.current;
           if (action) {
@@ -84,6 +86,12 @@ export function FolderActionsMenu({
           }
         }}
       >
+        <DropdownMenuItem
+          onClick={() => openDialog(() => onCreateFlashcard(node.id))}
+        >
+          <CONCEPT_ICONS.flashcards className="size-4" />
+          Create flashcard
+        </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => openDialog(() => onCreateNote(node.id))}
         >
@@ -112,22 +120,18 @@ export function FolderActionsMenu({
           Create concept map
         </DropdownMenuItem>
         <DropdownMenuItem
-          onClick={() => openDialog(() => onCreateFlashcard(node.id))}
+          onClick={() => openDialog(() => onCreateChild(node.id))}
         >
-          <CONCEPT_ICONS.flashcards className="size-4" />
-          Create flashcard
+          <FolderPlus className="size-4" />
+          Create subfolder
         </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href={getFlashcardsHref({ folderId: node.id })}>
             <CONCEPT_ICONS.flashcards className="size-4" />
             Manage flashcards
           </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => openDialog(() => onCreateChild(node.id))}
-        >
-          <FolderPlus className="size-4" />
-          Create subfolder
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
