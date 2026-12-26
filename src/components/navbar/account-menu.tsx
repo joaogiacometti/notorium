@@ -1,7 +1,12 @@
 "use client";
 
+import {
+  CaretDownIcon,
+  GearSixIcon,
+  ShieldIcon,
+  UserIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Settings, Shield, User } from "lucide-react";
 import Link from "next/link";
 import { type ComponentProps, useEffect, useState } from "react";
 import { useOpenAccountSettings } from "@/components/account/account-settings-provider";
@@ -63,7 +68,7 @@ function AccountMenuTrigger({
           {Array.from(accountName)[0]?.toUpperCase()}
         </span>
       ) : (
-        <User className="size-4 shrink-0" />
+        <UserIcon aria-hidden />
       )}
       <span
         className={cn(
@@ -73,9 +78,11 @@ function AccountMenuTrigger({
       >
         {accountName}
       </span>
-      <ChevronDown
+      <CaretDownIcon
+        aria-hidden
+        weight="bold"
         className={cn(
-          "size-3.5 shrink-0",
+          "size-4 shrink-0",
           isSidebar ? "block" : "hidden sm:block",
         )}
       />
@@ -133,7 +140,7 @@ export function AccountMenu({
           data-testid="account-menu-settings"
           onSelect={() => openAccountSettings()}
         >
-          <Settings className="size-4" />
+          <GearSixIcon aria-hidden />
           Settings
         </DropdownMenuItem>
         {isAdmin ? (
@@ -143,7 +150,7 @@ export function AccountMenu({
               data-testid="account-menu-admin"
               className="flex w-full items-center gap-2 text-left"
             >
-              <Shield className="size-4" />
+              <ShieldIcon aria-hidden />
               Admin panel
             </Link>
           </DropdownMenuItem>

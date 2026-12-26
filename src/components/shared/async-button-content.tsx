@@ -1,5 +1,6 @@
-import { Check, Loader2 } from "lucide-react";
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
+import { Spinner } from "@/components/ui/spinner";
 
 interface AsyncButtonContentProps {
   pending: boolean;
@@ -26,9 +27,9 @@ export function AsyncButtonContent({
   savedLabel = "Saved",
 }: Readonly<AsyncButtonContentProps>) {
   const icon = pending ? (
-    <Loader2 aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+    <Spinner className="size-4" />
   ) : saved ? (
-    <Check aria-hidden="true" className="size-4" />
+    <CheckIcon weight="bold" aria-hidden="true" className="size-4" />
   ) : (
     idleIcon
   );

@@ -1,6 +1,10 @@
 "use client";
 
-import { Eye, MoreVertical, Undo2 } from "lucide-react";
+import {
+  ArrowUUpLeftIcon,
+  DotsThreeVerticalIcon,
+  EyeIcon,
+} from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 import { ReviewCardEditor } from "@/components/flashcards/review/review-card-editor";
 import {
@@ -211,14 +215,14 @@ function SessionCardActions({
           aria-label="Open review actions"
           disabled={disabled}
         >
-          <MoreVertical className="size-4" />
+          <DotsThreeVerticalIcon aria-hidden weight="bold" className="size-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {canUndoReview ? (
           <>
             <DropdownMenuItem onClick={onUndoReview}>
-              <Undo2 className="size-4" />
+              <ArrowUUpLeftIcon aria-hidden />
               Undo last review
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -260,7 +264,7 @@ function getSessionFooter({
         onClick={onReveal}
         aria-keyshortcuts="Enter Space"
       >
-        <Eye aria-hidden className="size-5" />
+        <EyeIcon aria-hidden className="size-5" />
         Show answer
         <Kbd
           aria-hidden

@@ -169,7 +169,7 @@ export function FlashcardResultGroup({
           className={RESULT_ITEM_CLASS}
         >
           <div className="flex w-full min-w-0 items-center gap-2">
-            <CONCEPT_ICONS.flashcards className="!size-4 text-muted-foreground" />
+            <CONCEPT_ICONS.flashcards aria-hidden />
             <span className="min-w-0 flex-1 truncate">
               <ResultSnippet
                 value={fc.front}
@@ -213,10 +213,7 @@ function DocumentResultHeading({
 }: Readonly<DocumentResultHeadingProps>) {
   return (
     <div className="flex w-full min-w-0 items-center gap-2">
-      <DocumentIcon
-        document={document}
-        className="!size-4 text-muted-foreground"
-      />
+      <DocumentIcon document={document} />
       <span className="min-w-0 flex-1 truncate">
         {renderSearchHighlightedText(title, highlightQuery)}
       </span>

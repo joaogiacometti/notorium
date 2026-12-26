@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { updateTimeZone } from "@/app/actions/account";
@@ -21,6 +20,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { PickerChevron, pickerTriggerClass } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 import { invalidateAccountSettings } from "@/lib/client-cache/invalidation";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 import { cn } from "@/lib/utils";
@@ -117,10 +117,7 @@ export function TimeZoneCard({
                 {utcOffset(timeZone, now)}
               </span>
               {saving ? (
-                <Loader2
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-muted-foreground motion-safe:animate-spin"
-                />
+                <Spinner className="size-4 text-muted-foreground" />
               ) : (
                 <PickerChevron />
               )}

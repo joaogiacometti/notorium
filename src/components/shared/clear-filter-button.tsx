@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -41,7 +41,7 @@ export function ClearFilterButton({
             onClick={onClear}
             className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground"
           >
-            <X />
+            <XIcon aria-hidden weight="bold" />
           </Button>
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>

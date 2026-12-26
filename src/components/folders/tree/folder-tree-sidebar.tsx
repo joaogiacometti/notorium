@@ -1,7 +1,7 @@
 "use client";
 
+import { PlusIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { type DragEvent, useEffect, useState, useTransition } from "react";
 import { useDocumentRowDialogs } from "@/components/documents/use-document-row-dialogs";
@@ -261,7 +261,7 @@ export function FolderTreeSidebar({ tree }: Readonly<FolderTreeSidebarProps>) {
             aria-label="Create folder"
             onClick={openCreateRoot}
           >
-            <Plus className="size-4" />
+            <PlusIcon aria-hidden weight="bold" className="size-4" />
           </Button>
         </div>
 

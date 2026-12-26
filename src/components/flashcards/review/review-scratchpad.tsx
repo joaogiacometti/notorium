@@ -1,7 +1,13 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
-import { Eraser, MousePointer2, Redo2, Trash2, Undo2, X } from "lucide-react";
+import {
+  ArrowUUpLeftIcon,
+  ArrowUUpRightIcon,
+  CursorIcon,
+  EraserIcon,
+  TrashIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import {
   clearInk,
   type InkStroke,
@@ -21,6 +27,7 @@ import type {
 } from "@/components/flashcards/review/use-review-scratchpad";
 import { useScratchpadInput } from "@/components/flashcards/review/use-scratchpad-input";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
+import type { IconComponent } from "@/components/shared/icon-component";
 import {
   ToolbarButton,
   ToolbarDivider,
@@ -37,10 +44,10 @@ interface ReviewScratchpadProps {
   keysEnabled: boolean;
 }
 
-const tools: { tool: ScratchpadTool; icon: LucideIcon; label: string }[] = [
-  { tool: "select", icon: MousePointer2, label: "Select" },
+const tools: { tool: ScratchpadTool; icon: IconComponent; label: string }[] = [
+  { tool: "select", icon: CursorIcon, label: "Select" },
   { tool: "pen", icon: CONCEPT_ICONS.draw, label: "Pen" },
-  { tool: "eraser", icon: Eraser, label: "Eraser" },
+  { tool: "eraser", icon: EraserIcon, label: "Eraser" },
 ];
 
 /**
@@ -126,7 +133,7 @@ export function ReviewScratchpad({
             <ToolbarDivider />
             <ToolbarButton
               className="rounded-full"
-              icon={Undo2}
+              icon={ArrowUUpLeftIcon}
               label="Undo ink"
               shortcutId="flashcard-scratchpad-undo"
               disabled={ink.past.length === 0}
@@ -134,7 +141,7 @@ export function ReviewScratchpad({
             />
             <ToolbarButton
               className="rounded-full"
-              icon={Redo2}
+              icon={ArrowUUpRightIcon}
               label="Redo ink"
               shortcutId="flashcard-scratchpad-redo"
               disabled={ink.future.length === 0}
@@ -143,7 +150,7 @@ export function ReviewScratchpad({
             {/* With a selection, the bin deletes just that (touch has no Delete key). */}
             <ToolbarButton
               className="rounded-full"
-              icon={Trash2}
+              icon={TrashIcon}
               label={hasSelection ? "Delete selection" : "Clear ink"}
               shortcutId={
                 hasSelection
@@ -156,7 +163,8 @@ export function ReviewScratchpad({
             <ToolbarDivider />
             <ToolbarButton
               className="rounded-full"
-              icon={X}
+              icon={XIcon}
+              bold
               label="Close scratchpad"
               shortcutId="flashcard-scratchpad-toggle"
               onClick={controls.close}

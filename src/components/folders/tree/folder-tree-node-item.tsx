@@ -1,12 +1,11 @@
 "use client";
 
 import {
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  FolderOpen,
-  Loader2,
-} from "lucide-react";
+  CaretDownIcon,
+  CaretRightIcon,
+  FolderIcon,
+  FolderOpenIcon,
+} from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import type { DragEvent } from "react";
 import type { DocumentRowActionHandlers } from "@/components/documents/document-row-menu";
@@ -24,6 +23,7 @@ import type {
 } from "@/components/folders/tree/folder-tree-types";
 import type { DraggedDocument } from "@/components/folders/tree/use-folder-drag-and-drop";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { formatFolderPath } from "@/features/folders/paths";
 import type { FolderTreeNode } from "@/features/folders/types";
 import { getReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
@@ -215,7 +215,7 @@ function FolderNodeLabel({
   onDragStart,
   onDragEnd,
 }: Readonly<FolderNodeLabelProps>) {
-  const FolderIcon = isExpanded ? FolderOpen : Folder;
+  const StateIcon = isExpanded ? FolderOpenIcon : FolderIcon;
   const dragProps = {
     draggable: true,
     onDragStart: (event: DragEvent<HTMLElement>) => {
@@ -237,13 +237,10 @@ function FolderNodeLabel({
       )}
     >
       {isMoving || busyLabel ? (
-        <Loader2
-          className="size-3.5 shrink-0 motion-safe:animate-spin text-muted-foreground"
-          aria-hidden
-        />
+        <Spinner className="text-muted-foreground" />
       ) : (
-        <FolderIcon
-          className="size-3.5 shrink-0 text-muted-foreground"
+        <StateIcon
+          className="size-4.5 shrink-0 text-muted-foreground"
           aria-hidden
         />
       )}
@@ -286,9 +283,9 @@ function ExpandButton({
       }}
     >
       {isExpanded ? (
-        <ChevronDown className="size-4" />
+        <CaretDownIcon aria-hidden weight="bold" className="size-4" />
       ) : (
-        <ChevronRight className="size-4" />
+        <CaretRightIcon aria-hidden weight="bold" className="size-4" />
       )}
     </Button>
   );

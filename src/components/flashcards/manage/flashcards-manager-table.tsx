@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, Clock, Flame } from "lucide-react";
+import { ArchiveIcon, ClockIcon, FlameIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { FlashcardsTableRowActions } from "@/components/flashcards/manage/flashcards-table-row-actions";
 import { useTriageRows } from "@/components/flashcards/manage/triage-suggestion-cell";
@@ -66,13 +66,13 @@ function LapseCountMarker({ lapseCount }: Readonly<{ lapseCount: number }>) {
       aria-label={label}
       title={label}
     >
-      <Flame className="size-3.5" />
+      <FlameIcon aria-hidden className="size-4" />
       {lapseCount}
     </span>
   );
 }
 
-const markerClassName = "size-3.5 shrink-0 text-muted-foreground";
+const markerClassName = "size-4.5 shrink-0 text-muted-foreground";
 
 // Marked cards lead with their mark's icon. A card is at most one of the two:
 // archiving clears study later. Archived cards also read as set aside (muted).
@@ -96,14 +96,14 @@ function FrontCell({
     <div className="min-w-0">
       <div className="flex min-w-0 items-center gap-1.5">
         {archived ? (
-          <Archive
+          <ArchiveIcon
             className={markerClassName}
             role="img"
             aria-label="Archived"
           />
         ) : null}
         {studyLater && !archived ? (
-          <Clock
+          <ClockIcon
             className={markerClassName}
             role="img"
             aria-label="Study later"

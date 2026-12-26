@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import {
   SidebarNavLink,
   sidebarRowClassName,
@@ -41,7 +41,7 @@ export function AppSidebarNav({
           "mb-3 border bg-card hover:border-primary/40 hover:bg-card",
         )}
       >
-        <Search className="size-4 shrink-0" />
+        <MagnifyingGlassIcon aria-hidden className="size-4.5 shrink-0" />
         Search
         {/* Phones have no keyboard to press it with. */}
         <span className="ml-auto hidden gap-0.5 sm:flex">

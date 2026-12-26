@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { SidebarSimpleIcon } from "@phosphor-icons/react/ssr";
 import { useSidebarCollapse } from "@/components/shared/sidebar-collapse-context";
 import { Button } from "@/components/ui/button";
 
@@ -15,7 +15,6 @@ export function SidebarCollapseToggle() {
   if (!sidebar) {
     return null;
   }
-  const Icon = sidebar.collapsed ? PanelLeftOpen : PanelLeftClose;
   return (
     <Button
       type="button"
@@ -25,7 +24,10 @@ export function SidebarCollapseToggle() {
       onClick={() => sidebar.setCollapsed(!sidebar.collapsed)}
       className="hidden size-8 shrink-0 text-muted-foreground hover:text-foreground lg:inline-flex"
     >
-      <Icon className="size-4" />
+      <SidebarSimpleIcon
+        aria-hidden
+        weight={sidebar.collapsed ? "regular" : "fill"}
+      />
     </Button>
   );
 }

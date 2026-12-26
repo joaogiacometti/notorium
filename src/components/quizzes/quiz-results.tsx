@@ -1,6 +1,10 @@
 "use client";
 
-import { ListRestart, RotateCcw, Trash2 } from "lucide-react";
+import {
+  ArrowCounterClockwiseIcon,
+  TargetIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { useState } from "react";
 import { AssistantRichReply } from "@/components/assistant/assistant-rich-reply";
 import {
@@ -144,7 +148,7 @@ export function QuizResults({
             )}
             onClick={onRetake}
           >
-            <RotateCcw className="size-4" />
+            <ArrowCounterClockwiseIcon aria-hidden />
             {practice ? "Retake all" : "Retake"}
           </Button>
           {missedCount > 0 ? (
@@ -154,7 +158,7 @@ export function QuizResults({
                 onPracticeMissed(missed.map(({ question }) => question.id))
               }
             >
-              <ListRestart className="size-4" />
+              <TargetIcon aria-hidden />
               Practice missed
             </Button>
           ) : null}
@@ -255,7 +259,11 @@ function AnswerResult({
   return (
     <article className="group flex gap-3">
       <span role="img" aria-label={status} className="mt-1 shrink-0">
-        <Icon className={cn("size-4", classes.text)} />
+        <Icon
+          aria-hidden
+          weight="bold"
+          className={cn("size-4", classes.text)}
+        />
       </span>
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex items-start gap-2">
@@ -274,7 +282,7 @@ function AnswerResult({
                   aria-label={`Remove question ${number}`}
                   onClick={onRemove}
                 >
-                  <Trash2 className="size-4" />
+                  <TrashIcon aria-hidden />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Remove question</TooltipContent>

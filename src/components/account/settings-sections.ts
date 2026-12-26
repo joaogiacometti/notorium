@@ -1,5 +1,6 @@
-import { type LucideIcon, Palette, User } from "lucide-react";
+import { PaletteIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
+import type { IconComponent } from "@/components/shared/icon-component";
 
 /** Stable section keys; also used as the `?settings=` deep-link value. */
 export type SettingsSectionId = "account" | "appearance" | "flashcards";
@@ -7,7 +8,7 @@ export type SettingsSectionId = "account" | "appearance" | "flashcards";
 export interface SettingsSection {
   id: SettingsSectionId;
   label: string;
-  icon: LucideIcon;
+  icon: IconComponent;
 }
 
 /** Sidebar entries for the settings dialog, in display order. */
@@ -15,12 +16,12 @@ export const settingsSections: SettingsSection[] = [
   {
     id: "account",
     label: "Account",
-    icon: User,
+    icon: UserIcon,
   },
   {
     id: "appearance",
     label: "Appearance",
-    icon: Palette,
+    icon: PaletteIcon,
   },
   {
     id: "flashcards",

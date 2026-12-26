@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, type LucideIcon, Search } from "lucide-react";
+import { ArrowRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { useContext } from "react";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
@@ -13,6 +13,7 @@ import { AppPageContainer } from "@/components/shared/app-page-container";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { DueCountContext } from "@/components/shared/due-count-context";
 import { useGlobalSearch } from "@/components/shared/global-search-context";
+import type { IconComponent } from "@/components/shared/icon-component";
 import { Noto, NotoMark } from "@/components/shared/noto";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -25,8 +26,17 @@ import { cn } from "@/lib/utils";
 
 const secondaryAction =
   "group hover:border-primary hover:bg-card hover:text-foreground motion-safe:active:translate-y-px";
-const actionArrow =
-  "motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1";
+
+/** Slides forward while the button around it (`group`) is hovered or focused. */
+function ActionArrow() {
+  return (
+    <ArrowRightIcon
+      aria-hidden
+      weight="bold"
+      className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1"
+    />
+  );
+}
 
 const createDetails = {
   note: ["Write down an idea", "bg-(--iris)/20"],
@@ -39,7 +49,7 @@ const createDetails = {
 
 interface StartAction {
   label: string;
-  icon: LucideIcon;
+  icon: IconComponent;
   detail: string;
   tint: string;
   keys?: string[];
@@ -121,7 +131,7 @@ export function NoDocumentOpen({
               {due > 0 && (
                 <Button size="lg" className="group" asChild>
                   <Link href={getReviewSessionHref()}>
-                    Start review <ArrowRight className={actionArrow} />
+                    Start review <ActionArrow />
                   </Link>
                 </Button>
               )}
@@ -133,7 +143,7 @@ export function NoDocumentOpen({
                   asChild
                 >
                   <Link href={resumeHref}>
-                    Reopen document <ArrowRight className={actionArrow} />
+                    Reopen document <ActionArrow />
                   </Link>
                 </Button>
               )}
@@ -144,7 +154,7 @@ export function NoDocumentOpen({
                     className="group"
                     onClick={() => openCreate("note")}
                   >
-                    Create note <ArrowRight className={actionArrow} />
+                    Create note <ActionArrow />
                   </Button>
                   <Button
                     size="lg"
@@ -169,7 +179,7 @@ export function NoDocumentOpen({
               className="text-muted-foreground"
               onClick={openSearch}
             >
-              <Search /> Search
+              <MagnifyingGlassIcon aria-hidden /> Search
               {shortcut &&
                 resolvePlatformShortcutKeys(shortcut, isMac).map((key) => (
                   <Kbd key={key} className="hidden sm:inline-flex">
@@ -197,7 +207,7 @@ export function NoDocumentOpen({
                       tint,
                     )}
                   >
-                    <Icon className="size-5" />
+                    <Icon aria-hidden className="size-5" />
                   </span>
                   <span>
                     <span className="flex flex-wrap items-center gap-2 text-base font-bold">

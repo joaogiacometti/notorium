@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "next/navigation";
 import {
   type MouseEvent as ReactMouseEvent,
@@ -354,7 +354,7 @@ export function ManagerDataTable<TRow>({
                   disabled={isLoading || !canPreviousPage}
                   aria-label="Previous"
                 >
-                  <ChevronLeft />
+                  <CaretLeftIcon aria-hidden weight="bold" className="size-4" />
                 </Button>
                 <Button
                   type="button"
@@ -364,7 +364,11 @@ export function ManagerDataTable<TRow>({
                   disabled={isLoading || !canNextPage}
                   aria-label="Next"
                 >
-                  <ChevronRight />
+                  <CaretRightIcon
+                    aria-hidden
+                    weight="bold"
+                    className="size-4"
+                  />
                 </Button>
               </div>
             ) : null}

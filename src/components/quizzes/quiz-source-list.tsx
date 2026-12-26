@@ -1,7 +1,6 @@
 "use client";
 
 import { queryOptions, type UseQueryResult } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { DocumentIcon } from "@/components/documents/document-kind-icons";
 import { extractPdfText } from "@/components/pdfs/pdf-document-text";
 import {
@@ -10,6 +9,7 @@ import {
 } from "@/components/shared/progress-bar";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { formatFolderPath } from "@/features/folders/paths";
 import type { QuizSources } from "@/features/quizzes/types";
@@ -315,7 +315,7 @@ function AllSourcesSummary({
         <div key={row.id} className="flex items-center py-2 pl-3">
           <DocumentIcon
             document={{ kind: "file", type: "pdf" }}
-            className="mr-3 size-4 shrink-0 text-muted-foreground"
+            className="mr-3 size-4.5 shrink-0 text-muted-foreground"
           />
           <span className="min-w-0 flex-1 truncate text-sm">
             {row.title || "Untitled"}
@@ -355,7 +355,7 @@ function SourceRowItem({
               ? { kind: "file", type: "pdf" }
               : { kind: "note" }
           }
-          className="size-4 shrink-0 text-muted-foreground"
+          className="size-4.5 shrink-0 text-muted-foreground"
         />
         <span className="min-w-0 flex-1 truncate text-sm">
           {row.title || "Untitled"}
@@ -401,10 +401,7 @@ function PdfReadStatus({ read }: Readonly<{ read: PdfRead | undefined }>) {
   if (read.status === "reading") {
     return (
       <span role="status" className="pr-3">
-        <Loader2
-          aria-hidden="true"
-          className="size-4 motion-safe:animate-spin text-muted-foreground"
-        />
+        <Spinner className="text-muted-foreground" />
         <span className="sr-only">Reading text</span>
       </span>
     );

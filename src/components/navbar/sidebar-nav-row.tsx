@@ -1,8 +1,8 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { IconComponent } from "@/components/shared/icon-component";
 import { cn } from "@/lib/utils";
 
 /**
@@ -37,7 +37,7 @@ export function isSectionActive(
 interface SidebarNavLinkProps {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: IconComponent;
   /** Match the path exactly instead of treating descendants as active. */
   exact?: boolean;
   /** Due cards behind this link; hidden at 0. */
@@ -66,7 +66,7 @@ export function SidebarNavLink({
       aria-current={active ? "page" : undefined}
       className={sidebarRowClassName(active)}
     >
-      <Icon className="size-4 shrink-0" />
+      <Icon aria-hidden className="size-4.5 shrink-0" />
       {label}
       {dueCount > 0 ? (
         <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold tabular-nums text-primary-foreground">

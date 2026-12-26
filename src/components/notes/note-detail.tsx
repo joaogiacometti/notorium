@@ -1,9 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ClipboardTextIcon, CopyIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Editor } from "@tiptap/core";
-import { Copy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -168,11 +168,11 @@ export function NoteDetail({ note, folderName }: Readonly<NoteDetailProps>) {
         }
       >
         <DropdownMenuItem onClick={() => void copyNoteContent("rich")}>
-          <Copy className="size-4" />
+          <CopyIcon aria-hidden />
           Copy as rich text
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => void copyNoteContent("plain")}>
-          <Copy className="size-4" />
+          <ClipboardTextIcon aria-hidden />
           Copy as plain text
         </DropdownMenuItem>
       </DocumentDetailActions>

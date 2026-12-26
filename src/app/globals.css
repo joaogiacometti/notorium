@@ -231,6 +231,20 @@
 .halloween {
   color-scheme: dark;
   --noto-fur: #a06a98;
+  /* Both dark themes share one set of status colors, so a grade or a warning
+   * keeps its hue whatever the theme. Danger comes from each --destructive. */
+  --intent-success-border: oklch(0.75 0.14 155 / 35%);
+  --intent-success-bg: oklch(0.75 0.14 155 / 10%);
+  --intent-success-text: oklch(0.8 0.1 158);
+  --intent-success-fill: oklch(0.74 0.13 156);
+  --intent-warning-border: oklch(0.78 0.14 74 / 35%);
+  --intent-warning-bg: oklch(0.78 0.14 74 / 10%);
+  --intent-warning-text: oklch(0.82 0.11 80);
+  --intent-warning-fill: oklch(0.77 0.13 76);
+  --intent-info-border: oklch(0.7 0.15 280 / 30%);
+  --intent-info-bg: oklch(0.7 0.15 280 / 10%);
+  --intent-info-text: oklch(0.82 0.09 282);
+  --intent-info-fill: oklch(0.76 0.12 281);
 }
 
 .dark {
@@ -267,26 +281,6 @@
   --sidebar-accent-foreground: #e1d2ff;
   --sidebar-border: #403855;
   --sidebar-ring: #c3acff;
-  --intent-success-border: oklch(0.75 0.14 155 / 35%);
-  --intent-success-bg: oklch(0.75 0.14 155 / 10%);
-  --intent-success-text: oklch(0.8 0.1 158);
-  --intent-success-fill: oklch(0.74 0.13 156);
-  --intent-warning-border: oklch(0.78 0.14 74 / 35%);
-  --intent-warning-bg: oklch(0.78 0.14 74 / 10%);
-  --intent-warning-text: oklch(0.82 0.11 80);
-  --intent-warning-fill: oklch(0.77 0.13 76);
-  --intent-danger-border: color-mix(
-    in oklab,
-    var(--destructive) 35%,
-    transparent
-  );
-  --intent-danger-bg: color-mix(in oklab, var(--destructive) 10%, transparent);
-  --intent-danger-text: var(--destructive);
-  --intent-danger-fill: var(--destructive);
-  --intent-info-border: oklch(0.7 0.15 280 / 30%);
-  --intent-info-bg: oklch(0.7 0.15 280 / 10%);
-  --intent-info-text: oklch(0.82 0.09 282);
-  --intent-info-fill: oklch(0.76 0.12 281);
 }
 
 .halloween {
@@ -323,26 +317,6 @@
   --sidebar-accent-foreground: oklch(0.95 0.02 85);
   --sidebar-border: oklch(0.32 0.04 315);
   --sidebar-ring: oklch(0.72 0.19 48);
-  --intent-success-border: oklch(0.77 0.1 92 / 35%);
-  --intent-success-bg: oklch(0.77 0.1 92 / 12%);
-  --intent-success-text: oklch(0.9 0.06 95);
-  --intent-success-fill: oklch(0.82 0.09 93);
-  --intent-warning-border: oklch(0.69 0.18 34 / 35%);
-  --intent-warning-bg: oklch(0.69 0.18 34 / 12%);
-  --intent-warning-text: oklch(0.82 0.14 46);
-  --intent-warning-fill: oklch(0.74 0.17 38);
-  --intent-danger-border: color-mix(
-    in oklab,
-    var(--destructive) 35%,
-    transparent
-  );
-  --intent-danger-bg: color-mix(in oklab, var(--destructive) 12%, transparent);
-  --intent-danger-text: oklch(0.83 0.12 42);
-  --intent-danger-fill: var(--destructive);
-  --intent-info-border: oklch(0.61 0.14 296 / 30%);
-  --intent-info-bg: oklch(0.61 0.14 296 / 12%);
-  --intent-info-text: oklch(0.82 0.08 298);
-  --intent-info-fill: oklch(0.73 0.12 296);
 }
 
 /* Grading exit (see flashcard-review-session.tsx). The stamp and pressed button
@@ -1165,11 +1139,6 @@ html[data-quiz-step]::view-transition-group(quiz-question) {
 [data-search-highlight="true"] {
   background-color: var(--intent-warning-bg);
   color: var(--intent-warning-text);
-}
-
-.halloween [data-search-highlight="true"] {
-  background-color: color-mix(in oklab, var(--primary) 16%, transparent);
-  color: color-mix(in oklab, var(--primary) 86%, var(--foreground));
 }
 
 [data-slot="command-item"][data-selected="true"]

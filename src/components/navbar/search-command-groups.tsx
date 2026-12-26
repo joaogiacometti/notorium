@@ -49,7 +49,7 @@ function SearchCommandItem({
       onSelect={() => onRun(command.action)}
       className="gap-2"
     >
-      <Icon className="size-4! text-muted-foreground" />
+      <Icon aria-hidden />
       <span>{command.label}</span>
     </CommandItem>
   );

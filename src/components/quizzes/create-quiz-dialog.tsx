@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { startQuizGeneration } from "@/components/quizzes/quiz-generation-store";
 import {
@@ -23,6 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import type { FolderOption } from "@/features/folders/types";
 import {
   DEFAULT_QUIZ_FORMAT,
@@ -125,10 +125,7 @@ export function CreateQuizDialog({
     if (!sources.data) {
       return (
         <div role="status" className="flex justify-center py-8">
-          <Loader2
-            aria-hidden="true"
-            className="size-5 motion-safe:animate-spin text-muted-foreground"
-          />
+          <Spinner className="size-5 text-muted-foreground" />
           <span className="sr-only">Loading material</span>
         </div>
       );

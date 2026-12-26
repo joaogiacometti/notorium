@@ -1,7 +1,8 @@
 "use client";
 
-import { FastForward, type LucideIcon, SquarePen } from "lucide-react";
+import { FastForwardIcon, NotePencilIcon } from "@phosphor-icons/react/ssr";
 import { useLayoutEffect, useRef } from "react";
+import type { IconComponent } from "@/components/shared/icon-component";
 import {
   Command,
   CommandItem,
@@ -15,7 +16,7 @@ interface AssistantCommand {
   name: AssistantCommandName;
   label: string;
   description: string;
-  icon: LucideIcon;
+  icon: IconComponent;
 }
 
 const ASSISTANT_COMMANDS: readonly AssistantCommand[] = [
@@ -23,13 +24,13 @@ const ASSISTANT_COMMANDS: readonly AssistantCommand[] = [
     name: "/new",
     label: "New chat",
     description: "Clear this conversation",
-    icon: SquarePen,
+    icon: NotePencilIcon,
   },
   {
     name: "/bypass",
     label: "Skip learning support",
     description: "Just do what I ask until a new chat",
-    icon: FastForward,
+    icon: FastForwardIcon,
   },
 ];
 
@@ -111,7 +112,7 @@ export function AssistantCommandMenu({
             onMouseDown={(event) => event.preventDefault()}
             className="gap-2"
           >
-            <Icon className="size-4 text-muted-foreground" />
+            <Icon aria-hidden className="size-4.5 text-muted-foreground" />
             <span className="min-w-0 flex-1">
               <span className="block">{label}</span>
               <span className="block text-xs text-muted-foreground">

@@ -1,7 +1,13 @@
 "use client";
 
+import {
+  DotsThreeVerticalIcon,
+  FolderPlusIcon,
+  ListBulletsIcon,
+  TrashIcon,
+  UploadSimpleIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
-import { FileUp, FolderPlus, MoreVertical, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
 import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
@@ -69,7 +75,7 @@ export function FolderActionsMenu({
           className={`${ROW_ACTION_TRIGGER_CLASS} size-7 shrink-0 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground`}
           aria-label={`Actions for ${node.name}`}
         >
-          <MoreVertical className="size-4" />
+          <DotsThreeVerticalIcon aria-hidden weight="bold" className="size-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -89,17 +95,17 @@ export function FolderActionsMenu({
         <DropdownMenuItem
           onClick={() => openDialog(() => onCreateFlashcard(node.id))}
         >
-          <CONCEPT_ICONS.flashcards className="size-4" />
+          <CONCEPT_ICONS.flashcards aria-hidden />
           Create flashcard
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => openDialog(() => onCreateNote(node.id))}
         >
-          <DOCUMENT_KIND_ICONS.note className="size-4" />
+          <DOCUMENT_KIND_ICONS.note aria-hidden />
           Create note
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => openDialog(() => onAddFile(node.id))}>
-          <FileUp className="size-4" />
+          <UploadSimpleIcon aria-hidden />
           Add file
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -110,26 +116,26 @@ export function FolderActionsMenu({
           }
           onClick={() => openDialog(() => onCreateQuiz(node.id))}
         >
-          <DOCUMENT_KIND_ICONS.quiz className="size-4" />
+          <DOCUMENT_KIND_ICONS.quiz aria-hidden />
           Create quiz
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => openDialog(() => onCreateMap(node.id))}
         >
-          <DOCUMENT_KIND_ICONS.map className="size-4" />
+          <DOCUMENT_KIND_ICONS.map aria-hidden />
           Create concept map
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => openDialog(() => onCreateChild(node.id))}
         >
-          <FolderPlus className="size-4" />
+          <FolderPlusIcon aria-hidden />
           Create subfolder
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href={getFlashcardsHref({ folderId: node.id })}>
-            <CONCEPT_ICONS.flashcards className="size-4" />
+            <ListBulletsIcon aria-hidden />
             Manage flashcards
           </Link>
         </DropdownMenuItem>
@@ -140,7 +146,7 @@ export function FolderActionsMenu({
             openDialog(() => onEdit({ id: node.id, name: node.name }))
           }
         >
-          <CONCEPT_ICONS.edit className="size-4" />
+          <CONCEPT_ICONS.edit aria-hidden />
           Rename
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -149,7 +155,7 @@ export function FolderActionsMenu({
             openDialog(() => onDelete({ id: node.id, name: node.path }))
           }
         >
-          <Trash2 className="size-4" />
+          <TrashIcon aria-hidden />
           Delete
         </DropdownMenuItem>
       </DropdownMenuContent>

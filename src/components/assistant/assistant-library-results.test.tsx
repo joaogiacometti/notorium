@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AssistantLibraryResults } from "@/components/assistant/assistant-library-results";
+import { DocumentIcon } from "@/components/documents/document-kind-icons";
 import type { LibraryHit } from "@/features/assistant/library-search-contract";
 import type { AssistantLibrarySearchPart } from "@/features/assistant/types";
 
@@ -84,6 +85,15 @@ describe("AssistantLibraryResults", () => {
 
     act(() => links[1]?.click());
     expect(onOpenHit).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a found note with the icon it has everywhere else", () => {
+    render(finishedSearch([noteHit]));
+    const hitIcon = container.querySelector("a svg")?.innerHTML;
+
+    act(() => root.render(<DocumentIcon document={{ kind: "note" }} />));
+
+    expect(hitIcon).toBe(container.querySelector("svg")?.innerHTML);
   });
 
   it("shows progress while the search runs", () => {

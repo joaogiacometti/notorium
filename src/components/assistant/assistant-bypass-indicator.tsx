@@ -1,6 +1,6 @@
 "use client";
 
-import { FastForward } from "lucide-react";
+import { FastForwardIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -18,7 +18,7 @@ export function AssistantBypassIndicator({
       role="status"
       className="flex items-center gap-2 border-b bg-primary/10 px-4 py-1.5 text-xs"
     >
-      <FastForward className="size-4 shrink-0 text-primary" />
+      <FastForwardIcon aria-hidden className="size-4.5 shrink-0 text-primary" />
       <p className="min-w-0 flex-1 truncate font-medium">
         Learning support off
       </p>

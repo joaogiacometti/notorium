@@ -1,6 +1,11 @@
-import { AlertCircle, Check, Loader2, RotateCw } from "lucide-react";
+import {
+  ArrowClockwiseIcon,
+  CheckIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Tooltip,
   TooltipContent,
@@ -36,12 +41,7 @@ export function DocumentAutosaveFeedback({
     return (
       <AutosaveStatusIcon
         label="Saving changes"
-        icon={
-          <Loader2
-            aria-hidden="true"
-            className="size-4 text-muted-foreground motion-safe:animate-spin"
-          />
-        }
+        icon={<Spinner className="text-muted-foreground" />}
       />
     );
   }
@@ -51,9 +51,9 @@ export function DocumentAutosaveFeedback({
       <AutosaveStatusIcon
         label="Not saved"
         icon={
-          <AlertCircle
+          <WarningCircleIcon
             aria-hidden="true"
-            className={cn("size-4", getStatusToneClasses("warning").text)}
+            className={cn("size-4.5", getStatusToneClasses("warning").text)}
           />
         }
       />
@@ -64,7 +64,7 @@ export function DocumentAutosaveFeedback({
       <div role="status">
         {/* h-9 matches the size-9 top-bar actions beside it. */}
         <Button type="button" variant="outline" className="h-9" onClick={retry}>
-          <RotateCw aria-hidden="true" className="size-3.5" />
+          <ArrowClockwiseIcon aria-hidden />
           Retry
         </Button>
       </div>
@@ -75,7 +75,8 @@ export function DocumentAutosaveFeedback({
       <AutosaveStatusIcon
         label="Saved"
         icon={
-          <Check
+          <CheckIcon
+            weight="bold"
             aria-hidden="true"
             className="size-4 text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150"
           />

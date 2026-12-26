@@ -1,6 +1,6 @@
 "use client";
 
-import { Keyboard } from "lucide-react";
+import { KeyboardIcon } from "@phosphor-icons/react/ssr";
 import { type KeyboardEvent, useState } from "react";
 import {
   Field,
@@ -56,7 +56,7 @@ export function PasswordField({
       {helperText ? <FieldDescription>{helperText}</FieldDescription> : null}
       {capsLockActive ? (
         <FieldDescription className="flex items-center gap-1.5">
-          <Keyboard className="size-3.5" />
+          <KeyboardIcon aria-hidden className="size-4.5" />
           Caps Lock is on.
         </FieldDescription>
       ) : null}

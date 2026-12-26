@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Undo2 } from "lucide-react";
+import { ArrowUUpLeftIcon } from "@phosphor-icons/react/ssr";
 import type { ComponentProps } from "react";
 import {
   gradeIcons,
@@ -9,6 +9,7 @@ import {
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { Noto } from "@/components/shared/noto";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   gradeLabels,
   type ReviewGrade,
@@ -57,7 +58,7 @@ export function ReviewSessionEnd({
           disabled={exiting}
           onClick={onUndoReview}
         >
-          <Undo2 aria-hidden className="size-4" />
+          <ArrowUUpLeftIcon aria-hidden />
           Undo last review
         </Button>
       ) : null}
@@ -66,10 +67,7 @@ export function ReviewSessionEnd({
           role="status"
           className="flex flex-1 flex-col items-center justify-center gap-8 px-6 text-center"
         >
-          <Loader2
-            aria-hidden="true"
-            className="size-6 text-muted-foreground motion-safe:animate-spin"
-          />
+          <Spinner className="size-6 text-muted-foreground" />
           <span className="sr-only">Loading more cards</span>
           <ExitReviewButton
             variant="outline"
@@ -173,8 +171,9 @@ function GradeTally({
           >
             <Icon
               aria-hidden
+              weight="bold"
               className={cn(
-                "size-4",
+                "size-4.5",
                 getStatusToneClasses(gradeTones[grade]).text,
               )}
             />

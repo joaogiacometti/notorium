@@ -1,6 +1,6 @@
 "use client";
 
-import { XIcon } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react/ssr";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type * as React from "react";
 import { useRef } from "react";
@@ -49,7 +49,7 @@ function DialogCloseButton({
         aria-label={label}
         className={cn("text-muted-foreground", className)}
       >
-        <XIcon />
+        <XIcon aria-hidden weight="bold" className="size-4" />
       </Button>
     </DialogPrimitive.Close>
   );

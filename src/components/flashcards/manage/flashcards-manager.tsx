@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock } from "lucide-react";
+import { LockIcon } from "@phosphor-icons/react/ssr";
 import { useMemo, useState } from "react";
 import { DeleteFlashcardDialog } from "@/components/flashcards/dialogs/delete-flashcard-dialog";
 import { LazyCreateFlashcardDialog as CreateFlashcardDialog } from "@/components/flashcards/dialogs/lazy-create-flashcard-dialog";
@@ -250,7 +250,10 @@ export function FlashcardsManager({
         <div
           className={`flex items-center gap-3 rounded-lg border px-4 py-2.5 text-sm ${warningTone.border} ${warningTone.bg}`}
         >
-          <Lock className={`size-4 shrink-0 ${warningTone.text}`} />
+          <LockIcon
+            aria-hidden
+            className={`size-4.5 shrink-0 ${warningTone.text}`}
+          />
           <p className={warningTone.text}>
             {`You've reached the limit of ${LIMITS.maxFlashcardsPerFolder} flashcards per folder. Please delete existing ones to create more.`}
           </p>

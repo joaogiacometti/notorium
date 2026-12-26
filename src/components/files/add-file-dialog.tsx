@@ -1,8 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { UploadSimpleIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
-import { FileText, FileUp } from "lucide-react";
 import {
   type ChangeEvent,
   type DragEvent,
@@ -12,6 +12,7 @@ import {
 } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { DocumentIcon } from "@/components/documents/document-kind-icons";
 import {
   getDroppedFiles,
   hasDraggedFiles,
@@ -341,12 +342,15 @@ function FileDropZone({
       >
         {isDragActive ? (
           <>
-            <FileUp className="size-4 text-primary" aria-hidden />
+            <UploadSimpleIcon className="size-4.5 text-primary" aria-hidden />
             <span className="font-medium">Drop file to select</span>
           </>
         ) : file ? (
           <>
-            <FileText className="size-4 text-muted-foreground" aria-hidden />
+            <DocumentIcon
+              document={{ kind: "file", type: detectFileFormat(file)?.type }}
+              className="size-4.5 text-muted-foreground"
+            />
             <span className="max-w-full truncate font-medium text-foreground">
               {file.name}
             </span>
@@ -356,7 +360,10 @@ function FileDropZone({
           </>
         ) : (
           <>
-            <FileUp className="size-4 text-muted-foreground" aria-hidden />
+            <UploadSimpleIcon
+              className="size-4.5 text-muted-foreground"
+              aria-hidden
+            />
             <span className="font-medium text-foreground">
               Drop a PDF or EPUB here, or browse
             </span>

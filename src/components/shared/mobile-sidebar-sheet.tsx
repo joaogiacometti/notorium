@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeft } from "lucide-react";
+import { SidebarSimpleIcon } from "@phosphor-icons/react/ssr";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -70,7 +70,7 @@ export function MobileMenuButton() {
       aria-label="Open menu"
       className="-ml-2 lg:hidden"
     >
-      <PanelLeft className="size-4" />
+      <SidebarSimpleIcon aria-hidden />
     </Button>
   );
 }

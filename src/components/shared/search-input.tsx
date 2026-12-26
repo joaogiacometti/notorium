@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { type ComponentProps, useRef } from "react";
 import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +29,10 @@ export function SearchInput({
 
   return (
     <div className={cn("relative min-w-0", className)}>
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      <MagnifyingGlassIcon
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-muted-foreground"
+      />
       <Input
         ref={inputRef}
         value={value}

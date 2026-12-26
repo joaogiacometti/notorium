@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { SignOutIcon } from "@phosphor-icons/react/ssr";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { logoutAction } from "@/app/actions/auth";
@@ -38,7 +38,7 @@ export function LogoutButton() {
         data-testid="account-menu-logout"
         className="flex w-full items-center gap-2 text-left"
       >
-        <LogOut className="size-4" />
+        <SignOutIcon aria-hidden />
         Log out
       </button>
     </DropdownMenuItem>

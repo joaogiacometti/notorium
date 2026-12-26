@@ -1,6 +1,6 @@
 "use client";
 
-import { MoreVertical } from "lucide-react";
+import { DotsThreeVerticalIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -110,7 +110,11 @@ function getColumns(
                   aria-label="Open user actions"
                   disabled={disabled}
                 >
-                  <MoreVertical className="size-3.5" />
+                  <DotsThreeVerticalIcon
+                    aria-hidden
+                    weight="bold"
+                    className="size-4"
+                  />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">

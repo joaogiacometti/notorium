@@ -160,7 +160,7 @@ function SettingsSidebar({
                   sidebarRowTone(active),
                 )}
               >
-                <Icon className="size-4 shrink-0" />
+                <Icon aria-hidden className="size-4.5 shrink-0" />
                 {section.label}
               </button>
             );

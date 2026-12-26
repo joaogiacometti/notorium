@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Folder, Loader2 } from "lucide-react";
+import { CheckIcon, FolderIcon } from "@phosphor-icons/react/ssr";
 import { useEffect, useRef, useState } from "react";
 import {
   ClearFilterButton,
@@ -20,6 +20,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { PickerChevron, pickerTriggerClass } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 import {
   folderPathMatchesQuery,
   formatFolderPath,
@@ -109,7 +110,10 @@ export function FolderScopeFilter({
               showClear && clearableTriggerClass,
             )}
           >
-            <Folder className="size-3.5 shrink-0 text-muted-foreground" />
+            <FolderIcon
+              aria-hidden
+              className="size-4.5 shrink-0 text-muted-foreground"
+            />
             <span
               className="min-w-0 flex-1 truncate text-left"
               title={selectedPath}
@@ -117,7 +121,7 @@ export function FolderScopeFilter({
               {selectedLabel}
             </span>
             {isPendingVisible ? (
-              <Loader2 className="size-3.5 shrink-0 motion-safe:animate-spin text-muted-foreground" />
+              <Spinner className="size-4 text-muted-foreground" />
             ) : (
               <PickerChevron />
             )}
@@ -181,7 +185,9 @@ function ScopeCommandItem({
       onSelect={() => onSelect(value)}
       className="gap-2"
     >
-      <Check
+      <CheckIcon
+        aria-hidden
+        weight="bold"
         className={cn(
           "size-4 shrink-0",
           selected ? "opacity-100" : "opacity-0",

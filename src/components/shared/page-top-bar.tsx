@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AssistantLauncherButton } from "@/components/assistant/assistant-launcher-button";
@@ -82,9 +82,11 @@ export function PageTopBar({ breadcrumb, actions }: Readonly<PageTopBarProps>) {
             />
           ) : null}
           {breadcrumb.parent && breadcrumb.current ? (
-            <ChevronRight
+            <CaretRightIcon
+              aria-hidden
+              weight="bold"
               className={cn(
-                "size-3.5 shrink-0 text-muted-foreground/50",
+                "size-4 shrink-0 text-muted-foreground/50",
                 hideParentOnMobile && "hidden sm:block",
               )}
             />
@@ -154,7 +156,7 @@ function ParentCrumb({
   const Icon = item.icon ? breadcrumbIconMap[item.icon] : null;
   const content = (
     <>
-      {Icon ? <Icon className="size-4 shrink-0" /> : null}
+      {Icon ? <Icon aria-hidden className="size-4.5 shrink-0" /> : null}
       <span
         className={cn("truncate", compactOnMobile && "sr-only sm:not-sr-only")}
       >

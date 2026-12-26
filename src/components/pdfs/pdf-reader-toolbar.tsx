@@ -1,6 +1,11 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Minus, Plus } from "lucide-react";
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  MinusIcon,
+  PlusIcon,
+} from "@phosphor-icons/react/ssr";
 import { type FormEvent, useState } from "react";
 import {
   PDF_ZOOM_MAX,
@@ -88,7 +93,7 @@ export function PdfReaderToolbar({
           disabled={currentPage <= 1}
           onClick={() => onPageJump(currentPage - 1)}
         >
-          <ChevronUp className="size-4" />
+          <CaretUpIcon aria-hidden weight="bold" className="size-4" />
         </Button>
         <PageJumpField
           key={currentPage}
@@ -105,7 +110,7 @@ export function PdfReaderToolbar({
           disabled={currentPage >= pageCount}
           onClick={() => onPageJump(currentPage + 1)}
         >
-          <ChevronDown className="size-4" />
+          <CaretDownIcon aria-hidden weight="bold" className="size-4" />
         </Button>
       </div>
       <div className="flex items-center gap-1">
@@ -120,7 +125,7 @@ export function PdfReaderToolbar({
             onZoomChange({ kind: "ratio", ratio: stepPdfZoom(zoomRatio, -1) })
           }
         >
-          <Minus className="size-4" />
+          <MinusIcon aria-hidden weight="bold" className="size-4" />
         </Button>
         <ZoomPresetMenu
           zoom={zoom}
@@ -138,7 +143,7 @@ export function PdfReaderToolbar({
             onZoomChange({ kind: "ratio", ratio: stepPdfZoom(zoomRatio, 1) })
           }
         >
-          <Plus className="size-4" />
+          <PlusIcon aria-hidden weight="bold" className="size-4" />
         </Button>
         <PdfViewSettings
           zoom={zoom}

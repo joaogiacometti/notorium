@@ -1,7 +1,7 @@
 "use client";
 
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink } from "lucide-react";
 import { type FieldPath, type UseFormReturn, useWatch } from "react-hook-form";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { Button } from "@/components/ui/button";
@@ -100,7 +100,7 @@ export function SimilarFlashcardsHint({
           size={size}
           className="text-muted-foreground hover:text-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
         >
-          <CONCEPT_ICONS.flashcards className="size-4" aria-hidden="true" />
+          <CONCEPT_ICONS.flashcards aria-hidden />
           {count}
         </Button>
       </PopoverTrigger>
@@ -132,8 +132,8 @@ export function SimilarFlashcardsHint({
                 <span className="max-w-[40%] shrink-0 truncate text-muted-foreground">
                   {formatFolderPath(card.folderPath)}
                 </span>
-                <ExternalLink
-                  className="size-3 shrink-0 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100"
+                <ArrowSquareOutIcon
+                  className="size-4 shrink-0 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100"
                   aria-hidden="true"
                 />
               </a>

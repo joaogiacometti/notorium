@@ -84,7 +84,9 @@ export function PageTopBarTitle({
 
   const labelContent = (
     <>
-      {Icon ? <Icon className="size-4 shrink-0 text-primary" /> : null}
+      {Icon ? (
+        <Icon aria-hidden className="size-4.5 shrink-0 text-primary" />
+      ) : null}
       <span ref={setTextEl} className="truncate">
         {label}
       </span>
@@ -133,7 +135,9 @@ export function PageTopBarTitle({
         >
           {parentLabel ? (
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              {ParentIcon ? <ParentIcon className="size-3.5 shrink-0" /> : null}
+              {ParentIcon ? (
+                <ParentIcon aria-hidden className="size-4 shrink-0" />
+              ) : null}
               <span className="wrap-break-word">{parentLabel}</span>
             </p>
           ) : null}

@@ -1,12 +1,12 @@
 "use client";
 
+import { ImageBrokenIcon } from "@phosphor-icons/react/ssr";
 import Image from "@tiptap/extension-image";
 import {
   NodeViewWrapper,
   type ReactNodeViewProps,
   ReactNodeViewRenderer,
 } from "@tiptap/react";
-import { ImageOff } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -93,7 +93,7 @@ function StatusImageAttempt({
           role="status"
           className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-md border border-border bg-muted/30 px-4 text-center text-sm text-muted-foreground"
         >
-          <ImageOff aria-hidden="true" className="size-5" />
+          <ImageBrokenIcon aria-hidden="true" className="size-5" />
           <span>Couldn't load this image.</span>
           {/* Without a source there is nothing to request again. */}
           {src ? (

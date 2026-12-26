@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import {
   createContext,
   type ReactNode,
@@ -302,7 +302,9 @@ function ContentsRow<Target>({
             aria-controls={sectionsId}
             onClick={() => setExpanded((open) => !open)}
           >
-            <ChevronRight
+            <CaretRightIcon
+              aria-hidden
+              weight="bold"
               className={cn(
                 "size-4 transition-transform",
                 expanded && "rotate-90",

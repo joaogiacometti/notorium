@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 import { SettingsRow } from "@/components/account/settings-section";
 import {
   ThemeScenePreview,
@@ -44,10 +44,11 @@ export function AppearanceCard() {
                 )}
               />
               <span className="mt-2 flex items-center gap-1.5 text-sm font-medium">
-                <Check
+                <CheckIcon
+                  weight="bold"
                   aria-hidden
                   className={cn(
-                    "size-3.5 shrink-0 text-primary",
+                    "size-4 shrink-0 text-primary",
                     isSelected ? "opacity-100" : "opacity-0",
                   )}
                 />

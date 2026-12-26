@@ -1,6 +1,6 @@
 "use client";
 
-import { MoreVertical } from "lucide-react";
+import { DotsThreeVerticalIcon } from "@phosphor-icons/react/ssr";
 import { FlashcardActionMenuItems } from "@/components/flashcards/shared/flashcard-action-menu-items";
 import { ROW_ACTION_TRIGGER_CLASS } from "@/components/shared/row-action-visibility";
 import { Button } from "@/components/ui/button";
@@ -42,7 +42,7 @@ export function FlashcardsTableRowActions({
           className={`${ROW_ACTION_TRIGGER_CLASS} size-7 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground${hasSelection ? " invisible pointer-events-none" : ""}`}
           aria-label="Open flashcard actions"
         >
-          <MoreVertical className="size-3.5" />
+          <DotsThreeVerticalIcon aria-hidden weight="bold" className="size-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

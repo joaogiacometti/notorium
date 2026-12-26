@@ -1,6 +1,6 @@
 "use client";
 
-import { Volume2 } from "lucide-react";
+import { SpeakerHighIcon } from "@phosphor-icons/react/ssr";
 import type { FrontSpeech } from "@/components/flashcards/review/use-front-speech";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,7 +49,7 @@ export function SpeakFrontButton({
               disabled={!ready}
               onClick={ready ? speech.speak : undefined}
             >
-              <Volume2 className="size-4" />
+              <SpeakerHighIcon aria-hidden />
             </Button>
           </span>
         </TooltipTrigger>

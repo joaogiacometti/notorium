@@ -1,6 +1,6 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
+import type { IconComponent } from "@/components/shared/icon-component";
 import {
   Select,
   SelectContent,
@@ -12,7 +12,7 @@ import {
 export interface SelectOption<T extends string> {
   value: T;
   label: string;
-  icon?: LucideIcon;
+  icon?: IconComponent;
 }
 
 interface OptionSelectProps<T extends string> {
@@ -76,7 +76,7 @@ function OptionContent<T extends string>({
   const Icon = option.icon;
   return (
     <>
-      {Icon ? <Icon className="size-3.5" /> : null}
+      {Icon ? <Icon aria-hidden /> : null}
       {option.label}
     </>
   );

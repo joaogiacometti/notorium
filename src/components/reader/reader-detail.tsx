@@ -1,6 +1,6 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { DownloadSimpleIcon } from "@phosphor-icons/react/ssr";
 import { type ReactNode, useState } from "react";
 import { AssistantLauncherButton } from "@/components/assistant/assistant-launcher-button";
 import { AssistantSurfaceHost } from "@/components/assistant/assistant-surface-host";
@@ -101,7 +101,7 @@ export function ReaderDetail({
       <DocumentDetailActions kind="file" document={file}>
         <DropdownMenuItem asChild>
           <a href={fileUrl} download={file.fileName}>
-            <Download className="size-4" />
+            <DownloadSimpleIcon aria-hidden />
             Download
           </a>
         </DropdownMenuItem>

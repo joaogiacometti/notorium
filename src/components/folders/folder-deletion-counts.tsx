@@ -1,15 +1,16 @@
 "use client";
 
+import { FolderIcon } from "@phosphor-icons/react/ssr";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Folder, type LucideIcon } from "lucide-react";
 import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
+import type { IconComponent } from "@/components/shared/icon-component";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { FolderDeletionSummary } from "@/features/folders/types";
 
 const COUNT_ROWS = [
-  { key: "nestedFolderCount", label: "Nested folders", icon: Folder },
+  { key: "nestedFolderCount", label: "Nested folders", icon: FolderIcon },
   { key: "noteCount", label: "Notes", icon: DOCUMENT_KIND_ICONS.note },
   { key: "fileCount", label: "Files", icon: DOCUMENT_KIND_ICONS.file },
   { key: "quizCount", label: "Quizzes", icon: DOCUMENT_KIND_ICONS.quiz },
@@ -26,7 +27,7 @@ const COUNT_ROWS = [
 ] as const satisfies ReadonlyArray<{
   key: keyof FolderDeletionSummary;
   label: string;
-  icon: LucideIcon;
+  icon: IconComponent;
 }>;
 
 interface FolderDeletionCountsProps {
@@ -75,7 +76,7 @@ export function FolderDeletionCounts({
       >
         {["w-24", "w-16"].map((width) => (
           <div key={width} className="flex items-center gap-2 py-2">
-            <Skeleton className="size-4" />
+            <Skeleton className="size-4.5" />
             <div className="flex h-5 flex-1 items-center">
               <Skeleton className={`h-3.5 ${width}`} />
             </div>
@@ -97,7 +98,7 @@ export function FolderDeletionCounts({
     >
       {rows.map(({ key, label, icon: Icon }) => (
         <li key={key} className="flex items-center gap-2 py-2 text-sm">
-          <Icon className="size-4 text-muted-foreground" aria-hidden />
+          <Icon className="size-4.5 text-muted-foreground" aria-hidden />
           <span className="flex-1">{label}</span>
           <span className="font-medium tabular-nums">
             {counts[key].toLocaleString("en-US")}

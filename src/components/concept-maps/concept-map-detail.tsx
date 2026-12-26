@@ -1,7 +1,7 @@
 "use client";
 
+import { ClipboardTextIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
-import { Copy } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -93,7 +93,7 @@ export function ConceptMapDetail({
       />
       <DocumentDetailActions kind="map" document={{ id, folderId, title }}>
         <DropdownMenuItem onClick={() => void copyMap()}>
-          <Copy className="size-4" />
+          <ClipboardTextIcon aria-hidden />
           Copy as plain text
         </DropdownMenuItem>
       </DocumentDetailActions>

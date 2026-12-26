@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Clock } from "lucide-react";
+import { CheckIcon, ClockIcon } from "@phosphor-icons/react/ssr";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 interface StudyLaterMenuItemProps {
@@ -23,9 +23,11 @@ export function StudyLaterMenuItem({
       aria-checked={marked}
       onClick={onSelect}
     >
-      <Clock className="size-4" />
+      <ClockIcon aria-hidden />
       Study later
-      {marked ? <Check className="ml-auto size-4" /> : null}
+      {marked ? (
+        <CheckIcon aria-hidden weight="bold" className="ml-auto size-4" />
+      ) : null}
     </DropdownMenuItem>
   );
 }

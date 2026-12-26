@@ -1,6 +1,6 @@
 "use client";
 
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontalIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,7 +29,7 @@ export function ViewSettingsPanel({
           aria-label="View settings"
           title="View settings"
         >
-          <SlidersHorizontal className="size-4" />
+          <SlidersHorizontalIcon aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent

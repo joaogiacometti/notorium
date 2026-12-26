@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { type FormEvent, useState } from "react";
 import {
   type EpubJumpTarget,
@@ -82,7 +82,7 @@ export function EpubReaderToolbar({
           disabled={!canGoPrevious}
           onClick={onPrevious}
         >
-          <ChevronLeft className="size-4" />
+          <CaretLeftIcon aria-hidden weight="bold" className="size-4" />
         </Button>
         {position ? (
           <PositionField
@@ -102,7 +102,7 @@ export function EpubReaderToolbar({
           disabled={!canGoNext}
           onClick={onNext}
         >
-          <ChevronRight className="size-4" />
+          <CaretRightIcon aria-hidden weight="bold" className="size-4" />
         </Button>
         {chapter ? (
           <p

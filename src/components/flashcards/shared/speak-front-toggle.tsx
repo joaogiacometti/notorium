@@ -1,6 +1,6 @@
 "use client";
 
-import { Volume2, VolumeOff } from "lucide-react";
+import { SpeakerHighIcon, SpeakerXIcon } from "@phosphor-icons/react/ssr";
 import {
   Controller,
   type FieldPath,
@@ -34,7 +34,7 @@ export function SpeakFrontToggle<TValues extends FlashcardFormValues>({
       control={form.control}
       render={({ field }) => {
         const on = field.value === true;
-        const Icon = on ? Volume2 : VolumeOff;
+        const Icon = on ? SpeakerHighIcon : SpeakerXIcon;
         return (
           <TooltipProvider>
             <Tooltip>
@@ -53,7 +53,7 @@ export function SpeakFrontToggle<TValues extends FlashcardFormValues>({
                   aria-pressed={on}
                   onClick={() => field.onChange(!on)}
                 >
-                  <Icon className="size-4" />
+                  <Icon aria-hidden />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>{`${label}: ${on ? "on" : "off"}`}</TooltipContent>

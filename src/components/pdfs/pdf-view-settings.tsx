@@ -1,6 +1,6 @@
 "use client";
 
-import { Minus, Plus } from "lucide-react";
+import { MinusIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import { useId } from "react";
 import {
   PDF_FIT_AUTO,
@@ -96,7 +96,7 @@ export function PdfViewSettings({
                 })
               }
             >
-              <Minus className="size-4" />
+              <MinusIcon aria-hidden weight="bold" className="size-4" />
             </Button>
             <output className="min-w-12 text-center text-sm tabular-nums">
               {formatPdfZoom(zoomRatio)}
@@ -115,7 +115,7 @@ export function PdfViewSettings({
                 })
               }
             >
-              <Plus className="size-4" />
+              <PlusIcon aria-hidden weight="bold" className="size-4" />
             </Button>
           </div>
         </div>

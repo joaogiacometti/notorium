@@ -1,6 +1,6 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
+import type { IconComponent } from "@/components/shared/icon-component";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -13,7 +13,9 @@ import { useIsMac } from "@/lib/shortcuts/use-is-mac";
 import { cn } from "@/lib/utils";
 
 interface ToolbarButtonProps {
-  icon: LucideIcon;
+  icon: IconComponent;
+  /** Set for a thin mark (plus, close), which fades at regular weight. */
+  bold?: boolean;
   label: string;
   /** The registered shortcut its tooltip names. */
   shortcutId?: string;
@@ -28,10 +30,11 @@ interface ToolbarButtonProps {
  * An icon button in a drawing surface's floating toolbar, with its name and
  * shortcut in a tooltip.
  *
- * @example <ToolbarButton icon={Undo2} label="Undo" shortcutId="concept-map-undo" onClick={undo} />
+ * @example <ToolbarButton icon={ArrowUUpLeftIcon} label="Undo" shortcutId="concept-map-undo" onClick={undo} />
  */
 export function ToolbarButton({
   icon: Icon,
+  bold,
   label,
   shortcutId,
   pressed,
@@ -57,7 +60,11 @@ export function ToolbarButton({
           disabled={disabled}
           onClick={onClick}
         >
-          <Icon />
+          <Icon
+            aria-hidden
+            weight={bold ? "bold" : undefined}
+            className={bold ? "size-4" : undefined}
+          />
         </Button>
       </TooltipTrigger>
       <TooltipContent>

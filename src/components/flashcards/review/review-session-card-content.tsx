@@ -1,12 +1,17 @@
 "use client";
 
-import { Clock, Folder, Lightbulb } from "lucide-react";
+import {
+  ClockIcon,
+  FolderIcon,
+  LightbulbIcon,
+} from "@phosphor-icons/react/ssr";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
 import { buildReviewContext } from "@/components/assistant/study-context-content";
 import { useStudyContext } from "@/components/assistant/use-study-context";
 import { SpeakFrontButton } from "@/components/flashcards/review/speak-front-button";
 import type { FrontSpeech } from "@/components/flashcards/review/use-front-speech";
+import { CardMarkNote } from "@/components/flashcards/shared/card-mark-note";
 import {
   FlashcardFace,
   type FlashcardSide,
@@ -77,13 +82,15 @@ function ReviewSessionCardAttempt({
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3 empty:hidden sm:px-6 sm:py-4">
         {folderLabel ? (
           <div className="flex min-w-0 flex-1 basis-24 items-center gap-2 text-sm font-medium text-primary">
-            <Folder aria-hidden className="size-4 shrink-0" />
+            <FolderIcon aria-hidden className="size-4.5 shrink-0" />
             <p className="truncate" title={folderLabel}>
               {folderLabel}
             </p>
           </div>
         ) : null}
-        {card.studyLaterAt ? <StudyLaterLabel /> : null}
+        {card.studyLaterAt ? (
+          <CardMarkNote icon={ClockIcon} label="Study later" />
+        ) : null}
       </div>
       <div className="flex min-h-48 flex-auto flex-col sm:min-h-72">
         <CardFace
@@ -109,21 +116,12 @@ function ReviewSessionCardAttempt({
   );
 }
 
-function StudyLaterLabel() {
-  return (
-    <p className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-      <Clock className="size-3.5" />
-      Study later
-    </p>
-  );
-}
-
 // Recall prompted by a hint is weaker than unaided recall, so grading it Good
 // would schedule the card too far out. Advice only; the user still decides.
 function AssistedRecallNote() {
   return (
     <p className="flex items-center gap-2 px-4 py-3 sm:px-6 text-sm text-muted-foreground">
-      <Lightbulb className="size-4 shrink-0" />
+      <LightbulbIcon aria-hidden className="size-4.5 shrink-0" />
       You asked the assistant before revealing. If it helped you recall, grade
       Hard or Again.
     </p>

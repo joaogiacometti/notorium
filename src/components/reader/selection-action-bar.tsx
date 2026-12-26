@@ -1,7 +1,11 @@
 "use client";
 
+import {
+  ArrowClockwiseIcon,
+  LightbulbIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
-import { Lightbulb, RotateCcw, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
@@ -121,7 +125,7 @@ export function SelectionActionBar({
             aria-label="Explain selected text"
             className="data-[state=open]:bg-muted"
           >
-            <Lightbulb />
+            <LightbulbIcon aria-hidden />
             Explain
           </Button>
         </PopoverTrigger>
@@ -136,7 +140,7 @@ export function SelectionActionBar({
               onDismiss();
             }}
           >
-            <CONCEPT_ICONS.assistant />
+            <CONCEPT_ICONS.assistant aria-hidden />
             Ask
           </Button>
         ) : null}
@@ -166,7 +170,7 @@ export function SelectionActionBar({
               aria-label="Close explanation"
               onClick={onDismiss}
             >
-              <X />
+              <XIcon aria-hidden weight="bold" className="size-4" />
             </Button>
           </div>
           {tooLong ? (
@@ -216,7 +220,7 @@ function ExplanationResult({ selection }: { selection: ExplanationSelection }) {
           className="shrink-0"
           onClick={() => void query.refetch()}
         >
-          <RotateCcw />
+          <ArrowClockwiseIcon aria-hidden />
           Retry
         </Button>
       </div>

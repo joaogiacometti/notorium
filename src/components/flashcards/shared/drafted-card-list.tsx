@@ -89,7 +89,7 @@ export function DraftedCardList({
                       aria-label={`Edit card ${index + 1}`}
                       onClick={() => onEdit(index)}
                     >
-                      <CONCEPT_ICONS.edit className="size-3.5" />
+                      <CONCEPT_ICONS.edit aria-hidden />
                       Edit
                     </Button>
                   }

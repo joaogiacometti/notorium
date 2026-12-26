@@ -1,11 +1,12 @@
 "use client";
 
-import { Loader2, X } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 import { AssistantLauncherButton } from "@/components/assistant/assistant-launcher-button";
 import { ReviewSessionFrame } from "@/components/flashcards/review/review-session-frame";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 interface ReviewSessionShellProps {
   progress: number;
@@ -47,7 +48,7 @@ export function ReviewSessionShell({
       headerStart={
         <>
           <h1 className="sr-only items-center gap-2 font-bold sm:not-sr-only sm:mr-3 sm:flex">
-            <CONCEPT_ICONS.review className="size-5 text-primary" />
+            <CONCEPT_ICONS.review aria-hidden className="size-5 text-primary" />
             Review
           </h1>
           <span className="truncate rounded-md bg-secondary px-2.5 py-1 text-sm font-semibold text-secondary-foreground tabular-nums">
@@ -69,12 +70,9 @@ export function ReviewSessionShell({
             onClick={onExit}
           >
             {exiting ? (
-              <Loader2
-                aria-hidden="true"
-                className="size-4 motion-safe:animate-spin"
-              />
+              <Spinner className="size-4" />
             ) : (
-              <X className="size-4" />
+              <XIcon aria-hidden weight="bold" className="size-4" />
             )}
           </Button>
         </>

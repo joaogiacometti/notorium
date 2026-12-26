@@ -61,6 +61,7 @@ export function ReviewGradeButtons({
                 >
                   <Icon
                     aria-hidden
+                    weight="bold"
                     className={cn("size-5", getStatusToneClasses(tone).text)}
                   />
                   {gradeLabels[grade]}
@@ -111,7 +112,7 @@ export function ReviewGradeStamps() {
         className="review-grade-stamp pointer-events-none absolute inset-0 z-raised items-center justify-center"
       >
         <span className="flex -rotate-6 items-center gap-2 rounded-lg border-2 border-current bg-card px-5 py-2.5 text-2xl font-extrabold tracking-wide uppercase">
-          <Icon aria-hidden className="size-7" />
+          <Icon aria-hidden weight="bold" className="size-7" />
           {gradeLabels[grade]}
         </span>
       </span>

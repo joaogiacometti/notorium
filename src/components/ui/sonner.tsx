@@ -1,14 +1,14 @@
 "use client";
 
 import {
-  CircleCheckIcon,
+  CheckCircleIcon,
   InfoIcon,
-  Loader2Icon,
-  OctagonXIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  WarningIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTheme } from "next-themes";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { Spinner } from "@/components/ui/spinner";
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();
@@ -23,12 +23,13 @@ const Toaster = ({ ...props }: ToasterProps) => {
       // its bottom edge through --toast-inset-bottom (see globals.css).
       offset={{ bottom: "calc(24px + var(--toast-inset-bottom, 0px))" }}
       mobileOffset={{ bottom: "calc(16px + var(--toast-inset-bottom, 0px))" }}
+      // Sonner gives each icon a 16px box.
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 motion-safe:animate-spin" />,
+        success: <CheckCircleIcon aria-hidden className="size-4" />,
+        info: <InfoIcon aria-hidden className="size-4" />,
+        warning: <WarningIcon aria-hidden className="size-4" />,
+        error: <XCircleIcon aria-hidden className="size-4" />,
+        loading: <Spinner className="size-4" />,
       }}
       style={
         {

@@ -1,17 +1,17 @@
 import {
-  FileUp,
-  FolderPlus,
-  Ghost,
-  Keyboard,
-  LaptopMinimal,
-  type LucideIcon,
-  Moon,
-  Sun,
-  UserCog,
-} from "lucide-react";
+  FolderPlusIcon,
+  GearSixIcon,
+  GhostIcon,
+  KeyboardIcon,
+  LaptopIcon,
+  MoonIcon,
+  SunIcon,
+  UploadSimpleIcon,
+} from "@phosphor-icons/react/ssr";
 import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
 import { sidebarSections } from "@/components/navbar/sidebar-sections";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
+import type { IconComponent } from "@/components/shared/icon-component";
 import { foldSearchText } from "@/lib/search/fold";
 import type { AppTheme } from "@/lib/theme";
 
@@ -39,7 +39,7 @@ export interface SearchCommand {
   group: SearchCommandGroup;
   /** Words besides the label that find the command. */
   keywords: string[];
-  icon: LucideIcon;
+  icon: IconComponent;
   action: SearchCommandAction;
 }
 
@@ -62,7 +62,7 @@ export const searchCommands: SearchCommand[] = [
     label: "Create folder",
     group: "Create",
     keywords: ["new", "add", "directory", "organize"],
-    icon: FolderPlus,
+    icon: FolderPlusIcon,
     action: { kind: "create", dialog: "folder" },
   },
   {
@@ -95,7 +95,7 @@ export const searchCommands: SearchCommand[] = [
       "book",
       "document",
     ],
-    icon: FileUp,
+    icon: UploadSimpleIcon,
     action: { kind: "create", dialog: "file" },
   },
   {
@@ -136,7 +136,7 @@ export const searchCommands: SearchCommand[] = [
     label: "Open settings",
     group: "Settings",
     keywords: ["account", "profile", "preferences"],
-    icon: UserCog,
+    icon: GearSixIcon,
     action: { kind: "open-settings" },
   },
   {
@@ -144,7 +144,7 @@ export const searchCommands: SearchCommand[] = [
     label: "Theme: Light",
     group: "Settings",
     keywords: ["appearance", "bright"],
-    icon: Sun,
+    icon: SunIcon,
     action: { kind: "theme", theme: "light" },
   },
   {
@@ -152,7 +152,7 @@ export const searchCommands: SearchCommand[] = [
     label: "Theme: Dark",
     group: "Settings",
     keywords: ["appearance", "night"],
-    icon: Moon,
+    icon: MoonIcon,
     action: { kind: "theme", theme: "dark" },
   },
   {
@@ -160,7 +160,7 @@ export const searchCommands: SearchCommand[] = [
     label: "Theme: Halloween",
     group: "Settings",
     keywords: ["appearance", "spooky", "pumpkin", "dark"],
-    icon: Ghost,
+    icon: GhostIcon,
     action: { kind: "theme", theme: "halloween" },
   },
   {
@@ -168,7 +168,7 @@ export const searchCommands: SearchCommand[] = [
     label: "Theme: System",
     group: "Settings",
     keywords: ["appearance", "auto"],
-    icon: LaptopMinimal,
+    icon: LaptopIcon,
     action: { kind: "theme", theme: "system" },
   },
   {
@@ -176,7 +176,7 @@ export const searchCommands: SearchCommand[] = [
     label: "Show keyboard shortcuts",
     group: "Settings",
     keywords: ["help", "keys"],
-    icon: Keyboard,
+    icon: KeyboardIcon,
     action: { kind: "shortcuts-help" },
   },
 ];

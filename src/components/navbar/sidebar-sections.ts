@@ -1,11 +1,12 @@
-import { House, type LucideIcon } from "lucide-react";
+import { HouseIcon } from "@phosphor-icons/react/ssr";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
+import type { IconComponent } from "@/components/shared/icon-component";
 import { getReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
 
 interface SidebarSection {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: IconComponent;
   /** Current only on `href` itself, not on the pages under it. */
   exact: boolean;
   /** Shows the count of due cards. */
@@ -23,7 +24,7 @@ export const sidebarSections: SidebarSection[] = [
   {
     href: "/home",
     label: "Home",
-    icon: House,
+    icon: HouseIcon,
     exact: true,
     review: false,
     keywords: ["dashboard"],

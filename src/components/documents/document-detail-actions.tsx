@@ -1,7 +1,7 @@
 "use client";
 
+import { DotsThreeVerticalIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
-import { MoreVertical, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useRef, useState, useTransition } from "react";
 import { DeleteDocumentDialog } from "@/components/documents/delete-document-dialog";
@@ -133,7 +133,7 @@ function ActionsMenu({
           className="size-9 shrink-0"
           aria-label={`Open ${kindLabel} actions`}
         >
-          <MoreVertical className="size-4" />
+          <DotsThreeVerticalIcon aria-hidden weight="bold" className="size-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -148,7 +148,7 @@ function ActionsMenu({
         }}
       >
         <DropdownMenuItem onClick={() => openDialog(onRename)}>
-          <CONCEPT_ICONS.edit className="size-4" />
+          <CONCEPT_ICONS.edit aria-hidden />
           Rename
         </DropdownMenuItem>
         {children}
@@ -157,7 +157,7 @@ function ActionsMenu({
           variant="destructive"
           onClick={() => openDialog(onDelete)}
         >
-          <Trash2 className="size-4" />
+          <TrashIcon aria-hidden />
           Delete
         </DropdownMenuItem>
       </DropdownMenuContent>

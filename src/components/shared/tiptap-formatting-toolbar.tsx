@@ -1,28 +1,28 @@
 "use client";
 
+import {
+  BracketsCurlyIcon,
+  CodeIcon,
+  ImageIcon,
+  LinkIcon,
+  ListBulletsIcon,
+  ListChecksIcon,
+  ListNumbersIcon,
+  QuotesIcon,
+  TableIcon,
+  TextBIcon,
+  TextHOneIcon,
+  TextHThreeIcon,
+  TextHTwoIcon,
+  TextItalicIcon,
+} from "@phosphor-icons/react/ssr";
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
-import {
-  Bold,
-  Code,
-  Heading1,
-  Heading2,
-  Heading3,
-  ImagePlus,
-  Italic,
-  Link,
-  List,
-  ListChecks,
-  ListOrdered,
-  Loader2,
-  Quote,
-  SquareCode,
-  Table2,
-} from "lucide-react";
 import { Fragment } from "react";
 import { moveToolbarFocus } from "@/components/shared/toolbar-focus";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Tooltip,
   TooltipContent,
@@ -77,102 +77,98 @@ export function TiptapFormattingToolbar({
   const actions: ToolbarAction[] = [
     {
       label: "Heading 1",
-      icon: <Heading1 />,
+      icon: <TextHOneIcon aria-hidden />,
       group: "heading",
       active: active.heading1,
       run: () => chain().toggleHeading({ level: 1 }).run(),
     },
     {
       label: "Heading 2",
-      icon: <Heading2 />,
+      icon: <TextHTwoIcon aria-hidden />,
       group: "heading",
       active: active.heading2,
       run: () => chain().toggleHeading({ level: 2 }).run(),
     },
     {
       label: "Heading 3",
-      icon: <Heading3 />,
+      icon: <TextHThreeIcon aria-hidden />,
       group: "heading",
       active: active.heading3,
       run: () => chain().toggleHeading({ level: 3 }).run(),
     },
     {
       label: "Bold",
-      icon: <Bold />,
+      icon: <TextBIcon aria-hidden />,
       group: "inline",
       active: active.bold,
       run: () => chain().toggleBold().run(),
     },
     {
       label: "Italic",
-      icon: <Italic />,
+      icon: <TextItalicIcon aria-hidden />,
       group: "inline",
       active: active.italic,
       run: () => chain().toggleItalic().run(),
     },
     {
       label: "Inline code",
-      icon: <Code />,
+      icon: <CodeIcon aria-hidden />,
       group: "inline",
       active: active.code,
       run: () => chain().toggleCode().run(),
     },
     {
       label: "Bullet list",
-      icon: <List />,
+      icon: <ListBulletsIcon aria-hidden />,
       group: "list",
       active: active.bulletList,
       run: () => chain().toggleBulletList().run(),
     },
     {
       label: "Numbered list",
-      icon: <ListOrdered />,
+      icon: <ListNumbersIcon aria-hidden />,
       group: "list",
       active: active.orderedList,
       run: () => chain().toggleOrderedList().run(),
     },
     {
       label: "Task list",
-      icon: <ListChecks />,
+      icon: <ListChecksIcon aria-hidden />,
       group: "list",
       active: active.taskList,
       run: () => chain().toggleTaskList().run(),
     },
     {
       label: "Quote",
-      icon: <Quote />,
+      icon: <QuotesIcon aria-hidden />,
       group: "block",
       active: active.blockquote,
       run: () => chain().toggleBlockquote().run(),
     },
     {
       label: "Code block",
-      icon: <SquareCode />,
+      icon: <BracketsCurlyIcon aria-hidden />,
       group: "block",
       active: active.codeBlock,
       run: () => chain().toggleCodeBlock().run(),
     },
     {
       label: "Link",
-      icon: <Link />,
+      icon: <LinkIcon aria-hidden />,
       group: "insert",
       active: active.link,
       run: onEditLink,
     },
     {
       label: "Table",
-      icon: <Table2 />,
+      icon: <TableIcon aria-hidden />,
       group: "insert",
       run: () =>
         chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
     },
     {
       label: imageUploadPending ? "Uploading image" : "Image",
-      icon: imageUploadPending ? (
-        <Loader2 aria-hidden="true" className="motion-safe:animate-spin" />
-      ) : (
-        <ImagePlus />
-      ),
+      icon: imageUploadPending ? <Spinner /> : <ImageIcon aria-hidden />,
       group: "insert",
       disabled: imageUploadPending,
       run: onSelectImage,

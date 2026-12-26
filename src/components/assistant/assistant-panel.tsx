@@ -1,6 +1,11 @@
 "use client";
 
-import { PanelRightClose, RotateCcw, SquarePen, X } from "lucide-react";
+import {
+  ArrowClockwiseIcon,
+  NotePencilIcon,
+  SidebarSimpleIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { AssistantBypassIndicator } from "@/components/assistant/assistant-bypass-indicator";
 import { AssistantComposer } from "@/components/assistant/assistant-composer";
 import { AssistantMessageList } from "@/components/assistant/assistant-message-list";
@@ -65,7 +70,7 @@ function AssistantConversationPanel({
             disabled={chat.messages.length === 0}
             aria-label="New chat"
           >
-            <SquarePen className="size-4" />
+            <NotePencilIcon aria-hidden />
           </Button>
           <Button
             type="button"
@@ -75,7 +80,11 @@ function AssistantConversationPanel({
             aria-label="Minimize assistant"
             aria-controls="study-assistant-panel"
           >
-            <PanelRightClose className="size-4" />
+            <SidebarSimpleIcon
+              aria-hidden
+              weight="fill"
+              className="size-4.5 -scale-x-100"
+            />
           </Button>
         </div>
       }
@@ -107,7 +116,7 @@ function AssistantConversationPanel({
               aria-label="Stop using selection"
               onClick={workspace.clearContextSelection}
             >
-              <X />
+              <XIcon aria-hidden weight="bold" />
             </Button>
           ) : null}
         </div>
@@ -156,7 +165,7 @@ function AssistantConversationPanel({
             size="xs"
             onClick={() => void workspace.send()}
           >
-            <RotateCcw />
+            <ArrowClockwiseIcon aria-hidden />
             Retry
           </Button>
         </div>

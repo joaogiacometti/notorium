@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -64,7 +64,7 @@ function CollapsedSidebar({
             sidebarRowTone(false),
           )}
         >
-          <Search className="size-4" />
+          <MagnifyingGlassIcon aria-hidden className="size-4.5" />
         </button>
 
         {sidebarSections.map((link) => {
@@ -82,7 +82,7 @@ function CollapsedSidebar({
                 sidebarRowTone(active),
               )}
             >
-              <Icon className="size-4" />
+              <Icon aria-hidden className="size-4.5" />
               {due > 0 ? (
                 <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary" />
               ) : null}

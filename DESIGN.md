@@ -43,6 +43,7 @@ every caller (focus ring, close button), never to fit one surface.
 | Close in a custom dialog header | `DialogCloseButton`                                           |
 | Editable field                  | `Field` + `FieldLabel` + input, textarea, or select primitive |
 | Standard action                 | `Button`; `AsyncButtonContent` for pending content            |
+| Spinner                         | `Spinner`, sized like the icon it replaces                    |
 | Status pill                     | `StatusToneBadge`                                             |
 | Top header bar and actions      | `PageTopBar`                                                  |
 | Detail page                     | `DetailPageLayout`                                            |
@@ -152,8 +153,8 @@ are for custom controls such as segmented toggles and drop zones, not ordinary a
   place to a spinner so dimensions never shift.
 - **Surfaces and inline waits:** Use `Skeleton` matching the incoming layout
   (search rows, TOC items, images, drafted cards), `IndeterminateProgressBar`
-  for background uploads or file reads, a quiet `motion-safe:animate-spin`
-  spinner for full-surface waits, or pulsing dots for an awaiting AI reply.
+  for background uploads or file reads, a quiet `Spinner` for full-surface
+  waits, or pulsing dots for an awaiting AI reply.
   Pair every visual-only loader with an `sr-only` status label.
 - **Background saves:** Frequent single-item writes that are reversible and
   safe to retry (review grades, Study later, Archive, and undoing them) show
@@ -217,14 +218,31 @@ Metadata is text, not a badge or form control. Its links size to their text and
 open a new tab from dialogs/review sessions to preserve drafts and progress.
 Keep created/updated timestamps in lists, not detail headers.
 
-Icons are Lucide, one per concept everywhere it appears. App concepts come from
-[`CONCEPT_ICONS`](./src/components/shared/concept-icons.ts) and document kinds
-from `DOCUMENT_KIND_ICONS`; `Sparkles` opens the assistant only, so other AI
-actions pick an icon for what they do. Overflow menus use `MoreVertical` and
-copying uses `Copy`. Popover pickers share `pickerTriggerClass` and
-`PickerChevron` with `Select`. A create button shows `Plus`; create items in
-menus and search show the object's icon so the list stays scannable, and
-uploads show `FileUp`.
+Icons are Phosphor. Each concept has one icon everywhere it appears, and icons
+that share a list, menu, or toolbar must differ in silhouette, not in inner
+detail or color. Opposites such as zoom in and out may match; actions that would
+share an icon are told apart by a word.
+
+- **Weight carries meaning.** A document the learner has is solid; folders,
+  actions, and kinds to create or count are outlined. Thin marks (carets,
+  straight arrows, plus, minus, check, close, the three dots) are `bold`, or
+  they fade at small sizes.
+- **Size:** buttons, menu items, and selects size their own icons. Elsewhere use
+  `size-4.5` beside `text-sm` and `size-4` beside `text-xs`. Bold marks are
+  `size-4` everywhere, smaller only inside a small shape such as a checkbox.
+- **Color:** icons take the text color around them; never give a document kind
+  a color of its own.
+- Phosphor doesn't hide its icons from screen readers: pass `aria-hidden`, and
+  name the control instead.
+
+App concepts come from [`CONCEPT_ICONS`](./src/components/shared/concept-icons.ts)
+and document kinds from `DOCUMENT_KIND_ICONS`, or `DocumentIcon` for an actual
+document. `SparkleIcon` opens the assistant only, so other AI actions pick an
+icon for what they do. Overflow menus use `DotsThreeVerticalIcon`, copying uses
+`CopyIcon` (`ClipboardTextIcon` for plain text), and uploads show
+`UploadSimpleIcon`. Popover pickers share `pickerTriggerClass` and
+`PickerChevron` with `Select`. A create button shows `PlusIcon`; create items in
+menus and search show the object's icon so the list stays scannable.
 
 Dashed borders use `muted-foreground` rather than `--border` (gaps halve a
 hairline's contrast):

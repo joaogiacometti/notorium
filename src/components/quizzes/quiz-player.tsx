@@ -1,6 +1,11 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Flag } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  FlagIcon,
+} from "@phosphor-icons/react/ssr";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { removeQuizQuestion } from "@/app/actions/quizzes";
@@ -308,19 +313,19 @@ export function QuizPlayer({
           disabled={index === 0}
           onClick={() => goTo(index - 1)}
         >
-          <ArrowLeft className="size-4" />
+          <ArrowLeftIcon aria-hidden weight="bold" className="size-4" />
           Previous
         </Button>
         {isCurrentChecked ? (
           isLast ? (
             <Button type="button" onClick={requestFinish}>
-              <Flag className="size-4" />
+              <FlagIcon aria-hidden />
               Finish
             </Button>
           ) : (
             <Button type="button" onClick={next}>
               Next
-              <ArrowRight className="size-4" />
+              <ArrowRightIcon aria-hidden weight="bold" className="size-4" />
             </Button>
           )
         ) : (
@@ -355,7 +360,9 @@ export function QuizPlayer({
               <AsyncButtonContent
                 pending={isGradingCurrent}
                 idleLabel={currentGrade ? "Check again" : "Check"}
-                idleIcon={<Check className="size-4" />}
+                idleIcon={
+                  <CheckIcon aria-hidden weight="bold" className="size-4" />
+                }
               />
             </Button>
           </div>

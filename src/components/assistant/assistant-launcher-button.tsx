@@ -66,7 +66,7 @@ function HeaderLauncher({
             aria-keyshortcuts="Control+J Meta+J"
             onClick={() => setOpen(!open)}
           >
-            <CONCEPT_ICONS.assistant className="size-4" />
+            <CONCEPT_ICONS.assistant aria-hidden />
           </Button>
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>

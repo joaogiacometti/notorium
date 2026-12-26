@@ -1,7 +1,7 @@
 "use client";
 
+import { CheckIcon, CopyIcon } from "@phosphor-icons/react/ssr";
 import { ReactRenderer } from "@tiptap/react";
-import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -120,7 +120,7 @@ function LanguagePicker({
           className="-ml-1.5 min-w-0 px-1.5 font-medium hover:bg-foreground/10 dark:hover:bg-foreground/10"
         >
           <span className="truncate">{label}</span>
-          <PickerChevron className="size-3 opacity-100" />
+          <PickerChevron className="opacity-100" />
         </Button>
       </PopoverTrigger>
       <PopoverPortal>
@@ -160,7 +160,11 @@ function LanguageList({
         <CommandEmpty>No languages found.</CommandEmpty>
         {searchCodeLanguages(query).map(({ id, label }) => (
           <CommandItem key={id} value={id} onSelect={() => onSelect(id)}>
-            <Check className={cn(id !== language && "opacity-0")} />
+            <CheckIcon
+              aria-hidden
+              weight="bold"
+              className={cn("size-4", id !== language && "opacity-0")}
+            />
             <span className="truncate">{label}</span>
           </CommandItem>
         ))}
@@ -197,7 +201,11 @@ function CopyCodeButton({ getCode }: Readonly<{ getCode: () => string }>) {
         className="-mr-1.5 ml-auto hover:bg-foreground/10 dark:hover:bg-foreground/10"
         onClick={() => void copyCode()}
       >
-        {copied ? <Check /> : <Copy />}
+        {copied ? (
+          <CheckIcon aria-hidden weight="bold" />
+        ) : (
+          <CopyIcon aria-hidden />
+        )}
       </Button>
       <span role="status" className="sr-only">
         {copied ? "Code copied" : null}

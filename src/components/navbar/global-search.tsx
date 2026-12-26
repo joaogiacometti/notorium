@@ -270,15 +270,15 @@ function SearchingRow() {
     <div role="status" className="space-y-1.5 px-3 py-3">
       <span className="sr-only">Searching</span>
       <div className="flex items-center gap-2.5 py-1.5">
-        <Skeleton className="size-4 shrink-0 rounded-sm" />
+        <Skeleton className="size-4.5 shrink-0 rounded-sm" />
         <Skeleton className="h-4 w-44" />
       </div>
       <div className="flex items-center gap-2.5 py-1.5">
-        <Skeleton className="size-4 shrink-0 rounded-sm" />
+        <Skeleton className="size-4.5 shrink-0 rounded-sm" />
         <Skeleton className="h-4 w-32" />
       </div>
       <div className="flex items-center gap-2.5 py-1.5">
-        <Skeleton className="size-4 shrink-0 rounded-sm" />
+        <Skeleton className="size-4.5 shrink-0 rounded-sm" />
         <Skeleton className="h-4 w-36" />
       </div>
     </div>

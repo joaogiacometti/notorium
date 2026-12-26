@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Square } from "lucide-react";
+import { ArrowUpIcon, SquareIcon } from "@phosphor-icons/react/ssr";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import {
   AssistantCommandMenu,
@@ -175,7 +175,7 @@ export function AssistantComposer({
             onClick={onStop}
             aria-label="Stop answer"
           >
-            <Square className="size-3.5" />
+            <SquareIcon aria-hidden weight="fill" className="size-4" />
           </Button>
         ) : (
           <Button
@@ -184,7 +184,7 @@ export function AssistantComposer({
             disabled={!canSend}
             aria-label="Send"
           >
-            <ArrowUp className="size-4" />
+            <ArrowUpIcon aria-hidden weight="bold" className="size-4" />
           </Button>
         )}
       </div>

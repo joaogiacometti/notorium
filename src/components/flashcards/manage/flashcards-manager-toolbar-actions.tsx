@@ -1,19 +1,19 @@
 "use client";
 
 import {
-  Archive,
-  ArchiveRestore,
-  ArrowRightLeft,
-  Clock,
-  Copy,
-  Loader2,
-  RotateCcw,
-  Trash2,
-  X,
-} from "lucide-react";
+  ArchiveIcon,
+  ArrowBendUpRightIcon,
+  ArrowCounterClockwiseIcon,
+  BoxArrowUpIcon,
+  ClockIcon,
+  CopyIcon,
+  TrashIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import type { JSX } from "react";
 import type { BulkCardMarks } from "@/components/flashcards/manage/use-bulk-card-marks";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Tooltip,
   TooltipContent,
@@ -96,29 +96,20 @@ export function ToolbarActionBar({
         disabled={isCopyingSelection}
         busy={isCopyingSelection}
         className={actionClassName}
-        icon={
-          isCopyingSelection ? (
-            <Loader2
-              aria-hidden="true"
-              className="size-4 motion-safe:animate-spin"
-            />
-          ) : (
-            <Copy className="size-4" />
-          )
-        }
+        icon={isCopyingSelection ? <Spinner /> : <CopyIcon aria-hidden />}
       />
       <ToolbarIconActionButton
         ariaLabel="Move"
         onClick={onOpenBulkMoveDialog}
         className={actionClassName}
-        icon={<ArrowRightLeft className="size-4" />}
+        icon={<ArrowBendUpRightIcon aria-hidden />}
       />
       <ToolbarIconActionButton
         ariaLabel={studyLater === "clear" ? "Clear study later" : "Study later"}
         onClick={bulkMarks.applyStudyLater}
         disabled={bulkMarks.isSaving || studyLater === null}
         className={actionClassName}
-        icon={<Clock className="size-4" />}
+        icon={<ClockIcon aria-hidden />}
       />
       <ToolbarIconActionButton
         ariaLabel={archive === "unarchive" ? "Unarchive" : "Archive"}
@@ -127,9 +118,9 @@ export function ToolbarActionBar({
         className={actionClassName}
         icon={
           archive === "unarchive" ? (
-            <ArchiveRestore className="size-4" />
+            <BoxArrowUpIcon aria-hidden />
           ) : (
-            <Archive className="size-4" />
+            <ArchiveIcon aria-hidden />
           )
         }
       />
@@ -137,13 +128,13 @@ export function ToolbarActionBar({
         ariaLabel="Reset"
         onClick={onOpenBulkResetDialog}
         className={actionClassName}
-        icon={<RotateCcw className="size-4" />}
+        icon={<ArrowCounterClockwiseIcon aria-hidden />}
       />
       <ToolbarIconActionButton
         ariaLabel="Delete"
         onClick={onOpenBulkDeleteDialog}
         className="rounded-md text-destructive hover:bg-destructive/10 hover:text-destructive"
-        icon={<Trash2 className="size-4" />}
+        icon={<TrashIcon aria-hidden />}
       />
       <div className="hidden h-5 w-px bg-border/60 sm:block" />
       <ToolbarClearButton label="Clear selection" onClick={onClearSelection} />
@@ -167,7 +158,7 @@ export function ToolbarClearButton({
       ariaLabel={label}
       onClick={onClick}
       className={actionClassName}
-      icon={<X className="size-4" />}
+      icon={<XIcon aria-hidden weight="bold" className="size-4" />}
     />
   );
 }

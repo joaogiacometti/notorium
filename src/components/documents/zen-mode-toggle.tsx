@@ -1,6 +1,9 @@
 "use client";
 
-import { Maximize2, Minimize2 } from "lucide-react";
+import {
+  ArrowsInSimpleIcon,
+  ArrowsOutSimpleIcon,
+} from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -36,9 +39,9 @@ export function ZenModeToggle({
       onClick={onToggle}
     >
       {isZenMode ? (
-        <Minimize2 className="size-4" />
+        <ArrowsInSimpleIcon aria-hidden />
       ) : (
-        <Maximize2 className="size-4" />
+        <ArrowsOutSimpleIcon aria-hidden />
       )}
     </Button>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartNoAxesColumn } from "lucide-react";
+import { ChartBarIcon } from "@phosphor-icons/react/ssr";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -67,7 +67,7 @@ export function ReviewActivity({
     >
       <div className="space-y-2">
         <h2 className="flex items-center gap-2 font-bold">
-          <ChartNoAxesColumn aria-hidden className="size-5 text-primary" />
+          <ChartBarIcon aria-hidden className="size-5 text-primary" />
           Flashcard activity
         </h2>
         <p role="status" className="text-sm text-muted-foreground">

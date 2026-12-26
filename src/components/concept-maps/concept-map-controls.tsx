@@ -1,25 +1,25 @@
 "use client";
 
 import {
+  ArrowUUpLeftIcon,
+  ArrowUUpRightIcon,
+  CornersOutIcon,
+  CursorIcon,
+  FlowArrowIcon,
+  HandIcon,
+  MagnifyingGlassMinusIcon,
+  MagnifyingGlassPlusIcon,
+  PaletteIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   type FitViewOptions,
   NodeToolbar,
   Panel,
   Position,
   useReactFlow,
 } from "@xyflow/react";
-import {
-  Hand,
-  Maximize,
-  MousePointer2,
-  Palette,
-  Plus,
-  Redo2,
-  Spline,
-  Trash2,
-  Undo2,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
 import type { ReactNode } from "react";
 import { CONCEPT_TINTS } from "@/components/concept-maps/concept-map-colors";
 import type {
@@ -114,7 +114,7 @@ export function EmptyMapPrompt({ onAdd }: Readonly<{ onAdd: () => void }>) {
           from memory first, then check your notes.
         </p>
         <Button type="button" onClick={onAdd}>
-          <Plus /> Add concept
+          <PlusIcon aria-hidden weight="bold" className="size-4" /> Add concept
         </Button>
       </div>
     </Panel>
@@ -140,30 +140,30 @@ export function MapDock({
     <Toolbar label="Map">
       <ToolbarButton
         label="Select"
-        icon={MousePointer2}
+        icon={CursorIcon}
         shortcutId="concept-map-select"
         pressed={tool === "select"}
         onClick={() => onToolChange("select")}
       />
       <ToolbarButton
         label="Move the canvas"
-        icon={Hand}
+        icon={HandIcon}
         shortcutId="concept-map-hand"
         pressed={tool === "hand"}
         onClick={() => onToolChange("hand")}
       />
-      <ToolbarButton label="Add concept" icon={Plus} onClick={onAdd} />
+      <ToolbarButton label="Add concept" icon={PlusIcon} bold onClick={onAdd} />
       <ToolbarDivider />
       <ToolbarButton
         label="Undo"
-        icon={Undo2}
+        icon={ArrowUUpLeftIcon}
         shortcutId="concept-map-undo"
         disabled={state.past.length === 0}
         onClick={() => dispatch({ type: "undo" })}
       />
       <ToolbarButton
         label="Redo"
-        icon={Redo2}
+        icon={ArrowUUpRightIcon}
         shortcutId="concept-map-redo"
         disabled={state.future.length === 0}
         onClick={() => dispatch({ type: "redo" })}
@@ -171,19 +171,19 @@ export function MapDock({
       <ToolbarDivider />
       <ToolbarButton
         label="Zoom out"
-        icon={ZoomOut}
+        icon={MagnifyingGlassMinusIcon}
         className="max-sm:hidden"
         onClick={() => void flow.zoomOut(viewGlide())}
       />
       <ToolbarButton
         label="Zoom in"
-        icon={ZoomIn}
+        icon={MagnifyingGlassPlusIcon}
         className="max-sm:hidden"
         onClick={() => void flow.zoomIn(viewGlide())}
       />
       <ToolbarButton
         label="Show the whole map"
-        icon={Maximize}
+        icon={CornersOutIcon}
         onClick={() => void flow.fitView({ ...FIT_VIEW, ...viewGlide() })}
       />
     </Toolbar>
@@ -240,7 +240,7 @@ export function SelectionToolbar({
       {isOneConcept ? (
         <ToolbarButton
           label="Link to another concept"
-          icon={Spline}
+          icon={FlowArrowIcon}
           disabled={content.concepts.length < 2}
           onClick={() => dispatch({ type: "start-linking", from: onlyId })}
         />
@@ -259,7 +259,7 @@ export function SelectionToolbar({
       ) : null}
       <ToolbarButton
         label="Delete"
-        icon={Trash2}
+        icon={TrashIcon}
         shortcutId="concept-map-delete"
         onClick={() => dispatch({ type: "remove", ids: selectedIds })}
       />
@@ -294,7 +294,7 @@ function ColorMenu({
               size="icon"
               aria-label="Color"
             >
-              <Palette />
+              <PaletteIcon aria-hidden />
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>

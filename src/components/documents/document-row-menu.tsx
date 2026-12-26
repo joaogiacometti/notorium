@@ -1,6 +1,11 @@
 "use client";
 
-import { Copy, MoreVertical, Trash2 } from "lucide-react";
+import {
+  ClipboardTextIcon,
+  CopyIcon,
+  DotsThreeVerticalIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { useRef } from "react";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { ROW_ACTION_TRIGGER_CLASS } from "@/components/shared/row-action-visibility";
@@ -64,7 +69,7 @@ export function DocumentRowMenu({
           className={`${ROW_ACTION_TRIGGER_CLASS} shrink-0 text-muted-foreground`}
           aria-label={`Open actions for ${item.title}`}
         >
-          <MoreVertical className="size-4" />
+          <DotsThreeVerticalIcon aria-hidden weight="bold" className="size-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -82,7 +87,7 @@ export function DocumentRowMenu({
           <DropdownMenuItem
             onClick={() => openDialog(() => handlers.onEditRequested?.(item))}
           >
-            <CONCEPT_ICONS.edit className="size-4" />
+            <CONCEPT_ICONS.edit aria-hidden />
             Rename
           </DropdownMenuItem>
         ) : null}
@@ -92,7 +97,7 @@ export function DocumentRowMenu({
             onClick={() => openDialog(() => handlers.onDeleteRequested?.(item))}
             variant="destructive"
           >
-            <Trash2 className="size-4" />
+            <TrashIcon aria-hidden />
             Delete
           </DropdownMenuItem>
         ) : null}
@@ -112,11 +117,11 @@ function NoteRowMenuItems({
     <>
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={() => onCopyRequested(item, "rich")}>
-        <Copy className="size-4" />
+        <CopyIcon aria-hidden />
         Copy as rich text
       </DropdownMenuItem>
       <DropdownMenuItem onClick={() => onCopyRequested(item, "plain")}>
-        <Copy className="size-4" />
+        <ClipboardTextIcon aria-hidden />
         Copy as plain text
       </DropdownMenuItem>
       <DropdownMenuSeparator />

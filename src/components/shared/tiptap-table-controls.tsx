@@ -1,18 +1,18 @@
 "use client";
 
+import {
+  ColumnsPlusLeftIcon,
+  ColumnsPlusRightIcon,
+  RowsPlusBottomIcon,
+  RowsPlusTopIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { PluginKey } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  Trash2,
-} from "lucide-react";
 import { useEffect } from "react";
+import { ToolbarDivider } from "@/components/shared/toolbar-button";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 
 const TABLE_CONTROLS_PLUGIN_KEY = new PluginKey("tableControlsBubbleMenu");
 const TABLE_CONTROLS_PADDING = 8;
@@ -31,7 +31,8 @@ interface TiptapTableControlsProps {
 
 export type TableAction = {
   label: string;
-  icon: React.ReactNode;
+  /** An icon, or for a delete the word for what goes. */
+  content: React.ReactNode;
   command: () => void;
   destructive?: boolean;
 };
@@ -45,39 +46,39 @@ export function buildTableActions(editor: Editor): TableAction[] {
   return [
     {
       label: "Add row above",
-      icon: <ArrowUp className="size-3.5" />,
+      content: <RowsPlusTopIcon aria-hidden />,
       command: () => chain().addRowBefore().run(),
     },
     {
       label: "Add row below",
-      icon: <ArrowDown className="size-3.5" />,
+      content: <RowsPlusBottomIcon aria-hidden />,
       command: () => chain().addRowAfter().run(),
     },
     {
       label: "Add column left",
-      icon: <ArrowLeft className="size-3.5" />,
+      content: <ColumnsPlusLeftIcon aria-hidden />,
       command: () => chain().addColumnBefore().run(),
     },
     {
       label: "Add column right",
-      icon: <ArrowRight className="size-3.5" />,
+      content: <ColumnsPlusRightIcon aria-hidden />,
       command: () => chain().addColumnAfter().run(),
     },
     {
       label: "Delete row",
-      icon: <Trash2 className="size-3.5" />,
+      content: "Row",
       command: () => chain().deleteRow().run(),
       destructive: true,
     },
     {
       label: "Delete column",
-      icon: <Trash2 className="size-3.5" />,
+      content: "Column",
       command: () => chain().deleteColumn().run(),
       destructive: true,
     },
     {
       label: "Delete table",
-      icon: <Trash2 className="size-3.5" />,
+      content: "Table",
       command: () => chain().deleteTable().run(),
       destructive: true,
     },
@@ -138,39 +139,38 @@ export function TiptapTableControls({ editor }: TiptapTableControlsProps) {
           boundary: editorScrollBoundary(editor),
         }),
       }}
-      className="fixed z-overlay flex max-w-[calc(100vw-1rem)] items-center gap-0.5 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+      className="fixed z-overlay flex max-w-[calc(100vw-1rem)] flex-wrap items-center gap-0.5 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
     >
       {insertActions.map((action) => (
-        <Button
-          key={action.label}
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          title={action.label}
-          aria-label={action.label}
-          onClick={action.command}
-        >
-          {action.icon}
-        </Button>
+        <TableActionButton key={action.label} action={action} />
       ))}
-      <Separator
-        orientation="vertical"
-        className="mx-0.5 data-[orientation=vertical]:h-5"
-      />
+      <ToolbarDivider />
+      {/* No icon tells a row's delete from a column's, so one trash can leads
+          and each delete is a word. */}
+      <TrashIcon aria-hidden className="ml-1 size-4.5 text-destructive" />
       {deleteActions.map((action) => (
-        <Button
-          key={action.label}
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          title={action.label}
-          aria-label={action.label}
-          onClick={action.command}
-          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-        >
-          {action.icon}
-        </Button>
+        <TableActionButton key={action.label} action={action} />
       ))}
     </BubbleMenu>
+  );
+}
+
+function TableActionButton({ action }: Readonly<{ action: TableAction }>) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size={action.destructive ? "sm" : "icon-sm"}
+      title={action.label}
+      aria-label={action.label}
+      onClick={action.command}
+      className={
+        action.destructive
+          ? "px-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+          : undefined
+      }
+    >
+      {action.content}
+    </Button>
   );
 }

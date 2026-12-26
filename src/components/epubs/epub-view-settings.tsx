@@ -1,6 +1,6 @@
 "use client";
 
-import { Minus, Plus } from "lucide-react";
+import { MinusIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import {
   EPUB_COLUMN_WIDTHS,
   EPUB_FONT_SCALE_MAX,
@@ -134,7 +134,7 @@ export function FontSizeButtons({
         disabled={disabled || fontScale <= EPUB_FONT_SCALE_MIN}
         onClick={() => onChange(stepFontScale(fontScale, -1))}
       >
-        <Minus className="size-4" />
+        <MinusIcon aria-hidden weight="bold" className="size-4" />
       </Button>
       <output
         aria-label="Text size"
@@ -155,7 +155,7 @@ export function FontSizeButtons({
         disabled={disabled || fontScale >= EPUB_FONT_SCALE_MAX}
         onClick={() => onChange(stepFontScale(fontScale, 1))}
       >
-        <Plus className="size-4" />
+        <PlusIcon aria-hidden weight="bold" className="size-4" />
       </Button>
     </div>
   );

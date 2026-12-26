@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Loader2, Plus } from "lucide-react";
+import { CheckIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   Command,
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/popover";
 import { PickerChevron, pickerTriggerClass } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import {
   folderPathMatchesQuery,
   formatFolderPath,
@@ -130,7 +131,9 @@ function FolderSelectDropdown({
                   onSelect={() => onSelect(folder.id)}
                   className="gap-2"
                 >
-                  <Check
+                  <CheckIcon
+                    aria-hidden
+                    weight="bold"
                     className={cn(
                       "size-4 shrink-0",
                       isSelected ? "opacity-100" : "opacity-0",
@@ -150,9 +153,13 @@ function FolderSelectDropdown({
                 className="gap-2 border-border border-t"
               >
                 {isCreatingFolder ? (
-                  <Loader2 className="size-4 shrink-0 motion-safe:animate-spin" />
+                  <Spinner className="size-4" />
                 ) : (
-                  <Plus className="size-4 shrink-0" />
+                  <PlusIcon
+                    aria-hidden
+                    weight="bold"
+                    className="size-4 shrink-0"
+                  />
                 )}
                 <span className="truncate">
                   Create {formatFolderPath(createName).trim()}

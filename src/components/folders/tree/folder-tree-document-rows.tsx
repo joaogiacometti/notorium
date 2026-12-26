@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import {
   DocumentFormatLabel,
@@ -14,6 +13,7 @@ import { INDENT_REM } from "@/components/folders/tree/folder-tree-constants";
 import type { DraggedDocument } from "@/components/folders/tree/use-folder-drag-and-drop";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import type { DocumentListItem } from "@/features/documents/types";
 import { getDocumentDetailHref } from "@/lib/navigation/detail-page-back-link";
 import { cn } from "@/lib/utils";
@@ -46,12 +46,15 @@ export function DocumentRows({
   onDragEnd,
   onRetry,
 }: Readonly<DocumentRowsProps>) {
+  // Clears a folder row's expand button and gap, so both kinds' icons line up.
+  const paddingLeft = `${depth * INDENT_REM + 1.75}rem`;
+
   if (documents === "error") {
     return (
       <div
         role="alert"
         className="flex items-center gap-2 py-1.5 text-xs text-muted-foreground"
-        style={{ paddingLeft: `${depth * INDENT_REM + 1.5}rem` }}
+        style={{ paddingLeft }}
       >
         Couldn't load documents.
         <Button type="button" variant="link" size="xs" onClick={onRetry}>
@@ -71,9 +74,9 @@ export function DocumentRows({
             key={width}
             aria-hidden
             className="flex h-8 items-center gap-2"
-            style={{ paddingLeft: `${depth * INDENT_REM + 1.5}rem` }}
+            style={{ paddingLeft }}
           >
-            <Skeleton className="size-3.5 shrink-0" />
+            <Skeleton className="size-4.5 shrink-0" />
             <Skeleton className={cn("h-3", width)} />
           </div>
         ))}
@@ -103,7 +106,7 @@ export function DocumentRows({
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
               isDragging && "opacity-50",
             )}
-            style={{ paddingLeft: `${depth * INDENT_REM + 1.5}rem` }}
+            style={{ paddingLeft }}
           >
             <Link
               href={href}
@@ -121,14 +124,11 @@ export function DocumentRows({
               className="flex min-w-0 flex-1 items-center gap-2 py-1.5 text-sm focus-visible:outline-none"
             >
               {isMoving ? (
-                <Loader2
-                  className="size-3.5 shrink-0 motion-safe:animate-spin"
-                  aria-hidden
-                />
+                <Spinner />
               ) : (
                 <DocumentIcon
                   document={document}
-                  className="size-3.5 shrink-0"
+                  className="size-4.5 shrink-0"
                 />
               )}
               <span className="min-w-0 truncate" title={document.title}>

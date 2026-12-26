@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ListTree } from "lucide-react";
+import { ArrowLeftIcon, ListDashesIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -27,7 +27,7 @@ export function ContentsToggleButton({
       aria-controls={open ? contentsId : undefined}
       onClick={onToggle}
     >
-      <ListTree className="size-4" />
+      <ListDashesIcon aria-hidden />
     </Button>
   );
 }
@@ -53,7 +53,7 @@ export function ReaderBackButton({
       title="Back to previous location"
       onClick={onGoBack}
     >
-      <ArrowLeft className="size-4" />
+      <ArrowLeftIcon aria-hidden weight="bold" className="size-4" />
     </Button>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Clock } from "lucide-react";
+import { ClockIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
 import { loginAction } from "@/app/actions/auth";
@@ -71,7 +71,7 @@ export function LoginForm({
                 infoTone.text,
               )}
             >
-              <Clock className="mt-0.5 size-4 shrink-0" />
+              <ClockIcon aria-hidden className="mt-0.5 size-4.5 shrink-0" />
               <div className="space-y-1">
                 <p className="font-medium">Account created successfully.</p>
                 <p>Your access now waits for administrator approval.</p>

@@ -1,28 +1,29 @@
 import {
-  BookOpen,
-  ClipboardCheck,
-  File,
-  FileText,
-  type LucideIcon,
-  NotebookPen,
-  Waypoints,
-} from "lucide-react";
+  BookOpenIcon,
+  FileIcon,
+  FilePdfIcon,
+  NoteIcon,
+  SealQuestionIcon,
+  TreeStructureIcon,
+} from "@phosphor-icons/react/ssr";
+import type { IconComponent } from "@/components/shared/icon-component";
 import type { DocumentKind } from "@/features/documents/types";
 import type { FileType } from "@/features/files/types";
 
 /** One icon per document kind, for places that name a kind but not a file
- * format (create menus, counts). Notes match {@link DocumentIcon}.
+ * format (create menus, counts). Outlined; an actual document is a solid
+ * {@link DocumentIcon}.
  * @example const Icon = DOCUMENT_KIND_ICONS.note;
  */
 export const DOCUMENT_KIND_ICONS = {
-  note: NotebookPen,
-  file: File,
-  quiz: ClipboardCheck,
-  map: Waypoints,
-} as const satisfies Record<DocumentKind, LucideIcon>;
+  note: NoteIcon,
+  file: FileIcon,
+  quiz: SealQuestionIcon,
+  map: TreeStructureIcon,
+} as const satisfies Record<DocumentKind, IconComponent>;
 
 interface FileTypeDisplay {
-  icon: LucideIcon;
+  icon: IconComponent;
   label: string;
 }
 
@@ -31,8 +32,8 @@ interface FileTypeDisplay {
  * mid-deploy) reads as missing instead of crashing.
  */
 const FILE_TYPE_DISPLAY: Record<string, FileTypeDisplay> = {
-  pdf: { icon: FileText, label: "PDF" },
-  epub: { icon: BookOpen, label: "EPUB" },
+  pdf: { icon: FilePdfIcon, label: "PDF" },
+  epub: { icon: BookOpenIcon, label: "EPUB" },
 } satisfies Record<FileType, FileTypeDisplay>;
 
 /** Just enough of a document to pick its icon and format label. */
@@ -40,7 +41,7 @@ export type DocumentIconTarget =
   | { kind: "note" }
   | { kind: "quiz" }
   | { kind: "map" }
-  | { kind: "file"; type: FileType };
+  | { kind: "file"; type?: FileType };
 
 interface DocumentDisplayProps {
   document: DocumentIconTarget;
@@ -49,14 +50,14 @@ interface DocumentDisplayProps {
 function getFileTypeDisplay(
   document: DocumentIconTarget,
 ): FileTypeDisplay | undefined {
-  return document.kind === "file"
+  return document.kind === "file" && document.type
     ? FILE_TYPE_DISPLAY[document.type]
     : undefined;
 }
 
-/** A document's decorative icon: files by format, the rest by kind,
- * and the generic file icon for a format this client does not know.
- * @example <DocumentIcon document={document} className="size-4 shrink-0" />
+/** A document's decorative icon, solid: files by format, the rest by kind, and
+ * the generic file icon for a format this client does not know.
+ * @example <DocumentIcon document={document} className="size-4.5 shrink-0" />
  */
 export function DocumentIcon({
   document,
@@ -66,7 +67,7 @@ export function DocumentIcon({
     document.kind === "file"
       ? (getFileTypeDisplay(document)?.icon ?? DOCUMENT_KIND_ICONS.file)
       : DOCUMENT_KIND_ICONS[document.kind];
-  return <Icon className={className} aria-hidden />;
+  return <Icon weight="fill" className={className} aria-hidden />;
 }
 
 const KIND_FORMAT_LABELS = { quiz: "quiz", map: "concept map" };

@@ -1,5 +1,6 @@
 "use client";
 
+import { PlusIcon } from "@phosphor-icons/react/ssr";
 import {
   BaseEdge,
   type Edge,
@@ -12,7 +13,6 @@ import {
   useConnection,
   useInternalNode,
 } from "@xyflow/react";
-import { Plus } from "lucide-react";
 import { createContext, useContext, useState } from "react";
 import { CONCEPT_TINTS } from "@/components/concept-maps/concept-map-colors";
 import {
@@ -132,7 +132,11 @@ export function ConceptNodeBox({
             if (canGrow) grow(id, side);
           }}
         >
-          <Plus className="pointer-events-none size-3" strokeWidth={3} />
+          <PlusIcon
+            aria-hidden
+            weight="bold"
+            className="pointer-events-none size-3"
+          />
         </Handle>
       ))}
     </div>

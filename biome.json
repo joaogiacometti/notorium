@@ -79,6 +79,9 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
+                "paths": {
+                  "@phosphor-icons/react": "Import icons from @phosphor-icons/react/ssr. The main entry reads React context, which breaks in Server Components."
+                },
                 "patterns": [
                   {
                     "group": ["@/features/*/mutations"],

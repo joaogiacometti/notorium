@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderPlus } from "lucide-react";
+import { FolderPlusIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
 
 interface FolderTreeEmptyStateProps {
@@ -28,7 +28,7 @@ export function FolderTreeEmptyState({
         className="mt-3 gap-1.5"
         onClick={onCreateFolder}
       >
-        <FolderPlus className="size-4" />
+        <FolderPlusIcon aria-hidden />
         Create your first folder
       </Button>
     </div>

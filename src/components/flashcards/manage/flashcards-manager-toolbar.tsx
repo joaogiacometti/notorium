@@ -1,14 +1,13 @@
 "use client";
 
 import {
-  Archive,
-  BroomSparkles,
-  CircleDot,
-  Clock,
-  Flame,
-  Loader2,
-  Plus,
-} from "lucide-react";
+  ArchiveIcon,
+  ClockIcon,
+  FlameIcon,
+  ListMagnifyingGlassIcon,
+  PlusIcon,
+  PulseIcon,
+} from "@phosphor-icons/react/ssr";
 import type { JSX, ReactNode } from "react";
 import {
   ToolbarActionBar,
@@ -29,6 +28,7 @@ import {
 import { SearchInput } from "@/components/shared/search-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Tooltip,
   TooltipContent,
@@ -84,10 +84,10 @@ const activeValue = "active";
 const manageFilterOptions: SelectOption<
   FlashcardManageFilter | typeof activeValue
 >[] = [
-  { value: activeValue, label: "Active", icon: CircleDot },
-  { value: "studyLater", label: "Study later", icon: Clock },
-  { value: "struggling", label: "Struggling", icon: Flame },
-  { value: "archived", label: "Archived", icon: Archive },
+  { value: activeValue, label: "Active", icon: PulseIcon },
+  { value: "studyLater", label: "Study later", icon: ClockIcon },
+  { value: "struggling", label: "Struggling", icon: FlameIcon },
+  { value: "archived", label: "Archived", icon: ArchiveIcon },
   { value: "all", label: "All cards", icon: CONCEPT_ICONS.flashcards },
 ];
 
@@ -154,7 +154,7 @@ export function FlashcardsManagerToolbar({
                   selectAll.onToggle(Boolean(checked))
                 }
                 aria-label="Select all on this page"
-                className="border-muted-foreground/70 data-[state=checked]:border-primary"
+                className="border-muted-foreground/70"
               />
             </div>
           ) : null}
@@ -175,7 +175,7 @@ export function FlashcardsManagerToolbar({
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto px-0 has-[>svg]:px-0 text-sm font-medium tabular-nums [&_svg]:size-3.5"
+                className="h-auto px-0 has-[>svg]:px-0 text-sm font-medium tabular-nums"
                 disabled={selectAll.matchingAction.isLoading}
                 aria-busy={selectAll.matchingAction.isLoading || undefined}
                 onClick={selectAll.matchingAction.onSelectAll}
@@ -240,7 +240,7 @@ export function FlashcardsManagerToolbar({
           aria-label="Create flashcard"
           className="order-2 shrink-0 md:order-5"
         >
-          <Plus className="size-4" />
+          <PlusIcon aria-hidden weight="bold" className="size-4" />
           <span className="sm:hidden">Create</span>
           <span className="max-sm:hidden">Create flashcard</span>
         </Button>
@@ -266,12 +266,9 @@ export function FlashcardsManagerToolbar({
                 onClick={triage.onAnalyze}
               >
                 {triage.analyzing ? (
-                  <Loader2
-                    aria-hidden="true"
-                    className="size-4 motion-safe:animate-spin"
-                  />
+                  <Spinner />
                 ) : (
-                  <BroomSparkles aria-hidden="true" className="size-4" />
+                  <ListMagnifyingGlassIcon aria-hidden="true" />
                 )}
                 <span className="max-lg:hidden">Analyze</span>
               </Button>

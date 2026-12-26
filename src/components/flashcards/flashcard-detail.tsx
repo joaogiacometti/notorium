@@ -1,8 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  ArchiveIcon,
+  ClockIcon,
+  DotsThreeVerticalIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
-import { Archive, Clock, type LucideIcon, MoreVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
@@ -12,6 +16,7 @@ import { useActiveFlashcardEditor } from "@/components/assistant/use-active-flas
 import { DocumentAutosaveFeedback } from "@/components/documents/document-autosave-feedback";
 import { DeleteFlashcardDialog } from "@/components/flashcards/dialogs/delete-flashcard-dialog";
 import { ResetFlashcardDialog } from "@/components/flashcards/dialogs/reset-flashcard-dialog";
+import { CardMarkNote } from "@/components/flashcards/shared/card-mark-note";
 import { copyFlashcardsWithToast } from "@/components/flashcards/shared/copy-flashcards-with-toast";
 import { getEditFlashcardFormValues } from "@/components/flashcards/shared/edit-flashcard-form-values";
 import { FlashcardActionMenuItems } from "@/components/flashcards/shared/flashcard-action-menu-items";
@@ -145,7 +150,11 @@ export function FlashcardDetail({
                 className="size-9 shrink-0"
                 aria-label="Open flashcard actions"
               >
-                <MoreVertical className="size-4" />
+                <DotsThreeVerticalIcon
+                  aria-hidden
+                  weight="bold"
+                  className="size-4"
+                />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -182,9 +191,11 @@ export function FlashcardDetail({
     >
       {hasMetadata ? (
         <div className="mb-4 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          {archivedAt ? <CardMarkNote icon={Archive} label="Archived" /> : null}
+          {archivedAt ? (
+            <CardMarkNote icon={ArchiveIcon} label="Archived" />
+          ) : null}
           {studyLaterAt && !archivedAt ? (
-            <CardMarkNote icon={Clock} label="Study later" />
+            <CardMarkNote icon={ClockIcon} label="Study later" />
           ) : null}
         </div>
       ) : null}
@@ -235,18 +246,5 @@ export function FlashcardDetail({
         }}
       />
     </DetailPageLayout>
-  );
-}
-
-// A card's mark (archived or study later) as header metadata.
-function CardMarkNote({
-  icon: Icon,
-  label,
-}: Readonly<{ icon: LucideIcon; label: string }>) {
-  return (
-    <p className="flex items-center gap-1 text-xs text-muted-foreground">
-      <Icon className="size-3.5" />
-      {label}
-    </p>
   );
 }

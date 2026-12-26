@@ -96,7 +96,9 @@ describe("FlashcardsManagerTable", () => {
     ]);
 
     expect(
-      container.querySelectorAll('[aria-label="Study later"]'),
+      container.querySelectorAll(
+        '[aria-label="Study later"]:not([aria-hidden="true"])',
+      ),
     ).toHaveLength(1);
   });
 
@@ -106,9 +108,11 @@ describe("FlashcardsManagerTable", () => {
       createFlashcard({ id: "archived", archivedAt: new Date() }),
     ]);
 
-    expect(container.querySelectorAll('[aria-label="Archived"]')).toHaveLength(
-      1,
-    );
+    expect(
+      container.querySelectorAll(
+        '[aria-label="Archived"]:not([aria-hidden="true"])',
+      ),
+    ).toHaveLength(1);
   });
 
   it.each([

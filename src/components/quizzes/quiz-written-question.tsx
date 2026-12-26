@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleHelp } from "lucide-react";
+import { QuestionIcon } from "@phosphor-icons/react/ssr";
 import { AssistantRichReply } from "@/components/assistant/assistant-rich-reply";
 import type { QuizAnswerGrade } from "@/components/quizzes/quiz-attempt";
 import { outcomeStyle, QuizFeedback } from "@/components/quizzes/quiz-outcome";
@@ -77,7 +77,7 @@ function WrittenGradeFeedback({
           ? style
           : {
               tone: "info",
-              Icon: CircleHelp,
+              Icon: QuestionIcon,
               label: `${style.label}, try again`,
             }
       }

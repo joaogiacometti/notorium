@@ -1,6 +1,5 @@
-import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { DOCUMENT_KIND_ICONS } from "@/components/documents/document-kind-icons";
+import { DocumentIcon } from "@/components/documents/document-kind-icons";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { LibraryHit } from "@/features/assistant/library-search-contract";
@@ -14,13 +13,11 @@ interface AssistantLibraryResultsProps {
   onOpenHit?: () => void;
 }
 
-const LIBRARY_HIT_KIND_DISPLAY: Record<
-  LibraryHit["kind"],
-  { icon: LucideIcon; label: string }
-> = {
-  note: { icon: DOCUMENT_KIND_ICONS.note, label: "Note" },
-  flashcard: { icon: CONCEPT_ICONS.flashcards, label: "Flashcard" },
+const HIT_KIND_LABELS: Record<LibraryHit["kind"], string> = {
+  note: "Note",
+  flashcard: "Flashcard",
 };
+const hitIconClass = "mt-0.5 size-4.5 shrink-0 text-muted-foreground";
 
 /**
  * Links to the notes and flashcards a `searchLibrary` call found.
@@ -42,11 +39,11 @@ export function AssistantLibraryResults({
       <div role="status" className="space-y-1.5 py-1">
         <span className="sr-only">Searching your library</span>
         <div className="flex items-center gap-2">
-          <Skeleton className="size-3.5 shrink-0 rounded-sm" />
+          <Skeleton className="size-4.5 shrink-0 rounded-sm" />
           <Skeleton className="h-3.5 w-40" />
         </div>
         <div className="flex items-center gap-2">
-          <Skeleton className="size-3.5 shrink-0 rounded-sm" />
+          <Skeleton className="size-4.5 shrink-0 rounded-sm" />
           <Skeleton className="h-3.5 w-28" />
         </div>
       </div>
@@ -78,20 +75,20 @@ function LibraryHitLink({
   hit,
   onOpen,
 }: Readonly<{ hit: LibraryHit; onOpen?: () => void }>) {
-  const { icon: Icon, label } = LIBRARY_HIT_KIND_DISPLAY[hit.kind];
   return (
     <Link
       href={getLibraryHitHref(hit)}
       onClick={onOpen}
       className="flex gap-2 rounded-lg border bg-background px-3 py-2 text-sm transition-colors hover:bg-muted/50"
     >
-      <Icon
-        aria-hidden="true"
-        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-      />
+      {hit.kind === "note" ? (
+        <DocumentIcon document={{ kind: "note" }} className={hitIconClass} />
+      ) : (
+        <CONCEPT_ICONS.flashcards aria-hidden className={hitIconClass} />
+      )}
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">
-          <span className="sr-only">{label}: </span>
+          <span className="sr-only">{HIT_KIND_LABELS[hit.kind]}: </span>
           {hit.title || "Untitled"}
         </span>
         <span className="block truncate text-xs text-muted-foreground">

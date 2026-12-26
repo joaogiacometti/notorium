@@ -43,7 +43,7 @@ export function ReviewScratchpadToggle({
             disabled={disabled}
             onClick={onToggle}
           >
-            <CONCEPT_ICONS.draw className="size-4" />
+            <CONCEPT_ICONS.draw aria-hidden />
           </Button>
         </TooltipTrigger>
         <TooltipContent>

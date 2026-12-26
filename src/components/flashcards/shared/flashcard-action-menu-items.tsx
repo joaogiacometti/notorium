@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  Archive,
-  ArchiveRestore,
-  ArrowRightLeft,
-  Copy,
-  RotateCcw,
-  Trash2,
-} from "lucide-react";
+  ArchiveIcon,
+  ArrowBendUpRightIcon,
+  ArrowCounterClockwiseIcon,
+  BoxArrowUpIcon,
+  CopyIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { StudyLaterMenuItem } from "@/components/flashcards/shared/study-later-menu-item";
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import {
@@ -55,17 +55,17 @@ export function FlashcardActionMenuItems({
     <>
       {onEdit ? (
         <DropdownMenuItem onClick={onEdit}>
-          <CONCEPT_ICONS.edit className="size-4" />
+          <CONCEPT_ICONS.edit aria-hidden />
           Edit
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuItem onClick={onCopy}>
-        <Copy className="size-4" />
+        <CopyIcon aria-hidden />
         Copy
       </DropdownMenuItem>
       {onMove ? (
         <DropdownMenuItem onClick={onMove}>
-          <ArrowRightLeft className="size-4" />
+          <ArrowBendUpRightIcon aria-hidden />
           Move
         </DropdownMenuItem>
       ) : null}
@@ -78,19 +78,19 @@ export function FlashcardActionMenuItems({
       )}
       <DropdownMenuItem onClick={onToggleArchived}>
         {archived ? (
-          <ArchiveRestore className="size-4" />
+          <BoxArrowUpIcon aria-hidden />
         ) : (
-          <Archive className="size-4" />
+          <ArchiveIcon aria-hidden />
         )}
         {archived ? "Unarchive" : "Archive"}
       </DropdownMenuItem>
       <DropdownMenuItem onClick={onReset}>
-        <RotateCcw className="size-4" />
+        <ArrowCounterClockwiseIcon aria-hidden />
         Reset
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" onClick={onDelete}>
-        <Trash2 className="size-4" />
+        <TrashIcon aria-hidden />
         Delete
       </DropdownMenuItem>
     </>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { CheckIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { type ReactNode, useState } from "react";
 import { AssistantRichReply } from "@/components/assistant/assistant-rich-reply";
 import {
@@ -113,9 +113,9 @@ export function QuizQuestionView({
                 )}
               >
                 {showKey ? (
-                  <Check className="size-3.5 stroke-[2.5]" />
+                  <CheckIcon aria-hidden weight="bold" className="size-3.5" />
                 ) : showWrong ? (
-                  <X className="size-3.5 stroke-[2.5]" />
+                  <XIcon aria-hidden weight="bold" className="size-3.5" />
                 ) : (
                   display + 1
                 )}

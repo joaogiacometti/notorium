@@ -1,6 +1,7 @@
-import { Check, type LucideIcon, Minus, X } from "lucide-react";
+import { CheckIcon, MinusIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { AssistantRichReply } from "@/components/assistant/assistant-rich-reply";
 import type { QuizOutcome } from "@/components/quizzes/quiz-attempt";
+import type { IconComponent } from "@/components/shared/icon-component";
 import { getStatusToneClasses, type StatusTone } from "@/lib/ui/status-tones";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +11,7 @@ interface OutcomeStyle {
   /** The question's status in the strip and the results list. */
   status: string;
   tone: StatusTone;
-  Icon: LucideIcon;
+  Icon: IconComponent;
 }
 
 const OUTCOME_STYLES: Record<QuizOutcome, OutcomeStyle> = {
@@ -18,20 +19,25 @@ const OUTCOME_STYLES: Record<QuizOutcome, OutcomeStyle> = {
     label: "Correct",
     status: "Correct",
     tone: "success",
-    Icon: Check,
+    Icon: CheckIcon,
   },
   partial: {
     label: "Partly correct",
     status: "Partly correct",
     tone: "warning",
-    Icon: Minus,
+    Icon: MinusIcon,
   },
-  incorrect: { label: "Incorrect", status: "Wrong", tone: "danger", Icon: X },
+  incorrect: {
+    label: "Incorrect",
+    status: "Wrong",
+    tone: "danger",
+    Icon: XIcon,
+  },
   unanswered: {
     label: "Unanswered",
     status: "Unanswered",
     tone: "danger",
-    Icon: X,
+    Icon: XIcon,
   },
 };
 
@@ -72,6 +78,7 @@ export function QuizFeedback({
       )}
     >
       <Icon
+        weight="bold"
         className={cn("mt-0.5 size-4 shrink-0", classes.text)}
         aria-hidden
       />
