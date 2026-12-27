@@ -8,7 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { shortcutLabel as getShortcutLabel } from "@/lib/shortcuts/format";
+import { labelWithShortcut } from "@/lib/shortcuts/format";
 import { useIsMac } from "@/lib/shortcuts/use-is-mac";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +24,6 @@ export function ReviewScratchpadToggle({
   onToggle,
 }: Readonly<{ open: boolean; disabled?: boolean; onToggle: () => void }>) {
   const isMac = useIsMac();
-  const shortcutLabel = getShortcutLabel("flashcard-scratchpad-toggle", isMac);
 
   return (
     <TooltipProvider delayDuration={500}>
@@ -47,7 +46,7 @@ export function ReviewScratchpadToggle({
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          {shortcutLabel ? `Draw (${shortcutLabel})` : "Draw"}
+          {labelWithShortcut("Draw", "flashcard-scratchpad-toggle", isMac)}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

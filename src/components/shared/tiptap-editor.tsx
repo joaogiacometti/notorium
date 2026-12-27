@@ -88,6 +88,11 @@ interface TiptapEditorProps {
   onImageUploadPendingChange?: (pending: boolean) => void;
   /** Enables the `[[` note link picker and live link titles. */
   noteLinks?: EditorNoteLinks;
+  /**
+   * Lets the author turn words into blanks, as in the text of a cloze card.
+   * `lastNumber` is the highest number the card ever used.
+   */
+  cloze?: { lastNumber: number };
 }
 
 export function TiptapEditor({
@@ -105,6 +110,7 @@ export function TiptapEditor({
   onToolbarTargetChange,
   onFocus,
   noteLinks,
+  cloze,
 }: Readonly<TiptapEditorProps>) {
   const noteLinkPicker = useNoteLinkPicker();
   const [noteLinkTargets] = useState(createNoteLinkTargetStore);
@@ -165,6 +171,7 @@ export function TiptapEditor({
       DocumentTitleHistory,
       ...buildDocumentExtensions({
         editable: true,
+        cloze,
         codeBlockHeader: renderCodeBlockHeader,
         noteLink: EditableNoteLink.configure({
           targets: noteLinkTargets,
@@ -356,6 +363,7 @@ export function TiptapEditor({
         className={cn(
           "tiptap-wrapper min-h-52 max-h-[52svh] overflow-y-auto",
           bare && "tiptap-bare",
+          cloze && "tiptap-cloze",
           contentClassName,
           !editor && "hidden",
         )}

@@ -1,6 +1,7 @@
 import { getSchema, type JSONContent } from "@tiptap/core";
 import { isAllowedUri } from "@tiptap/extension-link";
 import { z } from "zod";
+import { CLOZE_MARK, isClozeNumber } from "@/lib/editor/cloze";
 import type { RichTextDocument } from "@/lib/editor/document";
 import {
   buildDocumentExtensions,
@@ -67,6 +68,8 @@ function validateDocumentShape(value: unknown): value is RichTextDocument {
         mark.type === "link" &&
         !(typeof mark.attrs?.href === "string" && isAllowedUri(mark.attrs.href))
       )
+        return false;
+      if (mark.type === CLOZE_MARK && !isClozeNumber(mark.attrs?.number))
         return false;
     }
     if (

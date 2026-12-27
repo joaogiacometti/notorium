@@ -54,6 +54,8 @@ function Harness({
   const form = useForm<FlashcardFormValues>({
     defaultValues: {
       folderId: "",
+      type: "basic",
+      occlusion: null,
       front: testDocument(front),
       back: testDocument(""),
       speakFront: false,
@@ -76,6 +78,7 @@ function Harness({
         duplicateFrontMessage={
           isDuplicate ? "A flashcard with this front already exists." : null
         }
+        onTypeChange={(type) => form.setValue("type", type)}
         keepOptions={{
           keepFrontAfterSubmit: false,
           onKeepFrontAfterSubmitChange: () => {},
@@ -126,6 +129,38 @@ describe("CreateFlashcardForm", () => {
     await act(async () => root.unmount());
     container.remove();
     vi.unstubAllGlobals();
+  });
+
+  it("shows only what the chosen type has", async () => {
+    await act(async () => root.render(<Harness />));
+    const fields = () => ({
+      editors: Array.from(
+        container.querySelectorAll('[data-testid^="form-create-flashcard-"]'),
+        (editor) => (editor as HTMLElement).dataset.testid?.split("-").at(-1),
+      ),
+      kept: Array.from(
+        container.querySelectorAll('label[for*="-keep-"]'),
+        (label) => label.textContent,
+      ),
+    });
+    const choose = (label: string) =>
+      act(async () =>
+        Array.from(container.querySelectorAll("button"))
+          .find(({ textContent }) => textContent?.startsWith(label))
+          ?.click(),
+      );
+
+    expect(fields()).toEqual({
+      editors: ["front", "back"],
+      kept: ["Keep front", "Keep back"],
+    });
+    await choose("Cloze");
+    expect(fields()).toEqual({ editors: ["front"], kept: ["Keep text"] });
+    await choose("Image occlusion");
+    expect(fields()).toEqual({ editors: [], kept: [] });
+    await waitForReact(() =>
+      expect(container.textContent).toContain("Drop or paste a picture"),
+    );
   });
 
   it("shows a save-time duplicate error inline while allowing a retry", async () => {

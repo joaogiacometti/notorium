@@ -10,25 +10,30 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { closestFromTarget } from "@/lib/shortcuts/event-target";
 import { cn } from "@/lib/utils";
 
 interface FlashcardEditorDialogContentProps {
   title: string;
+  /** Room for a picture to draw on. */
+  wide?: boolean;
   children: ReactNode;
 }
 
 const panelClassName =
-  "flex max-h-[90svh] w-full max-w-2xl flex-col rounded-lg border bg-background shadow-lg";
+  "flex w-full flex-col rounded-lg border bg-background shadow-lg";
 
 /** Keep editor and global chat in one modal focus scope without changing layers.
  * @example <FlashcardEditorDialogContent title="Create flashcard">{form}</FlashcardEditorDialogContent>
  */
 export function FlashcardEditorDialogContent({
   title,
+  wide = false,
   children,
 }: Readonly<FlashcardEditorDialogContentProps>) {
   const workspace = useAssistantWorkspace();
   const chatOpener = useRef<HTMLElement | null>(null);
+  const maxHeight = wide ? "max-h-[calc(100svh-2rem)]" : "max-h-[90svh]";
   const panel = (
     <>
       <FlashcardEditorDialogHeader title={title} />
@@ -40,7 +45,13 @@ export function FlashcardEditorDialogContent({
       <DialogContent
         showCloseButton={false}
         onOpenAutoFocus={focusDialogContainer}
-        className={cn(panelClassName, "gap-0 p-0 sm:max-w-2xl")}
+        onEscapeKeyDown={keepInnerEscape}
+        className={cn(
+          panelClassName,
+          maxHeight,
+          "gap-0 p-0",
+          wide ? "sm:max-w-5xl" : "sm:max-w-2xl",
+        )}
       >
         {panel}
       </DialogContent>
@@ -55,6 +66,7 @@ export function FlashcardEditorDialogContent({
         chatOpener.current.focus();
       }}
       onEscapeKeyDown={(event) => {
+        keepInnerEscape(event);
         if (
           event.target instanceof Element &&
           event.target.closest("[data-study-assistant]")
@@ -79,7 +91,14 @@ export function FlashcardEditorDialogContent({
         tabIndex={-1}
         aria-hidden="true"
       />
-      <div className={cn(panelClassName, "pointer-events-auto relative")}>
+      <div
+        className={cn(
+          panelClassName,
+          maxHeight,
+          "pointer-events-auto relative",
+          wide ? "max-w-5xl" : "max-w-2xl",
+        )}
+      >
         {panel}
       </div>
       <AssistantSurfaceHost
@@ -103,6 +122,12 @@ function FlashcardEditorDialogHeader({ title }: Readonly<{ title: string }>) {
       <DialogCloseButton label="Close flashcard editor" />
     </div>
   );
+}
+
+/** Radix sees Escape in capture, before an editor inside can drop its selection. */
+function keepInnerEscape(event: KeyboardEvent) {
+  if (closestFromTarget(event.target, "[data-handles-escape]"))
+    event.preventDefault();
 }
 
 /** Radix focuses the first tabbable non-link on open. With the folder picker

@@ -1,32 +1,5 @@
-export enum ShortcutCategory {
-  Global = "global",
-  StudyAssistant = "study_assistant",
-  NotesEditor = "notes_editor",
-  FlashcardReview = "flashcard_review",
-  BookReader = "book_reader",
-  Quiz = "quiz",
-  ConceptMap = "concept_map",
-}
-
-/**
- * "keys" entries are key chords formatted per platform (cmd → ⌘);
- * "typed" entries are literal text the user types or a gesture, rendered verbatim.
- */
-export type ShortcutKind = "keys" | "typed";
-
-export interface Shortcut {
-  id: string;
-  kind: ShortcutKind;
-  keys: string[];
-  description: string;
-  category: ShortcutCategory;
-  /**
-   * Universal OS-level shortcuts (e.g. plain copy) that every user already
-   * knows. Kept in the registry for completeness but hidden from the help
-   * dialog so it stays focused on app-specific shortcuts.
-   */
-  universal?: boolean;
-}
+import { flashcardShortcuts } from "@/lib/shortcuts/flashcard-shortcuts";
+import { type Shortcut, ShortcutCategory } from "@/lib/shortcuts/shortcut";
 
 export interface ShortcutCategorySection {
   category: ShortcutCategory;
@@ -38,6 +11,7 @@ export const shortcutCategorySections: ShortcutCategorySection[] = [
   { category: ShortcutCategory.Global, label: "Global" },
   { category: ShortcutCategory.StudyAssistant, label: "Assistant" },
   { category: ShortcutCategory.NotesEditor, label: "Notes editor" },
+  { category: ShortcutCategory.FlashcardEditor, label: "Flashcard editor" },
   { category: ShortcutCategory.FlashcardReview, label: "Flashcard review" },
   { category: ShortcutCategory.BookReader, label: "EPUB and PDF reader" },
   { category: ShortcutCategory.Quiz, label: "Quiz" },
@@ -186,160 +160,6 @@ export const shortcutRegistry: Shortcut[] = [
     category: ShortcutCategory.NotesEditor,
   },
   {
-    id: "flashcard-reveal-grade",
-    kind: "keys",
-    keys: ["enter", "space"],
-    description: "Reveal answer / grade Good after reveal",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-grade-again",
-    kind: "keys",
-    keys: ["1"],
-    description: "Grade: Again",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-grade-hard",
-    kind: "keys",
-    keys: ["2"],
-    description: "Grade: Hard",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-grade-good",
-    kind: "keys",
-    keys: ["3"],
-    description: "Grade: Good",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-grade-easy",
-    kind: "keys",
-    keys: ["4"],
-    description: "Grade: Easy",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-edit",
-    kind: "keys",
-    keys: ["alt+e"],
-    description: "Edit flashcard",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-delete",
-    kind: "keys",
-    keys: ["alt+d"],
-    description: "Delete flashcard",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-reset",
-    kind: "keys",
-    keys: ["alt+r"],
-    description: "Reset review progress",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-undo",
-    kind: "keys",
-    keys: ["alt+u"],
-    description: "Undo last review",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-study-later",
-    kind: "keys",
-    keys: ["alt+l"],
-    description: "Toggle study later",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-archive",
-    kind: "keys",
-    keys: ["alt+a"],
-    description: "Archive flashcard (review only)",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-speak-front",
-    kind: "keys",
-    keys: ["alt+s"],
-    description: "Read the front aloud",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-scratchpad-toggle",
-    kind: "keys",
-    keys: ["alt+w"],
-    description: "Open or close the scratchpad",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-scratchpad-select",
-    kind: "keys",
-    keys: ["v"],
-    description: "Scratchpad: select, move, and delete ink",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-scratchpad-pen",
-    kind: "keys",
-    keys: ["p"],
-    description: "Scratchpad: pen",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-scratchpad-eraser",
-    kind: "keys",
-    keys: ["e"],
-    description: "Scratchpad: eraser",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-scratchpad-undo",
-    kind: "keys",
-    keys: ["cmd+z", "ctrl+z"],
-    description: "Scratchpad: undo ink",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-scratchpad-redo",
-    kind: "keys",
-    keys: ["cmd+shift+z", "ctrl+shift+z"],
-    description: "Scratchpad: redo ink",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-scratchpad-clear",
-    kind: "keys",
-    keys: ["alt+c"],
-    description: "Scratchpad: clear ink",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-scratchpad-delete-selection",
-    kind: "keys",
-    keys: ["delete", "backspace"],
-    description: "Scratchpad: delete the selected ink",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-scratchpad-deselect",
-    kind: "keys",
-    keys: ["escape"],
-    description: "Scratchpad: deselect ink, then close scratchpad",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
-    id: "flashcard-exit-session",
-    kind: "keys",
-    keys: ["escape"],
-    description: "Close card editor, then exit review",
-    category: ShortcutCategory.FlashcardReview,
-  },
-  {
     id: "epub-next-page",
     kind: "keys",
     keys: ["arrowright", "pagedown", "space"],
@@ -479,6 +299,7 @@ export const shortcutRegistry: Shortcut[] = [
     description: "Cancel editing or linking, deselect, or exit zen mode",
     category: ShortcutCategory.ConceptMap,
   },
+  ...flashcardShortcuts,
 ];
 
 export function getShortcutById(id: string): Shortcut | undefined {

@@ -32,6 +32,7 @@ function makeLog(
   return {
     id,
     flashcardId,
+    part: 1,
     folderId: "folder-1",
     userId: "user-1",
     clientReviewId: null,
@@ -118,6 +119,20 @@ describe("optimizeFsrsParameters", () => {
       3 - 10 / (24 * 60),
       5,
     ]);
+  });
+
+  it("trains each question of a card on its own history", async () => {
+    // The same reviews, now of sixteen questions on one picture.
+    const logs = makeSpacedHistories().map((log) => ({
+      ...log,
+      flashcardId: "picture",
+      part: Number(log.flashcardId.replace("card-", "")) + 1,
+    }));
+
+    await optimizeFsrsParameters(logs);
+
+    const lengths = getTrainingSet().map((item) => item.reviews.length);
+    expect(Math.max(...lengths)).toBe(4);
   });
 
   it("leaves out slices without elapsed time, keeping the rest of the card", async () => {

@@ -1,11 +1,13 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AssistantComposer } from "@/components/assistant/assistant-composer";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
 import { AssistantWorkspaceProvider } from "@/components/assistant/assistant-workspace-provider";
 import { FlashcardEditorDialogContent } from "@/components/flashcards/dialogs/flashcard-editor-dialog-content";
+import { OcclusionField } from "@/components/flashcards/occlusion/occlusion-field";
 import { Dialog } from "@/components/ui/dialog";
+import { testArea, testOcclusion } from "@/test/occlusion";
 
 function DialogWithToolbar() {
   return (
@@ -131,5 +133,47 @@ describe("FlashcardEditorDialogContent", () => {
       document.querySelector('[aria-label="Assistant open"]')?.textContent,
     ).toBe("false");
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  });
+
+  it("drops a picture's selected area on Escape before it closes", async () => {
+    const onOpenChange = vi.fn();
+    await act(async () =>
+      root.render(
+        <Dialog open onOpenChange={onOpenChange}>
+          <FlashcardEditorDialogContent title="Create flashcard" wide>
+            <OcclusionField
+              id="picture"
+              value={testOcclusion([testArea(1)])}
+              invalid={false}
+              lastPart={1}
+              onChange={() => {}}
+              onUploadPendingChange={() => {}}
+            />
+          </FlashcardEditorDialogContent>
+        </Dialog>,
+      ),
+    );
+    const area = document.querySelector<HTMLElement>(
+      '[aria-label="Hidden area 1"]',
+    );
+    const pressEscape = () =>
+      act(async () => {
+        area?.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Escape",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+    await act(async () => area?.click());
+    expect(area?.getAttribute("aria-pressed")).toBe("true");
+
+    await pressEscape();
+    expect(area?.getAttribute("aria-pressed")).toBe("false");
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    await pressEscape();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

@@ -21,7 +21,6 @@ describe("review queue order", () => {
 
     const nextState = applyReviewedFlashcardToState(
       state,
-      "card-1",
       makeReviewCard("card-1", new Date("2026-03-07T11:59:00.000Z"), {
         state: "relearning",
         learningStep: 0,
@@ -120,7 +119,6 @@ describe("review queue order", () => {
 
     const next = applyReviewedFlashcardToState(
       state,
-      "a",
       makeReviewCard("a", new Date("2026-03-07T11:59:00.000Z"), {
         state: "learning",
         learningStep: 0,
@@ -148,7 +146,6 @@ describe("review queue order", () => {
 
     const next = applyReviewedFlashcardToState(
       state,
-      "a",
       makeReviewCard("a", new Date("2026-03-07T11:01:00.000Z"), {
         state: "learning",
         learningStep: 0,

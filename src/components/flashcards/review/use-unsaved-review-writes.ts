@@ -2,7 +2,10 @@
 
 import { useRef, useState } from "react";
 import { useAppShellRefreshAfterReview } from "@/components/flashcards/review/use-app-shell-refresh-after-review";
-import { keepUnsavedFlashcards } from "@/features/flashcard-review/state";
+import {
+  keepUnsavedFlashcards,
+  type ReviewCardRef,
+} from "@/features/flashcard-review/state";
 import type { FlashcardReviewState } from "@/features/flashcard-review/types";
 import { LIMITS } from "@/lib/config/limits";
 import { useBeforeUnload } from "@/lib/editor/use-before-unload";
@@ -24,7 +27,7 @@ interface UseUnsavedReviewWritesOptions {
  *
  * @example
  * const unsavedWrites = useUnsavedReviewWrites({ folderId, readReviewState, onSettled: refill });
- * await unsavedWrites.run(card.id, () => save(card));
+ * await unsavedWrites.run(card, () => save(card));
  * const nextState = await unsavedWrites.fetchReviewState();
  */
 export function useUnsavedReviewWrites({
@@ -32,11 +35,10 @@ export function useUnsavedReviewWrites({
   readReviewState,
   onSettled,
 }: UseUnsavedReviewWritesOptions) {
-  // One entry per in-flight save, as a card can have several; every written
-  // card id is logged in order so a fetch can tell which writes it may not
-  // reflect yet.
-  const savingRef = useRef(new Set<{ cardId: string }>());
-  const writtenCardIdsRef = useRef<string[]>([]);
+  // One entry per in-flight save, as a card can have several; every write is
+  // logged in order so a fetch can tell which ones it may not reflect yet.
+  const savingRef = useRef(new Set<{ card: ReviewCardRef }>());
+  const writtenCardsRef = useRef<ReviewCardRef[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const trackShellWrite = useAppShellRefreshAfterReview();
 
@@ -44,11 +46,11 @@ export function useUnsavedReviewWrites({
   // would be lost silently; ask the browser to confirm first.
   useBeforeUnload(pendingCount > 0);
 
-  function run<T>(cardId: string, write: () => Promise<T>): Promise<T> {
+  function run<T>(card: ReviewCardRef, write: () => Promise<T>): Promise<T> {
     const saving = savingRef.current;
-    const entry = { cardId };
+    const entry = { card };
     saving.add(entry);
-    writtenCardIdsRef.current.push(cardId);
+    writtenCardsRef.current.push(card);
     setPendingCount(saving.size);
 
     return trackShellWrite(
@@ -66,23 +68,16 @@ export function useUnsavedReviewWrites({
   // read started, or still saving when it started, may come back outdated; the
   // local queue decides those.
   async function fetchReviewState(): Promise<FlashcardReviewState> {
-    const writtenCountAtStart = writtenCardIdsRef.current.length;
-    const savingIdsAtStart = [...savingRef.current].map(
-      (entry) => entry.cardId,
-    );
+    const writtenCountAtStart = writtenCardsRef.current.length;
+    const savingAtStart = [...savingRef.current].map((entry) => entry.card);
     const fetchedState = await fetchFlashcardReviewState({
       folderId,
       limit: LIMITS.reviewDueLimitDefault,
     });
-    const unsavedIds = new Set([
-      ...savingIdsAtStart,
-      ...writtenCardIdsRef.current.slice(writtenCountAtStart),
-    ]);
-
     return keepUnsavedFlashcards(
       fetchedState,
       readReviewState().cards,
-      unsavedIds,
+      [...savingAtStart, ...writtenCardsRef.current.slice(writtenCountAtStart)],
       new Date(),
     );
   }

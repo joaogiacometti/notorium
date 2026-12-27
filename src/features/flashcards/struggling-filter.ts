@@ -1,5 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
-import { flashcard, flashcardReviewLog } from "@/db/schema";
+import { flashcard, flashcardReviewLog, flashcardSchedule } from "@/db/schema";
 import type { ReviewGrade } from "@/features/flashcards/fsrs/types";
 
 /**
@@ -16,7 +16,8 @@ const STRUGGLING_PASS_GRADES = [
 ] as const satisfies readonly ReviewGrade[];
 
 /**
- * Manage-table condition matching the user's struggling flashcards.
+ * Manage-table condition matching the user's struggling flashcards: those with
+ * a struggling question, however well the others go.
  *
  * Example: filters.push(buildStrugglingFlashcardFilter(userId));
  */
@@ -25,7 +26,8 @@ export function buildStrugglingFlashcardFilter(userId: string): SQL {
     select ${flashcardReviewLog.rating} as rating
     from ${flashcardReviewLog}
     where ${flashcardReviewLog.userId} = ${userId}
-      and ${flashcardReviewLog.flashcardId} = ${flashcard.id}
+      and ${flashcardReviewLog.flashcardId} = ${flashcardSchedule.flashcardId}
+      and ${flashcardReviewLog.part} = ${flashcardSchedule.part}
     order by ${flashcardReviewLog.reviewedAt} desc, ${flashcardReviewLog.createdAt} desc
     limit ${STRUGGLING_RECOVERY_STREAK}`;
   const passGrades = sql.join(
@@ -33,8 +35,27 @@ export function buildStrugglingFlashcardFilter(userId: string): SQL {
     sql`, `,
   );
 
-  return sql`${flashcard.lapseCount} >= ${STRUGGLING_LAPSE_THRESHOLD} and (
-    select count(*) from (${recentRatings}) recent
-    where recent.rating in (${passGrades})
-  ) < ${STRUGGLING_RECOVERY_STREAK}`;
+  return sql`exists (
+    select 1 from ${flashcardSchedule}
+    where ${flashcardSchedule.flashcardId} = ${flashcard.id}
+      and ${flashcardSchedule.removedAt} is null
+      and ${flashcardSchedule.lapseCount} >= ${STRUGGLING_LAPSE_THRESHOLD}
+      and (
+        select count(*) from (${recentRatings}) recent
+        where recent.rating in (${passGrades})
+      ) < ${STRUGGLING_RECOVERY_STREAK}
+  )`;
+}
+
+/**
+ * How often a card was forgotten, by its hardest question.
+ *
+ * @example .select({ id: flashcard.id, lapseCount: flashcardLapseCount() })
+ */
+export function flashcardLapseCount(): SQL<number> {
+  return sql<number>`(
+    select coalesce(max(${flashcardSchedule.lapseCount}), 0) from ${flashcardSchedule}
+    where ${flashcardSchedule.flashcardId} = ${flashcard.id}
+      and ${flashcardSchedule.removedAt} is null
+  )`.mapWith(Number);
 }

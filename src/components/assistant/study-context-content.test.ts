@@ -11,7 +11,9 @@ import {
   studyContextSchema,
 } from "@/features/assistant/study-context";
 import { assistantChatRequestSchema } from "@/features/assistant/validation";
+import { clozeDocument } from "@/test/cloze";
 import { testDocument } from "@/test/document";
+import { testArea, testOcclusion } from "@/test/occlusion";
 
 describe("study context snapshots", () => {
   it("preserves note structure and math without attachment URLs", () => {
@@ -33,7 +35,13 @@ describe("study context snapshots", () => {
     const html = "<p>Look at this:</p><p>https://example.com/figure.png</p>";
     const note = buildDocumentContext("note", "Figure", "", testDocument(html));
     const card = buildReviewContext(
-      { front: testDocument(html), back: testDocument("Answer") },
+      {
+        type: "basic",
+        part: 1,
+        occlusion: null,
+        front: testDocument(html),
+        back: testDocument("Answer"),
+      },
       "",
       false,
     );
@@ -57,6 +65,9 @@ describe("study context snapshots", () => {
   });
   it("marks an unrevealed answer hidden and updates card content and mode", () => {
     const card = {
+      type: "basic" as const,
+      part: 1,
+      occlusion: null,
       front: testDocument('<p>Question</p><img src="https://private/image">'),
       back: testDocument("Hidden answer"),
     };
@@ -75,11 +86,47 @@ describe("study context snapshots", () => {
     );
     expect(
       buildReviewContext(
-        { front: testDocument("Next"), back: testDocument("Next answer") },
+        {
+          ...card,
+          front: testDocument("Next"),
+          back: testDocument("Next answer"),
+        },
         "Math",
         false,
       ),
     ).toMatchObject({ front: "Next" });
+  });
+  it("shares a cloze question without its answer until it is revealed", () => {
+    const card = {
+      type: "cloze" as const,
+      part: 2,
+      occlusion: null,
+      front: clozeDocument("{{c1::Paris}} is in {{c2::France}}"),
+      back: testDocument(""),
+    };
+
+    const hidden = buildReviewContext(card, "Geography", false);
+    expect(hidden.front).toContain("Paris is in");
+    expect(hidden.front).not.toContain("France");
+    expect(hidden).toMatchObject({ hiddenBack: "France" });
+    expect(buildReviewContext(card, "Geography", true)).toMatchObject({
+      back: "France",
+    });
+  });
+  it("says that a picture question cannot be seen", () => {
+    const context = buildReviewContext(
+      {
+        type: "image_occlusion",
+        part: 1,
+        occlusion: testOcclusion([testArea(1)]),
+        front: testDocument(""),
+        back: testDocument(""),
+      },
+      "Biology",
+      false,
+    );
+    expect(context.front).toContain("not available");
+    expect(JSON.stringify(context)).not.toContain("cell.webp");
   });
   it("distinguishes hidden and revealed answers", () => {
     expect(describeStudyContext({ kind: "review", front: "Q" })).toContain(

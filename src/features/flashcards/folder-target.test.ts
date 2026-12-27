@@ -98,9 +98,8 @@ describe("writeFlashcardIntoFolder", () => {
     expect(db.committed).toEqual([]);
   });
 
-  it("writes straight into an existing folder without a transaction", async () => {
+  it("writes into an existing folder without creating any", async () => {
     const db = new FakeFolderDb();
-    const transaction = vi.spyOn(db, "transaction");
 
     const result = await writeFlashcardIntoFolder(
       db.asDb(),
@@ -110,7 +109,7 @@ describe("writeFlashcardIntoFolder", () => {
     );
 
     expect(result).toEqual({ value: "math" });
-    expect(transaction).not.toHaveBeenCalled();
+    expect(db.committed).toEqual([]);
   });
 
   it("leaves no folder behind when the card is gone", async () => {

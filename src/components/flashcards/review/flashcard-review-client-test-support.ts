@@ -5,49 +5,25 @@ import type {
   FlashcardReviewState,
   ReviewFlashcardResult,
 } from "@/features/flashcard-review/types";
-import { getDefaultFsrsWeights } from "@/features/flashcards/fsrs";
 import { testDocument } from "@/test/document";
+import {
+  makeReviewCard,
+  makeReviewState as makeState,
+} from "@/test/review-state";
 import { waitForReact } from "@/test/wait-for-react";
 
-const scheduler = {
-  desiredRetention: 0.9,
-  weights: getDefaultFsrsWeights(),
-};
-
 export function makeCard(id: string): FlashcardReviewEntity {
-  return {
-    id,
-    front: testDocument(`<p>${id} front</p>`),
-    back: testDocument(`<p>${id} back</p>`),
-    state: "new",
-    dueAt: new Date("2026-03-07T11:00:00.000Z"),
-    stability: null,
-    stabilityFast: null,
-    difficulty: null,
-    intervalDays: 0,
-    learningStep: null,
-    lastReviewedAt: null,
-    reviewCount: 0,
-    lapseCount: 0,
-    studyLaterAt: null,
-    speakFront: false,
-    folderId: "deck-1",
+  return makeReviewCard(id, new Date("2026-03-07T11:00:00.000Z"), {
     folderName: "Biology",
     folderPath: "Biology",
-  };
+  });
 }
 
 export function makeReviewState(
   dueCount: number,
   cards: FlashcardReviewEntity[] = [],
 ): FlashcardReviewState {
-  return {
-    cards,
-    summary: {
-      dueCount,
-    },
-    scheduler,
-  };
+  return makeState(cards, dueCount);
 }
 
 /** A card with one image on each face, at `/<id>-front.webp` and `/<id>-back.webp`. */
@@ -78,11 +54,11 @@ export function installFakePreloadImage(): string[] {
 }
 
 /** What the server answers once a grade is saved and the card is no longer due. */
-export function savedReview(cardId: string): ReviewFlashcardResult {
+export function savedReview(): ReviewFlashcardResult {
   return {
     success: true,
-    flashcard: {
-      ...makeCard(cardId),
+    scheduling: {
+      ...makeCard("card-1"),
       dueAt: new Date("2099-01-01T00:00:00.000Z"),
       reviewCount: 1,
     },

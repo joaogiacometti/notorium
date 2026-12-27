@@ -313,8 +313,12 @@ describe("assistantChatRequestSchema", () => {
         input: {
           folder: "Biology",
           cards: [
-            { front: "What is ATP?", back: "Energy." },
-            { front: "Where is ATP made?", back: "Mitochondria." },
+            { type: "basic", front: "What is ATP?", back: "Energy." },
+            {
+              type: "basic",
+              front: "Where is ATP made?",
+              back: "Mitochondria.",
+            },
           ],
         },
         output: { outcomes },

@@ -22,6 +22,7 @@ import type {
 } from "@/features/flashcard-review/types";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { documentToHtml } from "@/lib/editor/document-html";
+import { clozeDocument } from "@/test/cloze";
 import { createDeferred } from "@/test/deferred";
 import { testDocument } from "@/test/document";
 import { FakeSpeechSynthesis } from "@/test/fake-speech-synthesis";
@@ -139,6 +140,22 @@ describe("reading the front aloud in review", () => {
     expect(speech.speaking?.text).toBe("card-1 front");
   });
 
+  it("reads a blank as a blank, never as its answer", async () => {
+    const speech = new FakeSpeechSynthesis().install();
+    const front = clozeDocument("{{c1::Paris}} is in {{c2::France}}");
+    const cloze = { ...speakingCard("card-1"), type: "cloze", front } as const;
+
+    await renderReview([cloze]);
+    await act(async () => speakButton()?.click());
+    expect(speech.speaking?.text).toBe("blank is in France");
+
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await renderReview([{ ...cloze, part: 2 }]);
+    await act(async () => speakButton()?.click());
+    expect(speech.speaking?.text).toBe("Paris is in blank");
+  });
+
   it("offers nothing on cards that have not opted in", async () => {
     const speech = new FakeSpeechSynthesis().install();
     await renderReview([makeCard("card-1")]);
@@ -193,7 +210,7 @@ describe("reading the front aloud in review", () => {
     const speech = new FakeSpeechSynthesis().install();
     const card = speakingCard("card-1");
     const undo = createDeferred<UndoFlashcardReviewResult>();
-    reviewFlashcardMock.mockResolvedValue(savedReview("card-1"));
+    reviewFlashcardMock.mockResolvedValue(savedReview());
     vi.mocked(undoFlashcardReview).mockReturnValue(undo.promise);
     await renderReview([card]);
     await gradeCurrentCard();

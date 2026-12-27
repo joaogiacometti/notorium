@@ -48,6 +48,8 @@ const rewrite: Extract<TriageSuggestion, { kind: "rewrite" }> = {
 
 const drafts: FlashcardFormValues[] = layers.map((layer) => ({
   folderId: "folder-networks",
+  type: "basic",
+  occlusion: null,
   front: testDocument(`Which layer is ${layer}?`),
   back: testDocument(layer),
   speakFront: false,

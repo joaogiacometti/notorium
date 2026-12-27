@@ -191,7 +191,7 @@ describe("FlashcardReviewSession", () => {
     const card = makeCard("card-1");
     reviewFlashcardMock.mockResolvedValue({
       success: true,
-      flashcard: { ...card, reviewCount: 1 },
+      scheduling: { ...card, reviewCount: 1 },
     });
     undoFlashcardReviewMock.mockResolvedValue({ success: true });
 
@@ -201,6 +201,7 @@ describe("FlashcardReviewSession", () => {
 
     expect(reviewFlashcardMock).toHaveBeenCalledWith({
       id: "card-1",
+      part: 1,
       grade: "good",
       clientReviewId: expect.any(String),
     });
@@ -262,7 +263,7 @@ describe("FlashcardReviewSession", () => {
 
   it("reports once when refilling the review queue keeps failing", async () => {
     getFlashcardReviewStateMock.mockRejectedValue(new TypeError("offline"));
-    reviewFlashcardMock.mockResolvedValue(savedReview("card-1"));
+    reviewFlashcardMock.mockResolvedValue(savedReview());
     await renderSession(makeReviewState(3, [makeCard("card-1")]), "deck-1");
 
     await clickButton("Grade good");
@@ -319,7 +320,7 @@ describe("FlashcardReviewSession", () => {
     await act(async () => {
       save.resolve({
         success: true,
-        flashcard: makeCard("card-1"),
+        scheduling: makeCard("card-1"),
       });
       await save.promise;
     });
@@ -389,7 +390,7 @@ describe("FlashcardReviewSession", () => {
     expect(currentCardId()).toBe("card-2");
 
     await act(async () => {
-      save.resolve(savedReview("card-1"));
+      save.resolve(savedReview());
       await save.promise;
     });
 
@@ -421,7 +422,7 @@ describe("FlashcardReviewSession", () => {
   });
 
   it("undoes the last review on u", async () => {
-    reviewFlashcardMock.mockResolvedValue(savedReview("card-1"));
+    reviewFlashcardMock.mockResolvedValue(savedReview());
     undoFlashcardReviewMock.mockResolvedValue({ success: true });
     await renderSession(
       makeReviewState(2, [makeReviewCard("card-1"), makeReviewCard("card-2")]),
@@ -448,6 +449,7 @@ describe("FlashcardReviewSession", () => {
 
     expect(undoFlashcardReviewMock).toHaveBeenCalledWith({
       id: "card-1",
+      part: 1,
       clientReviewId: reviewFlashcardMock.mock.calls[0]?.[0].clientReviewId,
     });
   });
@@ -478,7 +480,7 @@ describe("FlashcardReviewSession", () => {
       success: true,
       studyLaterAt: new Date("2026-03-07T12:00:00.000Z"),
     });
-    reviewFlashcardMock.mockResolvedValue(savedReview("card-2"));
+    reviewFlashcardMock.mockResolvedValue(savedReview());
     await renderSession(
       makeReviewState(2, [makeReviewCard("card-1"), makeReviewCard("card-2")]),
     );
@@ -562,7 +564,7 @@ describe("FlashcardReviewSession", () => {
     await act(async () => {
       save.resolve({
         success: true,
-        flashcard: makeReviewCard("card-1"),
+        scheduling: makeReviewCard("card-1"),
       });
       await save.promise;
     });
@@ -572,7 +574,7 @@ describe("FlashcardReviewSession", () => {
 
   it("shows a loading state instead of caught up while more due cards are loading", async () => {
     const refill = createDeferred<FlashcardReviewState>();
-    reviewFlashcardMock.mockResolvedValue(savedReview("card-1"));
+    reviewFlashcardMock.mockResolvedValue(savedReview());
     getFlashcardReviewStateMock.mockReturnValue(refill.promise);
     await renderSession(makeReviewState(2, [makeReviewCard("card-1")]));
 
@@ -610,7 +612,7 @@ describe("FlashcardReviewSession", () => {
 
     await act(async () => {
       saveLanded = true;
-      save.resolve(savedReview("card-1"));
+      save.resolve(savedReview());
       await save.promise;
     });
 

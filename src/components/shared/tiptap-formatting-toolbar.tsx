@@ -11,6 +11,7 @@ import {
   QuotesIcon,
   TableIcon,
   TextBIcon,
+  TextboxIcon,
   TextHOneIcon,
   TextHThreeIcon,
   TextHTwoIcon,
@@ -29,10 +30,15 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { CLOZE_MARK } from "@/lib/editor/cloze";
+import { labelWithShortcut } from "@/lib/shortcuts/format";
+import { useIsMac } from "@/lib/shortcuts/use-is-mac";
 
 interface TiptapFormattingToolbarProps {
   editor: Editor;
   imageUploadPending: boolean;
+  /** Set where words can become blanks, as in the text of a cloze card. */
+  cloze?: boolean;
   onEditLink: () => void;
   onSelectImage: () => void;
 }
@@ -43,6 +49,10 @@ interface ToolbarAction {
   group: string;
   icon: React.ReactNode;
   label: string;
+  /** The registered shortcut its tooltip names. */
+  shortcutId?: string;
+  /** Writes the label beside the icon, for the action this field is about. */
+  prominent?: boolean;
   run: () => void;
 }
 
@@ -53,20 +63,24 @@ interface ToolbarAction {
 export function TiptapFormattingToolbar({
   editor,
   imageUploadPending,
+  cloze = false,
   onEditLink,
   onSelectImage,
 }: Readonly<TiptapFormattingToolbarProps>) {
+  const isMac = useIsMac();
   const active = useEditorState({
     editor,
     selector: ({ editor: currentEditor }) => ({
       blockquote: currentEditor.isActive("blockquote"),
       bold: currentEditor.isActive("bold"),
       bulletList: currentEditor.isActive("bulletList"),
+      canToggleBlank: cloze && currentEditor.can().toggleCloze(),
       code: currentEditor.isActive("code"),
       codeBlock: currentEditor.isActive("codeBlock"),
       heading1: currentEditor.isActive("heading", { level: 1 }),
       heading2: currentEditor.isActive("heading", { level: 2 }),
       heading3: currentEditor.isActive("heading", { level: 3 }),
+      inBlank: cloze && currentEditor.isActive(CLOZE_MARK),
       italic: currentEditor.isActive("italic"),
       link: currentEditor.isActive("link"),
       orderedList: currentEditor.isActive("orderedList"),
@@ -74,7 +88,17 @@ export function TiptapFormattingToolbar({
     }),
   });
   const chain = () => editor.chain().focus();
+  const blankAction: ToolbarAction = {
+    label: active.inBlank ? "Remove blank" : "Add blank",
+    icon: <TextboxIcon aria-hidden />,
+    group: "cloze",
+    shortcutId: "flashcard-cloze-toggle",
+    prominent: true,
+    disabled: !active.canToggleBlank,
+    run: () => chain().toggleCloze().run(),
+  };
   const actions: ToolbarAction[] = [
+    ...(cloze ? [blankAction] : []),
     {
       label: "Heading 1",
       icon: <TextHOneIcon aria-hidden />,
@@ -197,18 +221,21 @@ export function TiptapFormattingToolbar({
                 <Button
                   type="button"
                   variant={action.active ? "secondary" : "ghost"}
-                  size="icon-sm"
+                  size={action.prominent ? "sm" : "icon-sm"}
                   tabIndex={-1}
-                  aria-label={action.label}
+                  aria-label={action.prominent ? undefined : action.label}
                   aria-pressed={action.active}
                   disabled={action.disabled}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={action.run}
                 >
                   {action.icon}
+                  {action.prominent ? action.label : null}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>{action.label}</TooltipContent>
+              <TooltipContent>
+                {labelWithShortcut(action.label, action.shortcutId, isMac)}
+              </TooltipContent>
             </Tooltip>
           </Fragment>
         ))}

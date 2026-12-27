@@ -1,12 +1,25 @@
 import { z } from "zod";
+import {
+  FLASHCARD_SIDES,
+  type FlashcardSide,
+  flashcardTypeSchema,
+} from "@/features/flashcards/card-type";
+import { imageOcclusionSchema } from "@/features/flashcards/image-occlusion";
+import {
+  type FlashcardQuestions,
+  flashcardImageSources,
+} from "@/features/flashcards/parts";
 import { folderPathSchema } from "@/features/folders/validation";
 import { LIMITS } from "@/lib/config/limits";
+import { clozeNumbers, clozeQuestion, withoutClozes } from "@/lib/editor/cloze";
 import {
   documentHasContent,
+  documentNodes,
   documentText,
+  emptyDocument,
   type RichTextDocument,
 } from "@/lib/editor/document";
-import { countInternalAttachmentImages } from "@/lib/editor/document-content";
+import { internalAttachmentPathnames } from "@/lib/editor/document-content";
 import { richTextDocumentSchema } from "@/lib/editor/document-schema";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination/page-size";
 import {
@@ -16,45 +29,129 @@ import {
 } from "@/lib/validations/schemas";
 import { flashcardManageFilterSchema } from "./manage-filter";
 
-export const flashcardFrontSchema = richTextDocumentSchema
-  .refine((value) => documentHasContent(value), "Front is required.")
-  .refine(
-    (value) => documentText(value).length <= LIMITS.flashcardFrontMax,
-    "Front must be at most 1,000 characters.",
-  );
-
-export const flashcardBackSchema = richTextDocumentSchema
-  .refine((value) => documentHasContent(value), "Back is required.")
-  .refine(
-    (value) => documentText(value).length <= LIMITS.flashcardBackMax,
-    "Back must be at most 4,000 characters.",
-  );
-
 const folderIdField = z.string().min(1, "Folder is required.");
 
-function withFlashcardRules<
-  TSchema extends z.ZodType<{
-    front: RichTextDocument;
-    back: RichTextDocument;
-    folderId: string;
-    newFolderPath?: string;
-  }>,
->(schema: TSchema) {
-  return schema
-    .refine(
-      (value) =>
-        countInternalAttachmentImages(value.front) +
-          countInternalAttachmentImages(value.back) <=
-        LIMITS.maxAttachmentsPerFlashcard,
+type FlashcardContentForm = FlashcardQuestions & { back: RichTextDocument };
+
+interface FieldProblem {
+  field: "front" | "back" | "occlusion";
+  message: string;
+}
+
+/** The card with only what its type has, whatever else was sent along. */
+function keepOwnContent<T extends FlashcardContentForm>(value: T): T {
+  const [front, back] = (["front", "back"] as const).map((side) => {
+    if (!FLASHCARD_SIDES[value.type].includes(side)) return emptyDocument();
+    return value.type === "cloze" ? value[side] : withoutClozes(value[side]);
+  });
+  const occlusion = value.type === "image_occlusion" ? value.occlusion : null;
+  return { ...value, front, back, occlusion };
+}
+
+/**
+ * Why a card could not be asked or answered, by the field to fix.
+ *
+ * @example flashcardContentProblems({ type: "cloze", front, back, occlusion: null }); // []
+ */
+export function flashcardContentProblems(
+  card: FlashcardContentForm,
+): FieldProblem[] {
+  if (card.type === "image_occlusion") return pictureProblems(card);
+  if (card.type === "cloze")
+    return [
+      ...textProblems("front", "Text", card.front, LIMITS.flashcardFrontMax),
+      ...(documentHasContent(card.front) ? blankProblems(card.front) : []),
+    ];
+  return [
+    ...textProblems("front", "Front", card.front, LIMITS.flashcardFrontMax),
+    ...textProblems("back", "Back", card.back, LIMITS.flashcardBackMax),
+  ];
+}
+
+function textProblems(
+  field: FlashcardSide,
+  label: string,
+  value: RichTextDocument,
+  max: number,
+): FieldProblem[] {
+  if (!documentHasContent(value))
+    return [{ field, message: `${label} is required.` }];
+  return documentText(value).length > max
+    ? [
+        {
+          field,
+          message: `${label} must be at most ${max.toLocaleString("en-US")} characters.`,
+        },
+      ]
+    : [];
+}
+
+function pictureProblems({ occlusion }: FlashcardContentForm): FieldProblem[] {
+  if (!occlusion) return [{ field: "occlusion", message: "Add a picture." }];
+  return occlusion.areas.length > 0
+    ? []
+    : [
+        {
+          field: "occlusion",
+          message: "Cover at least one part of the picture.",
+        },
+      ];
+}
+
+function blankProblems(front: RichTextDocument): FieldProblem[] {
+  const numbers = clozeNumbers(front);
+  if (numbers.length === 0)
+    return [
+      { field: "front", message: "Put {{ }} around the words to recall." },
+    ];
+  if (numbers.length > LIMITS.flashcardPartsMax)
+    return [
       {
-        path: ["back"],
-        message: `Flashcard content can include at most ${LIMITS.maxAttachmentsPerFlashcard} attachments.`,
+        field: "front",
+        message: `A cloze can have at most ${LIMITS.flashcardPartsMax} blanks.`,
       },
+    ];
+  // A blank alone asks nothing; the words around it do.
+  return numbers.every((number) => hasContextAround(front, number))
+    ? []
+    : [
+        {
+          field: "front",
+          message: "Leave some words outside the blank, so it asks something.",
+        },
+      ];
+}
+
+function hasContextAround(front: RichTextDocument, number: number): boolean {
+  const context = clozeQuestion(front, number, "");
+  return (
+    /[\p{L}\p{N}]/u.test(documentText(context)) ||
+    documentNodes(context).some((node) => node.type === "image")
+  );
+}
+
+function withFlashcardRules<
+  TSchema extends z.ZodType<
+    FlashcardContentForm & { folderId: string; newFolderPath?: string }
+  >,
+>(schema: TSchema) {
+  return schema.transform(keepOwnContent).superRefine((value, context) => {
+    const report = (field: string, message: string) =>
+      context.addIssue({ code: "custom", path: [field], message });
+    for (const { field, message } of flashcardContentProblems(value))
+      report(field, message);
+    if (
+      internalAttachmentPathnames(flashcardImageSources(value)).length >
+      LIMITS.maxAttachmentsPerFlashcard
     )
-    .refine((value) => value.folderId.length > 0 || value.newFolderPath, {
-      path: ["folderId"],
-      message: "Folder is required.",
-    });
+      report(
+        // On the last text the card has, below everything it counts.
+        FLASHCARD_SIDES[value.type].at(-1) ?? "front",
+        `Flashcard content can include at most ${LIMITS.maxAttachmentsPerFlashcard} attachments.`,
+      );
+    if (!value.folderId && !value.newFolderPath)
+      report("folderId", "Folder is required.");
+  });
 }
 
 // `newFolderPath` names a folder path to create when the card is saved; it
@@ -63,8 +160,13 @@ function withFlashcardRules<
 const createFlashcardObject = z.object({
   folderId: z.string(),
   newFolderPath: folderPathSchema.optional(),
-  front: flashcardFrontSchema,
-  back: flashcardBackSchema,
+  type: flashcardTypeSchema,
+  /** The question of a basic card, or a cloze card's text with its blanks. */
+  front: richTextDocumentSchema,
+  /** The answer of a basic card; empty on every other type. */
+  back: richTextDocumentSchema,
+  /** The picture of an image occlusion card; null on every other type. */
+  occlusion: imageOcclusionSchema.nullable(),
   // Optional so a save from a client built before this field (mid-deploy)
   // still validates and leaves the stored value unchanged.
   speakFront: z.boolean().optional(),

@@ -1,4 +1,5 @@
 import { type Grade, Rating, State } from "ts-fsrs";
+import type { FlashcardSchedulingState } from "@/features/flashcard-review/types";
 import {
   type FsrsCard,
   type FsrsScheduler,
@@ -15,9 +16,8 @@ import type {
   ReviewGrade,
   ScheduleFlashcardReviewInput,
 } from "@/features/flashcards/fsrs/types";
-import type { FlashcardEntity } from "@/features/flashcards/types";
 
-type FlashcardState = FlashcardEntity["state"];
+type FlashcardState = FlashcardSchedulingState;
 
 const fsrsStateByFlashcardState = {
   new: State.New,

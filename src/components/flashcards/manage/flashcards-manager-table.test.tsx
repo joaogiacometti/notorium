@@ -21,6 +21,7 @@ function createFlashcard(
   return {
     id: "flashcard-1",
     folderId: "deck-1",
+    type: "basic",
     front: testDocument("Very long front content for a flashcard manager row"),
     folderName: "Biology",
     folderPath: "Biology::Cells",

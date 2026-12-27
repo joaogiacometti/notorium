@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { documentHasContent, documentText } from "@/lib/editor/document";
 import {
-  countInternalAttachmentImages,
+  documentImageSources,
   documentInlinePreview,
   documentUniquenessText,
-  getInternalAttachmentPathnames,
+  internalAttachmentPathnames,
 } from "@/lib/editor/document-content";
 import { testDocument } from "@/test/document";
 
@@ -29,8 +29,10 @@ describe("native document operations", () => {
     const value = testDocument(
       '<img src="/api/attachments/blob?pathname=a.png"><img src="/api/attachments/blob?pathname=a.png"><img src="https://example.com/a.png"><p>/api/attachments/blob?pathname=b.png</p>',
     );
-    expect(countInternalAttachmentImages(value)).toBe(2);
-    expect(getInternalAttachmentPathnames(value)).toEqual(["a.png"]);
+    expect(internalAttachmentPathnames(documentImageSources(value))).toEqual([
+      "a.png",
+      "a.png",
+    ]);
   });
   it("keeps equation content and image sources in duplicate detection", () => {
     expect(

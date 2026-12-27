@@ -3,6 +3,7 @@ import {
   pendingNewFolderPath,
 } from "@/features/flashcards/validation";
 import { documentsEqual } from "@/lib/editor/document-schema";
+import { documentSnapshot } from "@/lib/editor/document-snapshot";
 
 interface FlashcardDialogSyncOptions<TValues extends FlashcardFormValues> {
   open: boolean;
@@ -24,10 +25,12 @@ export function flashcardFormValuesEqual(
   return (
     a.id === b.id &&
     a.folderId === b.folderId &&
+    a.type === b.type &&
     pendingNewFolderPath(a) === pendingNewFolderPath(b) &&
     (a.speakFront ?? false) === (b.speakFront ?? false) &&
     documentsEqual(a.front, b.front) &&
-    documentsEqual(a.back, b.back)
+    documentsEqual(a.back, b.back) &&
+    documentSnapshot(a.occlusion) === documentSnapshot(b.occlusion)
   );
 }
 

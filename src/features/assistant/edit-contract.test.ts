@@ -6,7 +6,13 @@ import {
 import { assistantChatRequestSchema } from "@/features/assistant/validation";
 import { LIMITS } from "@/lib/config/limits";
 
-const draft = { sessionId: "draft-1", revision: 0, front: "", back: "" };
+const draft = {
+  sessionId: "draft-1",
+  revision: 0,
+  type: "basic",
+  front: "",
+  back: "",
+};
 
 describe("assistant flashcard edit contracts", () => {
   it("accepts an incomplete unsaved draft", () => {
@@ -26,6 +32,20 @@ describe("assistant flashcard edit contracts", () => {
         front: `[ok](https://example.com/${"x".repeat(100_001)})`,
       }).success,
     ).toBe(false);
+  });
+
+  it("counts only the answer of a blank, as saving does", () => {
+    const blanks = "{{c1::a}} ".repeat(10);
+    const room = LIMITS.flashcardFrontMax - "a ".repeat(10).length;
+    const accepts = (words: number) =>
+      flashcardDraftSchema.safeParse({
+        ...draft,
+        type: "cloze",
+        front: blanks + "x".repeat(words),
+      }).success;
+
+    expect(accepts(room)).toBe(true);
+    expect(accepts(room + 1)).toBe(false);
   });
 
   it("requires a replacement and a valid revision", () => {

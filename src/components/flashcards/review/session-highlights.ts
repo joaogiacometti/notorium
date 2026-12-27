@@ -7,7 +7,8 @@ import {
 /** A grade given this session. */
 export interface SessionReview {
   id: string;
-  cardId: string;
+  /** The question graded, as `reviewCardKey` names it. */
+  cardKey: string;
   grade: ReviewGrade;
   relearning: boolean;
 }
@@ -16,12 +17,12 @@ export interface SessionReview {
 export function countRecoveredCards(reviews: readonly SessionReview[]) {
   const tricky = new Set<string>();
   const recovered = new Set<string>();
-  for (const { cardId, grade, relearning } of reviews) {
+  for (const { cardKey, grade, relearning } of reviews) {
     if (grade === "again" || grade === "hard") {
-      tricky.add(cardId);
-      recovered.delete(cardId);
-    } else if (relearning || tricky.has(cardId)) {
-      recovered.add(cardId);
+      tricky.add(cardKey);
+      recovered.delete(cardKey);
+    } else if (relearning || tricky.has(cardKey)) {
+      recovered.add(cardKey);
     }
   }
   return recovered.size;
@@ -42,7 +43,7 @@ export function countGrades(reviews: readonly SessionReview[]) {
  *
  * @example
  * const sessionReviews = useSessionReviews();
- * sessionReviews.add({ id, cardId, grade: "good", relearning: false });
+ * sessionReviews.add({ id, cardKey, grade: "good", relearning: false });
  */
 export function useSessionReviews() {
   const [reviews, setReviews] = useState<SessionReview[]>([]);

@@ -1,14 +1,17 @@
 import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db/index";
-import { flashcard, flashcardReviewLog } from "@/db/schema";
+import { flashcardReviewLog, flashcardSchedule } from "@/db/schema";
 import { isCardDueWithLearnAhead } from "@/features/flashcard-review/constants";
-import { getReviewableFlashcardForUser } from "@/features/flashcard-review/queries";
+import {
+  getReviewableFlashcardForUser,
+  ownSchedule,
+  schedulingColumns,
+} from "@/features/flashcard-review/queries";
 import {
   scheduleGradeAt,
   schedulingOf,
 } from "@/features/flashcard-review/state";
 import type {
-  FlashcardReviewEntity,
   FlashcardReviewScheduling,
   FlashcardReviewSchedulingSnapshot,
   ReviewFlashcardResult,
@@ -40,25 +43,6 @@ function getFlashcardReviewUpdateValues(
     updatedAt: reviewedAt,
   };
 }
-
-const flashcardReviewSelection = {
-  id: flashcard.id,
-  front: flashcard.front,
-  speakFront: flashcard.speakFront,
-  back: flashcard.back,
-  state: flashcard.state,
-  dueAt: flashcard.dueAt,
-  stability: flashcard.stability,
-  stabilityFast: flashcard.stabilityFast,
-  difficulty: flashcard.difficulty,
-  intervalDays: flashcard.intervalDays,
-  learningStep: flashcard.learningStep,
-  lastReviewedAt: flashcard.lastReviewedAt,
-  reviewCount: flashcard.reviewCount,
-  lapseCount: flashcard.lapseCount,
-  studyLaterAt: flashcard.studyLaterAt,
-  folderId: flashcard.folderId,
-};
 
 function getPreviousSchedulingState(
   card: FlashcardReviewScheduling,
@@ -126,7 +110,7 @@ async function applyFlashcardReviewForUser(
       ? hasAppliedClientReviewId(userId, data.clientReviewId)
       : false,
     ensureFsrsSettings(userId),
-    getReviewableFlashcardForUser(userId, data.id),
+    getReviewableFlashcardForUser(userId, data),
   ]);
 
   if (alreadyApplied || !existingCard) {
@@ -149,32 +133,29 @@ async function applyFlashcardReviewForUser(
     reviewedAt,
   });
 
-  let updatedCard: FlashcardReviewEntity | undefined;
-
   try {
-    updatedCard = await getDb().transaction(async (tx) => {
-      const updatedCards = await tx
-        .update(flashcard)
+    const scheduling = await getDb().transaction(async (tx) => {
+      const [updated] = await tx
+        .update(flashcardSchedule)
         .set(getFlashcardReviewUpdateValues(nextState, reviewedAt))
         .where(
           and(
-            eq(flashcard.id, existingCard.id),
-            eq(flashcard.userId, userId),
-            eq(flashcard.reviewCount, existingCard.reviewCount),
+            ownSchedule(userId, existingCard),
+            eq(flashcardSchedule.reviewCount, existingCard.reviewCount),
           ),
         )
-        .returning(flashcardReviewSelection);
+        .returning(schedulingColumns);
 
-      const updatedCard = updatedCards[0];
-      if (!updatedCard) {
+      if (!updated) {
         throw new Error(
-          `Flashcard review conflict for ${existingCard.id}; expected reviewCount ${existingCard.reviewCount}`,
+          `Flashcard review conflict for ${existingCard.id} part ${existingCard.part}; expected reviewCount ${existingCard.reviewCount}`,
         );
       }
 
       await tx.insert(flashcardReviewLog).values({
         id: crypto.randomUUID(),
         flashcardId: existingCard.id,
+        part: existingCard.part,
         folderId: existingCard.folderId,
         userId,
         clientReviewId: data.clientReviewId,
@@ -184,20 +165,12 @@ async function applyFlashcardReviewForUser(
         reviewedAt,
       });
 
-      return updatedCard;
+      return updated;
     });
+    return { success: true, scheduling };
   } catch {
     return actionError("flashcards.review.unavailable");
   }
-
-  if (!updatedCard) {
-    return actionError("flashcards.review.notFound");
-  }
-
-  return {
-    success: true,
-    flashcard: updatedCard,
-  };
 }
 
 async function getLatestReviewForUndo(
@@ -218,6 +191,7 @@ async function getLatestReviewForUndo(
       and(
         eq(flashcardReviewLog.userId, userId),
         eq(flashcardReviewLog.flashcardId, data.id),
+        eq(flashcardReviewLog.part, data.part),
       ),
     )
     .orderBy(
@@ -252,7 +226,7 @@ export async function undoFlashcardReviewForUser(
       }
 
       const updatedCards = await tx
-        .update(flashcard)
+        .update(flashcardSchedule)
         .set(
           restoreSchedulingState(
             latestReview.previousSchedulingState,
@@ -261,13 +235,12 @@ export async function undoFlashcardReviewForUser(
         )
         .where(
           and(
-            eq(flashcard.id, data.id),
-            eq(flashcard.userId, userId),
-            eq(flashcard.reviewCount, latestReview.reviewCountAfter),
-            eq(flashcard.lastReviewedAt, latestReview.reviewedAt),
+            ownSchedule(userId, data),
+            eq(flashcardSchedule.reviewCount, latestReview.reviewCountAfter),
+            eq(flashcardSchedule.lastReviewedAt, latestReview.reviewedAt),
           ),
         )
-        .returning({ id: flashcard.id });
+        .returning({ part: flashcardSchedule.part });
 
       if (updatedCards.length === 0) {
         return false;

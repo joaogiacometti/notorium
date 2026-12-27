@@ -9,7 +9,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { shortcutLabel as getShortcutLabel } from "@/lib/shortcuts/format";
+import { labelWithShortcut } from "@/lib/shortcuts/format";
 import { useIsMac } from "@/lib/shortcuts/use-is-mac";
 
 /**
@@ -26,7 +26,6 @@ export function SpeakFrontButton({
   const label = ready
     ? "Read front aloud"
     : "Reading aloud isn't available in this browser";
-  const shortcutLabel = getShortcutLabel("flashcard-speak-front", isMac);
 
   return (
     <TooltipProvider>
@@ -54,7 +53,11 @@ export function SpeakFrontButton({
           </span>
         </TooltipTrigger>
         <TooltipContent>
-          {ready && shortcutLabel ? `${label} (${shortcutLabel})` : label}
+          {labelWithShortcut(
+            label,
+            ready ? "flashcard-speak-front" : undefined,
+            isMac,
+          )}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

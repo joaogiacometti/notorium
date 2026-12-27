@@ -292,8 +292,8 @@ export function FlashcardsManagerTable({
               What would you like to remember?
             </h2>
             <p>
-              Create a flashcard with one question on the front and a short
-              answer on the back.
+              Create a flashcard — basic, cloze, or image occlusion — to start
+              reviewing.
             </p>
             <Button className="mt-4" onClick={onEmptyAction}>
               Create a card

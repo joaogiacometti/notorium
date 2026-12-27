@@ -1,14 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import type { UseFormReturn } from "react-hook-form";
+import { type UseFormReturn, useWatch } from "react-hook-form";
 import { useActiveFlashcardEditor } from "@/components/assistant/use-active-flashcard-editor";
+import { CardTypeHelp } from "@/components/flashcards/dialogs/card-type-help";
 import { SimilarFlashcardsNotice } from "@/components/flashcards/dialogs/similar-flashcards-notice";
 import { FlashcardCardEditor } from "@/components/flashcards/shared/flashcard-card-editor";
 import { FlashcardFolderField } from "@/components/flashcards/shared/flashcard-folder-field";
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
+import { SegmentedPicker } from "@/components/shared/segmented-picker";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  FLASHCARD_SIDES,
+  type FlashcardType,
+} from "@/features/flashcards/card-type";
 import type { FlashcardFormValues } from "@/features/flashcards/validation";
 import type { FolderOption } from "@/features/folders/types";
 import { cn } from "@/lib/utils";
@@ -20,19 +26,21 @@ interface CreateFlashcardKeepOptions {
   onKeepBackAfterSubmitChange: (value: boolean) => void;
 }
 
-interface CreateFlashcardFormProps<TValues extends FlashcardFormValues> {
+interface CreateFlashcardFormProps {
   open: boolean;
-  form: UseFormReturn<TValues>;
+  form: UseFormReturn<FlashcardFormValues>;
   formId: string;
   editorResetVersion?: number;
   folders: FolderOption[];
   foldersLoading?: boolean;
   onCreateFolder?: (name: string) => Promise<boolean>;
-  onSubmit: (values: TValues) => Promise<void>;
+  onSubmit: (values: FlashcardFormValues) => Promise<void>;
   isSubmitting: boolean;
   isSaved?: boolean;
   duplicateFrontMessage: string | null;
-  /** "Keep front/back" serve a run of captures; a reviewed draft has none. */
+  /** Offers the card types; a reviewed draft already has one. */
+  onTypeChange?: (type: FlashcardType) => void;
+  /** "Keep front/back" serve a run of new captures; a reviewed draft has none. */
   keepOptions?: CreateFlashcardKeepOptions;
   /** Submit button labels, when saving does more than create the card. */
   submitLabels?: SubmitLabels;
@@ -45,6 +53,15 @@ export interface SubmitLabels {
   saved: string;
 }
 
+const CARD_TYPES: ReadonlyArray<{
+  value: FlashcardType;
+  label: string;
+}> = [
+  { value: "basic", label: "Basic" },
+  { value: "cloze", label: "Cloze" },
+  { value: "image_occlusion", label: "Image occlusion" },
+];
+
 const createLabels: SubmitLabels = {
   idle: "Create",
   saved: "Created",
@@ -56,7 +73,7 @@ const createLabels: SubmitLabels = {
  *
  * @example <CreateFlashcardForm open form={form} formId="form-create-flashcard" ... />
  */
-export function CreateFlashcardForm<TValues extends FlashcardFormValues>({
+export function CreateFlashcardForm({
   open,
   form,
   formId,
@@ -68,12 +85,15 @@ export function CreateFlashcardForm<TValues extends FlashcardFormValues>({
   isSubmitting,
   isSaved,
   duplicateFrontMessage,
+  onTypeChange,
   keepOptions,
   submitLabels = createLabels,
   replaces,
-}: Readonly<CreateFlashcardFormProps<TValues>>) {
+}: Readonly<CreateFlashcardFormProps>) {
   const [pendingImageUploads, setPendingImageUploads] = useState(0);
   const isImageUploading = pendingImageUploads > 0;
+  const type = useWatch({ control: form.control, name: "type" });
+  const sides = FLASHCARD_SIDES[type];
   const review = useActiveFlashcardEditor({
     form,
     enabled: open,
@@ -98,18 +118,35 @@ export function CreateFlashcardForm<TValues extends FlashcardFormValues>({
     <form id={formId} onSubmit={submit} className="flex min-h-0 flex-col">
       <div
         inert={isSubmitting}
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 sm:px-6"
+        className="@container flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 sm:px-6"
       >
-        <FlashcardFolderField
-          disabled={isSubmitting}
-          form={form}
-          id={`${formId}-folder`}
-          folders={folders}
-          foldersLoading={foldersLoading}
-          onCreateFolder={onCreateFolder}
-          review={review}
-          reviewDisabled={isSubmitting || isImageUploading}
-        />
+        {/* Side by side beside a picture, which needs the height. */}
+        <div
+          className={cn(
+            "grid shrink-0 gap-4",
+            onTypeChange && "@2xl:grid-cols-2",
+          )}
+        >
+          <FlashcardFolderField
+            disabled={isSubmitting}
+            form={form}
+            id={`${formId}-folder`}
+            folders={folders}
+            foldersLoading={foldersLoading}
+            onCreateFolder={onCreateFolder}
+            review={review}
+            reviewDisabled={isSubmitting || isImageUploading}
+          />
+          {onTypeChange ? (
+            <SegmentedPicker
+              legend="Type"
+              help={<CardTypeHelp type={type} />}
+              options={CARD_TYPES}
+              value={type}
+              onChange={onTypeChange}
+            />
+          ) : null}
+        </div>
         <FlashcardCardEditor
           form={form}
           idPrefix={formId}
@@ -124,27 +161,27 @@ export function CreateFlashcardForm<TValues extends FlashcardFormValues>({
         />
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-t px-4 py-3 sm:px-6">
-        {keepOptions ? (
-          <>
-            <KeepFieldToggle
-              id={`${formId}-keep-front`}
-              label="Keep front"
-              checked={keepOptions.keepFrontAfterSubmit}
-              disabled={isSubmitting}
-              onCheckedChange={keepOptions.onKeepFrontAfterSubmitChange}
-            />
-            <KeepFieldToggle
-              id={`${formId}-keep-back`}
-              label="Keep back"
-              checked={keepOptions.keepBackAfterSubmit}
-              disabled={isSubmitting}
-              onCheckedChange={keepOptions.onKeepBackAfterSubmitChange}
-            />
-          </>
+        {keepOptions && sides.includes("front") ? (
+          <KeepFieldToggle
+            id={`${formId}-keep-front`}
+            label={type === "cloze" ? "Keep text" : "Keep front"}
+            checked={keepOptions.keepFrontAfterSubmit}
+            disabled={isSubmitting}
+            onCheckedChange={keepOptions.onKeepFrontAfterSubmitChange}
+          />
+        ) : null}
+        {keepOptions && sides.includes("back") ? (
+          <KeepFieldToggle
+            id={`${formId}-keep-back`}
+            label="Keep back"
+            checked={keepOptions.keepBackAfterSubmit}
+            disabled={isSubmitting}
+            onCheckedChange={keepOptions.onKeepBackAfterSubmitChange}
+          />
         ) : null}
         <div className="ml-auto flex items-center gap-2">
           {/* Saving refreshes card reads, and the check would find the card being saved. */}
-          {isSubmitting ? null : (
+          {isSubmitting || !sides.includes("front") ? null : (
             <SimilarFlashcardsNotice form={form} exclude={replaces} />
           )}
           <Button

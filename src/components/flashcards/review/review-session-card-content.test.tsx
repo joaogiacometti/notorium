@@ -1,13 +1,17 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
 import { AssistantWorkspaceProvider } from "@/components/assistant/assistant-workspace-provider";
 import { makeCard } from "@/components/flashcards/review/flashcard-review-client-test-support";
 import { ReviewSessionCardContent } from "@/components/flashcards/review/review-session-card-content";
+import type { FlashcardReviewEntity } from "@/features/flashcard-review/types";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { documentToHtml } from "@/lib/editor/document-html";
+import { clozeDocument } from "@/test/cloze";
+import { testDocument } from "@/test/document";
 import { FakeFlashcardEditChat } from "@/test/fake-flashcard-edit-chat";
+import { testArea, testOcclusion } from "@/test/occlusion";
 
 vi.mock("@/components/shared/lazy-tiptap-renderer", () => ({
   LazyTiptapRenderer: ({ content }: { content: RichTextDocument }) => (
@@ -29,12 +33,16 @@ function AskButton() {
   );
 }
 
-function renderCard(revealed: boolean, cardId = "card-1") {
+function renderCard(
+  revealed: boolean,
+  cardId = "card-1",
+  overrides: Partial<FlashcardReviewEntity> = {},
+) {
   return act(() =>
     root.render(
       <AssistantWorkspaceProvider transport={new FakeFlashcardEditChat()}>
         <ReviewSessionCardContent
-          card={makeCard(cardId)}
+          card={{ ...makeCard(cardId), ...overrides }}
           folderLabel="Biology"
           revealed={revealed}
           frontSpeech={{ status: "off" }}
@@ -185,3 +193,83 @@ it.each([
     expect(scrollIntoView).not.toHaveBeenCalled();
   },
 );
+
+describe("cloze cards", () => {
+  const cloze = {
+    type: "cloze",
+    part: 1,
+    front: clozeDocument("{{c1::Paris}} is in {{c2::France}}"),
+    back: testDocument(""),
+  } as const;
+
+  it("asks one blank and never holds its answer before the reveal", async () => {
+    await renderCard(false, "card-1", cloze);
+
+    expect(container.textContent).toContain("?</span> is in France");
+    expect(container.innerHTML).not.toContain("Paris");
+  });
+
+  it("answers inside the sentence, without a back", async () => {
+    await renderCard(true, "card-1", cloze);
+
+    expect(container.innerHTML).toContain("Paris");
+    expect(headings()).toEqual(["Text"]);
+  });
+});
+
+describe("image occlusion cards", () => {
+  const picture = {
+    type: "image_occlusion",
+    part: 1,
+    front: testDocument(""),
+    back: testDocument(""),
+    occlusion: testOcclusion([testArea(1), testArea(2)]),
+  } as const;
+
+  function button(name: string) {
+    return Array.from(container.querySelectorAll("button")).find(
+      ({ textContent }) => textContent === name,
+    );
+  }
+
+  it("asks one area and has only the picture", async () => {
+    await renderCard(false, "card-1", picture);
+
+    expect(headings()).toEqual(["Picture"]);
+    expect(
+      container.querySelector('img[alt="Picture with a hidden area"]'),
+    ).not.toBeNull();
+
+    await renderCard(true, "card-1", picture);
+
+    expect(headings()).toEqual(["Picture"]);
+    expect(
+      container.querySelector('img[alt="Picture with the asked area shown"]'),
+    ).not.toBeNull();
+  });
+
+  it("shows the other areas only once the answer is out", async () => {
+    await renderCard(false, "card-1", picture);
+    expect(button("Show the other areas")).toBeUndefined();
+
+    await renderCard(true, "card-1", picture);
+    await act(async () => button("Show the other areas")?.click());
+
+    expect(button("Cover the other areas")).toBeDefined();
+  });
+
+  it("has nothing to uncover when the other areas are in view", async () => {
+    await renderCard(true, "card-1", {
+      ...picture,
+      occlusion: { ...picture.occlusion, hideAll: false },
+    });
+
+    expect(button("Show the other areas")).toBeUndefined();
+  });
+});
+
+function headings() {
+  return Array.from(container.querySelectorAll("h3")).map(
+    ({ textContent }) => textContent,
+  );
+}

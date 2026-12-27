@@ -5,6 +5,8 @@ import { testDocument } from "@/test/document";
 
 const values: FlashcardFormValues = {
   folderId: "deck-1",
+  type: "basic",
+  occlusion: null,
   front: testDocument("<p>Front</p>"),
   back: testDocument("<p>Back</p>"),
 };
@@ -18,6 +20,8 @@ describe("getCreateFlashcardResetValues", () => {
       }),
     ).toEqual({
       folderId: "deck-1",
+      type: "basic",
+      occlusion: null,
       front: testDocument(""),
       back: testDocument(""),
     });
@@ -31,6 +35,8 @@ describe("getCreateFlashcardResetValues", () => {
       }),
     ).toEqual({
       folderId: "deck-1",
+      type: "basic",
+      occlusion: null,
       front: testDocument("<p>Front</p>"),
       back: testDocument(""),
     });
@@ -44,6 +50,8 @@ describe("getCreateFlashcardResetValues", () => {
       }),
     ).toEqual({
       folderId: "deck-1",
+      type: "basic",
+      occlusion: null,
       front: testDocument(""),
       back: testDocument("<p>Back</p>"),
     });

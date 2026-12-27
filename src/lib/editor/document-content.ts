@@ -29,7 +29,8 @@ export function documentUniquenessText(value: RichTextDocument): string {
     .toLowerCase();
 }
 
-function attachmentPath(src: string): string | null {
+/** The stored pathname behind an uploaded image's URL; null for other images. */
+export function internalAttachmentPathname(src: string): string | null {
   if (!src.startsWith("/") || src.startsWith("//")) return null;
   try {
     const url = new URL(src, "http://localhost");
@@ -40,24 +41,24 @@ function attachmentPath(src: string): string | null {
   }
 }
 
-export function countInternalAttachmentImages(value: RichTextDocument): number {
-  return documentNodes(value).filter(
-    (node) => node.type === "image" && attachmentPath(node.attrs?.src ?? ""),
-  ).length;
+/**
+ * The addresses of a document's images, in reading order.
+ *
+ * @example documentImageSources(card.back); // ["/api/attachments/blob?…"]
+ */
+export function documentImageSources(value: RichTextDocument): string[] {
+  return documentNodes(value).flatMap((node) =>
+    node.type === "image" && node.attrs?.src ? [node.attrs.src] : [],
+  );
 }
 
-export function getInternalAttachmentPathnames(
-  value: RichTextDocument,
-): string[] {
-  return [
-    ...new Set(
-      documentNodes(value).flatMap((node) => {
-        const path =
-          node.type === "image" ? attachmentPath(node.attrs?.src ?? "") : null;
-        return path ? [path] : [];
-      }),
-    ),
-  ];
+/**
+ * The stored pathnames behind those of the images that were uploaded.
+ *
+ * @example internalAttachmentPathnames(documentImageSources(note.content));
+ */
+export function internalAttachmentPathnames(sources: string[]): string[] {
+  return sources.flatMap((src) => internalAttachmentPathname(src) ?? []);
 }
 
 type InlinePreviewSegment =

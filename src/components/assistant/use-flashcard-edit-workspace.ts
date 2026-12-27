@@ -129,7 +129,12 @@ export function useFlashcardEditWorkspace(
       if (proposal[field] === undefined) continue;
       fields[field] = {
         original: baseline[field],
-        replacement: restoreDraftReplacement(proposal[field], baseline[field]),
+        replacement: restoreDraftReplacement(proposal[field], baseline[field], {
+          cloze:
+            baseline.type === "cloze" && field === "front"
+              ? { lastNumber: editor?.lastPart() ?? 0 }
+              : undefined,
+        }),
       };
     }
     if (proposal.folder !== undefined && editor) {

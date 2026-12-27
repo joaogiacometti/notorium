@@ -65,20 +65,22 @@ function getElapsedDays(cardLogs: FlashcardReviewLogEntity[]): number[] {
   });
 }
 
+// Each question of a card is one memory, so its reviews form one history.
 function groupLogsByCard(logs: FlashcardReviewLogEntity[]) {
-  const logsByFlashcardId = new Map<string, FlashcardReviewLogEntity[]>();
+  const logsByQuestion = new Map<string, FlashcardReviewLogEntity[]>();
 
   for (const log of logs) {
-    const existingLogs = logsByFlashcardId.get(log.flashcardId);
+    const question = `${log.flashcardId}:${log.part}`;
+    const existingLogs = logsByQuestion.get(question);
     if (existingLogs) {
       existingLogs.push(log);
       continue;
     }
 
-    logsByFlashcardId.set(log.flashcardId, [log]);
+    logsByQuestion.set(question, [log]);
   }
 
-  return [...logsByFlashcardId.values()].map((cardLogs) =>
+  return [...logsByQuestion.values()].map((cardLogs) =>
     [...cardLogs].sort(
       (left, right) => left.reviewedAt.getTime() - right.reviewedAt.getTime(),
     ),

@@ -1,4 +1,5 @@
 import { type AnyExtension, Extension } from "@tiptap/core";
+import { Code } from "@tiptap/extension-code";
 import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
 import { OrderedList, TaskItem, TaskList } from "@tiptap/extension-list";
@@ -7,6 +8,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import type { RenderCodeBlockHeader } from "@/lib/editor/code-block-frame";
 import { PLAIN_TEXT_LANGUAGE } from "@/lib/editor/code-languages";
+import { ClozeMark } from "@/lib/editor/tiptap-cloze";
 import { CodeBlock } from "@/lib/editor/tiptap-code-block";
 import { tiptapLowlight } from "@/lib/editor/tiptap-lowlight";
 import type { MathExtensionOptions } from "@/lib/editor/tiptap-math-extensions";
@@ -34,6 +36,11 @@ const CommonMarkOrderedList = OrderedList.extend({
       content: helpers.parseChildren(token.items ?? []),
     };
   },
+});
+
+// Tiptap's inline code refuses every other mark; a blank may still hide code.
+const InlineCode = Code.extend({
+  excludes: "bold italic strike underline link highlight",
 });
 
 // Turns off browser spell checking on inline code while editing. Using a mark
@@ -80,6 +87,11 @@ export function buildDocumentExtensions(
      */
     image?: typeof Image;
     keepDiagramSource?: boolean;
+    /**
+     * Lets the author make blanks, numbered after `lastNumber`; elsewhere
+     * pasted ones become plain text.
+     */
+    cloze?: { lastNumber: number };
     /** Draws the language and controls above each code block. */
     codeBlockHeader?: RenderCodeBlockHeader;
   } = {},
@@ -87,6 +99,7 @@ export function buildDocumentExtensions(
   return [
     StarterKit.configure({
       heading: { levels: [...HEADING_LEVELS] },
+      code: false,
       codeBlock: false,
       orderedList: false,
       trailingNode: options.editable ? {} : false,
@@ -104,7 +117,12 @@ export function buildDocumentExtensions(
       keepDiagramSource: Boolean(options.keepDiagramSource),
       renderHeader: options.codeBlockHeader ?? null,
     }),
+    InlineCode,
     Highlight,
+    ClozeMark.configure({
+      authoring: Boolean(options.cloze),
+      lastNumber: options.cloze?.lastNumber ?? 0,
+    }),
     (options.image ?? Image).configure({
       allowBase64: false,
       resize: options.editable

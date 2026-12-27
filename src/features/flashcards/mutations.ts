@@ -6,16 +6,20 @@ import {
   resolveFlashcardFolderTarget,
   writeFlashcardIntoFolder,
 } from "@/features/flashcards/folder-target";
-import { getInitialFlashcardSchedulingState } from "@/features/flashcards/fsrs";
 import {
   countFlashcardsByFolderForUser,
   getFlashcardByIdForUser,
-  getFlashcardRecordForUser,
 } from "@/features/flashcards/queries";
+import {
+  insertFlashcardSchedules,
+  resetFlashcardSchedules,
+  syncFlashcardSchedules,
+} from "@/features/flashcards/schedules";
 import type {
   CreateFlashcardResult,
   DeleteFlashcardResult,
   EditFlashcardResult,
+  FlashcardEntity,
   ResetFlashcardResult,
 } from "@/features/flashcards/types";
 import type {
@@ -69,48 +73,65 @@ export async function createFlashcardForUser(
     getDb(),
     userId,
     target,
-    async (writer, folderId) => {
-      const [inserted] = await writer
-        .insert(flashcard)
-        .values(newFlashcardColumns(userId, folderId, data))
-        .returning();
-      return inserted;
-    },
+    (writer, folderId) => insertFlashcard(writer, userId, folderId, data),
   );
   if ("errorCode" in written) return written;
   return { success: true, flashcard: written.value };
 }
 
-/** A new card's row: its content, unscheduled, in `folderId`. */
-export function newFlashcardColumns(
+/**
+ * Insert one card into `folderId` with a new schedule for each question it
+ * asks. Call it inside a transaction.
+ *
+ * @example await insertFlashcard(tx, userId, folderId, data);
+ */
+export async function insertFlashcard(
+  writer: Pick<ReturnType<typeof getDb>, "insert">,
   userId: string,
   folderId: string,
   data: CreateFlashcardForm,
-) {
-  const schedulingState = getInitialFlashcardSchedulingState();
-  return {
-    folderId,
-    userId,
-    ...flashcardContentColumns(data),
-    state: schedulingState.state,
-    dueAt: schedulingState.dueAt,
-    stability: schedulingState.stability,
-    stabilityFast: schedulingState.stabilityFast,
-    difficulty: schedulingState.difficulty,
-    intervalDays: schedulingState.intervalDays,
-    learningStep: schedulingState.learningStep,
-    lastReviewedAt: schedulingState.lastReviewedAt,
-    reviewCount: schedulingState.reviewCount,
-    lapseCount: schedulingState.lapseCount,
-  };
+): Promise<FlashcardEntity | undefined> {
+  const [inserted] = await writer
+    .insert(flashcard)
+    .values({ folderId, userId, ...flashcardContentColumns(data) })
+    .returning();
+  if (inserted) await insertFlashcardSchedules(writer, userId, inserted);
+  return inserted;
+}
+
+/**
+ * Write a card's folder and content, keeping its schedules in step with the
+ * questions it now asks. Call it inside a transaction.
+ *
+ * @example await updateFlashcardContent(tx, userId, id, folderId, data);
+ */
+export async function updateFlashcardContent(
+  writer: Pick<ReturnType<typeof getDb>, "insert" | "update">,
+  userId: string,
+  flashcardId: string,
+  folderId: string,
+  data: CreateFlashcardForm,
+): Promise<FlashcardEntity | undefined> {
+  const [updated] = await writer
+    .update(flashcard)
+    .set({ folderId, ...flashcardContentColumns(data) })
+    .where(and(eq(flashcard.id, flashcardId), eq(flashcard.userId, userId)))
+    .returning();
+  if (updated) await syncFlashcardSchedules(writer, userId, updated);
+  return updated;
 }
 
 /** The columns a card's content writes, with its derived text. */
-export function flashcardContentColumns(data: CreateFlashcardForm) {
+function flashcardContentColumns(data: CreateFlashcardForm) {
   return {
+    type: data.type,
+    occlusion: data.occlusion,
     front: data.front,
     frontText: documentText(data.front),
-    frontNormalized: documentUniquenessText(data.front),
+    // A picture card has no words, so its picture tells it apart.
+    frontNormalized: data.occlusion
+      ? `image:${data.occlusion.image.src}`
+      : documentUniquenessText(data.front),
     back: data.back,
     backText: documentText(data.back),
     speakFront: data.speakFront,
@@ -128,6 +149,9 @@ export async function editFlashcardForUser(
   if (!existingFlashcard) {
     return actionError("flashcards.notFound");
   }
+  if (data.type !== existingFlashcard.type) {
+    return actionError("flashcards.invalidData");
+  }
   if ("errorCode" in target) return target;
   const folderError = await validateFolderTarget(
     userId,
@@ -140,14 +164,8 @@ export async function editFlashcardForUser(
     getDb(),
     userId,
     target,
-    async (writer, folderId) => {
-      const [updated] = await writer
-        .update(flashcard)
-        .set({ folderId, ...flashcardContentColumns(data) })
-        .where(and(eq(flashcard.id, data.id), eq(flashcard.userId, userId)))
-        .returning();
-      return updated;
-    },
+    (writer, folderId) =>
+      updateFlashcardContent(writer, userId, data.id, folderId, data),
   );
   if ("errorCode" in written) return written;
 
@@ -189,32 +207,8 @@ export async function resetFlashcardForUser(
   userId: string,
   data: ResetFlashcardForm,
 ): Promise<ResetFlashcardResult> {
-  const existingFlashcard = await getFlashcardRecordForUser(userId, data.id);
-
-  if (!existingFlashcard) {
-    return actionError("flashcards.notFound");
-  }
-
-  const now = new Date();
-  const schedulingState = getInitialFlashcardSchedulingState(now);
-
-  const updated = await getDb()
-    .update(flashcard)
-    .set({
-      state: schedulingState.state,
-      dueAt: schedulingState.dueAt,
-      stability: schedulingState.stability,
-      stabilityFast: schedulingState.stabilityFast,
-      difficulty: schedulingState.difficulty,
-      intervalDays: schedulingState.intervalDays,
-      learningStep: schedulingState.learningStep,
-      lastReviewedAt: schedulingState.lastReviewedAt,
-      reviewCount: schedulingState.reviewCount,
-      lapseCount: schedulingState.lapseCount,
-      updatedAt: now,
-    })
-    .where(and(eq(flashcard.id, data.id), eq(flashcard.userId, userId)))
-    .returning();
-
-  return { success: true, flashcard: updated[0] };
+  const reset = await resetFlashcardSchedules(getDb(), userId, [data.id]);
+  return reset.length > 0
+    ? { success: true }
+    : actionError("flashcards.notFound");
 }

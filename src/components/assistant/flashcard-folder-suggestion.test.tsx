@@ -33,6 +33,9 @@ vi.mock("@/lib/read-api/folders", () => ({
 function makeCard(): FlashcardReviewEntity {
   return {
     id: "card-1",
+    part: 1,
+    type: "basic",
+    occlusion: null,
     front: testDocument("<p>Name the OOP principles</p>"),
     back: testDocument("<p>Encapsulation</p>"),
     folderId: "folder-1",
@@ -124,7 +127,7 @@ describe("assistant folder suggestions", () => {
     vi.mocked(editFlashcard).mockResolvedValue({
       success: true,
       flashcard: { ...makeCard(), folderId: "folder-3" },
-    } as Awaited<ReturnType<typeof editFlashcard>>);
+    } as unknown as Awaited<ReturnType<typeof editFlashcard>>);
     await renderWithAssistant();
 
     await askForFolder("CS :: OOP");
@@ -150,7 +153,7 @@ describe("assistant folder suggestions", () => {
     vi.mocked(editFlashcard).mockResolvedValue({
       success: true,
       flashcard: { ...makeCard(), folderId: "folder-2" },
-    } as Awaited<ReturnType<typeof editFlashcard>>);
+    } as unknown as Awaited<ReturnType<typeof editFlashcard>>);
     await renderWithAssistant();
 
     await askForFolder("math");

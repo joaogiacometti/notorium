@@ -158,7 +158,7 @@ describe("archiving a card during review", () => {
   });
 
   it("keeps the undone card while a grade is being undone too", async () => {
-    vi.mocked(reviewFlashcard).mockResolvedValue(savedReview("card-1"));
+    vi.mocked(reviewFlashcard).mockResolvedValue(savedReview());
     vi.mocked(undoFlashcardReview).mockResolvedValue({ success: true });
     // The server still has card-2 archived when the queue is read again.
     const refresh =

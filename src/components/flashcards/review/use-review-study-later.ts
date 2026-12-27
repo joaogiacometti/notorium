@@ -2,7 +2,10 @@
 
 import { toast } from "sonner";
 import { setFlashcardStudyLater } from "@/app/actions/flashcards";
-import { setFlashcardStudyLaterInState } from "@/features/flashcard-review/state";
+import {
+  type ReviewCardRef,
+  setFlashcardStudyLaterInState,
+} from "@/features/flashcard-review/state";
 import type {
   FlashcardReviewEntity,
   FlashcardReviewState,
@@ -13,7 +16,7 @@ interface UseReviewStudyLaterParams {
   readReviewState: () => FlashcardReviewState;
   commitReturnedReviewState: (nextState: FlashcardReviewState) => void;
   /** Tracks a write to a card until it lands, like a grade's. */
-  runWrite: <T>(cardId: string, write: () => Promise<T>) => Promise<T>;
+  runWrite: <T>(card: ReviewCardRef, write: () => Promise<T>) => Promise<T>;
   onWriteError?: () => void;
 }
 
@@ -57,7 +60,7 @@ export function useReviewStudyLater({
     card: FlashcardReviewEntity,
     studyLater: boolean,
   ) {
-    const result = await runWrite(card.id, () =>
+    const result = await runWrite({ id: card.id }, () =>
       setFlashcardStudyLater({ id: card.id, studyLater }).catch(() => null),
     );
     if (result?.success) {

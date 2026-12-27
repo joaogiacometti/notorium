@@ -1,20 +1,24 @@
-import { and, asc, eq, inArray, not, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, not, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
-import { flashcard, folder } from "@/db/schema";
+import { flashcard, flashcardSchedule, folder } from "@/db/schema";
 import {
   buildDueAtFilter,
   newFlashcardFilter,
   reviewQueueGroupOrder,
+  scheduledFlashcard,
+  spreadSiblingsOrder,
   studyLaterLastOrder,
 } from "@/features/flashcard-review/due-filter";
 import { getRemainingNewCardsForToday } from "@/features/flashcard-review/new-card-limit";
 import type {
   FlashcardReviewEntity,
+  FlashcardReviewScheduling,
   FlashcardReviewState,
   FlashcardReviewSummary,
 } from "@/features/flashcard-review/types";
 import { activeFlashcardFilter } from "@/features/flashcards/active-filter";
 import { readFsrsSettings } from "@/features/flashcards/fsrs/settings-queries";
+import { flashcardLastPart } from "@/features/flashcards/schedules";
 import type { FlashcardEntity } from "@/features/flashcards/types";
 import {
   getDescendantFolderIds,
@@ -23,21 +27,39 @@ import {
 import { LIMITS } from "@/lib/config/limits";
 
 type ReviewableFlashcard = Pick<
-  FlashcardReviewEntity,
-  | "id"
-  | "folderId"
-  | "state"
-  | "dueAt"
-  | "stability"
-  | "stabilityFast"
-  | "difficulty"
-  | "intervalDays"
-  | "learningStep"
-  | "lastReviewedAt"
-  | "reviewCount"
-  | "lapseCount"
+  FlashcardEntity,
+  "id" | "folderId" | "archivedAt"
 > &
-  Pick<FlashcardEntity, "archivedAt">;
+  FlashcardReviewScheduling & { part: number };
+
+/** The columns a review schedules. */
+export const schedulingColumns = {
+  state: flashcardSchedule.state,
+  dueAt: flashcardSchedule.dueAt,
+  stability: flashcardSchedule.stability,
+  stabilityFast: flashcardSchedule.stabilityFast,
+  difficulty: flashcardSchedule.difficulty,
+  intervalDays: flashcardSchedule.intervalDays,
+  learningStep: flashcardSchedule.learningStep,
+  lastReviewedAt: flashcardSchedule.lastReviewedAt,
+  reviewCount: flashcardSchedule.reviewCount,
+  lapseCount: flashcardSchedule.lapseCount,
+};
+
+const reviewEntityColumns = {
+  id: flashcard.id,
+  type: flashcard.type,
+  front: flashcard.front,
+  speakFront: flashcard.speakFront,
+  back: flashcard.back,
+  occlusion: flashcard.occlusion,
+  folderId: flashcard.folderId,
+  studyLaterAt: flashcard.studyLaterAt,
+  part: flashcardSchedule.part,
+  lastPart: flashcardLastPart(),
+  ...schedulingColumns,
+  folderName: folder.name,
+};
 
 export interface GetDueFlashcardsOptions {
   folderId?: string;
@@ -45,28 +67,12 @@ export interface GetDueFlashcardsOptions {
   limit?: number;
 }
 
-type ReviewEntityRow = {
-  flashcard: typeof flashcard.$inferSelect;
-  folderName: string;
-};
-
-function toReviewEntity(
-  row: ReviewEntityRow,
-  folderPathMap: Map<string, string>,
-): ReviewEntityRow["flashcard"] & FlashcardReviewEntity {
-  return {
-    ...row.flashcard,
-    folderName: row.folderName,
-    folderPath: folderPathMap.get(row.flashcard.folderId) ?? row.folderName,
-  };
-}
-
 async function getScopedFilters(
   userId: string,
   options: Pick<GetDueFlashcardsOptions, "folderId" | "folderIds"> = {},
 ): Promise<SQL<unknown>[]> {
   const filters: SQL<unknown>[] = [
-    eq(flashcard.userId, userId),
+    eq(flashcardSchedule.userId, userId),
     activeFlashcardFilter(),
   ];
 
@@ -95,74 +101,79 @@ function resolveDueLimit(limit: number | undefined): number {
  */
 function buildQueueableFilter(
   scopeFilters: SQL<unknown>[],
+  dueFilter: SQL<unknown>,
   now: Date,
   newCardAllowance: number,
 ): SQL<unknown> {
-  const dueFilter = buildDueAtFilter(now);
   if (newCardAllowance <= 0) {
     return and(...scopeFilters, dueFilter, not(newFlashcardFilter())) as SQL;
   }
 
   const allowedNewCards = getDb()
-    .select({ id: flashcard.id })
-    .from(flashcard)
+    .select({
+      flashcardId: flashcardSchedule.flashcardId,
+      part: flashcardSchedule.part,
+    })
+    .from(flashcardSchedule)
+    .innerJoin(flashcard, scheduledFlashcard())
     .where(and(...scopeFilters, dueFilter, newFlashcardFilter()))
-    .orderBy(
-      studyLaterLastOrder(),
-      asc(flashcard.dueAt),
-      asc(flashcard.createdAt),
-    )
+    .orderBy(studyLaterLastOrder(), ...spreadSiblingsOrder(now))
     .limit(newCardAllowance);
 
   return and(
     ...scopeFilters,
     dueFilter,
-    or(not(newFlashcardFilter()), inArray(flashcard.id, allowedNewCards)),
+    or(
+      not(newFlashcardFilter()),
+      sql`(${flashcardSchedule.flashcardId}, ${flashcardSchedule.part}) in ${allowedNewCards}`,
+    ),
   ) as SQL;
 }
 
 async function selectDueFlashcards(
-  scopeFilters: SQL<unknown>[],
+  queueableFilter: SQL<unknown>,
   folderPathMap: Map<string, string>,
   now: Date,
   limit: number,
-  newCardAllowance: number,
 ): Promise<FlashcardReviewEntity[]> {
   const rows = await getDb()
-    .select({ flashcard, folderName: folder.name })
-    .from(flashcard)
+    .select(reviewEntityColumns)
+    .from(flashcardSchedule)
+    .innerJoin(flashcard, scheduledFlashcard())
     .innerJoin(folder, eq(flashcard.folderId, folder.id))
-    .where(buildQueueableFilter(scopeFilters, now, newCardAllowance))
+    .where(queueableFilter)
     .orderBy(
       studyLaterLastOrder(),
       reviewQueueGroupOrder(now),
-      asc(flashcard.dueAt),
-      asc(flashcard.createdAt),
+      ...spreadSiblingsOrder(now),
     )
     .limit(limit);
 
-  return rows.map((row) => toReviewEntity(row, folderPathMap));
+  return rows.map((row) => ({
+    ...row,
+    folderPath: folderPathMap.get(row.folderId) ?? row.folderName,
+  }));
 }
 
 async function countScopedFlashcards(
   scopeFilters: SQL<unknown>[],
-  now: Date,
+  dueFilter: SQL<unknown>,
   newCardAllowance: number,
 ): Promise<FlashcardReviewSummary> {
-  const dueFilter = buildDueAtFilter(now);
   const rows = await getDb()
     .select({
       dueStarted:
-        sql<number>`count(*) filter (where ${dueFilter} and not ${newFlashcardFilter()})`.mapWith(
+        sql<number>`count(*) filter (where not ${newFlashcardFilter()})`.mapWith(
           Number,
         ),
       dueNew:
-        sql<number>`count(*) filter (where ${dueFilter} and ${newFlashcardFilter()})`.mapWith(
+        sql<number>`count(*) filter (where ${newFlashcardFilter()})`.mapWith(
           Number,
         ),
     })
-    .from(flashcard)
-    .where(and(...scopeFilters));
+    .from(flashcardSchedule)
+    .innerJoin(flashcard, scheduledFlashcard())
+    .where(and(...scopeFilters, dueFilter));
 
   const row = rows[0];
   return {
@@ -196,15 +207,15 @@ export async function getFlashcardReviewStateForUser(
     timeZone,
     settings.newCardsPerDay,
   );
+  const dueFilter = buildDueAtFilter(now, timeZone);
   const [cards, summary] = await Promise.all([
     selectDueFlashcards(
-      scopeFilters,
+      buildQueueableFilter(scopeFilters, dueFilter, now, newCardAllowance),
       folderPathMap,
       now,
       resolveDueLimit(options.limit),
-      newCardAllowance,
     ),
-    countScopedFlashcards(scopeFilters, now, newCardAllowance),
+    countScopedFlashcards(scopeFilters, dueFilter, newCardAllowance),
   ]);
 
   return {
@@ -218,35 +229,44 @@ export async function getFlashcardReviewStateForUser(
 }
 
 /**
+ * One question's schedule; the only row a grade or its undo writes.
+ *
+ * @example tx.update(flashcardSchedule).set(values).where(ownSchedule(userId, card));
+ */
+export function ownSchedule(
+  userId: string,
+  { id, part }: { id: string; part: number },
+): SQL | undefined {
+  return and(
+    eq(flashcardSchedule.flashcardId, id),
+    eq(flashcardSchedule.part, part),
+    eq(flashcardSchedule.userId, userId),
+  );
+}
+
+/**
  * Load only the columns a grade needs: ownership, folder, and scheduling
  * state. The client already holds the card's folder name and path, so no
  * folder join or path lookup runs on the grading hot path.
  *
  * @example
- * const card = await getReviewableFlashcardForUser(userId, flashcardId);
+ * const card = await getReviewableFlashcardForUser(userId, { id: flashcardId, part: 1 });
  */
 export async function getReviewableFlashcardForUser(
   userId: string,
-  flashcardId: string,
+  question: { id: string; part: number },
 ): Promise<ReviewableFlashcard | null> {
   const rows = await getDb()
     .select({
       id: flashcard.id,
+      part: flashcardSchedule.part,
       folderId: flashcard.folderId,
-      state: flashcard.state,
-      dueAt: flashcard.dueAt,
-      stability: flashcard.stability,
-      stabilityFast: flashcard.stabilityFast,
-      difficulty: flashcard.difficulty,
-      intervalDays: flashcard.intervalDays,
-      learningStep: flashcard.learningStep,
-      lastReviewedAt: flashcard.lastReviewedAt,
-      reviewCount: flashcard.reviewCount,
-      lapseCount: flashcard.lapseCount,
+      ...schedulingColumns,
       archivedAt: flashcard.archivedAt,
     })
-    .from(flashcard)
-    .where(and(eq(flashcard.id, flashcardId), eq(flashcard.userId, userId)))
+    .from(flashcardSchedule)
+    .innerJoin(flashcard, scheduledFlashcard())
+    .where(ownSchedule(userId, question))
     .limit(1);
 
   return rows[0] ?? null;

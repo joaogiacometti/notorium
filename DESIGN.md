@@ -332,6 +332,7 @@ this table, and the layer test together.
   floating bar.
 - **Flashcards:** reuse `FlashcardCardEditor` everywhere. One toolbar follows the
   focused face; Front and muted Back form one panel matching the review card.
+  A cloze or a picture answers in place, so its card is a single face.
   Faces grow with content, never scroll independently, and only empty create
   editors need a minimum-height floor. Review editing stays inline, with
   Cancel/Save in the session footer, not another dialog.

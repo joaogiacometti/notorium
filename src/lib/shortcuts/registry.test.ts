@@ -9,10 +9,10 @@ import {
 import {
   getShortcutById,
   getShortcutsByCategory,
-  ShortcutCategory,
   shortcutCategorySections,
   shortcutRegistry,
 } from "@/lib/shortcuts/registry";
+import { ShortcutCategory } from "@/lib/shortcuts/shortcut";
 
 describe("shortcutRegistry", () => {
   // Only review grading keeps single keys (Space, 1–4): it runs on every card.
@@ -246,12 +246,15 @@ describe("getActiveShortcutCategories", () => {
       ShortcutCategory.Global,
       ShortcutCategory.FlashcardReview,
     ]);
-    expect(getActiveShortcutCategories("/flashcards")).toEqual([
-      ShortcutCategory.Global,
-    ]);
-    expect(getActiveShortcutCategories("/flashcards/abc")).toEqual([
-      ShortcutCategory.Global,
-    ]);
+  });
+
+  it("marks the flashcard editor active where cards are written", () => {
+    for (const path of ["/flashcards", "/flashcards/abc"]) {
+      expect(getActiveShortcutCategories(path)).toEqual([
+        ShortcutCategory.Global,
+        ShortcutCategory.FlashcardEditor,
+      ]);
+    }
   });
 
   it("marks the quiz shortcuts active on quiz pages", () => {

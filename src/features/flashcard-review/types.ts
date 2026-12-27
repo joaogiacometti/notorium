@@ -1,5 +1,5 @@
 import type { InferSelectModel } from "drizzle-orm";
-import type { flashcardReviewLog } from "@/db/schema";
+import type { flashcardReviewLog, flashcardSchedule } from "@/db/schema";
 import type { FlashcardEntity } from "@/features/flashcards/types";
 import type {
   ActionResult,
@@ -30,32 +30,10 @@ export interface FlashcardReviewSchedulingSnapshot {
 export type FlashcardReviewLogEntity = InferSelectModel<
   typeof flashcardReviewLog
 >;
-export type FlashcardReviewEntity = Pick<
-  FlashcardEntity,
-  | "id"
-  | "front"
-  | "speakFront"
-  | "back"
-  | "folderId"
-  | "state"
-  | "dueAt"
-  | "stability"
-  | "stabilityFast"
-  | "difficulty"
-  | "intervalDays"
-  | "learningStep"
-  | "lastReviewedAt"
-  | "reviewCount"
-  | "lapseCount"
-  | "studyLaterAt"
-> & {
-  folderName?: string;
-  folderPath?: string;
-};
 
 /** What a review schedules, apart from the card's content and marks. */
 export type FlashcardReviewScheduling = Pick<
-  FlashcardReviewEntity,
+  InferSelectModel<typeof flashcardSchedule>,
   | "state"
   | "dueAt"
   | "stability"
@@ -67,6 +45,30 @@ export type FlashcardReviewScheduling = Pick<
   | "reviewCount"
   | "lapseCount"
 >;
+
+/**
+ * One question of a flashcard, as review shows it. `id` is the flashcard's, so
+ * a cloze or image occlusion card can be queued once per `part`; the two
+ * together tell queued cards apart (see `reviewCardKey`).
+ */
+export type FlashcardReviewEntity = Pick<
+  FlashcardEntity,
+  | "id"
+  | "type"
+  | "front"
+  | "speakFront"
+  | "back"
+  | "occlusion"
+  | "folderId"
+  | "studyLaterAt"
+> &
+  FlashcardReviewScheduling & {
+    part: number;
+    /** See `flashcardLastPart`. */
+    lastPart: number;
+    folderName?: string;
+    folderPath?: string;
+  };
 
 export interface FlashcardReviewSummary {
   dueCount: number;
@@ -84,6 +86,6 @@ export interface FlashcardReviewState {
 }
 
 export type ReviewFlashcardResult = ActionResult<{
-  flashcard: FlashcardReviewEntity;
+  scheduling: FlashcardReviewScheduling;
 }>;
 export type UndoFlashcardReviewResult = MutationResult;

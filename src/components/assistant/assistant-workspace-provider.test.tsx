@@ -18,6 +18,8 @@ function NestedCardEditor() {
       front: testDocument("Other front"),
       back: testDocument("Other back"),
       folderId: "s1",
+      type: "basic",
+      occlusion: null,
     },
   });
   useActiveFlashcardEditor({ form, enabled: true, blocked: false });
@@ -54,6 +56,8 @@ function DraftHarness() {
       front: testDocument("<p>Original front</p>"),
       back: testDocument("<p>Original back</p>"),
       folderId: "s1",
+      type: "basic",
+      occlusion: null,
     },
   });
   const review = useActiveFlashcardEditor({

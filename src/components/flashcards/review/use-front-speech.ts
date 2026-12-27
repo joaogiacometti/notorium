@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import type { FlashcardReviewEntity } from "@/features/flashcard-review/types";
+import { questionFront } from "@/features/flashcards/parts";
 import { documentText } from "@/lib/editor/document";
 
 /** Cards are read in English until cards or folders carry a language. */
@@ -16,7 +17,10 @@ export type FrontSpeech =
   | { status: "unsupported" }
   | { status: "ready"; speak: () => void };
 
-type SpeakableCard = Pick<FlashcardReviewEntity, "id" | "front" | "speakFront">;
+type SpeakableCard = Pick<
+  FlashcardReviewEntity,
+  "id" | "type" | "part" | "front" | "speakFront"
+>;
 
 /**
  * Reads the current card's front aloud with the browser's speech synthesis.
@@ -42,7 +46,10 @@ export function useFrontSpeech(card: SpeakableCard | null): FrontSpeech {
     return () => globalThis.speechSynthesis.cancel();
   }, [card, supported]);
 
-  const text = card?.speakFront ? documentText(card.front) : "";
+  // A blank is read as "blank", never as the answer it hides.
+  const text = card?.speakFront
+    ? documentText(questionFront(card, card.part, false, "blank"))
+    : "";
   if (!text || supported === null) return { status: "off" };
   if (!supported) return { status: "unsupported" };
   return { status: "ready", speak: () => speakEnglish(text) };

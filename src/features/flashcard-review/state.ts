@@ -1,4 +1,7 @@
-import { isCardDueWithLearnAhead } from "@/features/flashcard-review/constants";
+import {
+  isCardDueWithLearnAhead,
+  LEARN_AHEAD_STATES,
+} from "@/features/flashcard-review/constants";
 import type {
   FlashcardReviewEntity,
   FlashcardReviewSchedulerSettings,
@@ -9,8 +12,34 @@ import {
   type ReviewGrade,
   scheduleFlashcardReview,
 } from "@/features/flashcards/fsrs";
+import { flashcardParts } from "@/features/flashcards/parts";
 
 const defaultReviewRefillThreshold = 5;
+
+/**
+ * Which queued cards a change touches: one question when `part` is given, as
+ * grades are, or every queued question of the flashcard, as edits, archives,
+ * and marks are.
+ */
+export interface ReviewCardRef {
+  id: string;
+  part?: number;
+}
+
+function refersTo(ref: ReviewCardRef, card: FlashcardReviewEntity): boolean {
+  return (
+    ref.id === card.id && (ref.part === undefined || ref.part === card.part)
+  );
+}
+
+/**
+ * Tells queued cards apart, as one flashcard can be queued once per question.
+ *
+ * @example <Card key={reviewCardKey(card)} />
+ */
+export function reviewCardKey(card: { id: string; part: number }): string {
+  return `${card.id}:${card.part}`;
+}
 
 function countDueCards(cards: FlashcardReviewEntity[], now: Date): number {
   return cards.filter((card) => isCardDueWithLearnAhead(card, now)).length;
@@ -93,43 +122,45 @@ export function setFlashcardStudyLaterInState(
   cardId: string,
   studyLaterAt: Date | null,
 ): FlashcardReviewState {
-  const target = state.cards.find((card) => card.id === cardId);
-  if (!target) {
-    return state;
-  }
-
-  const updated = { ...target, studyLaterAt };
-  const cards = studyLaterAt
-    ? [...state.cards.filter((card) => card.id !== cardId), updated]
-    : state.cards.map((card) => (card.id === cardId ? updated : card));
-  return { ...state, cards };
+  const cards = state.cards.map((card) =>
+    card.id === cardId ? { ...card, studyLaterAt } : card,
+  );
+  return {
+    ...state,
+    cards: studyLaterAt
+      ? [
+          ...cards.filter((card) => card.id !== cardId),
+          ...cards.filter((card) => card.id === cardId),
+        ]
+      : cards,
+  };
 }
 
+/**
+ * Take a graded card out of the queue, or put it back in its new place when it
+ * is already due again.
+ *
+ * @example
+ * commitReviewState(applyReviewedFlashcardToState(state, gradedCard, new Date()));
+ */
 export function applyReviewedFlashcardToState(
   state: FlashcardReviewState,
-  reviewedCardId: string,
-  flashcard: FlashcardReviewEntity,
+  graded: FlashcardReviewEntity,
   now: Date = new Date(),
 ): FlashcardReviewState {
-  const remainingCards = state.cards.filter(
-    (card) => card.id !== reviewedCardId,
-  );
+  const remainingCards = state.cards.filter((card) => !refersTo(graded, card));
 
-  if (isCardDueWithLearnAhead(flashcard, now)) {
+  if (isCardDueWithLearnAhead(graded, now)) {
     return {
-      cards: insertCardInQueue(remainingCards, flashcard, now),
-      summary: state.summary,
-      scheduler: state.scheduler,
+      ...state,
+      cards: insertCardInQueue(remainingCards, graded, now),
     };
   }
 
   return {
+    ...state,
     cards: remainingCards,
-    summary: {
-      ...state.summary,
-      dueCount: Math.max(0, state.summary.dueCount - 1),
-    },
-    scheduler: state.scheduler,
+    summary: { dueCount: Math.max(0, state.summary.dueCount - 1) },
   };
 }
 
@@ -151,15 +182,15 @@ export function mergeFlashcardReviewStates(
     };
   }
 
-  const seenIds = new Set(current.cards.map((card) => card.id));
+  const seen = new Set(current.cards.map(reviewCardKey));
   const cards = [...current.cards];
 
   for (const card of incoming.cards) {
-    if (seenIds.has(card.id)) {
+    if (seen.has(reviewCardKey(card))) {
       continue;
     }
 
-    seenIds.add(card.id);
+    seen.add(reviewCardKey(card));
     cards.push(card);
   }
 
@@ -175,27 +206,98 @@ export function mergeFlashcardReviewStates(
   };
 }
 
-export function replaceFlashcardInReviewState(
-  state: FlashcardReviewState,
-  flashcard: FlashcardReviewEntity,
-): FlashcardReviewState {
-  const cardIndex = state.cards.findIndex((card) => card.id === flashcard.id);
+/** A saved edit, as the review session reads it. */
+export type EditedFlashcard = Omit<
+  FlashcardReviewEntity,
+  | "part"
+  | "lastPart"
+  | "folderName"
+  | "folderPath"
+  | keyof FlashcardReviewScheduling
+>;
 
-  if (cardIndex === -1) {
-    return state;
-  }
-
-  const cards = [...state.cards];
-  cards[cardIndex] = {
-    ...state.cards[cardIndex],
-    ...flashcard,
-    folderName: flashcard.folderName ?? state.cards[cardIndex].folderName,
-  };
-
+/**
+ * A question with its flashcard's edited content and its own scheduling, or
+ * null when the edit removed the question. Other flashcards stay as they are.
+ * A card moved to another folder loses its path, so its label comes from the
+ * folder list.
+ *
+ * @example const shown = withEditedContent(card, savedFlashcard);
+ */
+export function withEditedContent(
+  card: FlashcardReviewEntity,
+  edited: EditedFlashcard,
+): FlashcardReviewEntity | null {
+  if (card.id !== edited.id) return card;
+  const parts = flashcardParts(edited);
+  if (!parts.includes(card.part)) return null;
+  const { type, front, back, occlusion, speakFront, folderId } = edited;
   return {
+    ...card,
+    type,
+    front,
+    back,
+    occlusion,
+    speakFront,
+    folderId,
+    lastPart: Math.max(card.lastPart, ...parts),
+    folderPath: card.folderId === folderId ? card.folderPath : undefined,
+  };
+}
+
+/**
+ * Show an edited flashcard's new content on each of its queued questions, drop
+ * those it no longer asks, and drop queued siblings that now take turns (e.g.
+ * turning off "keep the others covered" on a picture).
+ *
+ * @example
+ * commitReviewState(updateFlashcardInReviewState(state, savedFlashcard));
+ */
+export function updateFlashcardInReviewState(
+  state: FlashcardReviewState,
+  edited: EditedFlashcard,
+): FlashcardReviewState {
+  const siblingsTakeTurns =
+    edited.type === "cloze" ||
+    (edited.type === "image_occlusion" && edited.occlusion?.hideAll === false);
+  let keptSibling = false;
+  const cards = state.cards.flatMap((card) => {
+    const updated = withEditedContent(card, edited);
+    if (!updated) return [];
+    if (siblingsTakeTurns && updated.id === edited.id) {
+      const learning = (LEARN_AHEAD_STATES as readonly string[]).includes(
+        updated.state,
+      );
+      if (keptSibling && !learning) return [];
+      keptSibling = true;
+    }
+    return [updated];
+  });
+  const removed = state.cards.length - cards.length;
+  return {
+    ...state,
     cards,
-    summary: state.summary,
-    scheduler: state.scheduler,
+    summary: { dueCount: Math.max(0, state.summary.dueCount - removed) },
+  };
+}
+
+/**
+ * Give queued cards new scheduling where they stand in the queue: the server's
+ * answer to a grade, or a reset of every question of a flashcard.
+ *
+ * @example
+ * commitReviewState(rescheduleInReviewState(state, gradedCard, result.scheduling));
+ */
+export function rescheduleInReviewState(
+  state: FlashcardReviewState,
+  ref: ReviewCardRef,
+  scheduling: FlashcardReviewScheduling,
+): FlashcardReviewState {
+  return {
+    ...state,
+    cards: state.cards.map((card) =>
+      refersTo(ref, card) ? { ...card, ...schedulingOf(scheduling) } : card,
+    ),
   };
 }
 
@@ -215,14 +317,15 @@ export function shouldRefillFlashcardReviewState(
  * the server state cannot be re-read.
  *
  * @example
- * commitReviewState(removeFlashcardsFromReviewState(state, [deletedId]));
+ * commitReviewState(removeFlashcardsFromReviewState(state, [{ id: deletedId }]));
  */
 export function removeFlashcardsFromReviewState(
   state: FlashcardReviewState,
-  removedIds: Iterable<string>,
+  removed: readonly ReviewCardRef[],
 ): FlashcardReviewState {
-  const removedIdSet = new Set(removedIds);
-  const cards = state.cards.filter((card) => !removedIdSet.has(card.id));
+  const cards = state.cards.filter(
+    (card) => !removed.some((ref) => refersTo(ref, card)),
+  );
   const removedCount = state.cards.length - cards.length;
   return {
     ...state,
@@ -328,10 +431,11 @@ export function restoreFlashcardToFront(
   state: FlashcardReviewState,
   card: FlashcardReviewEntity,
 ): FlashcardReviewState {
-  const returned = state.cards.some((queued) => queued.id === card.id) ? 0 : 1;
+  const others = state.cards.filter((queued) => !refersTo(card, queued));
+  const returned = others.length === state.cards.length ? 1 : 0;
   return {
     ...state,
-    cards: [card, ...state.cards.filter((queued) => queued.id !== card.id)],
+    cards: [card, ...others],
     summary: {
       dueCount: state.summary.dueCount + returned,
     },
@@ -350,7 +454,7 @@ export function undoGradeLocally(
   state: FlashcardReviewState,
   before: FlashcardReviewEntity,
 ): FlashcardReviewState {
-  const queued = state.cards.find((card) => card.id === before.id);
+  const queued = state.cards.find((card) => refersTo(before, card));
   return restoreFlashcardToFront(state, {
     ...before,
     ...queued,
@@ -365,16 +469,18 @@ export function undoGradeLocally(
  * group.
  *
  * @example
- * const fresh = keepUnsavedFlashcards(fetched, current.cards, new Set([gradedId]), new Date());
+ * const fresh = keepUnsavedFlashcards(fetched, current.cards, [gradedCard], new Date());
  */
 export function keepUnsavedFlashcards(
   fetched: FlashcardReviewState,
   queue: FlashcardReviewEntity[],
-  unsavedIds: ReadonlySet<string>,
+  written: readonly ReviewCardRef[],
   now: Date,
 ): FlashcardReviewState {
-  const saved = removeFlashcardsFromReviewState(fetched, unsavedIds);
-  const unsaved = queue.filter((card) => unsavedIds.has(card.id));
+  const saved = removeFlashcardsFromReviewState(fetched, written);
+  const unsaved = queue.filter((card) =>
+    written.some((ref) => refersTo(ref, card)),
+  );
   return {
     ...saved,
     cards: orderReviewQueue([...unsaved, ...saved.cards], now),

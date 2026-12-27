@@ -35,7 +35,7 @@ export async function getReviewActivityForUser(
 ) {
   const rows = await getDb()
     .select({
-      date: localReviewDay(timeZone),
+      date: localReviewDay(flashcardReviewLog.reviewedAt, timeZone),
       reviews: count(),
     })
     .from(flashcardReviewLog)

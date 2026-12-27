@@ -17,6 +17,7 @@ import {
   suggestionCards,
   triageDraft,
 } from "@/features/flashcard-triage/contract";
+import { LIMITS } from "@/lib/config/limits";
 import { createDeferred } from "@/test/deferred";
 
 const {
@@ -91,6 +92,25 @@ describe("triage in the manage list", () => {
     expect(rowFronts()).toEqual(["Front a", "Front c"]);
     expect(text()).toContain("1 suggestions");
     expect(buttons("Merge 2 cards")).toHaveLength(1);
+  });
+
+  it("fills the batch with basic cards only, and says when there are none", async () => {
+    const max = LIMITS.flashcardTriageBatchMax;
+    const clozes = Array.from({ length: max }, (_, index) => ({
+      ...row(`cloze-${index}`),
+      type: "cloze" as const,
+    }));
+    await render([...clozes, row("a"), row("b")]);
+
+    await click("Analyze");
+    expect(endpoint.current?.requests).toEqual([["a", "b"]]);
+
+    await render(clozes);
+    await click("Analyze");
+    expect(endpoint.current?.requests).toHaveLength(1);
+    expect(toastMock.info).toHaveBeenLastCalledWith(
+      "No active basic cards on this page to analyze.",
+    );
   });
 
   it("pulls a duplicate from another page into the block", async () => {

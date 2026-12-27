@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
+import type {
+  FlashcardSide,
+  FlashcardType,
+} from "@/features/flashcards/card-type";
 import { cn } from "@/lib/utils";
 
-export type FlashcardSide = "front" | "back";
-
 interface FlashcardFaceProps {
+  type: FlashcardType;
   side: FlashcardSide;
   /** Labels an editable face; read-only faces get a heading instead. */
   htmlFor?: string;
@@ -13,25 +16,29 @@ interface FlashcardFaceProps {
   className?: string;
 }
 
-const faceLabels: Record<FlashcardSide, string> = {
-  front: "Front",
-  back: "Back",
+// A card that answers in place has one face, named after what is on it.
+const frontLabels: Record<FlashcardType, string> = {
+  basic: "Front",
+  cloze: "Text",
+  image_occlusion: "Picture",
 };
 
 /**
  * One side of a flashcard surface. Review, the detail page, and the create
  * dialog all stack Front over a tinted Back so a card looks the same whether it
- * is being read or edited.
+ * is being read or edited. Cloze and picture cards are a single face.
  *
- * @example <FlashcardFace side="back"><TiptapRenderer content={back} /></FlashcardFace>
+ * @example <FlashcardFace type="basic" side="back"><TiptapRenderer content={back} /></FlashcardFace>
  */
 export function FlashcardFace({
+  type,
   side,
   htmlFor,
   action,
   className,
   children,
 }: Readonly<FlashcardFaceProps>) {
+  const label = side === "front" ? frontLabels[type] : "Back";
   const labelClassName = cn(
     "text-xs font-bold tracking-wider uppercase",
     side === "back" ? "text-primary" : "text-muted-foreground",
@@ -48,10 +55,10 @@ export function FlashcardFace({
       <div className="flex items-center justify-between gap-2">
         {htmlFor ? (
           <label htmlFor={htmlFor} className={cn(labelClassName, "w-fit")}>
-            {faceLabels[side]}
+            {label}
           </label>
         ) : (
-          <h3 className={labelClassName}>{faceLabels[side]}</h3>
+          <h3 className={labelClassName}>{label}</h3>
         )}
         {action}
       </div>

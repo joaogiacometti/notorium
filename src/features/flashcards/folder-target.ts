@@ -74,27 +74,27 @@ async function insertTargetPath(
 }
 
 /**
- * Run a card write; when the target path is new, create it in the same
- * transaction, so a failed or missing card write leaves no new folder. A
- * write that returns no row maps to `flashcards.notFound`, and a unique
- * violation to the duplicate-folder or duplicate-front error of its step.
+ * Run a card write in one transaction, with the folder path it targets when
+ * that is new: a failed or missing card write leaves no new folder and no
+ * half-written card. A write that returns no row maps to `flashcards.notFound`,
+ * and a unique violation to the duplicate-folder or duplicate-front error of
+ * its step.
  *
  * @example await writeFlashcardIntoFolder(getDb(), userId, target, (db, folderId) => update(db, folderId));
  */
 export async function writeFlashcardIntoFolder<T>(
   // The database, or a transaction the write joins.
-  db: CardWriter & Pick<ReturnType<typeof getDb>, "transaction">,
+  db: Pick<ReturnType<typeof getDb>, "transaction">,
   userId: string,
   target: FlashcardFolderTarget,
   write: (writer: CardWriter, folderId: string) => Promise<T | undefined>,
 ): Promise<{ value: T } | ActionErrorResult> {
   try {
-    if ("folderId" in target) {
-      const value = await write(db, target.folderId);
-      return value ? { value } : actionError("flashcards.notFound");
-    }
     const value = await db.transaction(async (transaction) => {
-      const folderId = await insertTargetPath(transaction, userId, target);
+      const folderId =
+        "folderId" in target
+          ? target.folderId
+          : await insertTargetPath(transaction, userId, target);
       const written = await write(transaction, folderId);
       if (!written)
         throw new FlashcardWriteFailure(actionError("flashcards.notFound"));

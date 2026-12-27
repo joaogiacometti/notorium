@@ -1,28 +1,56 @@
 import { z } from "zod";
 import {
+  CLOZE_FORMULA_RULE,
   cardFaceMarkdown,
   folderPathInputSchema,
 } from "@/features/assistant/edit-contract";
 import { editToolInputObject } from "@/features/assistant/edit-guards";
+import { flashcardTypeSchema } from "@/features/flashcards/card-type";
+import { modelClozes } from "@/lib/ai/model-cloze";
+import { modelMarkdownToDocument } from "@/lib/ai/model-markdown";
 import { EDITOR_MARKDOWN_RULE } from "@/lib/ai/prompt-rules";
 import { LIMITS } from "@/lib/config/limits";
-
-const cardFace = (limit: number) =>
-  cardFaceMarkdown(limit).refine((value) => value.trim() !== "", {
-    message: "Empty card face; expected Markdown text",
-  });
+import { emptyDocument } from "@/lib/editor/document";
 
 const proposedFlashcardSchema = editToolInputObject(
   {
-    front: cardFace(LIMITS.flashcardFrontMax).describe(
-      "The front in Markdown: one question or task.",
+    // A picture card needs a picture, which the assistant cannot make.
+    type: flashcardTypeSchema
+      .exclude(["image_occlusion"])
+      .describe(
+        "basic asks its front and answers on its back; cloze is a statement that asks each of its blanks. Use basic unless the user wants cloze (fill-in-the-blank) cards.",
+      ),
+    front: cardFaceMarkdown(LIMITS.flashcardFrontMax).describe(
+      `In Markdown: one question or task on a basic card; on a cloze card, the whole statement with {{answer}} around what to recall and enough words outside it to tell what is asked. ${CLOZE_FORMULA_RULE}`,
     ),
-    back: cardFace(LIMITS.flashcardBackMax).describe(
-      "The back in Markdown. In a list, indent a block equation under the item it belongs to.",
-    ),
+    back: cardFaceMarkdown(LIMITS.flashcardBackMax)
+      .optional()
+      .describe(
+        "The answer of a basic card in Markdown; omit it on a cloze card. In a list, indent a block equation under the item it belongs to.",
+      ),
   },
   " in each card",
 );
+
+/**
+ * A proposed card's content as the editor opens it, with its blanks read.
+ *
+ * @example
+ * getCreateFlashcardFormValues(null, proposedFlashcardContent(card));
+ */
+export function proposedFlashcardContent({
+  type,
+  front,
+  back,
+}: FlashcardProposalInput["cards"][number]) {
+  const text = modelMarkdownToDocument(front);
+  return {
+    type,
+    front:
+      type === "cloze" ? { ...text, content: modelClozes(text.content) } : text,
+    back: back ? modelMarkdownToDocument(back) : emptyDocument(),
+  };
+}
 
 /**
  * New cards the assistant proposes in chat, in Markdown, converted to rich

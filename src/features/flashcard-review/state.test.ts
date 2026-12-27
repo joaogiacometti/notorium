@@ -9,14 +9,17 @@ import {
   keepUnsavedFlashcards,
   mergeFlashcardReviewStates,
   removeFlashcardsFromReviewState,
-  replaceFlashcardInReviewState,
   restoreFlashcardToFront,
+  reviewCardKey,
   scheduleGradeAt,
+  setFlashcardStudyLaterInState,
   shouldRefillFlashcardReviewState,
   undoGradeLocally,
+  updateFlashcardInReviewState,
 } from "@/features/flashcard-review/state";
 import type { FlashcardReviewState } from "@/features/flashcard-review/types";
 import { testDocument } from "@/test/document";
+import { testArea, testOcclusion } from "@/test/occlusion";
 import {
   makeReviewCard,
   makeReviewState,
@@ -36,7 +39,6 @@ describe("applyReviewedFlashcardToState", () => {
 
     const nextState = applyReviewedFlashcardToState(
       state,
-      "card-1",
       makeReviewCard("card-1", new Date("2026-03-08T12:00:00.000Z"), {
         state: "review",
         learningStep: 0,
@@ -68,7 +70,6 @@ describe("applyReviewedFlashcardToState", () => {
 
     const nextState = applyReviewedFlashcardToState(
       state,
-      "card-1",
       makeReviewCard("card-1", new Date("2026-03-07T12:10:00.000Z"), {
         state: "learning",
         learningStep: 0,
@@ -93,7 +94,6 @@ describe("applyReviewedFlashcardToState", () => {
 
     const nextState = applyReviewedFlashcardToState(
       state,
-      "card-1",
       makeReviewCard("card-1", new Date("2026-03-07T12:21:00.000Z"), {
         state: "learning",
         learningStep: 0,
@@ -118,7 +118,6 @@ describe("applyReviewedFlashcardToState", () => {
 
     const nextState = applyReviewedFlashcardToState(
       state,
-      "card-1",
       makeReviewCard("card-1", new Date("2026-03-07T11:02:00.000Z"), {
         state: "relearning",
         learningStep: 0,
@@ -147,7 +146,6 @@ describe("applyReviewedFlashcardToState", () => {
 
     const nextState = applyReviewedFlashcardToState(
       state,
-      "card-1",
       makeReviewCard("card-1", new Date("2026-03-07T12:25:00.000Z"), {
         state: "review",
         learningStep: 0,
@@ -290,7 +288,7 @@ describe("mergeFlashcardReviewStates", () => {
   });
 });
 
-describe("replaceFlashcardInReviewState", () => {
+describe("updateFlashcardInReviewState", () => {
   it("replaces the matching card without changing queue order", () => {
     const state = makeReviewState(
       [
@@ -300,7 +298,7 @@ describe("replaceFlashcardInReviewState", () => {
       2,
     );
 
-    const nextState = replaceFlashcardInReviewState(
+    const nextState = updateFlashcardInReviewState(
       state,
       makeReviewCard("card-1", new Date("2026-03-07T11:00:00.000Z"), {
         front: testDocument("<p>updated front</p>"),
@@ -321,18 +319,106 @@ describe("replaceFlashcardInReviewState", () => {
     expect(nextState.summary).toEqual(state.summary);
   });
 
-  it("returns the current state when the flashcard is not in the queue", () => {
+  it("leaves the queue as it is when the flashcard is not in it", () => {
     const state = makeReviewState(
       [makeReviewCard("card-1", new Date("2026-03-07T11:00:00.000Z"))],
       1,
     );
 
-    const nextState = replaceFlashcardInReviewState(
+    const nextState = updateFlashcardInReviewState(
       state,
       makeReviewCard("card-2", new Date("2026-03-07T11:05:00.000Z")),
     );
 
-    expect(nextState).toBe(state);
+    expect(nextState).toEqual(state);
+  });
+});
+
+describe("questions of the same flashcard", () => {
+  const now = new Date("2026-03-07T12:00:00.000Z");
+  const keys = (state: FlashcardReviewState) => state.cards.map(reviewCardKey);
+  const areas = [1, 2, 3].map((part) => testArea(part));
+  const question = (part: number) =>
+    makeReviewCard("cell", now, {
+      type: "image_occlusion",
+      part,
+      occlusion: testOcclusion(areas),
+    });
+
+  it("grades one and leaves the others in the queue", () => {
+    const state = makeReviewState([question(1), question(2)], 2);
+    const graded = gradeFlashcardLocally(
+      question(1),
+      "easy",
+      testReviewScheduler,
+      now,
+    );
+
+    const next = applyReviewedFlashcardToState(state, graded, now);
+
+    expect(keys(next)).toEqual(["cell:2"]);
+    expect(next.summary.dueCount).toBe(1);
+    expect(keys(undoGradeLocally(next, question(1)))).toEqual([
+      "cell:1",
+      "cell:2",
+    ]);
+  });
+
+  it("keeps each of them when a refill repeats only one", () => {
+    const merged = mergeFlashcardReviewStates(
+      makeReviewState([question(1)], 2),
+      makeReviewState([question(1), question(2)], 2),
+      now,
+    );
+
+    expect(keys(merged)).toEqual(["cell:1", "cell:2"]);
+  });
+
+  it("removes and marks them together", () => {
+    const state = makeReviewState(
+      [question(1), makeReviewCard("other", now), question(2)],
+      3,
+    );
+
+    expect(
+      keys(removeFlashcardsFromReviewState(state, [{ id: "cell" }])),
+    ).toEqual(["other:1"]);
+    expect(keys(setFlashcardStudyLaterInState(state, "cell", now))).toEqual([
+      "other:1",
+      "cell:1",
+      "cell:2",
+    ]);
+  });
+
+  it("drops a question whose hidden area an edit removed, keeping the rest", () => {
+    const progress = { ...question(3), reviewCount: 4 };
+    const moved = { part: 3, boxes: [{ x: 0, y: 0, width: 0.5, height: 0.5 }] };
+    const state = makeReviewState([question(1), question(2), progress], 3);
+
+    const next = updateFlashcardInReviewState(state, {
+      ...question(1),
+      occlusion: testOcclusion([areas[0], moved]),
+    });
+
+    expect(keys(next)).toEqual(["cell:1", "cell:3"]);
+    expect(next.summary.dueCount).toBe(2);
+    expect(next.cards[1]).toMatchObject({
+      reviewCount: 4,
+      occlusion: { areas: [{ part: 1 }, moved] },
+    });
+  });
+
+  it("drops queued non-learning siblings when an edit switches a picture to show the others", () => {
+    const learning = { ...question(3), state: "learning" as const };
+    const state = makeReviewState([question(1), question(2), learning], 3);
+
+    const next = updateFlashcardInReviewState(state, {
+      ...question(1),
+      occlusion: testOcclusion(areas, { hideAll: false }),
+    });
+
+    expect(keys(next)).toEqual(["cell:1", "cell:3"]);
+    expect(next.summary.dueCount).toBe(2);
   });
 });
 
@@ -426,7 +512,10 @@ describe("removeFlashcardsFromReviewState", () => {
       scheduler: testReviewScheduler,
     };
 
-    const next = removeFlashcardsFromReviewState(state, ["a", "c"]);
+    const next = removeFlashcardsFromReviewState(state, [
+      { id: "a" },
+      { id: "c" },
+    ]);
 
     expect(next.cards.map((card) => card.id)).toEqual(["b"]);
     expect(next.summary).toEqual({ dueCount: 0 });
@@ -573,7 +662,7 @@ describe("keepUnsavedFlashcards", () => {
     const next = keepUnsavedFlashcards(
       fetched,
       queue,
-      new Set(["graded", "unarchived"]),
+      [{ id: "graded" }, { id: "unarchived" }],
       now,
     );
 
@@ -599,7 +688,7 @@ describe("keepUnsavedFlashcards", () => {
     const next = keepUnsavedFlashcards(
       fetched,
       [again],
-      new Set(["again"]),
+      [{ id: "again" }],
       now,
     );
 

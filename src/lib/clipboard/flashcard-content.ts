@@ -1,3 +1,5 @@
+import type { ImageOcclusion } from "@/features/flashcards/image-occlusion";
+import { flashcardTitle } from "@/features/flashcards/parts";
 import { writePendingTextToClipboard } from "@/lib/clipboard/clipboard-writer";
 import { richTextToMarkdown } from "@/lib/clipboard/rich-text-markdown";
 import type { RichTextDocument } from "@/lib/editor/document";
@@ -6,6 +8,7 @@ import type { RichTextDocument } from "@/lib/editor/document";
 export interface FlashcardCopySource {
   front: RichTextDocument;
   back: RichTextDocument;
+  occlusion: ImageOcclusion | null;
   folderPath: string;
 }
 
@@ -22,11 +25,12 @@ export class NoFlashcardsToCopyError extends Error {
 /**
  * Formats flashcards as one Markdown document for an AI chat or a message. A
  * single card is its folder, front, and back; several cards get numbered
- * headings and `---` separators so each stays distinct.
+ * headings and `---` separators so each stays distinct. Blanks are written in
+ * Anki's `{{c1::answer}}` form, and a picture is only named.
  *
  * @example
  * formatFlashcardsAsMarkdown([
- *   { front: questionDocument, back: answerDocument, folderPath: "Bio" },
+ *   { front: questionDocument, back: answerDocument, occlusion: null, folderPath: "Bio" },
  * ]);
  */
 export function formatFlashcardsAsMarkdown(
@@ -73,12 +77,13 @@ export async function copyFlashcardsToClipboard(
 
 function formatFlashcardBody(card: FlashcardCopySource): string {
   const folderLine = card.folderPath ? `Folder: ${card.folderPath}` : "";
+  const back = richTextToMarkdown(card.back);
   return [
     folderLine,
     "### Front",
-    richTextToMarkdown(card.front),
-    "### Back",
-    richTextToMarkdown(card.back),
+    richTextToMarkdown(flashcardTitle(card)),
+    // Cloze and picture cards have no back.
+    ...(back ? ["### Back", back] : []),
   ]
     .filter((part) => part.length > 0)
     .join("\n\n");

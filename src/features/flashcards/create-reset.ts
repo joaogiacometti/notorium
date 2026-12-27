@@ -13,7 +13,9 @@ export function getCreateFlashcardResetValues(
   return {
     folderId: values.folderId,
     speakFront: values.speakFront,
+    type: values.type,
     front: options.keepFrontAfterSubmit ? values.front : emptyDocument(),
     back: options.keepBackAfterSubmit ? values.back : emptyDocument(),
+    occlusion: null,
   };
 }

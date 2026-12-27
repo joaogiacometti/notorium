@@ -37,6 +37,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { flashcardTitle } from "@/features/flashcards/parts";
 import type { FlashcardDetailEntity } from "@/features/flashcards/types";
 import {
   adoptSavedFolder,
@@ -101,6 +102,7 @@ export function FlashcardDetail({
       form,
       enabled: true,
       resetVersion: flashcard.id,
+      lastPart: flashcard.lastPart,
       folders,
       foldersLoading,
       blocked: (): boolean => autosave.isSaving || isImageUploading,
@@ -164,6 +166,7 @@ export function FlashcardDetail({
                     {
                       front: watched.front,
                       back: watched.back,
+                      occlusion: watched.occlusion,
                       folderPath: flashcard.folderPath,
                     },
                   ])
@@ -218,6 +221,7 @@ export function FlashcardDetail({
           idPrefix="form-edit-flashcard"
           review={review}
           reviewDisabled={autosave.isSaving || isImageUploading}
+          lastPart={flashcard.lastPart}
           contentClassName="min-h-0 max-h-none"
           toolbarStickTo="page"
           onImageUploadPendingChange={(side, pending) =>
@@ -230,14 +234,14 @@ export function FlashcardDetail({
 
       <ResetFlashcardDialog
         flashcardId={flashcard.id}
-        flashcardFront={watched.front}
+        flashcardFront={flashcardTitle(watched)}
         open={resetOpen}
         onOpenChange={setResetOpen}
         onReset={() => setResetOpen(false)}
       />
       <DeleteFlashcardDialog
         flashcardId={flashcard.id}
-        flashcardFront={watched.front}
+        flashcardFront={flashcardTitle(watched)}
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         onDeleted={() => {

@@ -1,11 +1,11 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { flashcard } from "@/db/schema";
-import { getInitialFlashcardSchedulingState } from "@/features/flashcards/fsrs";
 import {
   countFlashcardsByFolderForUser,
   getFlashcardRecordsForUser,
 } from "@/features/flashcards/queries";
+import { resetFlashcardSchedules } from "@/features/flashcards/schedules";
 import type {
   BulkDeleteFlashcardsResult,
   BulkMoveFlashcardsResult,
@@ -103,25 +103,7 @@ export async function bulkResetFlashcardsForUser(
     return actionError("flashcards.notFound");
   }
 
-  const now = new Date();
-  const schedulingState = getInitialFlashcardSchedulingState(now);
-
-  await getDb()
-    .update(flashcard)
-    .set({
-      state: schedulingState.state,
-      dueAt: schedulingState.dueAt,
-      stability: schedulingState.stability,
-      stabilityFast: schedulingState.stabilityFast,
-      difficulty: schedulingState.difficulty,
-      intervalDays: schedulingState.intervalDays,
-      learningStep: schedulingState.learningStep,
-      lastReviewedAt: schedulingState.lastReviewedAt,
-      reviewCount: schedulingState.reviewCount,
-      lapseCount: schedulingState.lapseCount,
-      updatedAt: now,
-    })
-    .where(and(inArray(flashcard.id, data.ids), eq(flashcard.userId, userId)));
+  await resetFlashcardSchedules(getDb(), userId, data.ids);
 
   return {
     success: true,

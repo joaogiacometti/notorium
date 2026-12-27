@@ -12,6 +12,7 @@ import {
   imagePlaceholdersIn,
   isUnchangedMarkdown,
 } from "@/features/assistant/edit-guards";
+import { FLASHCARD_SIDES } from "@/features/flashcards/card-type";
 import { folderPathSegments } from "@/features/folders/paths";
 import { LIMITS } from "@/lib/config/limits";
 
@@ -29,7 +30,9 @@ export function findFlashcardEditProblems(
   return [
     ...findDraftIdentityProblems(input, draft),
     ...FLASHCARD_TEXT_FIELDS.flatMap((field) =>
-      findFieldProblems(field, input[field], draft[field]),
+      input[field] !== undefined && !FLASHCARD_SIDES[draft.type].includes(field)
+        ? [`${field} is not part of ${draft.type} cards; expected no ${field}`]
+        : findFieldProblems(field, input[field], draft[field]),
     ),
     ...findFolderProblems(input.folder, draft.folderPath),
   ];

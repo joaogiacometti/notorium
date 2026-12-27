@@ -12,6 +12,7 @@ describe("reviewFlashcardSchema", () => {
     for (const grade of grades) {
       const result = reviewFlashcardSchema.safeParse({
         id: "flashcard-1",
+        part: 1,
         grade,
       });
 
@@ -22,6 +23,7 @@ describe("reviewFlashcardSchema", () => {
   it("rejects invalid grade", () => {
     const result = reviewFlashcardSchema.safeParse({
       id: "flashcard-1",
+      part: 1,
       grade: "ok",
     });
 
@@ -31,6 +33,7 @@ describe("reviewFlashcardSchema", () => {
   it("rejects empty id", () => {
     const result = reviewFlashcardSchema.safeParse({
       id: "",
+      part: 1,
       grade: "good",
     });
 

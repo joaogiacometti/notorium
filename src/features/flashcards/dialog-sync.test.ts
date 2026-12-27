@@ -11,6 +11,8 @@ function values(
 ): FlashcardFormValues {
   return {
     folderId: "deck-1",
+    type: "basic",
+    occlusion: null,
     front: testDocument(""),
     back: testDocument(""),
     ...overrides,

@@ -30,7 +30,10 @@ vi.mock("drizzle-orm", async (importOriginal) => {
   };
 });
 
-vi.mock("@/features/flashcards/struggling-filter", () => ({
+vi.mock("@/features/flashcards/struggling-filter", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/features/flashcards/struggling-filter")
+  >()),
   buildStrugglingFlashcardFilter: vi.fn(() => sql`true`),
 }));
 

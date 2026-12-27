@@ -103,12 +103,10 @@ export function useFlashcardProposals(
     // The contract and form values parse Markdown with the editor schema, so
     // they load with the first proposal instead of with the app shell.
     const [
-      { flashcardProposalInputSchema },
-      { modelMarkdownToDocument },
+      { flashcardProposalInputSchema, proposedFlashcardContent },
       { getCreateFlashcardFormValues },
     ] = await Promise.all([
       import("@/features/assistant/flashcard-proposal-contract"),
-      import("@/lib/ai/model-markdown"),
       import("@/components/flashcards/dialogs/use-create-flashcard-form"),
     ]);
     if (requestGeneration !== generation.current) return;
@@ -121,8 +119,7 @@ export function useFlashcardProposals(
     set(toolCallId, {
       drafts: parsed.data.cards.map((card) =>
         getCreateFlashcardFormValues(null, {
-          front: modelMarkdownToDocument(card.front),
-          back: modelMarkdownToDocument(card.back),
+          ...proposedFlashcardContent(card),
           newFolderPath,
         }),
       ),

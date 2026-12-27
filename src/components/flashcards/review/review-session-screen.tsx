@@ -287,6 +287,7 @@ function copyReviewCard(
     {
       front: currentCard.front,
       back: currentCard.back,
+      occlusion: currentCard.occlusion,
       folderPath: getFolderLabel(currentCard, folders),
     },
   ]);

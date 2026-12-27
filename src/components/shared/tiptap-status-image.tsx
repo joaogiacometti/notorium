@@ -1,17 +1,17 @@
 "use client";
 
-import { ImageBrokenIcon } from "@phosphor-icons/react/ssr";
 import Image from "@tiptap/extension-image";
 import {
   NodeViewWrapper,
   type ReactNodeViewProps,
   ReactNodeViewRenderer,
 } from "@tiptap/react";
-import { useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import {
+  ImageLoadError,
+  useImageStatus,
+} from "@/components/shared/image-status";
 import { Skeleton } from "@/components/ui/skeleton";
-
-type ImageStatus = "loading" | "loaded" | "failed";
 
 interface ImageAttributes {
   src: string | null;
@@ -59,29 +59,18 @@ function StatusImageAttempt({
   attrs,
   onRetry,
 }: Readonly<StatusImageAttemptProps>) {
-  const src = attrs.src || undefined;
-  const [status, setStatus] = useState<ImageStatus>(src ? "loading" : "failed");
-  const imageRef = useRef<HTMLImageElement>(null);
-  // A preloaded or already seen image is complete before its load event
-  // fires; showing it before paint avoids flashing the placeholder.
-  useLayoutEffect(() => {
-    const image = imageRef.current;
-    if (image?.complete && image.naturalWidth > 0) setStatus("loaded");
-  }, []);
+  const { status, imageProps } = useImageStatus(attrs.src || undefined);
 
   return (
     <>
       {/* biome-ignore lint/performance/noImgElement: document images have no known size, are already WebP-optimized at upload, and sit behind session auth that next/image's optimizer fetch would not carry. */}
       <img
-        ref={imageRef}
-        src={src}
+        {...imageProps}
         alt={attrs.alt ?? undefined}
         title={attrs.title ?? undefined}
         width={attrs.width ?? undefined}
         height={attrs.height ?? undefined}
         hidden={status !== "loaded"}
-        onLoad={() => setStatus("loaded")}
-        onError={() => setStatus("failed")}
       />
       {status === "loaded" ? null : status === "loading" ? (
         <div role="status" className="w-full">
@@ -89,19 +78,12 @@ function StatusImageAttempt({
           <Skeleton className="h-40 w-full rounded-md" />
         </div>
       ) : (
-        <div
-          role="status"
-          className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-md border border-border bg-muted/30 px-4 text-center text-sm text-muted-foreground"
+        <ImageLoadError
+          className="h-40"
+          onRetry={imageProps.src ? onRetry : undefined}
         >
-          <ImageBrokenIcon aria-hidden="true" className="size-5" />
-          <span>Couldn't load this image.</span>
-          {/* Without a source there is nothing to request again. */}
-          {src ? (
-            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-              Retry
-            </Button>
-          ) : null}
-        </div>
+          Couldn't load this image.
+        </ImageLoadError>
       )}
     </>
   );

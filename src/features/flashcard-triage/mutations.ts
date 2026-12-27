@@ -1,6 +1,11 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { flashcard } from "@/db/schema";
+import { flashcard, flashcardSchedule } from "@/db/schema";
+import { scheduledFlashcard } from "@/features/flashcard-review/due-filter";
+import { schedulingColumns } from "@/features/flashcard-review/queries";
+import { schedulingOf } from "@/features/flashcard-review/state";
+import type { FlashcardReviewScheduling } from "@/features/flashcard-review/types";
 import type { MergeFlashcardsResult } from "@/features/flashcard-triage/contract";
+import { triageableFilter } from "@/features/flashcard-triage/queries";
 import type {
   MergeFlashcardsForm,
   ReplaceFlashcardForm,
@@ -17,29 +22,9 @@ import {
   FlashcardWriteFailure,
   writeFlashcardIntoFolder,
 } from "@/features/flashcards/folder-target";
-import { flashcardContentColumns } from "@/features/flashcards/mutations";
+import { updateFlashcardContent } from "@/features/flashcards/mutations";
 import type { CreateFlashcardsResult } from "@/features/flashcards/types";
 import { actionError } from "@/lib/server/server-action-errors";
-
-const schedulingColumns = {
-  state: flashcard.state,
-  dueAt: flashcard.dueAt,
-  stability: flashcard.stability,
-  stabilityFast: flashcard.stabilityFast,
-  difficulty: flashcard.difficulty,
-  intervalDays: flashcard.intervalDays,
-  learningStep: flashcard.learningStep,
-  lastReviewedAt: flashcard.lastReviewedAt,
-  reviewCount: flashcard.reviewCount,
-  lapseCount: flashcard.lapseCount,
-};
-
-type MergeRow = {
-  id: string;
-  folderId: string;
-} & {
-  [Key in keyof typeof schedulingColumns]: (typeof flashcard.$inferSelect)[Key];
-};
 
 /**
  * Merge duplicate cards into one, in a single transaction: the kept card
@@ -61,19 +46,20 @@ export async function mergeFlashcardsForUser(
   const ids = [data.keepId, ...data.duplicateIds];
 
   return inFlashcardTransaction(async (tx) => {
-    // Locked so a review graded meanwhile cannot be lost by copying stale state.
-    const rows: MergeRow[] = await tx
+    // Both locked, so neither an edit nor a grade made meanwhile is lost.
+    const rows = await tx
       .select({
         id: flashcard.id,
         folderId: flashcard.folderId,
         ...schedulingColumns,
       })
       .from(flashcard)
+      .innerJoin(flashcardSchedule, scheduledFlashcard())
       .where(
         and(
           inArray(flashcard.id, ids),
           eq(flashcard.userId, userId),
-          activeFlashcardFilter(),
+          triageableFilter(),
         ),
       )
       .for("update");
@@ -95,30 +81,20 @@ export async function mergeFlashcardsForUser(
         ),
       );
 
-    const {
-      id: _id,
-      folderId: _folderId,
-      ...scheduling
-    } = mostAdvancedScheduling(rows);
     const saved = written(
-      await writeFlashcardIntoFolder(
-        tx,
-        userId,
-        target,
-        async (writer, folderId) => {
-          const [updated] = await writer
-            .update(flashcard)
-            .set({
-              ...scheduling,
-              folderId,
-              ...flashcardContentColumns(data.card),
-            })
-            .where(and(eq(flashcard.id, kept.id), eq(flashcard.userId, userId)))
-            .returning();
-          return updated;
-        },
+      await writeFlashcardIntoFolder(tx, userId, target, (writer, folderId) =>
+        updateFlashcardContent(writer, userId, kept.id, folderId, data.card),
       ),
     );
+    await tx
+      .update(flashcardSchedule)
+      .set(schedulingOf(mostAdvancedScheduling(rows)))
+      .where(
+        and(
+          eq(flashcardSchedule.flashcardId, kept.id),
+          eq(flashcardSchedule.userId, userId),
+        ),
+      );
     if (saved.folderId !== kept.folderId) {
       await assertFolderRoom(tx, userId, [saved.folderId]);
     }
@@ -175,7 +151,7 @@ export async function replaceFlashcardForUser(
 
 /** The card whose memory is strongest: highest stability, then most reviews. */
 export function mostAdvancedScheduling<
-  T extends Pick<MergeRow, "stability" | "reviewCount">,
+  T extends Pick<FlashcardReviewScheduling, "stability" | "reviewCount">,
 >(rows: readonly T[]): T {
   const strength = (row: T) =>
     row.stability === null ? Number.NEGATIVE_INFINITY : Number(row.stability);

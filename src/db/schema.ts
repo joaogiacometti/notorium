@@ -2,12 +2,14 @@ import { sql } from "drizzle-orm";
 import type { AnyPgColumn, IndexBuilder } from "drizzle-orm/pg-core";
 import {
   boolean,
+  check,
   doublePrecision,
   index,
   integer,
   jsonb,
   numeric,
   pgTable,
+  primaryKey,
   real,
   text,
   timestamp,
@@ -18,10 +20,12 @@ import {
   fileTypeEnum,
   flashcardReviewRatingEnum,
   flashcardStateEnum,
+  flashcardTypeEnum,
   userAccessStatusEnum,
 } from "@/db/schema-enums";
 import type { ConceptMapContent } from "@/features/concept-maps/contract";
 import type { FlashcardReviewSchedulingSnapshot } from "@/features/flashcard-review/types";
+import type { ImageOcclusion } from "@/features/flashcards/image-occlusion";
 import type { QuizQuestion } from "@/features/quizzes/contract";
 import type { RichTextDocument } from "@/lib/editor/document";
 
@@ -306,19 +310,9 @@ export const flashcard = pgTable(
     backText: text("back_text").notNull().default(""),
     frontNormalized: text("front_normalized").notNull(),
     back: jsonb("back_document").$type<RichTextDocument>().notNull(),
-    state: flashcardStateEnum("state").notNull().default("new"),
-    dueAt: timestamp("due_at").defaultNow().notNull(),
-    stability: numeric("stability", { precision: 10, scale: 4 }),
-    // FSRS-7 fast memory trace. Null only for learned cards whose memory has
-    // not been rebuilt from review history yet; new cards start at zero.
-    stabilityFast: numeric("stability_fast", { precision: 10, scale: 4 }),
-    difficulty: numeric("difficulty", { precision: 10, scale: 4 }),
-    // Fractional days: FSRS-7 schedules sub-day intervals.
-    intervalDays: doublePrecision("interval_days").notNull().default(0),
-    learningStep: integer("learning_step"),
-    lastReviewedAt: timestamp("last_reviewed_at"),
-    reviewCount: integer("review_count").notNull().default(0),
-    lapseCount: integer("lapse_count").notNull().default(0),
+    type: flashcardTypeEnum("type").notNull().default("basic"),
+    // The picture and its hidden areas; only image occlusion cards have one.
+    occlusion: jsonb("occlusion").$type<ImageOcclusion>(),
     // Set when the user defers the card to the end of review sessions; null
     // means unmarked. Cleared only by the user.
     studyLaterAt: timestamp("study_later_at"),
@@ -346,12 +340,6 @@ export const flashcard = pgTable(
       table.frontNormalized,
     ),
     index("flashcard_folderId_idx").on(table.folderId),
-    // Partial: archived cards keep a past dueAt forever, so leaving them out
-    // keeps due-range scans (review queue, due counts, sidebar badge) from
-    // reading them. Every due query applies `activeFlashcardFilter`.
-    index("flashcard_userId_dueAt_idx")
-      .on(table.userId, table.dueAt)
-      .where(sql`${table.archivedAt} is null`),
     index("flashcard_userId_updatedAt_idx").on(table.userId, table.updatedAt),
     index("flashcard_userId_folderId_updatedAt_idx").on(
       table.userId,
@@ -360,6 +348,52 @@ export const flashcard = pgTable(
     ),
     unaccentTrigramIndex("flashcard_front_unaccent_trgm_idx", table.frontText),
     unaccentTrigramIndex("flashcard_back_unaccent_trgm_idx", table.backText),
+    check(
+      "flashcard_occlusion_matches_type",
+      sql`(${table.type} = 'image_occlusion') = (${table.occlusion} is not null)`,
+    ),
+  ],
+);
+
+// What review schedules. A basic card has one row (part 1); a cloze or image
+// occlusion card has one per blank number or hidden area, each remembered and
+// forgotten on its own. `flashcardParts` derives a card's parts from its
+// content, and every card save keeps these rows in step with it. A removed
+// question keeps its row: it may come back, and its number stays taken.
+export const flashcardSchedule = pgTable(
+  "flashcard_schedule",
+  {
+    flashcardId: text("flashcard_id")
+      .notNull()
+      .references(() => flashcard.id, { onDelete: "cascade" }),
+    part: integer("part").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    state: flashcardStateEnum("state").notNull().default("new"),
+    dueAt: timestamp("due_at").defaultNow().notNull(),
+    stability: numeric("stability", { precision: 10, scale: 4 }),
+    // FSRS-7 fast memory trace. Null only for learned cards whose memory has
+    // not been rebuilt from review history yet; new cards start at zero.
+    stabilityFast: numeric("stability_fast", { precision: 10, scale: 4 }),
+    difficulty: numeric("difficulty", { precision: 10, scale: 4 }),
+    // Fractional days: FSRS-7 schedules sub-day intervals.
+    intervalDays: doublePrecision("interval_days").notNull().default(0),
+    learningStep: integer("learning_step"),
+    lastReviewedAt: timestamp("last_reviewed_at"),
+    reviewCount: integer("review_count").notNull().default(0),
+    lapseCount: integer("lapse_count").notNull().default(0),
+    // Set while the card's content no longer asks this question.
+    removedAt: timestamp("removed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.flashcardId, table.part] }),
+    index("flashcard_schedule_userId_dueAt_idx").on(table.userId, table.dueAt),
   ],
 );
 
@@ -408,6 +442,8 @@ export const flashcardReviewLog = pgTable(
     // Historical identifier, intentionally not a foreign key: deleting a card
     // must not erase review activity or optimization input.
     flashcardId: text("flashcard_id").notNull(),
+    // Which of the card's schedules was graded.
+    part: integer("part").notNull().default(1),
     folderId: text("folder_id"),
     userId: text("user_id")
       .notNull()
@@ -430,9 +466,10 @@ export const flashcardReviewLog = pgTable(
       table.userId,
       table.reviewedAt,
     ),
-    index("flashcard_review_log_userId_flashcardId_reviewedAt_idx").on(
+    index("flashcard_review_log_userId_flashcardId_part_reviewedAt_idx").on(
       table.userId,
       table.flashcardId,
+      table.part,
       table.reviewedAt,
     ),
     uniqueIndex("flashcard_review_log_userId_clientReviewId_unique")

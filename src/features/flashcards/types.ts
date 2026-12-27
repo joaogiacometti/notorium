@@ -4,6 +4,7 @@ import type { RichTextDocument } from "@/lib/editor/document";
 import type {
   ActionErrorResult,
   ActionResult,
+  MutationResult,
 } from "@/lib/server/server-action-errors";
 
 export type FlashcardEntity = Omit<
@@ -11,14 +12,19 @@ export type FlashcardEntity = Omit<
   "frontText" | "backText"
 >;
 export type FlashcardDetailEntity = FlashcardEntity & {
+  /** See `flashcardLastPart`. */
+  lastPart: number;
   folderName: string;
   folderPath: string;
 };
 export type FlashcardManageItem = Pick<
   FlashcardEntity,
-  "id" | "folderId" | "updatedAt" | "studyLaterAt" | "archivedAt" | "lapseCount"
+  "id" | "type" | "folderId" | "updatedAt" | "studyLaterAt" | "archivedAt"
 > & {
+  /** What names the card: see `flashcardTitle`. */
   front: RichTextDocument;
+  /** Times forgotten, on the card's hardest question. */
+  lapseCount: number;
   folderName: string;
   folderPath: string;
 };
@@ -31,7 +37,7 @@ export interface FlashcardSelectionItem {
 /** A card's full content plus its folder, as copy reads it. */
 export type FlashcardContentItem = Pick<
   FlashcardEntity,
-  "id" | "front" | "back" | "folderId"
+  "id" | "type" | "front" | "back" | "occlusion" | "folderId"
 > & {
   folderName: string;
   folderPath: string;
@@ -76,7 +82,7 @@ export type DeleteFlashcardResult = ActionResult<{
   id: string;
   folderId: string | null;
 }>;
-export type ResetFlashcardResult = ActionResult<{ flashcard: FlashcardEntity }>;
+export type ResetFlashcardResult = MutationResult;
 export type BulkDeleteFlashcardsResult = ActionResult<BulkFlashcardsChange>;
 export type BulkResetFlashcardsResult = ActionResult<BulkFlashcardsChange>;
 export type BulkMoveFlashcardsResult = ActionResult<{

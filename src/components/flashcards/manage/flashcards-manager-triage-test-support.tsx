@@ -26,6 +26,7 @@ import type {
   FlashcardManageItem,
   FlashcardVersion,
 } from "@/features/flashcards/types";
+import type { FlashcardFormValues } from "@/features/flashcards/validation";
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
 import { testDocument } from "@/test/document";
 import { settleAsyncWork } from "@/test/settle-async-work";
@@ -114,6 +115,7 @@ export function row(id: string, archived = false): FlashcardManageItem {
   return {
     id,
     folderId: "folder-networks",
+    type: "basic",
     front: testDocument(`Front ${id}`),
     folderName: "Networks",
     folderPath: "Networks",
@@ -170,8 +172,10 @@ export function mergeOf(
   };
 }
 
-export const draftValues = {
+export const draftValues: FlashcardFormValues = {
   folderId: "folder-networks",
+  type: "basic",
+  occlusion: null,
   front: testDocument("What does DNS resolve?"),
   back: testDocument("Domain names to IP addresses."),
   speakFront: false,

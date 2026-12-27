@@ -19,6 +19,10 @@ export function makeReviewCard(
 ): FlashcardReviewEntity {
   return {
     id,
+    part: 1,
+    lastPart: 1,
+    type: "basic",
+    occlusion: null,
     front: testDocument(`<p>${id} front</p>`),
     back: testDocument(`<p>${id} back</p>`),
     state: "new",

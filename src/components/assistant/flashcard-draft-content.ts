@@ -1,5 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
+import { modelClozes } from "@/lib/ai/model-cloze";
 import { modelMarkdownToDocument } from "@/lib/ai/model-markdown";
+import { clozeNumbers } from "@/lib/editor/cloze";
 import {
   documentFromJSON,
   documentNodes,
@@ -7,10 +9,17 @@ import {
 } from "@/lib/editor/document";
 import { richTextDocumentSchema } from "@/lib/editor/document-schema";
 
-/** Import untrusted assistant Markdown once; original images remain native nodes. */
+/**
+ * Import untrusted assistant Markdown once; original images remain native
+ * nodes. `cloze` reads `{{answer}}` as blanks, for the front of a cloze card,
+ * and numbers new ones after `lastNumber`.
+ *
+ * @example restoreDraftReplacement(proposal.front, draft.front, { cloze: { lastNumber: 2 } });
+ */
 export function restoreDraftReplacement(
   replacement: string,
   original: RichTextDocument,
+  { cloze }: { cloze?: { lastNumber: number } } = {},
 ): RichTextDocument {
   const images = documentNodes(original).filter(
     (node) => node.type === "image",
@@ -55,7 +64,15 @@ export function restoreDraftReplacement(
   const content = modelMarkdownToDocument(replacement).content.flatMap(restore);
   content.push(...images.filter((_, index) => !used.has(index)));
   return richTextDocumentSchema.parse(
-    documentFromJSON({ type: "doc", content }),
+    documentFromJSON({
+      type: "doc",
+      content: cloze
+        ? modelClozes(
+            content,
+            Math.max(cloze.lastNumber, ...clozeNumbers(original)),
+          )
+        : content,
+    }),
   );
 }
 

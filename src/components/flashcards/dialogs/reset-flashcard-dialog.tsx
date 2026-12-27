@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { resetFlashcard } from "@/app/actions/flashcards";
 import { ActionConfirmationDialog } from "@/components/shared/action-confirmation-dialog";
 import { DocumentInlinePreview } from "@/components/shared/document-inline-preview";
-import type { FlashcardEntity } from "@/features/flashcards/types";
 import { invalidateFlashcardViews } from "@/lib/client-cache/invalidation";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
@@ -16,7 +15,7 @@ interface ResetFlashcardDialogProps {
   flashcardFront: RichTextDocument;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onReset?: (flashcard: FlashcardEntity) => void;
+  onReset?: () => void;
 }
 
 export function ResetFlashcardDialog({
@@ -34,7 +33,7 @@ export function ResetFlashcardDialog({
       const result = await resetFlashcard({ id: flashcardId });
       if (result.success) {
         await invalidateFlashcardViews(queryClient);
-        onReset?.(result.flashcard);
+        onReset?.();
         onOpenChange(false);
       } else {
         toast.error(resolveActionErrorMessage(result));

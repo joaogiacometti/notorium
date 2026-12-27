@@ -1,4 +1,5 @@
-import { getShortcutById, type Shortcut } from "@/lib/shortcuts/registry";
+import { getShortcutById } from "@/lib/shortcuts/registry";
+import type { Shortcut } from "@/lib/shortcuts/shortcut";
 
 const SHORTCUT_KEY_LABELS: Record<string, string> = {
   cmd: "⌘",
@@ -100,12 +101,18 @@ export function resolvePlatformShortcutKeys(
 }
 
 /**
- * A registered shortcut's key as a tooltip shows it on this platform, or
- * undefined when the id is not registered.
+ * What a tooltip says about an action: its name, and the key of its registered
+ * shortcut on this platform, if it has one.
  *
- * @example shortcutLabel("flashcard-speak-front", false); // "Alt + s"
+ * @example labelWithShortcut("Undo", "occlusion-undo", false); // "Undo (Ctrl + z)"
  */
-export function shortcutLabel(id: string, isMac: boolean): string | undefined {
-  const shortcut = getShortcutById(id);
-  return shortcut ? resolvePlatformShortcutKeys(shortcut, isMac)[0] : undefined;
+export function labelWithShortcut(
+  label: string,
+  id: string | undefined,
+  isMac: boolean,
+): string {
+  const shortcut = id && getShortcutById(id);
+  return shortcut
+    ? `${label} (${resolvePlatformShortcutKeys(shortcut, isMac)[0]})`
+    : label;
 }

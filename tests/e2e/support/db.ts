@@ -4,7 +4,6 @@ import { and, count, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import {
   account,
-  flashcard,
   flashcardReviewLog,
   flashcardSchedulerSettings,
   folder,
@@ -23,7 +22,6 @@ import {
 } from "@/features/flashcards/fsrs";
 import { LIMITS } from "@/lib/config/limits";
 import { documentText } from "@/lib/editor/document";
-import { documentUniquenessText } from "@/lib/editor/document-content";
 import { testDocument } from "@/test/document";
 import {
   type E2ECredentials,
@@ -31,6 +29,7 @@ import {
   getE2ECredentials,
   getE2EWorkerCredentials,
 } from "./env";
+import { createFlashcardForFolder } from "./flashcards";
 
 function createTestAuth() {
   return betterAuth({
@@ -274,30 +273,6 @@ export async function createFolder(userId: string, name: string) {
   return newFolder;
 }
 
-async function createFlashcard(
-  userId: string,
-  folderId: string,
-  front: string,
-  back: string,
-  dueAt: Date = new Date(Date.now() - 60_000),
-) {
-  const [newFlashcard] = await getDb()
-    .insert(flashcard)
-    .values({
-      userId,
-      folderId,
-      front: testDocument(front),
-      frontText: documentText(testDocument(front)),
-      frontNormalized: documentUniquenessText(testDocument(front)),
-      back: testDocument(back),
-      backText: documentText(testDocument(back)),
-      dueAt,
-    })
-    .returning({ id: flashcard.id });
-
-  return newFlashcard;
-}
-
 export async function seedFsrsSchedulerSettings(
   userId: string,
   options?: {
@@ -411,7 +386,7 @@ export async function createFsrsOptimizationReviewHistory(
 
   for (let index = 0; index < flashcardCount; index++) {
     createdFlashcards.push(
-      await createFlashcard(
+      await createFlashcardForFolder(
         userId,
         createdFolder.id,
         `${name} front ${index}`,

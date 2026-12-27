@@ -4,6 +4,11 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { undoFlashcardReview } from "@/app/actions/flashcard-review";
 import type { SessionReview } from "@/components/flashcards/review/session-highlights";
+import {
+  type EditedFlashcard,
+  type ReviewCardRef,
+  withEditedContent,
+} from "@/features/flashcard-review/state";
 import type { FlashcardReviewEntity } from "@/features/flashcard-review/types";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
@@ -17,7 +22,7 @@ interface UndoableReview {
 
 interface UseReviewUndoOptions {
   /** Tracks a write to a card until it lands, like a grade's. */
-  runWrite: <T>(cardId: string, write: () => Promise<T>) => Promise<T>;
+  runWrite: <T>(card: ReviewCardRef, write: () => Promise<T>) => Promise<T>;
   /** Shows the card again, before the undo is saved. */
   onUndo: (undone: UndoableReview) => void;
   /** The grade stands: the server refused the undo or was out of reach. */
@@ -48,7 +53,9 @@ export function useReviewUndo({
     setReviews((current) => [...current, undoable]);
     void undoable.saved.then((saved) => {
       if (saved) return;
-      setReviews((current) => current.filter((kept) => kept !== undoable));
+      setReviews((current) =>
+        current.filter(({ review }) => review.id !== undoable.review.id),
+      );
     });
   }
 
@@ -59,6 +66,22 @@ export function useReviewUndo({
         current.findLastIndex(({ card }) => card.id === cardId) + 1,
       ),
     );
+  }
+
+  /**
+   * Shows an edited card as saved when one of its grades is undone. Grades up
+   * to the last one of a question the edit removed can't be undone.
+   */
+  function applyEdit(edited: EditedFlashcard) {
+    setReviews((current) => {
+      const kept: UndoableReview[] = [];
+      for (const undoable of current) {
+        const card = withEditedContent(undoable.card, edited);
+        if (card) kept.push({ ...undoable, card });
+        else kept.length = 0;
+      }
+      return kept;
+    });
   }
 
   function undo() {
@@ -72,8 +95,9 @@ export function useReviewUndo({
 
   async function saveUndo(undone: UndoableReview) {
     const { card, review, saved } = undone;
-    const result = await runWrite(card.id, () =>
-      undoFlashcardReview({ id: card.id, clientReviewId: review.id }).catch(
+    const { id, part } = card;
+    const result = await runWrite({ id, part }, () =>
+      undoFlashcardReview({ id, part, clientReviewId: review.id }).catch(
         () => null,
       ),
     );
@@ -85,5 +109,5 @@ export function useReviewUndo({
     onUndoFailed(undone);
   }
 
-  return { canUndo: latest !== undefined, add, forget, undo };
+  return { canUndo: latest !== undefined, add, forget, applyEdit, undo };
 }

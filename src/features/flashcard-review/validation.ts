@@ -5,16 +5,20 @@ import { idSchema } from "@/lib/validations/schemas";
 
 export const reviewGradeSchema = z.enum(reviewGradeValues);
 
-export const reviewFlashcardSchema = z.object({
-  id: z.string().min(1),
+/** One question of a flashcard; see `flashcardParts`. */
+const reviewedPartSchema = z.object({
+  id: idSchema,
+  part: z.number().int().positive(),
+});
+
+export const reviewFlashcardSchema = reviewedPartSchema.extend({
   grade: reviewGradeSchema,
   clientReviewId: z.string().min(1).optional(),
 });
 
 export type ReviewFlashcardForm = z.infer<typeof reviewFlashcardSchema>;
 
-export const undoFlashcardReviewSchema = z.object({
-  id: z.string().min(1),
+export const undoFlashcardReviewSchema = reviewedPartSchema.extend({
   clientReviewId: z.string().min(1),
 });
 

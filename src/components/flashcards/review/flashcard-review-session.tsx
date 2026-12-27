@@ -15,6 +15,7 @@ import { useSessionCardView } from "@/components/flashcards/review/use-session-c
 import { useReviewExitTarget } from "@/components/shared/review-return-context";
 import { useShortcutsDialogOpen } from "@/components/shortcuts/shortcuts-suspension-context";
 import { useFlashcardReviewShortcuts } from "@/features/flashcard-review/shortcuts";
+import { reviewCardKey } from "@/features/flashcard-review/state";
 import type { FlashcardReviewState } from "@/features/flashcard-review/types";
 import type { ReviewGrade } from "@/features/flashcards/fsrs";
 import type { FolderEntity, FolderOption } from "@/features/folders/types";
@@ -205,7 +206,7 @@ export function FlashcardReviewSession({
             // By card and grade, so every card starts blank, even one graded
             // Again that comes straight back.
             <ReviewScratchpad
-              inkKey={`${currentCard.id}:${controller.lastRating?.id ?? ""}`}
+              inkKey={`${reviewCardKey(currentCard)}:${controller.lastRating?.id ?? ""}`}
               controls={scratchpad}
               keysEnabled={!shortcutsSuspended && !isDialogOpen}
             />
@@ -222,14 +223,7 @@ export function FlashcardReviewSession({
           deletedCardIdsRef.current.add(deletedId);
           void controller.handleFlashcardDeleted(deletedId);
         }}
-        onReset={(updated) => {
-          if (!currentCard) return;
-          controller.handleFlashcardReset({
-            ...updated,
-            folderName: currentCard.folderName,
-            folderPath: currentCard.folderPath,
-          });
-        }}
+        onReset={controller.handleFlashcardReset}
       />
     </>
   );

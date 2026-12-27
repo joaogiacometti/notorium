@@ -1,5 +1,5 @@
 import { isReviewSessionPath } from "@/lib/navigation/detail-page-back-link";
-import { ShortcutCategory } from "@/lib/shortcuts/registry";
+import { ShortcutCategory } from "@/lib/shortcuts/shortcut";
 
 /**
  * Categories whose shortcuts can fire on the given route, so the help dialog
@@ -14,6 +14,10 @@ export function getActiveShortcutCategories(
   const active = [ShortcutCategory.Global];
   if (pathname.includes("/documents/notes/")) {
     active.push(ShortcutCategory.NotesEditor);
+  }
+  // Creating a card opens from the list and from folders; one opens at its page.
+  if (pathname.startsWith("/flashcards")) {
+    active.push(ShortcutCategory.FlashcardEditor);
   }
   if (isReviewSessionPath(pathname)) {
     active.push(ShortcutCategory.FlashcardReview);

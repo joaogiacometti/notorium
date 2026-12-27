@@ -7,6 +7,7 @@ import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { TiptapRenderer } from "@/components/shared/tiptap-renderer";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FLASHCARD_SIDES } from "@/features/flashcards/card-type";
 import type {
   CreateFlashcardsResult,
   FlashcardBatchFailure,
@@ -78,6 +79,7 @@ export function DraftedCardList({
             <div className="min-w-0 flex-1 space-y-1">
               <div className="overflow-hidden rounded-md border">
                 <FlashcardFace
+                  type={draft.type}
                   side="front"
                   className={faceClassName}
                   action={
@@ -99,12 +101,18 @@ export function DraftedCardList({
                     className="text-sm font-medium"
                   />
                 </FlashcardFace>
-                <FlashcardFace side="back" className={faceClassName}>
-                  <TiptapRenderer
-                    content={draft.back}
-                    className="text-sm text-muted-foreground"
-                  />
-                </FlashcardFace>
+                {FLASHCARD_SIDES[draft.type].includes("back") ? (
+                  <FlashcardFace
+                    type={draft.type}
+                    side="back"
+                    className={faceClassName}
+                  >
+                    <TiptapRenderer
+                      content={draft.back}
+                      className="text-sm text-muted-foreground"
+                    />
+                  </FlashcardFace>
+                ) : null}
               </div>
               {rowError ? (
                 <p className={cn("text-xs", dangerText)}>{rowError}</p>

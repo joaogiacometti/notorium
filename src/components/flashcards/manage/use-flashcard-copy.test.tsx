@@ -43,6 +43,8 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 function toContentItem(id: string): FlashcardContentItem {
   return {
     id,
+    type: "basic",
+    occlusion: null,
     front: testDocument(`<p>Front ${id}</p>`),
     back: testDocument(`<p>Back ${id}</p>`),
     folderId: "folder-1",

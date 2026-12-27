@@ -33,3 +33,17 @@ export function renderLatexToHtml(latex: string, display: boolean): string {
     return "";
   }
 }
+
+/**
+ * Whether LaTeX is a formula on its own, not a piece such as `\frac` or `x^`.
+ *
+ * @example isCompleteLatex("K ="); // true
+ */
+export function isCompleteLatex(latex: string): boolean {
+  try {
+    katex.renderToString(latex, { ...MATH_KATEX_OPTIONS, throwOnError: true });
+    return true;
+  } catch {
+    return false;
+  }
+}

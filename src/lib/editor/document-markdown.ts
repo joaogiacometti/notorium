@@ -1,5 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import { MarkdownManager } from "@tiptap/markdown";
+import { clozesToSyntax } from "@/lib/editor/cloze";
 import { documentFromJSON, type RichTextDocument } from "@/lib/editor/document";
 import {
   buildDocumentExtensions,
@@ -130,8 +131,9 @@ export function documentToModelMarkdown(content: RichTextDocument): string {
 
 /**
  * Serialize with the schema's own Markdown renderers; math is `$...$` and
- * `$$...$$`, which `documentFromMarkdown` reads back. Callers redact images
- * whose sources must not leave the app.
+ * `$$...$$`, which `documentFromMarkdown` reads back. Clozes are
+ * `{{c1::...}}`, which only a cloze card reads back (`clozesFromSyntax`).
+ * Callers redact images whose sources must not leave the app.
  *
  * @example
  * documentToMarkdown(document); // "- a\n- b"
@@ -140,7 +142,9 @@ export function documentToMarkdown(value: RichTextDocument): string {
   return markdownManager()
     .serialize({
       type: "doc",
-      content: value.content.flatMap(flattenNestedTables).map(escapeText),
+      content: clozesToSyntax(value)
+        .content.flatMap(flattenNestedTables)
+        .map(escapeText),
     })
     .replaceAll(DOLLAR, "\\$")
     .replaceAll(new RegExp(`${AMPERSAND}(?=#?\\w+;)`, "g"), "\\&")

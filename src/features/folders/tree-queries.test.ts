@@ -1,7 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { file, flashcard, folder, note } from "@/db/schema";
+import { file, flashcardSchedule, folder, note } from "@/db/schema";
 
 const rowsByTable = new Map<unknown, unknown[]>();
 const whereByTable = new Map<unknown, SQL>();
@@ -14,12 +14,11 @@ function createFakeTreeDb() {
     select: () => ({
       from: (table: unknown) => {
         const rows = Promise.resolve(rowsByTable.get(table) ?? []);
-        return {
-          where: (condition: SQL) => {
-            whereByTable.set(table, condition);
-            return { orderBy: () => rows, groupBy: () => rows };
-          },
+        const where = (condition: SQL) => {
+          whereByTable.set(table, condition);
+          return { orderBy: () => rows, groupBy: () => rows };
         };
+        return { where, innerJoin: () => ({ where }) };
       },
     }),
   };
@@ -62,7 +61,7 @@ describe("getFolderTreeForUser", () => {
       { folderId: "calc", count: 2 },
     ]);
     rowsByTable.set(file, [{ folderId: "calc", count: 1 }]);
-    rowsByTable.set(flashcard, [
+    rowsByTable.set(flashcardSchedule, [
       { folderId: "calc", total: 4, new: 0 },
       { folderId: null, total: 9, new: 0 },
     ]);
@@ -102,10 +101,10 @@ describe("getFolderTreeForUser", () => {
 
     await getFolderTreeForUser("user-1", "UTC");
 
-    const dueCondition = whereByTable.get(flashcard);
+    const dueCondition = whereByTable.get(flashcardSchedule);
     expect(dueCondition).toBeDefined();
     const { sql } = new PgDialect().sqlToQuery(dueCondition as SQL);
-    expect(sql).toContain('"flashcard"."state" in ($');
+    expect(sql).toContain('"flashcard_schedule"."state" in ($');
   });
 
   it("caps due new cards per subtree at today's remaining allowance", async () => {
@@ -113,7 +112,7 @@ describe("getFolderTreeForUser", () => {
       makeFolder("math", "Math", null),
       makeFolder("calc", "Calc", "math"),
     ]);
-    rowsByTable.set(flashcard, [
+    rowsByTable.set(flashcardSchedule, [
       { folderId: "math", total: 3, new: 3 },
       { folderId: "calc", total: 5, new: 4 },
     ]);
@@ -141,7 +140,7 @@ describe("getFolderTreeForUser", () => {
       makeFolder("math", "Math", null),
       makeFolder("history", "History", null),
     ]);
-    rowsByTable.set(flashcard, [
+    rowsByTable.set(flashcardSchedule, [
       { folderId: "math", total: 6, new: 4 },
       { folderId: "history", total: 5, new: 4 },
     ]);

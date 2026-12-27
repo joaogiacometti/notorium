@@ -13,6 +13,7 @@ import { FolderSelect } from "@/components/shared/folder-select";
 import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
 import { useGlobalSearch } from "@/components/shared/global-search-context";
 import { NotoMark } from "@/components/shared/noto";
+import { SegmentedPicker } from "@/components/shared/segmented-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -36,7 +37,6 @@ import {
 import type { QuizSources } from "@/features/quizzes/types";
 import { quizSourcesQuery } from "@/lib/client-cache/queries";
 import { useGuardedRouter } from "@/lib/navigation/use-leave-guard";
-import { cn } from "@/lib/utils";
 
 const LENGTH_LABELS = {
   short: "Short",
@@ -315,46 +315,6 @@ function CreateQuizForm({
         />
       </FieldGroup>
     </form>
-  );
-}
-
-function SegmentedPicker<T extends string>({
-  legend,
-  options,
-  value,
-  onChange,
-}: Readonly<{
-  legend: string;
-  options: ReadonlyArray<{ value: T; label: string; hint: string }>;
-  value: T;
-  onChange: (value: T) => void;
-}>) {
-  return (
-    <fieldset>
-      <legend className="mb-2 text-sm font-medium">{legend}</legend>
-      <div className="grid grid-cols-3 gap-2">
-        {options.map((option) => {
-          const selected = option.value === value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onChange(option.value)}
-              className={cn(
-                "flex flex-col items-center gap-0.5 rounded-md border px-3 py-2 text-center text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                selected && "border-primary bg-muted hover:bg-muted",
-              )}
-            >
-              <span className="font-medium">{option.label}</span>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {option.hint}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
   );
 }
 

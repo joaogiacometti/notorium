@@ -39,7 +39,7 @@ export async function getRemainingNewCardsForToday(
           new Date(now.getTime() - localDayScanMs),
         ),
         sql`${flashcardReviewLog.previousSchedulingState}->>'state' = 'new'`,
-        sql`${localReviewDay(timeZone)} = ${calendarDay(now, timeZone)}`,
+        sql`${localReviewDay(flashcardReviewLog.reviewedAt, timeZone)} = ${calendarDay(now, timeZone)}`,
       ),
     );
 

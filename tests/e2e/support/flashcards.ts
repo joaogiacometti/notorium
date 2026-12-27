@@ -1,5 +1,5 @@
 import { getDb } from "@/db/index";
-import { flashcard } from "@/db/schema";
+import { flashcard, flashcardSchedule } from "@/db/schema";
 import { documentText } from "@/lib/editor/document";
 import { documentUniquenessText } from "@/lib/editor/document-content";
 import { testDocument } from "@/test/document";
@@ -21,9 +21,11 @@ export async function createFlashcardForFolder(
       frontNormalized: documentUniquenessText(testDocument(front)),
       back: testDocument(back),
       backText: documentText(testDocument(back)),
-      dueAt,
     })
     .returning({ id: flashcard.id });
+  await getDb()
+    .insert(flashcardSchedule)
+    .values({ userId, flashcardId: newFlashcard.id, part: 1, dueAt });
 
   return newFlashcard;
 }

@@ -3,6 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { restoreDraftReplacement as importReplacement } from "@/components/assistant/flashcard-draft-content";
 import { prepareDraftForAssistant as exportDraft } from "@/features/assistant/draft-markdown";
+import { clozeNumbers } from "@/lib/editor/cloze";
+import { clozeDocument } from "@/test/cloze";
 import { testDocument, testDocumentHtml } from "@/test/document";
 
 const restoreDraftReplacement = (replacement: string, original: string) =>
@@ -11,6 +13,7 @@ const prepareDraftForAssistant = (front: string, back: string) =>
   exportDraft({
     sessionId: "d",
     revision: 0,
+    type: "basic",
     front: testDocument(front),
     back: testDocument(back),
   });
@@ -93,6 +96,34 @@ describe("flashcard draft rich text", () => {
 
   it("converts a dollar-delimited numeric answer rather than treating it as currency", () => {
     expect(restoreDraftReplacement("$12$", "")).toContain('data-latex="12"');
+  });
+
+  it("round-trips the blanks of a cloze card, and takes none on other cards", () => {
+    const front = clozeDocument("{{c1::Paris::city}} is in {{c2::**France**}}");
+    const draft = {
+      sessionId: "d",
+      revision: 0,
+      front,
+      back: testDocument(""),
+    };
+
+    const markdown = exportDraft({ ...draft, type: "cloze" }).front;
+    expect(markdown).toBe("{{c1::Paris::city}} is in {{c2::**France**}}");
+    expect(
+      importReplacement(markdown, front, { cloze: { lastNumber: 2 } }),
+    ).toEqual(front);
+
+    expect(clozeNumbers(importReplacement(markdown, front))).toEqual([]);
+  });
+
+  it("numbers a suggested blank after every one the card had", () => {
+    const front = clozeDocument("{{c1::Paris}} is in France");
+
+    const result = importReplacement("{{c1::Paris}} is in {{France}}", front, {
+      cloze: { lastNumber: 4 },
+    });
+
+    expect(clozeNumbers(result)).toEqual([1, 5]);
   });
 
   it("undoes double-escaped LaTeX commands inside math only", () => {

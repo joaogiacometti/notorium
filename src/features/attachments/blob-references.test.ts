@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { testDocument } from "@/test/document";
+import { testOcclusion } from "@/test/occlusion";
 
 const fromMock = vi.fn();
 const selectMock = vi.fn(() => ({ from: fromMock }));
@@ -17,10 +19,9 @@ vi.mock("@/db/schema", () => ({
   file: fileTable,
 }));
 
-vi.mock("@/lib/editor/document-content", () => ({
-  getInternalAttachmentPathnames: (value: string) =>
-    value ? value.split(",").filter(Boolean) : [],
-}));
+const upload = (name: string) => `/api/attachments/blob?pathname=${name}`;
+const withImage = (name: string) =>
+  testDocument(`<p>text</p><img src="${upload(name)}">`);
 
 describe("collectAllReferencedPathnames", () => {
   beforeEach(() => {
@@ -31,11 +32,22 @@ describe("collectAllReferencedPathnames", () => {
       }
       switch (table) {
         case "note_table":
-          return Promise.resolve([{ content: "note-a" }]);
+          return Promise.resolve([{ content: withImage("note-a") }]);
         case "flashcard_table":
           return Promise.resolve([
-            { front: "front-a", back: "back-a" },
-            { front: "", back: "" },
+            {
+              front: withImage("front-a"),
+              back: withImage("back-a"),
+              occlusion: null,
+            },
+            {
+              front: testDocument(""),
+              back: testDocument(""),
+              occlusion: {
+                ...testOcclusion([]),
+                image: { src: upload("picture-a"), width: 800, height: 600 },
+              },
+            },
           ]);
         default:
           return Promise.resolve([]);
@@ -51,7 +63,13 @@ describe("collectAllReferencedPathnames", () => {
     const referenced = await collectAllReferencedPathnames();
 
     expect(referenced).toEqual(
-      new Set(["note-a", "front-a", "back-a", "notorium/files/u/book.pdf"]),
+      new Set([
+        "note-a",
+        "front-a",
+        "back-a",
+        "picture-a",
+        "notorium/files/u/book.pdf",
+      ]),
     );
   });
 });

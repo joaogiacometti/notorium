@@ -1,6 +1,6 @@
 import type { InferSelectModel } from "drizzle-orm";
 import type { flashcardSchedulerSettings } from "@/db/schema";
-import type { FlashcardEntity } from "@/features/flashcards/types";
+import type { FlashcardReviewScheduling } from "@/features/flashcard-review/types";
 import type { ActionResult } from "@/lib/server/server-action-errors";
 
 export const reviewGradeValues = ["again", "hard", "good", "easy"] as const;
@@ -14,20 +14,7 @@ export const gradeLabels: Record<ReviewGrade, string> = {
 };
 
 export interface ScheduleFlashcardReviewInput {
-  card: Pick<
-    FlashcardEntity,
-    | "id"
-    | "state"
-    | "dueAt"
-    | "stability"
-    | "stabilityFast"
-    | "difficulty"
-    | "intervalDays"
-    | "learningStep"
-    | "lastReviewedAt"
-    | "reviewCount"
-    | "lapseCount"
-  >;
+  card: FlashcardReviewScheduling & { id: string };
   grade: ReviewGrade;
   now?: Date;
   desiredRetention?: number;
@@ -36,7 +23,7 @@ export interface ScheduleFlashcardReviewInput {
 }
 
 export interface SchedulerOutput {
-  state: FlashcardEntity["state"];
+  state: FlashcardReviewScheduling["state"];
   dueAt: Date;
   stability: string;
   stabilityFast: string;

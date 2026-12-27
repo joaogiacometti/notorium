@@ -77,6 +77,7 @@ export function ReviewCardEditor({
   const review = useActiveFlashcardEditor({
     form,
     enabled: true,
+    lastPart: card.lastPart,
     folders,
     foldersLoading,
     blocked: session.isSubmitting || isUploading,
@@ -118,6 +119,7 @@ export function ReviewCardEditor({
         frontError={
           session.isDuplicateFront ? session.duplicateFrontMessage : null
         }
+        lastPart={card.lastPart}
         onCtrlEnter={() => void save()}
         onImageUploadPendingChange={(_side, pending) =>
           setPendingUploads((count) =>
@@ -157,7 +159,7 @@ export function ReviewCardEditor({
       {renderSession(content, footer)}
       <UnsavedChangesDialog
         open={session.discardDialogOpen}
-        onOpenChange={session.setDiscardDialogOpen}
+        onOpenChange={session.handleKeepEditing}
         onDiscard={session.handleDiscardChanges}
       />
     </>

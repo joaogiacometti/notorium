@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   displayShortcutKeys,
   formatShortcutKeys,
+  labelWithShortcut,
   resolvePlatformShortcutKeys,
-  shortcutLabel,
 } from "@/lib/shortcuts/format";
-import { type Shortcut, ShortcutCategory } from "@/lib/shortcuts/registry";
+import { type Shortcut, ShortcutCategory } from "@/lib/shortcuts/shortcut";
 
 describe("formatShortcutKeys", () => {
   it("formats modifier chords with platform labels", () => {
@@ -103,10 +103,11 @@ describe("resolvePlatformShortcutKeys", () => {
   });
 });
 
-describe("shortcutLabel", () => {
+describe("labelWithShortcut", () => {
   it("shows the registered chord for the user's platform", () => {
-    expect(shortcutLabel("flashcard-scratchpad-undo", true)).toBe("⌘ + z");
-    expect(shortcutLabel("flashcard-scratchpad-undo", false)).toBe("Ctrl + z");
-    expect(shortcutLabel("not-registered", false)).toBeUndefined();
+    const id = "flashcard-scratchpad-undo";
+    expect(labelWithShortcut("Undo", id, true)).toBe("Undo (⌘ + z)");
+    expect(labelWithShortcut("Undo", id, false)).toBe("Undo (Ctrl + z)");
+    expect(labelWithShortcut("Undo", undefined, false)).toBe("Undo");
   });
 });

@@ -4,6 +4,9 @@ import {
   type ConceptMapContent,
   conceptMapText,
 } from "@/features/concept-maps/contract";
+import type { FlashcardReviewEntity } from "@/features/flashcard-review/types";
+import { questionFront } from "@/features/flashcards/parts";
+import { clozeAnswers, withoutClozes } from "@/lib/editor/cloze";
 import type { RichTextDocument } from "@/lib/editor/document";
 import { documentToModelMarkdown } from "@/lib/editor/document-markdown";
 
@@ -44,21 +47,45 @@ export function buildConceptMapContext(
   };
 }
 
+type ReviewContextCard = Pick<
+  FlashcardReviewEntity,
+  "type" | "part" | "front" | "back" | "occlusion"
+>;
+
 /** Snapshot the card, marking the answer hidden until the session reveals it.
  * @example buildReviewContext(card, folderPath, false);
  */
 export function buildReviewContext(
-  card: { front: RichTextDocument; back: RichTextDocument },
+  card: ReviewContextCard,
   folderPath: string,
   revealed: boolean,
 ): Extract<StudyContext, { kind: "review" }> {
+  const { front, back } = reviewFaces(card);
   return {
     kind: "review",
     folderPath,
-    front: documentToModelMarkdown(card.front),
-    ...(revealed
-      ? { back: documentToModelMarkdown(card.back) }
-      : { hiddenBack: documentToModelMarkdown(card.back) }),
+    front,
+    ...(revealed ? { back } : { hiddenBack: back }),
+  };
+}
+
+/** The asked question and its answer as text, whatever the card's type. */
+function reviewFaces(card: ReviewContextCard): { front: string; back: string } {
+  if (card.type === "image_occlusion") {
+    // The answer is only in the picture, so the model must not guess it.
+    return {
+      front:
+        "(picture with one covered area to recall; the picture is not available here)",
+      back: "(shown only in the picture)",
+    };
+  }
+  const question = questionFront(card, card.part, false, "[…]");
+  return {
+    front: documentToModelMarkdown(withoutClozes(question)),
+    back:
+      card.type === "cloze"
+        ? clozeAnswers(card.front, card.part).join("; ")
+        : documentToModelMarkdown(card.back),
   };
 }
 

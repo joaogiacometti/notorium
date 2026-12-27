@@ -1,30 +1,104 @@
-import { and, eq, gt, inArray, lte, or, type SQL, sql } from "drizzle-orm";
-import { flashcard } from "@/db/schema";
+import {
+  and,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  not,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { flashcard, flashcardSchedule } from "@/db/schema";
 import {
   LEARN_AHEAD_STATES,
   LEARN_AHEAD_WINDOW_MS,
 } from "@/features/flashcard-review/constants";
+import { localReviewDay } from "@/features/flashcard-review/local-review-day";
 import { activeFlashcardFilter } from "@/features/flashcards/active-filter";
+import { calendarDay } from "@/lib/dates/format";
+
+// Another question of the same card.
+const sibling = alias(flashcardSchedule, "sibling");
+
+type ScheduleTable = typeof flashcardSchedule | typeof sibling;
 
 /**
- * SQL twin of `isCardDueWithLearnAhead`: the single "is this card due" rule
- * shared by the review queue and the sidebar due badge, so both always count
- * the same cards (including learning cards inside the learn-ahead window).
- * Archived cards are never due.
- *
- * The outer `dueAt <= cutoff` bound is implied by both branches; stating it
- * lets Postgres range-scan the (userId, dueAt) index instead of the OR.
+ * The single "is this question due" rule shared by the review queue and the
+ * sidebar due badge, so both always count the same cards. Read from
+ * `flashcard_schedule` joined to its `flashcard`. Archived cards are never due,
+ * and questions that give each other away take turns, one a day.
  *
  * @example
- * db.select().from(flashcard).where(and(eq(flashcard.userId, id), buildDueAtFilter(new Date())));
+ * db.select().from(flashcardSchedule).innerJoin(flashcard, scheduledFlashcard())
+ *   .where(and(eq(flashcardSchedule.userId, id), buildDueAtFilter(new Date(), "UTC")));
  */
-export function buildDueAtFilter(now: Date): SQL<unknown> {
-  const aheadCutoff = new Date(now.getTime() + LEARN_AHEAD_WINDOW_MS);
+export function buildDueAtFilter(now: Date, timeZone: string): SQL<unknown> {
   return and(
     activeFlashcardFilter(),
-    lte(flashcard.dueAt, aheadCutoff),
-    or(lte(flashcard.dueAt, now), inArray(flashcard.state, LEARN_AHEAD_STATES)),
+    scheduleDueFilter(flashcardSchedule, now),
+    not(waitsForSiblingFilter(now, timeZone)),
   ) as SQL<unknown>;
+}
+
+/** Joins a card to the schedules of the questions it asks. */
+export function scheduledFlashcard(): SQL {
+  return and(
+    eq(flashcardSchedule.flashcardId, flashcard.id),
+    isNull(flashcardSchedule.removedAt),
+  ) as SQL;
+}
+
+/**
+ * SQL twin of `isCardDueWithLearnAhead`, including learning cards inside the
+ * learn-ahead window. The outer `dueAt <= cutoff` bound is implied by both
+ * branches; stating it lets Postgres range-scan the (userId, dueAt) index
+ * instead of the OR.
+ */
+function scheduleDueFilter(schedule: ScheduleTable, now: Date): SQL {
+  const aheadCutoff = new Date(now.getTime() + LEARN_AHEAD_WINDOW_MS);
+  return and(
+    lte(schedule.dueAt, aheadCutoff),
+    or(lte(schedule.dueAt, now), inArray(schedule.state, LEARN_AHEAD_STATES)),
+  ) as SQL;
+}
+
+// Like Anki's sibling burying: a question waits while another of its card was
+// reviewed today or is due ahead of it. Seeing one would jog the memory of the
+// next, and FSRS would take the easy answer for a lasting memory. One in
+// learning never waits, since its steps are minutes long.
+function waitsForSiblingFilter(now: Date, timeZone: string): SQL {
+  return sql`(
+    ${partsTakeTurnsFilter()}
+    and ${not(inArray(flashcardSchedule.state, LEARN_AHEAD_STATES))}
+    and exists (
+      select 1 from ${flashcardSchedule} ${sql.identifier("sibling")}
+      where ${eq(sibling.flashcardId, flashcardSchedule.flashcardId)}
+        and ${ne(sibling.part, flashcardSchedule.part)}
+        and ${isNull(sibling.removedAt)}
+        and (
+          ${localReviewDay(sibling.lastReviewedAt, timeZone)} = ${calendarDay(now, timeZone)}
+          or (
+            ${scheduleDueFilter(sibling, now)}
+            and ${turnOrder(sibling)} < ${turnOrder(flashcardSchedule)}
+          )
+        )
+    )
+  )`;
+}
+
+// Whether seeing one question of a card gives away the others: a cloze shows
+// its other answers as text, and so does a picture with only one area covered.
+function partsTakeTurnsFilter(): SQL {
+  return sql`(${flashcard.type} = 'cloze' or (${flashcard.type} = 'image_occlusion' and ${flashcard.occlusion}->>'hideAll' = 'false'))`;
+}
+
+// Learning first, then reviews, then new; within each, the longest waiting.
+function turnOrder(schedule: ScheduleTable): SQL {
+  return sql`(case ${schedule.state} when 'new' then 2 when 'review' then 1 else 0 end, ${schedule.dueAt}, ${schedule.part})`;
 }
 
 /**
@@ -33,7 +107,7 @@ export function buildDueAtFilter(now: Date): SQL<unknown> {
  * across batches. Mirrors `orderReviewQueue` on the client.
  *
  * @example
- * .orderBy(studyLaterLastOrder(), asc(flashcard.dueAt))
+ * .orderBy(studyLaterLastOrder(), asc(flashcardSchedule.dueAt))
  */
 export function studyLaterLastOrder(): SQL<boolean> {
   return sql<boolean>`${flashcard.studyLaterAt} is not null`;
@@ -41,7 +115,7 @@ export function studyLaterLastOrder(): SQL<boolean> {
 
 /** Cards never graded yet; these count against the daily new-card limit. */
 export function newFlashcardFilter(): SQL<unknown> {
-  return eq(flashcard.state, "new");
+  return eq(flashcardSchedule.state, "new");
 }
 
 /**
@@ -52,8 +126,26 @@ export function newFlashcardFilter(): SQL<unknown> {
  * `orderReviewQueue` on the client.
  *
  * @example
- * .orderBy(studyLaterLastOrder(), reviewQueueGroupOrder(now), asc(flashcard.dueAt))
+ * .orderBy(studyLaterLastOrder(), reviewQueueGroupOrder(now), asc(flashcardSchedule.dueAt))
  */
 export function reviewQueueGroupOrder(now: Date): SQL<number> {
-  return sql<number>`case when ${newFlashcardFilter()} then 1 when ${gt(flashcard.dueAt, now)} then 2 else 0 end`;
+  return sql<number>`case when ${newFlashcardFilter()} then 1 when ${gt(flashcardSchedule.dueAt, now)} then 2 else 0 end`;
+}
+
+/**
+ * Review-queue sort terms within a group: the first due question of every
+ * card, then the second ones, so questions on the same picture are spread
+ * across the session instead of coming back to back.
+ *
+ * @example
+ * .orderBy(studyLaterLastOrder(), reviewQueueGroupOrder(now), ...spreadSiblingsOrder(now))
+ */
+export function spreadSiblingsOrder(now: Date): SQL[] {
+  const { flashcardId, dueAt, part } = flashcardSchedule;
+  return [
+    sql`row_number() over (partition by ${flashcardId} order by ${reviewQueueGroupOrder(now)}, ${dueAt}, ${part})`,
+    sql`${dueAt}`,
+    sql`${flashcard.createdAt}`,
+    sql`${part}`,
+  ];
 }

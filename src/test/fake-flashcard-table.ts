@@ -1,5 +1,6 @@
 // An in-memory stand-in for the flashcard table, for mutation tests that mock
-// "@/db/index" and the drizzle-orm helpers into the conditions it reads.
+// "@/db/index" and the drizzle-orm helpers into the conditions it reads. Its
+// cards ask one question each, so a row also holds that question's schedule.
 
 export interface StoredCard {
   id: string;
@@ -14,6 +15,7 @@ export interface StoredCard {
 /** Which rows a query names: the conditions the mutations combine. */
 export interface Condition {
   id?: string[];
+  flashcardId?: string[];
   folderId?: string[];
   active?: boolean;
 }
@@ -43,6 +45,7 @@ export class FakeFlashcardTable {
     return this.cards.filter(
       (card) =>
         (!condition.id || condition.id.includes(card.id)) &&
+        (!condition.flashcardId || condition.flashcardId.includes(card.id)) &&
         (!condition.folderId || condition.folderId.includes(card.folderId)) &&
         (!condition.active || !card.archived),
     );
@@ -55,20 +58,17 @@ export class FakeFlashcardTable {
   }
 
   select() {
-    return {
-      from: () => ({
-        where: (condition: Condition) => ({
-          for: async () => this.matching(condition),
-          groupBy: async () => {
-            const totals = new Map<string, number>();
-            for (const card of this.matching(condition)) {
-              totals.set(card.folderId, (totals.get(card.folderId) ?? 0) + 1);
-            }
-            return [...totals.values()].map((total) => ({ total }));
-          },
-        }),
-      }),
-    };
+    const where = (condition: Condition) => ({
+      for: async () => this.matching(condition),
+      groupBy: async () => {
+        const totals = new Map<string, number>();
+        for (const card of this.matching(condition)) {
+          totals.set(card.folderId, (totals.get(card.folderId) ?? 0) + 1);
+        }
+        return [...totals.values()].map((total) => ({ total }));
+      },
+    });
+    return { from: () => ({ where, innerJoin: () => ({ where }) }) };
   }
 
   update() {
@@ -180,6 +180,42 @@ export const fakeFolderTarget = {
       }
       throw error;
     }
+  },
+};
+
+/**
+ * Stands in for "@/features/flashcards/mutations": the writes a batch makes,
+ * storing plain-text faces.
+ *
+ * @example
+ * vi.mock("@/features/flashcards/mutations", async () => (await import("@/test/fake-flashcard-table")).fakeFlashcardWrites);
+ */
+export const fakeFlashcardWrites = {
+  insertFlashcard: async (
+    writer: FakeFlashcardTable,
+    _userId: string,
+    folderId: string,
+    { front }: Pick<StoredCard, "front">,
+  ) => {
+    const [card] = await writer
+      .insert()
+      .values({ folderId, front })
+      .returning();
+    return card;
+  },
+  updateFlashcardContent: async (
+    writer: FakeFlashcardTable,
+    _userId: string,
+    id: string,
+    folderId: string,
+    { front }: Pick<StoredCard, "front">,
+  ) => {
+    const [card] = await writer
+      .update()
+      .set({ folderId, front })
+      .where({ id: [id] })
+      .returning();
+    return card;
   },
 };
 

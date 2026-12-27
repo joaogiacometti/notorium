@@ -18,6 +18,8 @@ export async function seedIsolationData(userId: string, name: string) {
   );
   const card = await createFlashcardForUser(userId, {
     folderId: home.id,
+    type: "basic",
+    occlusion: null,
     front: testDocument(`<p>${name} question</p>`),
     back: testDocument(`<p>${name} private answer</p>`),
   });

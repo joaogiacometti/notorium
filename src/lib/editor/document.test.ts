@@ -7,7 +7,10 @@ import {
   documentText,
   emptyDocument,
 } from "@/lib/editor/document";
-import { getInternalAttachmentPathnames } from "@/lib/editor/document-content";
+import {
+  documentImageSources,
+  internalAttachmentPathnames,
+} from "@/lib/editor/document-content";
 import { documentToHtml } from "@/lib/editor/document-html";
 import {
   documentsEqual,
@@ -27,7 +30,9 @@ describe("canonical rich-text documents", () => {
     expect(testDocument(documentToHtml(value))).toEqual(value);
     expect(documentText(value)).toContain("Linked note a < b");
     expect(extractNoteLinkIds(value)).toEqual(["n1"]);
-    expect(getInternalAttachmentPathnames(value)).toEqual(["private.png"]);
+    expect(internalAttachmentPathnames(documentImageSources(value))).toEqual([
+      "private.png",
+    ]);
     expect(
       documentNodes(value).find((node) => node.type === "taskItem")?.attrs
         ?.checked,

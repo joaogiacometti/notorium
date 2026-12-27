@@ -15,7 +15,7 @@ import { emptyDocument } from "@/lib/editor/document";
 import type { ActionResult } from "@/lib/server/server-action-errors";
 
 export type FlashcardDraft = Pick<FlashcardFormValues, "front" | "back"> &
-  Partial<Pick<FlashcardFormValues, "speakFront" | "newFolderPath">>;
+  Partial<Pick<FlashcardFormValues, "type" | "speakFront" | "newFolderPath">>;
 
 /**
  * Create-flashcard form values: empty, or a drafted card's faces and any
@@ -30,8 +30,10 @@ export function getCreateFlashcardFormValues(
 ): FlashcardFormValues {
   return {
     folderId: folderId ?? "",
+    type: draft?.type ?? "basic",
     front: draft?.front ?? emptyDocument(),
     back: draft?.back ?? emptyDocument(),
+    occlusion: null,
     speakFront: draft?.speakFront ?? false,
     ...(draft?.newFolderPath ? { newFolderPath: draft.newFolderPath } : {}),
   };

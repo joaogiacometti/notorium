@@ -2,7 +2,10 @@ import { z } from "zod";
 import { noteTitleSchema } from "@/features/notes/title-validation";
 import { LIMITS } from "@/lib/config/limits";
 import { documentCharacterCount } from "@/lib/editor/document";
-import { countInternalAttachmentImages } from "@/lib/editor/document-content";
+import {
+  documentImageSources,
+  internalAttachmentPathnames,
+} from "@/lib/editor/document-content";
 import { richTextDocumentSchema } from "@/lib/editor/document-schema";
 
 const noteContentSchema = richTextDocumentSchema
@@ -12,7 +15,8 @@ const noteContentSchema = richTextDocumentSchema
   )
   .refine(
     (value) =>
-      countInternalAttachmentImages(value) <= LIMITS.maxAttachmentsPerNote,
+      internalAttachmentPathnames(documentImageSources(value)).length <=
+      LIMITS.maxAttachmentsPerNote,
     `Content can include at most ${LIMITS.maxAttachmentsPerNote} attachments.`,
   );
 

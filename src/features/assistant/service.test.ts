@@ -266,6 +266,7 @@ describe("streamAssistantReplyForUser", () => {
       draft: {
         sessionId: "language-test",
         revision: 0,
+        type: "basic",
         front: "O que é ATP?",
         back: "Transporta energia.",
       },
@@ -471,7 +472,13 @@ describe("streamAssistantReplyForUser", () => {
       const result = await streamAssistantReplyForUser({
         userId: "user-1",
         messages,
-        draft: { sessionId: "d", revision: 0, front: "Question", back },
+        draft: {
+          sessionId: "d",
+          revision: 0,
+          type: "basic",
+          front: "Question",
+          back,
+        },
       });
       await result.response.text();
     }
@@ -506,6 +513,7 @@ describe("streamAssistantReplyForUser", () => {
       draft: {
         sessionId: "d",
         revision: 0,
+        type: "basic",
         front: "Explain alpha",
         back: "",
       },

@@ -2,10 +2,8 @@
 
 import { DeleteFlashcardDialog } from "@/components/flashcards/dialogs/delete-flashcard-dialog";
 import { ResetFlashcardDialog } from "@/components/flashcards/dialogs/reset-flashcard-dialog";
-import type {
-  FlashcardReviewEntity,
-  FlashcardReviewState,
-} from "@/features/flashcard-review/types";
+import type { FlashcardReviewState } from "@/features/flashcard-review/types";
+import { flashcardTitle } from "@/features/flashcards/parts";
 
 type ReviewCard = FlashcardReviewState["cards"][number];
 
@@ -16,7 +14,7 @@ interface ReviewSessionDialogsProps {
   onDeleteOpenChange: (open: boolean) => void;
   onResetOpenChange: (open: boolean) => void;
   onDeleted: (deletedId: string) => void | Promise<void>;
-  onReset: (updated: FlashcardReviewEntity) => void;
+  onReset: (flashcardId: string) => void;
 }
 
 /**
@@ -42,17 +40,17 @@ export function ReviewSessionDialogs({
     <>
       <DeleteFlashcardDialog
         flashcardId={currentCard.id}
-        flashcardFront={currentCard.front}
+        flashcardFront={flashcardTitle(currentCard)}
         open={deleteOpen}
         onOpenChange={onDeleteOpenChange}
         onDeleted={onDeleted}
       />
       <ResetFlashcardDialog
         flashcardId={currentCard.id}
-        flashcardFront={currentCard.front}
+        flashcardFront={flashcardTitle(currentCard)}
         open={resetOpen}
         onOpenChange={onResetOpenChange}
-        onReset={onReset}
+        onReset={() => onReset(currentCard.id)}
       />
     </>
   );

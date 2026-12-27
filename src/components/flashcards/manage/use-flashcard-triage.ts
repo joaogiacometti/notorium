@@ -40,7 +40,7 @@ export interface TriageEntry {
 }
 
 /**
- * Triage for the manage list: analyzes the active cards on the current page
+ * Triage for the manage list: analyzes the active basic cards on the page
  * and keeps the suggestions by card, so they show on those rows while they
  * are on screen. Analysis only judges; each merge and rewrite
  * then has its cards drafted in the background, a few at a time, so opening
@@ -132,12 +132,15 @@ export function useFlashcardTriage({
 
   async function analyze(cards: FlashcardManageItem[]) {
     if (analyzing) return;
-    const active = cards.filter((card) => card.archivedAt === null);
-    const cardIds = active
+    // What the server triages, so other cards take no place in the batch.
+    const triageable = cards.filter(
+      (card) => card.archivedAt === null && card.type === "basic",
+    );
+    const cardIds = triageable
       .slice(0, LIMITS.flashcardTriageBatchMax)
       .map((card) => card.id);
     if (cardIds.length === 0) {
-      toast.info("No active cards on this page to analyze.");
+      toast.info("No active basic cards on this page to analyze.");
       return;
     }
     setAnalyzing(true);
@@ -169,8 +172,8 @@ export function useFlashcardTriage({
       }
       drainDraftQueue();
       const partial =
-        active.length > cardIds.length
-          ? ` Analyzed the first ${cardIds.length} cards on this page.`
+        triageable.length > cardIds.length
+          ? ` Analyzed the first ${cardIds.length} basic cards on this page.`
           : "";
       if (result.suggestions.length === 0) {
         toast.success(

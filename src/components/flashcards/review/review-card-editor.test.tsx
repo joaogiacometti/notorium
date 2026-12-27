@@ -25,6 +25,9 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 function makeCard(): FlashcardReviewEntity {
   return {
     id: "card-1",
+    part: 1,
+    type: "basic",
+    occlusion: null,
     front: testDocument("<p>Front</p>"),
     back: testDocument("<p>Back</p>"),
     state: "new",
@@ -43,7 +46,7 @@ function makeCard(): FlashcardReviewEntity {
     userId: "user-1",
     createdAt: new Date("2026-03-07T11:00:00.000Z"),
     updatedAt: new Date("2026-03-07T11:00:00.000Z"),
-  } as FlashcardReviewEntity;
+  } as Partial<FlashcardReviewEntity> as FlashcardReviewEntity;
 }
 
 function renderSession(content: ReactNode, footer: ReactNode) {
@@ -111,7 +114,7 @@ describe("ReviewCardEditor", () => {
     vi.mocked(editFlashcard).mockResolvedValue({
       success: true,
       flashcard: saved,
-    } as Awaited<ReturnType<typeof editFlashcard>>);
+    } as unknown as Awaited<ReturnType<typeof editFlashcard>>);
     const { onSaved, onClose } = await render();
 
     await act(async () => button("Save").click());

@@ -6,9 +6,9 @@ describe("buildDueAtFilter", () => {
   it("counts cards due now plus learning cards inside the 20-minute learn-ahead window", () => {
     const now = new Date("2026-04-12T14:00:00.000Z");
 
-    const query = new PgDialect().sqlToQuery(buildDueAtFilter(now));
+    const query = new PgDialect().sqlToQuery(buildDueAtFilter(now, "UTC"));
 
-    expect(query.params).toEqual([
+    expect(query.params.slice(0, 4)).toEqual([
       new Date("2026-04-12T14:20:00.000Z").toISOString(),
       now.toISOString(),
       "learning",
@@ -17,7 +17,9 @@ describe("buildDueAtFilter", () => {
   });
 
   it("never counts archived cards as due", () => {
-    const query = new PgDialect().sqlToQuery(buildDueAtFilter(new Date()));
+    const query = new PgDialect().sqlToQuery(
+      buildDueAtFilter(new Date(), "UTC"),
+    );
 
     expect(query.sql).toContain('"archived_at" is null');
   });

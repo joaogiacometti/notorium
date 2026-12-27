@@ -5,20 +5,28 @@ import {
   FolderIcon,
   LightbulbIcon,
 } from "@phosphor-icons/react/ssr";
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import {
+  type ComponentProps,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
 import { buildReviewContext } from "@/components/assistant/study-context-content";
 import { useStudyContext } from "@/components/assistant/use-study-context";
+import {
+  OcclusionQuestion,
+  OtherAreasToggle,
+} from "@/components/flashcards/occlusion/occlusion-question";
 import { SpeakFrontButton } from "@/components/flashcards/review/speak-front-button";
 import type { FrontSpeech } from "@/components/flashcards/review/use-front-speech";
 import { CardMarkNote } from "@/components/flashcards/shared/card-mark-note";
-import {
-  FlashcardFace,
-  type FlashcardSide,
-} from "@/components/flashcards/shared/flashcard-face";
+import { FlashcardFace } from "@/components/flashcards/shared/flashcard-face";
 import { LazyTiptapRenderer as TiptapRenderer } from "@/components/shared/lazy-tiptap-renderer";
+import { reviewCardKey } from "@/features/flashcard-review/state";
 import type { FlashcardReviewState } from "@/features/flashcard-review/types";
-import type { RichTextDocument } from "@/lib/editor/document";
+import { questionFront } from "@/features/flashcards/parts";
 import { cn } from "@/lib/utils";
 
 type ReviewCard = FlashcardReviewState["cards"][number];
@@ -48,7 +56,9 @@ const answerEnterClassName =
 export function ReviewSessionCardContent(
   props: Readonly<ReviewSessionCardContentProps>,
 ) {
-  return <ReviewSessionCardAttempt key={props.card.id} {...props} />;
+  return (
+    <ReviewSessionCardAttempt key={reviewCardKey(props.card)} {...props} />
+  );
 }
 
 function ReviewSessionCardAttempt({
@@ -65,15 +75,18 @@ function ReviewSessionCardAttempt({
   useEffect(() => {
     if (!revealed) clearAssistedRecall?.();
   }, [revealed, clearAssistedRecall]);
+  const [showsOtherAreas, setShowsOtherAreas] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const answerRef = useRef<HTMLDivElement>(null);
+  // A cloze or a picture answers in place, so only a basic card has a back.
+  const backShown = revealed && card.type === "basic";
   // Anki's answer scrolling: a new card starts at its top, and revealing a long
   // card brings the start of the Back to the top instead of leaving it below
   // the fold. Cards that fit the session area do not scroll at all.
   useEffect(() => {
     if (!revealed) cardRef.current?.scrollIntoView?.({ block: "start" });
   }, [revealed]);
-  useAnswerScrollAnchor(answerRef, revealed);
+  useAnswerScrollAnchor(answerRef, backShown);
   return (
     <div
       ref={cardRef}
@@ -94,20 +107,51 @@ function ReviewSessionCardAttempt({
       </div>
       <div className="flex min-h-48 flex-auto flex-col sm:min-h-72">
         <CardFace
+          type={card.type}
           side="front"
-          content={card.front}
           action={
-            frontSpeech.status !== "off" ? (
+            card.occlusion && revealed ? (
+              <OtherAreasToggle
+                occlusion={card.occlusion}
+                shown={showsOtherAreas}
+                onChange={setShowsOtherAreas}
+              />
+            ) : frontSpeech.status !== "off" ? (
               <SpeakFrontButton speech={frontSpeech} />
             ) : null
           }
-        />
-        {revealed ? (
+        >
+          {card.occlusion ? (
+            <OcclusionQuestion
+              occlusion={card.occlusion}
+              part={card.part}
+              revealed={revealed}
+              showOthers={showsOtherAreas}
+            />
+          ) : (
+            <TiptapRenderer
+              content={questionFront(card, card.part, revealed)}
+              className={cn(
+                reviewRichTextClassName,
+                "text-xl leading-relaxed font-medium sm:text-2xl",
+              )}
+            />
+          )}
+        </CardFace>
+        {backShown ? (
           <div
             ref={answerRef}
             className={cn("flex flex-auto flex-col", answerEnterClassName)}
           >
-            <CardFace side="back" content={card.back} />
+            <CardFace type={card.type} side="back">
+              <TiptapRenderer
+                content={card.back}
+                className={cn(
+                  reviewRichTextClassName,
+                  "text-lg leading-relaxed sm:text-xl",
+                )}
+              />
+            </CardFace>
           </div>
         ) : null}
       </div>
@@ -128,31 +172,13 @@ function AssistedRecallNote() {
   );
 }
 
-interface CardFaceProps {
-  side: FlashcardSide;
-  content: RichTextDocument;
-  action?: ReactNode;
-}
-
-function CardFace({ side, content, action }: Readonly<CardFaceProps>) {
+// No scroller of its own: the session's card area is the one scroll region.
+function CardFace(props: Readonly<ComponentProps<typeof FlashcardFace>>) {
   return (
-    // No scroller of its own: the session's card area is the one scroll region.
     <FlashcardFace
-      side={side}
-      action={action}
+      {...props}
       className="flex-auto justify-center gap-3 max-sm:py-6"
-    >
-      <TiptapRenderer
-        content={content}
-        className={cn(
-          reviewRichTextClassName,
-          "leading-relaxed",
-          side === "front"
-            ? "text-xl font-medium sm:text-2xl"
-            : "text-lg sm:text-xl",
-        )}
-      />
-    </FlashcardFace>
+    />
   );
 }
 

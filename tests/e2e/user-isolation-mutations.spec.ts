@@ -277,6 +277,8 @@ test("flashcard mutations reject foreign IDs, mixed-owner batches and destinatio
       await editFlashcardForUser(userId, {
         id: foreign.cardId,
         folderId: own.folderId,
+        type: "basic",
+        occlusion: null,
         front: testDocument("stolen"),
         back: testDocument("overwritten"),
       }),
@@ -300,12 +302,16 @@ test("flashcard mutations reject foreign IDs, mixed-owner batches and destinatio
     for (const result of [
       await createFlashcardForUser(userId, {
         folderId: foreign.folderId,
+        type: "basic",
+        occlusion: null,
         front: testDocument("injected"),
         back: testDocument("answer"),
       }),
       await editFlashcardForUser(userId, {
         id: own.cardId,
         folderId: foreign.folderId,
+        type: "basic",
+        occlusion: null,
         front: testDocument("injected"),
         back: testDocument("answer"),
       }),
@@ -331,6 +337,8 @@ test("flashcard mutations reject foreign IDs, mixed-owner batches and destinatio
     await editFlashcardForUser(owner.user.userId, {
       id: owner.data.cardId,
       folderId: owner.data.folderId,
+      type: "basic",
+      occlusion: null,
       front: testDocument("Owner renamed"),
       back: testDocument("Owner answer"),
     }),

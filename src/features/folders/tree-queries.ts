@@ -1,9 +1,18 @@
 import { and, count, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
-import { conceptMap, file, flashcard, folder, note, quiz } from "@/db/schema";
+import {
+  conceptMap,
+  file,
+  flashcard,
+  flashcardSchedule,
+  folder,
+  note,
+  quiz,
+} from "@/db/schema";
 import {
   buildDueAtFilter,
   newFlashcardFilter,
+  scheduledFlashcard,
 } from "@/features/flashcard-review/due-filter";
 import { getNewCardAllowanceForToday } from "@/features/flashcard-review/new-card-limit";
 import type { FolderTree, FolderTreeNode } from "@/features/folders/types";
@@ -33,7 +42,7 @@ export async function getFolderTreeForUser(
   const [documentCounts, dueFlashcardCounts, newCardAllowance] =
     await Promise.all([
       getDocumentCountsByFolder(userId),
-      getDueFlashcardCountsByFolder(userId, now),
+      getDueFlashcardCountsByFolder(userId, now, timeZone),
       getNewCardAllowanceForToday(userId, now, timeZone),
     ]);
 
@@ -162,6 +171,7 @@ async function getDocumentCountsByFolder(
 async function getDueFlashcardCountsByFolder(
   userId: string,
   now: Date,
+  timeZone: string,
 ): Promise<Map<string, { started: number; new: number }>> {
   const rows = await getDb()
     .select({
@@ -171,8 +181,14 @@ async function getDueFlashcardCountsByFolder(
         Number,
       ),
     })
-    .from(flashcard)
-    .where(and(eq(flashcard.userId, userId), buildDueAtFilter(now)))
+    .from(flashcardSchedule)
+    .innerJoin(flashcard, scheduledFlashcard())
+    .where(
+      and(
+        eq(flashcardSchedule.userId, userId),
+        buildDueAtFilter(now, timeZone),
+      ),
+    )
     .groupBy(flashcard.folderId);
 
   const counts = new Map<string, { started: number; new: number }>();

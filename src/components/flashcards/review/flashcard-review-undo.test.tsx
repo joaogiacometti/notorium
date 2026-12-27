@@ -6,7 +6,10 @@ import {
   reviewFlashcard,
   undoFlashcardReview,
 } from "@/app/actions/flashcard-review";
-import { setFlashcardsArchivedInReview } from "@/app/actions/flashcards";
+import {
+  editFlashcard,
+  setFlashcardsArchivedInReview,
+} from "@/app/actions/flashcards";
 import {
   expectCurrentCard,
   gradeCurrentCard,
@@ -18,11 +21,14 @@ import {
 import { FlashcardReviewSession } from "@/components/flashcards/review/flashcard-review-session";
 import { QueryProvider } from "@/components/shared/query-provider";
 import type {
+  FlashcardReviewEntity,
   ReviewFlashcardResult,
   UndoFlashcardReviewResult,
 } from "@/features/flashcard-review/types";
 import { fetchFlashcardReviewState } from "@/lib/read-api/flashcards";
+import { clozeDocument } from "@/test/cloze";
 import { createDeferred } from "@/test/deferred";
+import { waitForReact } from "@/test/wait-for-react";
 
 type ReactActEnvironmentGlobal = typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -34,7 +40,12 @@ vi.mock("@/app/actions/flashcard-review", () => ({
 }));
 
 vi.mock("@/app/actions/flashcards", () => ({
+  editFlashcard: vi.fn(),
   setFlashcardsArchivedInReview: vi.fn(),
+}));
+
+vi.mock("@/components/shared/lazy-tiptap-editor", () => ({
+  LazyTiptapEditor: () => null,
 }));
 
 vi.mock("@/lib/read-api/flashcards", () => ({
@@ -82,20 +93,43 @@ describe("undoing a review", () => {
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = false;
   });
 
-  async function renderSession(...cardIds: string[]) {
+  const renderSession = (...cardIds: string[]) =>
+    renderCards(cardIds.map(makeCard));
+
+  async function renderCards(cards: FlashcardReviewEntity[]) {
     await act(async () => {
       root.render(
         <QueryProvider>
           <FlashcardReviewSession
-            initialState={makeReviewState(
-              cardIds.length,
-              cardIds.map(makeCard),
-            )}
+            initialState={makeReviewState(cards.length, cards)}
             folders={[]}
           />
         </QueryProvider>,
       );
     });
+  }
+
+  /** Grades the first blank of a sentence, then saves an edit from the second. */
+  async function gradeThenEdit(edited: string) {
+    const cloze = {
+      ...makeCard("cell"),
+      type: "cloze" as const,
+      front: clozeDocument("Cells have {{c1::walls}} and {{c2::nuclei}}"),
+    };
+    holdSaves();
+    undoFlashcardReviewMock.mockReturnValue(new Promise(() => {}));
+    vi.mocked(fetchFlashcardReviewState).mockResolvedValue(makeReviewState(0));
+    vi.mocked(editFlashcard).mockResolvedValue({
+      success: true,
+      flashcard: { ...cloze, front: clozeDocument(edited) },
+    } as unknown as Awaited<ReturnType<typeof editFlashcard>>);
+    await renderCards([cloze, { ...cloze, part: 2 }]);
+
+    await gradeCurrentCard();
+    await pressAlt("e");
+    await waitForReact(() => expect(button("Save")).toBeDefined());
+    await act(async () => button("Save")?.click());
+    await waitForReact(() => expect(button("Save")).toBeUndefined());
   }
 
   // Each grade's save stays in flight until the test settles it.
@@ -114,11 +148,11 @@ describe("undoing a review", () => {
     };
   }
 
-  function undoButton() {
-    return Array.from(container.querySelectorAll("button")).find((button) =>
-      button.textContent?.includes("Undo last review"),
+  const button = (label: string) =>
+    Array.from(container.querySelectorAll("button")).find((candidate) =>
+      candidate.textContent?.includes(label),
     );
-  }
+  const undoButton = () => button("Undo last review");
 
   const gradedIds = () =>
     reviewFlashcardMock.mock.calls.map(([input]) => input.clientReviewId);
@@ -134,12 +168,13 @@ describe("undoing a review", () => {
     expect(undoButton()).toBeUndefined();
 
     // The first save landing late must not put its grade back on the card.
-    await settleSave("card-1", savedReview("card-1"));
+    await settleSave("card-1", savedReview());
     await expectCurrentCard(container, "card-1");
 
     await gradeCurrentCard();
     expect(undoFlashcardReviewMock).toHaveBeenCalledExactlyOnceWith({
       id: "card-1",
+      part: 1,
       clientReviewId: gradedIds()[0],
     });
     // Sent in this order, so the server undoes the first grade before the second.
@@ -162,6 +197,7 @@ describe("undoing a review", () => {
     await expectCurrentCard(container, "card-2");
     expect(undoFlashcardReviewMock).toHaveBeenCalledExactlyOnceWith({
       id: "card-2",
+      part: 1,
       clientReviewId: gradedIds()[1],
     });
   });
@@ -188,7 +224,7 @@ describe("undoing a review", () => {
     await renderSession("card-1", "card-2");
 
     await gradeCurrentCard();
-    await settleSave("card-1", savedReview("card-1"));
+    await settleSave("card-1", savedReview());
     await pressAlt("u");
 
     await expectCurrentCard(container, "card-2");
@@ -202,15 +238,34 @@ describe("undoing a review", () => {
     await renderSession("card-1", "card-2");
 
     await gradeCurrentCard();
-    await settleSave("card-1", savedReview("card-1"));
+    await settleSave("card-1", savedReview());
     await gradeCurrentCard();
     await settleSave("card-2", failedReview);
     await pressAlt("u");
 
     expect(undoFlashcardReviewMock).toHaveBeenCalledExactlyOnceWith({
       id: "card-1",
+      part: 1,
       clientReviewId: gradedIds()[0],
     });
+  });
+
+  it("brings the card back as it was last saved", async () => {
+    await gradeThenEdit("Plants have {{c1::walls}} and {{c2::nuclei}}");
+
+    await pressAlt("u");
+
+    await waitForReact(() =>
+      expect(container.textContent).toContain("and nuclei"),
+    );
+    expect(container.textContent).toContain("Plants have");
+    expect(container.textContent).not.toContain("Cells have");
+  });
+
+  it("stops offering undo once an edit removes the graded question", async () => {
+    await gradeThenEdit("Cells have walls and {{c2::nuclei}}");
+
+    expect(undoButton()).toBeUndefined();
   });
 
   it("stops offering undo once the graded card is archived", async () => {

@@ -67,6 +67,8 @@ function buildRow(card: TriageCard): FlashcardManageItem {
   return {
     id: card.id,
     folderId: card.folderId,
+    // Triage only suggests changes to basic cards.
+    type: "basic",
     front: documentFromJSON({
       type: "doc",
       content: [

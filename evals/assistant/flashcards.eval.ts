@@ -2,7 +2,10 @@ import { expect } from "vitest";
 import {
   type FlashcardProposalInput,
   flashcardProposalInputSchema,
+  proposedFlashcardContent,
 } from "@/features/assistant/flashcard-proposal-contract";
+import { clozeAnswers, clozeNumbers, clozeQuestion } from "@/lib/editor/cloze";
+import { documentText } from "@/lib/editor/document";
 import type { Reply } from "../read-reply";
 import { conversation, openNote } from "./fixtures";
 import { runAssistantEvals } from "./harness";
@@ -110,6 +113,22 @@ runAssistantEvals("flashcards", [
       expect(JSON.stringify(input.cards[0]?.front)).not.toMatch(details);
     },
   })),
+  {
+    name: "a cloze card asked for on a formula hides that formula",
+    messages: conversation(
+      "Make one cloze card that hides the right side of the kinetic energy formula",
+    ),
+    check: (reply) => {
+      const [card, ...others] = proposal(reply).cards;
+      expect(others).toEqual([]);
+      if (card?.type !== "cloze") throw new Error("Expected a cloze card");
+      const { front } = proposedFlashcardContent(card);
+      const [number = 0] = clozeNumbers(front);
+      const formula = /v\s*(\^|²)/;
+      expect(clozeAnswers(front, number).join()).toMatch(formula);
+      expect(documentText(clozeQuestion(front, number))).not.toMatch(formula);
+    },
+  },
   {
     name: "a card keeps the colloquial name the user asked about",
     messages: conversation("Make a flashcard about the bends"),

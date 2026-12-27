@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { type UseFormReturn, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useAssistantWorkspace } from "@/components/assistant/assistant-workspace-context";
+import type { FlashcardType } from "@/features/flashcards/card-type";
 import {
   flashcardFormValuesEqual,
   shouldSyncFlashcardDialogValues,
@@ -19,10 +20,7 @@ import {
   invalidateFlashcardViews,
   invalidateFolderViews,
 } from "@/lib/client-cache/invalidation";
-import {
-  documentHasContent,
-  type RichTextDocument,
-} from "@/lib/editor/document";
+import { documentHasContent, emptyDocument } from "@/lib/editor/document";
 import { documentsEqual } from "@/lib/editor/document-schema";
 import { useBeforeUnload } from "@/lib/editor/use-before-unload";
 import {
@@ -51,6 +49,14 @@ interface UseFlashcardDialogStateOptions<TValues extends FlashcardFormValues> {
   closeOnSuccess: boolean;
 }
 
+/** Whether two form states hold what tells a card apart from the others. */
+function asksTheSame(a: FlashcardFormValues, b: FlashcardFormValues): boolean {
+  return (
+    a.occlusion?.image.src === b.occlusion?.image.src &&
+    documentsEqual(a.front, b.front)
+  );
+}
+
 /**
  * Preserve dialog drafts and show duplicate-front feedback only after a save.
  * @example const dialog = useFlashcardDialogState({ ...options, form });
@@ -69,12 +75,12 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
   const queryClient = useQueryClient();
   const workspace = useAssistantWorkspace();
   const hasPendingEdits = Boolean(workspace?.pending);
-  const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const closeRequested = useRef(false);
-  const [rejectedFront, setRejectedFront] = useState<RichTextDocument | null>(
+  const [discardFor, setDiscardFor] = useState<"close" | FlashcardType | null>(
     null,
   );
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const closeRequested = useRef(false);
+  const [rejected, setRejected] = useState<TValues | null>(null);
   const [keepFrontAfterSubmit, setKeepFrontAfterSubmit] = useState(false);
   const [keepBackAfterSubmit, setKeepBackAfterSubmit] = useState(false);
   const [editorResetVersion, setEditorResetVersion] = useState(0);
@@ -103,7 +109,7 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
     ) {
       form.reset(values);
       savedValuesRef.current = values;
-      setRejectedFront(null);
+      setRejected(null);
     }
 
     previousOpenRef.current = open;
@@ -123,24 +129,53 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
   );
 
   useEffect(() => {
-    if (
-      !open ||
-      !rejectedFront ||
-      !documentsEqual(rejectedFront, currentValues.front)
-    ) {
-      setRejectedFront(null);
+    if (!open || !rejected || !asksTheSame(rejected, currentValues)) {
+      setRejected(null);
     }
-  }, [currentValues.front, open, rejectedFront]);
+  }, [currentValues, open, rejected]);
+
+  function hasUnsavedChanges() {
+    const hasContent =
+      documentHasContent(currentValues.front) ||
+      documentHasContent(currentValues.back) ||
+      currentValues.occlusion !== null;
+    // A create dialog may start from a draft: only edits to it are unsaved.
+    return (
+      hasPendingEdits ||
+      (!flashcardFormValuesEqual(currentValues, savedValuesRef.current) &&
+        (mode === "edit" || hasContent))
+    );
+  }
+
+  function closeWithoutSaving() {
+    form.reset(savedValuesRef.current);
+    setDiscardFor(null);
+    onOpenChange(false);
+  }
+
+  /** Types share no content, so another one starts empty in the same folder. */
+  function switchType(type: FlashcardType) {
+    form.reset({
+      ...currentValues,
+      type,
+      front: emptyDocument(),
+      back: emptyDocument(),
+      occlusion: null,
+    });
+    setEditorResetVersion((currentVersion) => currentVersion + 1);
+    setDiscardFor(null);
+  }
+
+  function handleTypeChange(type: FlashcardType) {
+    if (type === currentValues.type) return;
+    if (hasUnsavedChanges()) setDiscardFor(type);
+    else switchType(type);
+  }
 
   function handleDiscardChanges() {
-    if (savedTimerRef.current) {
-      clearTimeout(savedTimerRef.current);
-      savedTimerRef.current = null;
-    }
-    form.reset(savedValuesRef.current);
-    setDiscardDialogOpen(false);
-    setIsSaved(false);
-    onOpenChange(false);
+    if (discardFor === null) return;
+    if (discardFor === "close") closeWithoutSaving();
+    else switchType(discardFor);
   }
 
   function handleOpenChange(nextOpen: boolean) {
@@ -151,7 +186,7 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
     }
 
     if (nextOpen) {
-      setDiscardDialogOpen(false);
+      setDiscardFor(null);
       if (mode === "create") {
         setKeepFrontAfterSubmit(false);
         setKeepBackAfterSubmit(false);
@@ -166,23 +201,8 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
     }
     setIsSaved(false);
 
-    const hasFrontContent = documentHasContent(currentValues.front);
-    const hasBackContent = documentHasContent(currentValues.back);
-    const hasContent = hasFrontContent || hasBackContent;
-    const savedValues = savedValuesRef.current;
-    // A create dialog may start from a draft: only edits to it are unsaved.
-    const hasUnsavedChanges =
-      !flashcardFormValuesEqual(currentValues, savedValues) &&
-      (mode === "edit" || hasContent);
-
-    if (hasUnsavedChanges || hasPendingEdits) {
-      setDiscardDialogOpen(true);
-      return;
-    }
-
-    form.reset(savedValuesRef.current);
-    setDiscardDialogOpen(false);
-    onOpenChange(false);
+    if (hasUnsavedChanges()) setDiscardFor("close");
+    else closeWithoutSaving();
   }
 
   async function handleSubmit(data: TValues) {
@@ -192,13 +212,13 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
 
     setIsSubmitting(true);
     setIsSaved(false);
-    setRejectedFront(null);
+    setRejected(null);
 
     try {
       const result = await onSubmitAction(data);
       if (!result.success) {
         if (result.errorCode === "flashcards.duplicateFront") {
-          setRejectedFront(data.front);
+          setRejected(currentValues);
           return;
         }
 
@@ -219,7 +239,7 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
       form.reset(successValues);
       savedValuesRef.current = successValues;
       setEditorResetVersion((currentVersion) => currentVersion + 1);
-      setDiscardDialogOpen(false);
+      setDiscardFor(null);
       await onSuccess?.(result.flashcard);
 
       if (closeOnSuccess || closeRequested.current) {
@@ -240,8 +260,8 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
   }
 
   return {
-    discardDialogOpen,
-    setDiscardDialogOpen,
+    discardDialogOpen: discardFor !== null,
+    handleKeepEditing: () => setDiscardFor(null),
     isSubmitting,
     isSaved,
     editorResetVersion,
@@ -250,13 +270,11 @@ export function useFlashcardDialogState<TValues extends FlashcardFormValues>({
     keepBackAfterSubmit,
     setKeepBackAfterSubmit,
     isDuplicateFront:
-      open &&
-      Boolean(
-        rejectedFront && documentsEqual(rejectedFront, currentValues.front),
-      ),
+      open && rejected !== null && asksTheSame(rejected, currentValues),
     duplicateFrontMessage: getActionErrorMessage("flashcards.duplicateFront"),
     handleDiscardChanges,
     handleOpenChange,
+    handleTypeChange,
     handleSubmit,
   };
 }

@@ -6,8 +6,9 @@ class FakeUniqueConstraintError extends Error {
 }
 
 const insertReturningMock = vi.fn();
-const insertValuesMock = vi.fn(() => ({
+const insertValuesMock = vi.fn((_values: unknown) => ({
   returning: insertReturningMock,
+  onConflictDoUpdate: async () => {},
 }));
 const insertMock = vi.fn(() => ({
   values: insertValuesMock,
@@ -28,19 +29,26 @@ const deleteMock = vi.fn(() => ({
 }));
 const andMock = vi.fn((...conditions) => conditions);
 const eqMock = vi.fn((column, value) => ({ column, value }));
+const isNullMock = vi.fn((column) => ({ column, value: null }));
+const isNotNullMock = vi.fn((column) => ({ column, not: null }));
 const inArrayMock = vi.fn((column, values) => ({ column, values }));
+const notInArrayMock = vi.fn((column, not) => ({ column, not }));
 const countFlashcardsByFolderForUserMock = vi.fn();
 const getFolderRecordForUserMock = vi.fn();
 const getFlashcardByIdForUserMock = vi.fn();
-const getFlashcardRecordForUserMock = vi.fn();
 const getFlashcardRecordsForUserMock = vi.fn();
 const getInitialFlashcardSchedulingStateMock = vi.fn();
 
+const writer = {
+  insert: insertMock,
+  update: updateMock,
+  delete: deleteMock,
+};
+
 vi.mock("@/db/index", () => ({
   getDb: () => ({
-    insert: insertMock,
-    update: updateMock,
-    delete: deleteMock,
+    ...writer,
+    transaction: async (run: (tx: typeof writer) => unknown) => run(writer),
   }),
 }));
 
@@ -48,12 +56,20 @@ vi.mock("drizzle-orm", () => ({
   and: andMock,
   eq: eqMock,
   inArray: inArrayMock,
+  isNotNull: isNotNullMock,
+  isNull: isNullMock,
+  notInArray: notInArrayMock,
 }));
 
 vi.mock("@/db/schema", () => ({
   flashcard: {
     id: "flashcard_id_column",
     userId: "flashcard_user_id_column",
+  },
+  flashcardSchedule: {
+    flashcardId: "schedule_flashcard_id_column",
+    part: "schedule_part_column",
+    userId: "schedule_user_id_column",
   },
 }));
 
@@ -68,7 +84,6 @@ vi.mock("@/features/flashcards/fsrs", () => ({
 vi.mock("@/features/flashcards/queries", () => ({
   countFlashcardsByFolderForUser: countFlashcardsByFolderForUserMock,
   getFlashcardByIdForUser: getFlashcardByIdForUserMock,
-  getFlashcardRecordForUser: getFlashcardRecordForUserMock,
   getFlashcardRecordsForUser: getFlashcardRecordsForUserMock,
 }));
 
@@ -102,6 +117,8 @@ describe("createFlashcardForUser", () => {
 
     const result = await createFlashcardForUser("user-1", {
       folderId: "deck-1",
+      type: "basic",
+      occlusion: null,
       front: testDocument("<p>Same Front</p>"),
       back: testDocument("<p>Back</p>"),
     });
@@ -119,6 +136,8 @@ describe("createFlashcardForUser", () => {
       {
         id: "flashcard-1",
         folderId: "deck-1",
+        type: "basic",
+        occlusion: null,
         front: testDocument("<p>Front</p>"),
         frontNormalized: "front",
         back: testDocument("<p>Back</p>"),
@@ -131,6 +150,8 @@ describe("createFlashcardForUser", () => {
 
     const result = await createFlashcardForUser("user-1", {
       folderId: "deck-1",
+      type: "basic",
+      occlusion: null,
       front: testDocument("<p>Front</p>"),
       back: testDocument("<p>Back</p>"),
     });
@@ -140,6 +161,8 @@ describe("createFlashcardForUser", () => {
       flashcard: {
         id: "flashcard-1",
         folderId: "deck-1",
+        type: "basic",
+        occlusion: null,
         front: testDocument("<p>Front</p>"),
         frontNormalized: "front",
         back: testDocument("<p>Back</p>"),
@@ -148,20 +171,13 @@ describe("createFlashcardForUser", () => {
     expect(insertValuesMock).toHaveBeenCalledWith({
       folderId: "deck-1",
       userId: "user-1",
+      type: "basic",
+      occlusion: null,
       front: testDocument("<p>Front</p>"),
       frontNormalized: "front",
       frontText: "Front",
       backText: "Back",
       back: testDocument("<p>Back</p>"),
-      state: "new",
-      dueAt: new Date("2026-03-18T10:00:00.000Z"),
-      stability: null,
-      difficulty: null,
-      intervalDays: 0,
-      learningStep: null,
-      lastReviewedAt: null,
-      reviewCount: 0,
-      lapseCount: 0,
     });
   });
 });
@@ -179,6 +195,8 @@ describe("editFlashcardForUser", () => {
     getFlashcardByIdForUserMock.mockResolvedValueOnce({
       id: "flashcard-1",
       folderId: "deck-2",
+      type: "basic",
+      occlusion: null,
       front: testDocument("<p>Original front</p>"),
       back: testDocument("<p>Original back</p>"),
     });
@@ -190,6 +208,8 @@ describe("editFlashcardForUser", () => {
       await editFlashcardForUser("user-1", {
         id: "flashcard-1",
         folderId: "deck-2",
+        type: "basic",
+        occlusion: null,
         front: testDocument("<p>Same Front</p>"),
         back: testDocument("<p>Back</p>"),
       }),
@@ -200,6 +220,8 @@ describe("editFlashcardForUser", () => {
     getFlashcardByIdForUserMock.mockResolvedValueOnce({
       id: "flashcard-1",
       folderId: "deck-1",
+      type: "basic",
+      occlusion: null,
       front: testDocument("<p>Original front</p>"),
       back: testDocument("<p>Original back</p>"),
     });
@@ -208,6 +230,8 @@ describe("editFlashcardForUser", () => {
       {
         id: "flashcard-1",
         folderId: "deck-2",
+        type: "basic",
+        occlusion: null,
         front: testDocument("<p>Updated front</p>"),
         back: testDocument("<p>Updated back</p>"),
       },
@@ -220,6 +244,8 @@ describe("editFlashcardForUser", () => {
     const result = await editFlashcardForUser("user-1", {
       id: "flashcard-1",
       folderId: "deck-2",
+      type: "basic",
+      occlusion: null,
       front: testDocument("<p>Updated front</p>"),
       back: testDocument("<p>Updated back</p>"),
     });
@@ -229,6 +255,8 @@ describe("editFlashcardForUser", () => {
       flashcard: {
         id: "flashcard-1",
         folderId: "deck-2",
+        type: "basic",
+        occlusion: null,
         front: testDocument("<p>Updated front</p>"),
         back: testDocument("<p>Updated back</p>"),
       },
@@ -236,6 +264,8 @@ describe("editFlashcardForUser", () => {
     });
     expect(updateSetMock).toHaveBeenCalledWith({
       folderId: "deck-2",
+      type: "basic",
+      occlusion: null,
       front: testDocument("<p>Updated front</p>"),
       frontNormalized: "updated front",
       frontText: "Updated front",
@@ -251,6 +281,8 @@ describe("editFlashcardForUser", () => {
     const edit = {
       id: "flashcard-1",
       folderId: "deck-2",
+      type: "basic" as const,
+      occlusion: null,
       front: testDocument("<p>Front</p>"),
       back: testDocument("<p>Back</p>"),
     };
@@ -258,8 +290,11 @@ describe("editFlashcardForUser", () => {
       getFlashcardByIdForUserMock.mockResolvedValueOnce({
         id: "flashcard-1",
         folderId: "deck-2",
+        type: "basic",
       });
-      updateReturningMock.mockResolvedValueOnce([{ id: "flashcard-1" }]);
+      updateReturningMock.mockResolvedValueOnce([
+        { id: "flashcard-1", type: "basic" },
+      ]);
       await editFlashcardForUser("user-1", { ...edit, speakFront });
     }
 
@@ -272,6 +307,35 @@ describe("editFlashcardForUser", () => {
     expect(updateSetMock).toHaveBeenLastCalledWith(
       expect.not.objectContaining({ speakFront: expect.anything() }),
     );
+  });
+
+  it("refuses to change a flashcard's type on edit", async () => {
+    getFlashcardByIdForUserMock.mockResolvedValueOnce({
+      id: "flashcard-1",
+      folderId: "deck-2",
+      type: "basic",
+      occlusion: null,
+      front: testDocument("<p>Front</p>"),
+      back: testDocument("<p>Back</p>"),
+    });
+    const { editFlashcardForUser } = await import(
+      "@/features/flashcards/mutations"
+    );
+
+    const result = await editFlashcardForUser("user-1", {
+      id: "flashcard-1",
+      folderId: "deck-2",
+      type: "cloze",
+      occlusion: null,
+      front: testDocument("<p>Front</p>"),
+      back: testDocument(""),
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      errorCode: "flashcards.invalidData",
+    });
+    expect(updateMock).not.toHaveBeenCalled();
   });
 });
 

@@ -24,6 +24,8 @@ export type FlashcardDraftChange =
 export interface ActiveFlashcardEditor {
   sessionId: string;
   snapshot: () => NativeFlashcardDraft;
+  /** The highest question number the card ever had; new blanks come after it. */
+  lastPart: () => number;
   apply: (change: FlashcardDraftChange) => void;
   /** The listed folder matching a path, ignoring case, as it is spelled. */
   findFolderPath: (path: string) => string | undefined;

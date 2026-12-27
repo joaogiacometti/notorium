@@ -14,11 +14,10 @@ import { getActiveShortcutCategories } from "@/lib/shortcuts/active-categories";
 import { resolvePlatformShortcutKeys } from "@/lib/shortcuts/format";
 import {
   getShortcutsByCategory,
-  type Shortcut,
-  ShortcutCategory,
   type ShortcutCategorySection,
   shortcutCategorySections,
 } from "@/lib/shortcuts/registry";
+import { type Shortcut, ShortcutCategory } from "@/lib/shortcuts/shortcut";
 import { useIsMac } from "@/lib/shortcuts/use-is-mac";
 import { cn } from "@/lib/utils";
 

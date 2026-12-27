@@ -3,20 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { UploadSimpleIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  type ChangeEvent,
-  type DragEvent,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { DocumentIcon } from "@/components/documents/document-kind-icons";
-import {
-  getDroppedFiles,
-  hasDraggedFiles,
-} from "@/components/files/file-drag-events";
+import { FileDropButton } from "@/components/files/file-drop-button";
 import { FolderSelect } from "@/components/shared/folder-select";
 import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
 import { useCreateInlineFolderPicker } from "@/components/shared/use-create-inline-folder-picker";
@@ -50,7 +41,6 @@ import { uploadFileDocument } from "@/lib/attachments/upload-file-document";
 import { invalidateDocumentViews } from "@/lib/client-cache/invalidation";
 import { LIMITS } from "@/lib/config/limits";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
-import { cn } from "@/lib/utils";
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) {
@@ -269,39 +259,12 @@ function FileDropZone({
   onSelectFile,
 }: Readonly<FileDropZoneProps>) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [isDragActive, setIsDragActive] = useState(false);
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     onSelectFile(event.target.files?.[0] ?? null);
   }
 
-  function handleDragOver(event: DragEvent<HTMLButtonElement>) {
-    if (disabled || !hasDraggedFiles(event.dataTransfer)) {
-      return;
-    }
-    event.preventDefault();
-    if (event.dataTransfer) {
-      event.dataTransfer.dropEffect = "copy";
-    }
-    setIsDragActive(true);
-  }
-
-  function handleDragLeave(event: DragEvent<HTMLButtonElement>) {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-      setIsDragActive(false);
-    }
-  }
-
-  function handleDrop(event: DragEvent<HTMLButtonElement>) {
-    event.preventDefault();
-    setIsDragActive(false);
-    if (disabled) {
-      return;
-    }
-    const dropped = getDroppedFiles(event.dataTransfer)[0] ?? null;
-    if (!dropped) {
-      return;
-    }
+  function handleDrop(dropped: File) {
     // Clear the native input so re-picking a previously browsed file fires `change`.
     if (inputRef.current) {
       inputRef.current.value = "";
@@ -322,54 +285,46 @@ function FileDropZone({
         onChange={handleChange}
         className="sr-only"
       />
-      <button
-        type="button"
+      <FileDropButton
         disabled={disabled}
+        invalid={invalid}
         aria-invalid={invalid}
         aria-describedby={describedById}
         onClick={() => inputRef.current?.click()}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        className={cn(
-          "flex w-full flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed px-4 py-5 text-center text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-          isDragActive
-            ? "border-primary bg-primary/10"
-            : invalid
-              ? "border-destructive bg-destructive/5"
-              : "border-muted-foreground/70 bg-muted/20 hover:border-primary hover:bg-muted/50",
-        )}
+        onDropFile={handleDrop}
       >
-        {isDragActive ? (
-          <>
-            <UploadSimpleIcon className="size-4.5 text-primary" aria-hidden />
-            <span className="font-medium">Drop file to select</span>
-          </>
-        ) : file ? (
-          <>
-            <DocumentIcon
-              document={{ kind: "file", type: detectFileFormat(file)?.type }}
-              className="size-4.5 text-muted-foreground"
-            />
-            <span className="max-w-full truncate font-medium text-foreground">
-              {file.name}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {formatFileSize(file.size)} · Click or drop to replace
-            </span>
-          </>
-        ) : (
-          <>
-            <UploadSimpleIcon
-              className="size-4.5 text-muted-foreground"
-              aria-hidden
-            />
-            <span className="font-medium text-foreground">
-              Drop a PDF or EPUB here, or browse
-            </span>
-          </>
-        )}
-      </button>
+        {(isDragActive) =>
+          isDragActive ? (
+            <>
+              <UploadSimpleIcon className="size-4.5 text-primary" aria-hidden />
+              <span className="font-medium">Drop file to select</span>
+            </>
+          ) : file ? (
+            <>
+              <DocumentIcon
+                document={{ kind: "file", type: detectFileFormat(file)?.type }}
+                className="size-4.5 text-muted-foreground"
+              />
+              <span className="max-w-full truncate font-medium text-foreground">
+                {file.name}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {formatFileSize(file.size)} · Click or drop to replace
+              </span>
+            </>
+          ) : (
+            <>
+              <UploadSimpleIcon
+                className="size-4.5 text-muted-foreground"
+                aria-hidden
+              />
+              <span className="font-medium text-foreground">
+                Drop a PDF or EPUB here, or browse
+              </span>
+            </>
+          )
+        }
+      </FileDropButton>
     </>
   );
 }

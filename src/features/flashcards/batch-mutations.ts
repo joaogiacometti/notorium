@@ -8,7 +8,7 @@ import {
   writeFailureResult,
   writeFlashcardIntoFolder,
 } from "@/features/flashcards/folder-target";
-import { newFlashcardColumns } from "@/features/flashcards/mutations";
+import { insertFlashcard } from "@/features/flashcards/mutations";
 import type {
   CreateFlashcardsResult,
   FlashcardBatchFailure,
@@ -145,30 +145,18 @@ export async function insertFlashcards(
         : JSON.stringify([planned.parentFolderId, planned.missingSegments]);
     const folderId = pathKey ? createdPaths.get(pathKey) : undefined;
     const target = folderId ? { folderId } : planned;
-    const result = await tx
-      .transaction(async (step) =>
-        written(
-          await writeFlashcardIntoFolder(
-            step,
-            userId,
-            target,
-            async (writer, folderId) => {
-              const [inserted] = await writer
-                .insert(flashcard)
-                .values(newFlashcardColumns(userId, folderId, card))
-                .returning();
-              return inserted;
-            },
-          ),
-        ),
-      )
-      .catch(writeFailureResult);
+    const result = await writeFlashcardIntoFolder(
+      tx,
+      userId,
+      target,
+      (writer, folderId) => insertFlashcard(writer, userId, folderId, card),
+    );
     if ("errorCode" in result) {
       failedDrafts.push({ index, error: result });
       continue;
     }
-    created.push(result);
-    if (pathKey) createdPaths.set(pathKey, result.folderId);
+    created.push(result.value);
+    if (pathKey) createdPaths.set(pathKey, result.value.folderId);
   }
   const [firstFailure] = failedDrafts;
   if (firstFailure) {

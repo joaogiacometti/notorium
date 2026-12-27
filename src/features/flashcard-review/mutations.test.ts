@@ -52,25 +52,17 @@ vi.mock("drizzle-orm", () => ({
 }));
 
 vi.mock("@/db/schema", () => ({
-  flashcard: {
-    id: "flashcard_id_column",
-    userId: "flashcard_user_id_column",
-    front: "flashcard_front_column",
-    back: "flashcard_back_column",
-    folderId: "flashcard_folder_id_column",
-    state: "flashcard_state_column",
-    dueAt: "flashcard_due_at_column",
-    stability: "flashcard_stability_column",
-    difficulty: "flashcard_difficulty_column",
-    intervalDays: "flashcard_interval_days_column",
-    learningStep: "flashcard_learning_step_column",
-    lastReviewedAt: "flashcard_last_reviewed_at_column",
-    reviewCount: "flashcard_review_count_column",
-    lapseCount: "flashcard_lapse_count_column",
+  flashcardSchedule: {
+    flashcardId: "schedule_flashcard_id_column",
+    part: "schedule_part_column",
+    userId: "schedule_user_id_column",
+    lastReviewedAt: "schedule_last_reviewed_at_column",
+    reviewCount: "schedule_review_count_column",
   },
   flashcardReviewLog: {
     id: "flashcard_review_log_id_column",
     flashcardId: "flashcard_review_log_flashcard_id_column",
+    part: "flashcard_review_log_part_column",
     userId: "flashcard_review_log_user_id_column",
     clientReviewId: "flashcard_review_log_client_review_id_column",
     reviewedAt: "flashcard_review_log_reviewed_at_column",
@@ -83,6 +75,8 @@ vi.mock("@/db/schema", () => ({
 
 vi.mock("@/features/flashcard-review/queries", () => ({
   getReviewableFlashcardForUser: getReviewableFlashcardForUserMock,
+  ownSchedule: vi.fn(),
+  schedulingColumns: {},
 }));
 
 vi.mock("@/features/flashcards/fsrs", () => ({
@@ -108,6 +102,7 @@ describe("reviewFlashcardForUser", () => {
     limitMock.mockResolvedValueOnce([{ id: "review-log-1" }]);
     getReviewableFlashcardForUserMock.mockResolvedValueOnce({
       id: "flashcard-1",
+      part: 1,
       state: "review",
       dueAt: new Date(Date.now() - 60_000),
     });
@@ -117,6 +112,7 @@ describe("reviewFlashcardForUser", () => {
     );
     const result = await reviewFlashcardForUser("user-1", {
       id: "flashcard-1",
+      part: 1,
       grade: "good",
       clientReviewId: "11111111-1111-4111-8111-111111111111",
     });
@@ -133,6 +129,7 @@ describe("reviewFlashcardForUser", () => {
   it("rejects reviews for archived cards still shown in an open session", async () => {
     getReviewableFlashcardForUserMock.mockResolvedValueOnce({
       id: "flashcard-1",
+      part: 1,
       state: "review",
       dueAt: new Date(Date.now() - 60_000),
       archivedAt: new Date(),
@@ -143,6 +140,7 @@ describe("reviewFlashcardForUser", () => {
     );
     const result = await reviewFlashcardForUser("user-1", {
       id: "flashcard-1",
+      part: 1,
       grade: "good",
     });
 
@@ -158,6 +156,7 @@ describe("reviewFlashcardForUser", () => {
   it("rejects reviews for cards that are not due yet", async () => {
     getReviewableFlashcardForUserMock.mockResolvedValueOnce({
       id: "flashcard-1",
+      part: 1,
       dueAt: new Date(Date.now() + 60_000),
     });
 
@@ -167,6 +166,7 @@ describe("reviewFlashcardForUser", () => {
 
     const result = await reviewFlashcardForUser("user-1", {
       id: "flashcard-1",
+      part: 1,
       grade: "good",
     });
 
@@ -178,13 +178,14 @@ describe("reviewFlashcardForUser", () => {
     expect(transactionMock).not.toHaveBeenCalled();
   });
 
-  it("persists the updated flashcard state and review log together", async () => {
+  it("persists the updated schedule and review log together", async () => {
     const now = new Date("2026-03-13T12:00:00.000Z");
     vi.useFakeTimers();
     vi.setSystemTime(now);
 
     getReviewableFlashcardForUserMock.mockResolvedValueOnce({
       id: "flashcard-1",
+      part: 1,
       folderId: "folder-1",
       front: "<p>Front</p>",
       back: "<p>Back</p>",
@@ -244,13 +245,13 @@ describe("reviewFlashcardForUser", () => {
 
     const result = await reviewFlashcardForUser("user-1", {
       id: "flashcard-1",
+      part: 1,
       grade: "good",
     });
 
     expect(result).toEqual({
       success: true,
-      flashcard: expect.objectContaining({
-        id: "flashcard-1",
+      scheduling: expect.objectContaining({
         reviewCount: 11,
         intervalDays: 7,
       }),
@@ -266,6 +267,7 @@ describe("reviewFlashcardForUser", () => {
     expect(insertValuesMock).toHaveBeenCalledWith(
       expect.objectContaining({
         flashcardId: "flashcard-1",
+        part: 1,
         userId: "user-1",
         rating: "good",
         reviewedAt: now,
@@ -280,6 +282,7 @@ describe("reviewFlashcardForUser", () => {
   it("returns unavailable when the transaction fails", async () => {
     getReviewableFlashcardForUserMock.mockResolvedValueOnce({
       id: "flashcard-1",
+      part: 1,
       folderId: "folder-1",
       state: "new",
       dueAt: new Date("2026-03-13T11:00:00.000Z"),
@@ -311,6 +314,7 @@ describe("reviewFlashcardForUser", () => {
 
     const result = await reviewFlashcardForUser("user-1", {
       id: "flashcard-1",
+      part: 1,
       grade: "again",
     });
 
@@ -328,6 +332,7 @@ describe("reviewFlashcardForUser", () => {
     vi.setSystemTime(now);
     getReviewableFlashcardForUserMock.mockResolvedValueOnce({
       id: "flashcard-1",
+      part: 1,
       folderId: "folder-1",
       folderName: "Biology",
       state: "learning",
@@ -352,6 +357,7 @@ describe("reviewFlashcardForUser", () => {
     );
     const result = await reviewFlashcardForUser("user-1", {
       id: "flashcard-1",
+      part: 1,
       grade: "good",
     });
 
@@ -380,6 +386,7 @@ describe("reviewFlashcardForUser", () => {
     vi.setSystemTime(now);
     getReviewableFlashcardForUserMock.mockResolvedValueOnce({
       id: "flashcard-1",
+      part: 1,
       folderId: "folder-1",
       state: "new",
       dueAt: new Date("2026-03-13T11:00:00.000Z"),
@@ -401,6 +408,7 @@ describe("reviewFlashcardForUser", () => {
     );
     const result = await reviewFlashcardForUser("user-1", {
       id: "flashcard-1",
+      part: 1,
       grade: "good",
     });
 
@@ -459,6 +467,7 @@ describe("reviewFlashcardForUser", () => {
     );
     const result = await undoFlashcardReviewForUser("user-1", {
       id: "flashcard-1",
+      part: 1,
       clientReviewId: "client-review-1",
     });
 
@@ -506,6 +515,7 @@ describe("reviewFlashcardForUser", () => {
     );
     const result = await undoFlashcardReviewForUser("user-1", {
       id: "flashcard-1",
+      part: 1,
       clientReviewId: "client-review-1",
     });
 

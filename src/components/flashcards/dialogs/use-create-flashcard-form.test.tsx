@@ -8,6 +8,8 @@ describe("getCreateFlashcardFormValues", () => {
   it("starts new cards empty, not read aloud, in the chosen folder", () => {
     expect(getCreateFlashcardFormValues("folder-1")).toEqual({
       folderId: "folder-1",
+      type: "basic",
+      occlusion: null,
       front: testDocument(""),
       back: testDocument(""),
       speakFront: false,
@@ -22,6 +24,8 @@ describe("getCreateFlashcardFormValues", () => {
 
     expect(getCreateFlashcardFormValues("folder-1", draft)).toEqual({
       folderId: "folder-1",
+      type: "basic",
+      occlusion: null,
       ...draft,
       speakFront: false,
     });

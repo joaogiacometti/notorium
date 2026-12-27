@@ -13,7 +13,8 @@ import { documentFromMarkdown } from "@/lib/editor/document-markdown";
 export type EditGuard<Input> = (input: Input) => string[];
 
 // Matches both flashcard ({{IMAGE_0}}) and note ({{NOTE_IMAGE_b1_0}}) placeholders.
-const IMAGE_PLACEHOLDER_PATTERN = /\{\{[A-Z_]+\w*\}\}/g;
+// Any other braces are a cloze card's blanks, such as {{DNA}}.
+const IMAGE_PLACEHOLDER_PATTERN = /\{\{(?:NOTE_)?IMAGE_\w*\}\}/g;
 
 interface DraftIdentity {
   sessionId: string;

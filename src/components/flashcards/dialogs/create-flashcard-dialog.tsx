@@ -1,5 +1,6 @@
 "use client";
 
+import { useWatch } from "react-hook-form";
 import {
   CreateFlashcardForm,
   type SubmitLabels,
@@ -58,11 +59,14 @@ export function CreateFlashcardDialog({
       save,
     });
 
+  const hasPicture =
+    useWatch({ control: form.control, name: "occlusion" }) !== null;
+
   return (
     <>
       <Dialog open={open} onOpenChange={dialog.handleOpenChange}>
         {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
-        <FlashcardEditorDialogContent title={title}>
+        <FlashcardEditorDialogContent title={title} wide={hasPicture}>
           <CreateFlashcardForm
             open={open}
             form={form}
@@ -79,6 +83,7 @@ export function CreateFlashcardDialog({
             }
             submitLabels={submitLabels}
             replaces={replaces}
+            onTypeChange={draft ? undefined : dialog.handleTypeChange}
             keepOptions={
               draft
                 ? undefined
@@ -95,7 +100,7 @@ export function CreateFlashcardDialog({
       </Dialog>
       <UnsavedChangesDialog
         open={dialog.discardDialogOpen}
-        onOpenChange={dialog.setDiscardDialogOpen}
+        onOpenChange={dialog.handleKeepEditing}
         onDiscard={dialog.handleDiscardChanges}
       />
     </>

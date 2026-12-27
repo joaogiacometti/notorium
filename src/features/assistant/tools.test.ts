@@ -41,7 +41,13 @@ describe("assistant tool availability", () => {
       name: "flashcard",
       editor: "proposeFlashcardEdits",
       context: {
-        draft: { sessionId: "card", revision: 0, front: "", back: "" },
+        draft: {
+          sessionId: "card",
+          revision: 0,
+          type: "basic",
+          front: "",
+          back: "",
+        },
       },
     },
     {
@@ -76,7 +82,7 @@ describe("assistant tool availability", () => {
         { toolCallId: "g", messages: [], context: {} },
       );
     const cards = {
-      cards: [{ front: "What does ATP store?", back: "Energy" }],
+      cards: [{ type: "basic", front: "What does ATP store?", back: "Energy" }],
       folder: "Biology",
     };
     await load(["teaching"]);
@@ -90,7 +96,7 @@ describe("assistant tool availability", () => {
   });
   it("rejects card proposals until the flashcards guide is loaded", () => {
     const cards = {
-      cards: [{ front: "What does ATP store?", back: "Energy" }],
+      cards: [{ type: "basic", front: "What does ATP store?", back: "Energy" }],
       folder: "Biology",
     };
     const without = buildAssistantTools(new EmptyToolReads());
@@ -163,6 +169,7 @@ describe("assistant tool availability", () => {
       draft: {
         sessionId: "card",
         revision: 0,
+        type: "basic",
         front: "Name the OOP principles",
         back: "",
         folderPath: "CS",
@@ -187,7 +194,13 @@ describe("assistant tool availability", () => {
     }).proposeFlashcards.inputSchema as z.ZodType;
     const propose = (folder: string) => ({
       folder,
-      cards: [{ front: "What does ATP store?", back: "Chemical energy" }],
+      cards: [
+        {
+          type: "basic",
+          front: "What does ATP store?",
+          back: "Chemical energy",
+        },
+      ],
     });
     expect(schema.safeParse(propose("Biology::Cells")).success).toBe(true);
     expect(schema.safeParse(propose("Biology:: ::Cells")).success).toBe(false);
@@ -195,9 +208,53 @@ describe("assistant tool availability", () => {
     expect(
       schema.safeParse({
         ...propose("Biology"),
-        cards: [{ front: " ", back: "x" }],
+        cards: [{ type: "basic", front: " ", back: "x" }],
       }).success,
     ).toBe(false);
+  });
+  it.each([
+    "Water boils at {{100 °C}} at sea level.",
+    "The circumference of a circle is {{$2\\pi r$}}.",
+    "The circumference of a circle is $C = {{2\\pi r}}$.",
+    "{{c1::Oslo}} is the capital of {{c2::Norway}}.",
+    "A template prints a {{variable}} with `{{ name }}`.",
+  ])("accepts a cloze card: %s", (front) => {
+    const schema = buildAssistantTools(new EmptyToolReads(), {
+      messages: FLASHCARDS_GUIDE,
+    }).proposeFlashcards.inputSchema as z.ZodType;
+    const result = schema.safeParse({
+      folder: "Geometry",
+      cards: [{ type: "cloze", front }],
+    });
+    expect(result.error?.issues).toBeUndefined();
+  });
+  it.each([
+    ["has no blank", { type: "cloze", front: "Water boils at ____." }],
+    [
+      "hides an argument of a LaTeX command",
+      { type: "cloze", front: "A radius: $r = \\frac{{{c1::d}}}{2}$" },
+    ],
+    [
+      "has a good blank and one that hides an argument",
+      { type: "cloze", front: "A {{radius}}: $r = \\frac{{{c2::d}}}{2}$" },
+    ],
+    [
+      "has its braces around a block equation",
+      { type: "cloze", front: "A {{circle}} has $C =$ {{$$2\\pi r$$}}" },
+    ],
+    ["asks everything it says", { type: "cloze", front: "{{100 °C}}" }],
+    [
+      "has a back",
+      { type: "cloze", front: "Water boils at {{100 °C}}.", back: "100 °C" },
+    ],
+    ["has no answer", { type: "basic", front: "What boils at 100 °C?" }],
+  ])("sends back a proposed card that %s", (_name, card) => {
+    const schema = buildAssistantTools(new EmptyToolReads(), {
+      messages: FLASHCARDS_GUIDE,
+    }).proposeFlashcards.inputSchema as z.ZodType;
+    const result = schema.safeParse({ folder: "Physics", cards: [card] });
+    expect(result.error?.issues).toHaveLength(1);
+    expect(result.error?.issues[0]?.message).toMatch(/^Card 1 .+; expected /);
   });
   it.each([
     [
@@ -221,8 +278,12 @@ describe("assistant tool availability", () => {
     const result = schema.safeParse({
       folder: "Biology",
       cards: [
-        { front: "What does ATP store?", back: "Chemical energy" },
-        { front, back: "Oxygen and glucose" },
+        {
+          type: "basic",
+          front: "What does ATP store?",
+          back: "Chemical energy",
+        },
+        { type: "basic", front, back: "Oxygen and glucose" },
       ],
     });
     expect(result.error?.issues[0]?.message).toMatch(/^Card 2 /);
@@ -237,7 +298,7 @@ describe("assistant tool availability", () => {
     expect(
       schema.safeParse({
         folder: "Biology",
-        cards: [{ front, back: "Answer" }],
+        cards: [{ type: "basic", front, back: "Answer" }],
       }).success,
     ).toBe(true);
   });
@@ -247,6 +308,7 @@ describe("assistant tool availability", () => {
       draft: {
         sessionId: "card",
         revision: 0,
+        type: "basic",
         front: "placeholder",
         back: "Oxygen",
       },
@@ -255,8 +317,12 @@ describe("assistant tool availability", () => {
     const propose = (front: string) => ({
       folder: "ML",
       cards: [
-        { front: "What does a linear SVM maximize?", back: "The margin" },
-        { front, back: "Oxygen" },
+        {
+          type: "basic",
+          front: "What does a linear SVM maximize?",
+          back: "The margin",
+        },
+        { type: "basic", front, back: "Oxygen" },
       ],
     });
     expect(
@@ -270,14 +336,24 @@ describe("assistant tool availability", () => {
   it("accepts any new card while the open card is still empty", () => {
     const tools = buildAssistantTools(new EmptyToolReads(), {
       messages: FLASHCARDS_GUIDE,
-      draft: { sessionId: "card", revision: 0, front: "", back: "" },
+      draft: {
+        sessionId: "card",
+        revision: 0,
+        type: "basic",
+        front: "",
+        back: "",
+      },
     });
     const schema = tools.proposeFlashcards.inputSchema as z.ZodType;
     expect(
       schema.safeParse({
         folder: "ML",
         cards: [
-          { front: "What does a linear SVM maximize?", back: "The margin" },
+          {
+            type: "basic",
+            front: "What does a linear SVM maximize?",
+            back: "The margin",
+          },
         ],
       }).success,
     ).toBe(true);
@@ -294,7 +370,7 @@ describe("assistant tool availability", () => {
     const schema = tools.proposeFlashcards.inputSchema as z.ZodType;
     const propose = (front: string) => ({
       folder: "Biology",
-      cards: [{ front, back: "Answer" }],
+      cards: [{ type: "basic", front, back: "Answer" }],
     });
     expect(
       schema.safeParse(propose("What is the function of the mitochondria?"))

@@ -13,6 +13,13 @@ export const userAccessStatusEnum = pgEnum("user_access_status", [
   "blocked",
 ]);
 
+/** What a flashcard asks: its front, its cloze blanks, or hidden image areas. */
+export const flashcardTypeEnum = pgEnum("flashcard_type", [
+  "basic",
+  "cloze",
+  "image_occlusion",
+]);
+
 export const flashcardStateEnum = pgEnum("flashcard_state", [
   "new",
   "learning",

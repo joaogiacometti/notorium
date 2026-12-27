@@ -45,6 +45,7 @@ function makePageCard(
   return {
     id,
     folderId: "folder-1",
+    type: "basic",
     updatedAt: timestamp,
     studyLaterAt: studyLater ? timestamp : null,
     archivedAt: archived ? timestamp : null,

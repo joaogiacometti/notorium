@@ -17,18 +17,25 @@ import {
   applyReviewedFlashcardToState,
   gradeFlashcardLocally,
   mergeFlashcardReviewStates,
+  type ReviewCardRef,
   removeFlashcardsFromReviewState,
-  replaceFlashcardInReviewState,
+  rescheduleInReviewState,
   restoreFlashcardToFront,
+  reviewCardKey,
   shouldRefillFlashcardReviewState,
   undoGradeLocally,
+  updateFlashcardInReviewState,
 } from "@/features/flashcard-review/state";
 import type {
   FlashcardReviewEntity,
   FlashcardReviewState,
   ReviewFlashcardResult,
 } from "@/features/flashcard-review/types";
-import type { ReviewGrade } from "@/features/flashcards/fsrs";
+import {
+  getInitialFlashcardSchedulingState,
+  type ReviewGrade,
+} from "@/features/flashcards/fsrs";
+import type { FlashcardEntity } from "@/features/flashcards/types";
 import { resolveActionErrorMessage } from "@/lib/server/server-action-errors";
 
 // Grades the server will keep refusing: the card is gone, archived, or was
@@ -86,7 +93,7 @@ export function useFlashcardReviewController({
     runWrite: unsavedWrites.run,
     onUndo: ({ review, card }) => {
       // The undone grade's own save must no longer touch the card.
-      latestReviewIdByCardRef.current.delete(card.id);
+      latestReviewIdByCardRef.current.delete(reviewCardKey(card));
       sessionReviews.remove(review.id);
       setLastRating(null);
       commitReviewState(undoGradeLocally(reviewStateRef.current, card));
@@ -94,7 +101,7 @@ export function useFlashcardReviewController({
     },
     onUndoFailed: ({ review, card }) => {
       sessionReviews.add(review);
-      void reloadWithoutCard(card.id);
+      void reloadWithoutCard(card);
     },
   });
 
@@ -123,12 +130,12 @@ export function useFlashcardReviewController({
   }
 
   function commitReturnedReviewState(nextState: FlashcardReviewState) {
-    const currentCardId = reviewStateRef.current.cards[0]?.id;
-    const nextCardId = nextState.cards[0]?.id;
+    const [shown] = reviewStateRef.current.cards;
+    const [next] = nextState.cards;
 
     commitReviewState(nextState);
 
-    if (currentCardId !== nextCardId) {
+    if (shown?.id !== next?.id || shown?.part !== next?.part) {
       resetCardViewState();
     }
   }
@@ -168,60 +175,54 @@ export function useFlashcardReviewController({
     }
   }
 
-  async function handleFlashcardUpdated(
-    updatedFlashcard: FlashcardReviewState["cards"][number],
-  ) {
+  async function handleFlashcardUpdated(updatedFlashcard: FlashcardEntity) {
     if (folderId && updatedFlashcard.folderId !== folderId) {
       // The card moved out of this session's scope.
       reviewUndo.forget(updatedFlashcard.id);
-      await reloadWithoutCard(updatedFlashcard.id);
+      await reloadWithoutCard({ id: updatedFlashcard.id });
       return;
     }
 
-    replaceCard(updatedFlashcard);
-  }
-
-  function replaceCard(updatedFlashcard: FlashcardReviewEntity) {
-    const previous = reviewStateRef.current.cards.find(
-      (card) => card.id === updatedFlashcard.id,
-    );
-    // A card moved within scope drops its stale path; the label then comes
-    // from the session's folder list.
-    const moved = previous && previous.folderId !== updatedFlashcard.folderId;
+    reviewUndo.applyEdit(updatedFlashcard);
     commitReviewState(
-      replaceFlashcardInReviewState(
-        reviewStateRef.current,
-        moved
-          ? { ...updatedFlashcard, folderPath: undefined }
-          : updatedFlashcard,
-      ),
+      updateFlashcardInReviewState(reviewStateRef.current, updatedFlashcard),
     );
     resetCardViewState();
+    // A blank or hidden area added in the edit is due now, and only the server
+    // knows which of a card's questions comes up today.
+    if (updatedFlashcard.type !== "basic") void refillReviewState();
   }
 
   async function handleFlashcardDeleted(deletedId: string) {
     reviewUndo.forget(deletedId);
-    await reloadWithoutCard(deletedId);
+    await reloadWithoutCard({ id: deletedId });
   }
 
   // The server's queue replaces the local one; if it cannot be read, the card
   // that no longer belongs is dropped locally.
-  async function reloadWithoutCard(cardId: string) {
+  async function reloadWithoutCard(card: ReviewCardRef) {
     try {
       const nextState = await unsavedWrites.fetchReviewState();
       commitReviewState(nextState);
     } catch {
       commitReviewState(
-        removeFlashcardsFromReviewState(reviewStateRef.current, [cardId]),
+        removeFlashcardsFromReviewState(reviewStateRef.current, [card]),
       );
       toast.error("Review counts could not be refreshed.");
     }
     resetCardViewState();
   }
 
-  function handleFlashcardReset(updatedFlashcard: FlashcardReviewEntity) {
-    reviewUndo.forget(updatedFlashcard.id);
-    replaceCard(updatedFlashcard);
+  function handleFlashcardReset(flashcardId: string) {
+    reviewUndo.forget(flashcardId);
+    commitReviewState(
+      rescheduleInReviewState(
+        reviewStateRef.current,
+        { id: flashcardId },
+        getInitialFlashcardSchedulingState(),
+      ),
+    );
+    resetCardViewState();
   }
 
   function handleToggleStudyLater() {
@@ -252,7 +253,6 @@ export function useFlashcardReviewController({
     const reviewedAt = new Date();
     const nextState = applyReviewedFlashcardToState(
       reviewStateRef.current,
-      currentCard.id,
       gradeFlashcardLocally(
         currentCard,
         grade,
@@ -271,12 +271,14 @@ export function useFlashcardReviewController({
 
   function saveGrade(gradedCard: FlashcardReviewEntity, grade: ReviewGrade) {
     const clientReviewId = crypto.randomUUID();
+    const cardKey = reviewCardKey(gradedCard);
+    const { id, part } = gradedCard;
     setLastRating({ id: clientReviewId, grade });
-    latestReviewIdByCardRef.current.set(gradedCard.id, clientReviewId);
+    latestReviewIdByCardRef.current.set(cardKey, clientReviewId);
     // Counted at once, so the session summary never waits on the save.
     const review: SessionReview = {
       id: clientReviewId,
-      cardId: gradedCard.id,
+      cardKey,
       grade,
       relearning: gradedCard.state === "relearning",
     };
@@ -284,9 +286,10 @@ export function useFlashcardReviewController({
 
     // Server Actions run one at a time per client, so background saves still
     // reach the server in grading order.
-    const saved = unsavedWrites.run(gradedCard.id, async () => {
+    const saved = unsavedWrites.run({ id, part }, async () => {
       const result = await reviewFlashcard({
-        id: gradedCard.id,
+        id,
+        part,
         grade,
         clientReviewId,
       }).catch(() => null);
@@ -309,7 +312,10 @@ export function useFlashcardReviewController({
   ) {
     if (!result?.success) sessionReviews.remove(clientReviewId);
     // A later grade of the same card supersedes this one's outcome.
-    if (latestReviewIdByCardRef.current.get(gradedCard.id) !== clientReviewId) {
+    if (
+      latestReviewIdByCardRef.current.get(reviewCardKey(gradedCard)) !==
+      clientReviewId
+    ) {
       return;
     }
 
@@ -324,7 +330,7 @@ export function useFlashcardReviewController({
       commitReturnedReviewState(
         refused
           ? removeFlashcardsFromReviewState(reviewStateRef.current, [
-              gradedCard.id,
+              gradedCard,
             ])
           : restoreFlashcardToFront(reviewStateRef.current, gradedCard),
       );
@@ -333,11 +339,11 @@ export function useFlashcardReviewController({
     }
 
     commitReviewState(
-      replaceFlashcardInReviewState(reviewStateRef.current, {
-        ...result.flashcard,
-        folderName: gradedCard.folderName,
-        folderPath: gradedCard.folderPath,
-      }),
+      rescheduleInReviewState(
+        reviewStateRef.current,
+        gradedCard,
+        result.scheduling,
+      ),
     );
   }
 

@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mergeFlashcardsSchema } from "@/features/flashcard-triage/validation";
 import type { CreateFlashcardForm } from "@/features/flashcards/validation";
+import { clozeDocument } from "@/test/cloze";
+import { testDocument } from "@/test/document";
 import {
   FakeFlashcardTable,
   storedCard as stored,
@@ -8,8 +11,18 @@ import {
 const table = new FakeFlashcardTable();
 
 vi.mock("@/db/index", () => ({ getDb: () => table }));
-vi.mock("@/db/schema", () => ({
-  flashcard: new Proxy({}, { get: (_target, key) => String(key) }),
+vi.mock("@/db/schema", () => {
+  const columns = new Proxy({}, { get: (_target, key) => String(key) });
+  return { flashcard: columns, flashcardSchedule: columns };
+});
+vi.mock("@/features/flashcard-review/due-filter", () => ({
+  scheduledFlashcard: () => ({}),
+}));
+vi.mock("@/features/flashcard-review/queries", () => ({
+  schedulingColumns: {},
+}));
+vi.mock("@/features/flashcard-triage/queries", () => ({
+  triageableFilter: () => ({ active: true }),
 }));
 vi.mock("@/features/flashcards/active-filter", () => ({
   activeFlashcardFilter: () => ({ active: true }),
@@ -27,14 +40,10 @@ vi.mock(
   "@/features/folders/queries",
   async () => (await import("@/test/fake-flashcard-table")).fakeFolderQueries,
 );
-vi.mock("@/features/flashcards/mutations", () => ({
-  flashcardContentColumns: (card: { front: string }) => ({ front: card.front }),
-  newFlashcardColumns: (
-    _userId: string,
-    folderId: string,
-    card: { front: string },
-  ) => ({ folderId, front: card.front, stability: null, reviewCount: 0 }),
-}));
+vi.mock(
+  "@/features/flashcards/mutations",
+  async () => (await import("@/test/fake-flashcard-table")).fakeFlashcardWrites,
+);
 vi.mock(
   "drizzle-orm",
   async () => (await import("@/test/fake-flashcard-table")).fakeDrizzle,
@@ -128,6 +137,22 @@ describe("mergeFlashcardsForUser", () => {
 
     expect(result).toMatchObject({ errorCode: "flashcards.duplicateFront" });
     expect(table.cards.map((c) => c.id)).toEqual(["clear", "dup", "other"]);
+  });
+
+  it("rejects non-basic cards in mergeFlashcardsSchema", () => {
+    const parsed = mergeFlashcardsSchema.safeParse({
+      keepId: "clear",
+      duplicateIds: ["dup"],
+      card: {
+        folderId: "folder-1",
+        type: "cloze",
+        front: clozeDocument("The capital of France is {{Paris}}."),
+        back: testDocument(""),
+        occlusion: null,
+      },
+    });
+
+    expect(parsed.success).toBe(false);
   });
 });
 

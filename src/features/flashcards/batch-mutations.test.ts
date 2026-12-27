@@ -26,13 +26,10 @@ vi.mock(
   "@/features/flashcards/folder-target",
   async () => (await import("@/test/fake-flashcard-table")).fakeFolderTarget,
 );
-vi.mock("@/features/flashcards/mutations", () => ({
-  newFlashcardColumns: (
-    _userId: string,
-    folderId: string,
-    card: { front: string },
-  ) => ({ folderId, front: card.front, stability: null, reviewCount: 0 }),
-}));
+vi.mock(
+  "@/features/flashcards/mutations",
+  async () => (await import("@/test/fake-flashcard-table")).fakeFlashcardWrites,
+);
 vi.mock(
   "drizzle-orm",
   async () => (await import("@/test/fake-flashcard-table")).fakeDrizzle,

@@ -7,17 +7,21 @@ import {
   formatFlashcardsAsMarkdown,
   NoFlashcardsToCopyError,
 } from "@/lib/clipboard/flashcard-content";
+import { clozeDocument } from "@/test/cloze";
 import { FakeClipboard } from "@/test/fake-clipboard";
+import { testArea, testOcclusion } from "@/test/occlusion";
 
 const atpCard = {
   front: testDocument("<p>What does <strong>ATP</strong> store?</p>"),
   back: testDocument("<ul><li><p>Chemical energy</p></li></ul>"),
+  occlusion: null,
   folderPath: "Biology::Cells",
 };
 
 const dnaCard = {
   front: testDocument("<p>What is DNA?</p>"),
   back: testDocument("<p>Genetic material</p>"),
+  occlusion: null,
   folderPath: "Biology::Genetics",
 };
 
@@ -54,6 +58,31 @@ describe("formatFlashcardsAsMarkdown", () => {
         "Genetic material",
       ].join("\n\n"),
     );
+  });
+
+  it("writes blanks in Anki's syntax and names a picture, without a back", () => {
+    const empty = testDocument("");
+    const folderPath = "Biology";
+    expect(
+      formatFlashcardsAsMarkdown([
+        {
+          front: clozeDocument("ATP stores {{c1::energy::noun}}"),
+          back: empty,
+          occlusion: null,
+          folderPath,
+        },
+      ]),
+    ).toBe("Folder: Biology\n\n### Front\n\nATP stores {{c1::energy::noun}}");
+    expect(
+      formatFlashcardsAsMarkdown([
+        {
+          front: empty,
+          back: empty,
+          occlusion: testOcclusion([testArea(1), testArea(2)]),
+          folderPath,
+        },
+      ]),
+    ).toBe("Folder: Biology\n\n### Front\n\nPicture with 2 hidden areas");
   });
 
   it("omits the folder line when the folder is unknown", () => {

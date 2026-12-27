@@ -18,6 +18,7 @@ import type {
 } from "@/features/flashcards/validation";
 import type { FolderOption } from "@/features/folders/types";
 import { libraryKeys } from "@/lib/client-cache/queries";
+import { clozeAnswers } from "@/lib/editor/cloze";
 import { documentText, type RichTextDocument } from "@/lib/editor/document";
 import { testDocument } from "@/test/document";
 import { reportScroll, stubResizeObservers } from "@/test/fake-scroll";
@@ -33,9 +34,13 @@ class FakeCardProposalChat implements ChatTransport<AssistantUIMessage> {
   proposal: FlashcardProposalInput = {
     folder: "Biology",
     cards: [
-      { front: "What does ATP store?", back: "Chemical energy" },
-      { front: "Where is most ATP made?", back: "Mitochondria" },
-      { front: "Why does ATP release energy?", back: "Its phosphate bonds" },
+      { type: "basic", front: "What does ATP store?", back: "Chemical energy" },
+      { type: "basic", front: "Where is most ATP made?", back: "Mitochondria" },
+      {
+        type: "basic",
+        front: "Why does ATP release energy?",
+        back: "Its phosphate bonds",
+      },
     ],
   };
 
@@ -255,6 +260,8 @@ describe("cards the assistant proposes in chat", () => {
   }
 
   const text = () => container.textContent ?? "";
+  const faces = () =>
+    Array.from(container.querySelectorAll("h3"), (face) => face.textContent);
 
   /** The reader scrolls from the end of the chat up to earlier messages. */
   async function scrollUpFromEnd(chat: HTMLElement) {
@@ -283,6 +290,25 @@ describe("cards the assistant proposes in chat", () => {
     expect(transport.outcomesSent()).toEqual({
       outcomes: ["created", "dismissed", "created"],
     });
+  });
+
+  it("creates a proposed cloze card with its blanks, shown as its one face", async () => {
+    transport.proposal = {
+      folder: "Biology",
+      cards: [
+        { type: "cloze", front: "Most ATP is made in {{mitochondria}}." },
+      ],
+    };
+    await proposeCards();
+
+    expect(faces()).toEqual(["Text"]);
+    expect(text()).toContain("Most ATP is made in mitochondria.");
+
+    await click("Create 1 card");
+
+    const [card] = writes.batches[0]?.cards ?? [];
+    expect(card?.type).toBe("cloze");
+    expect(card && clozeAnswers(card.front, 1)).toEqual(["mitochondria"]);
   });
 
   it("creates a folder path no folder matches", async () => {

@@ -28,6 +28,7 @@ import {
   readActiveFlashcardCount,
   readUserTokenStats,
 } from "@/features/flashcards/similarity-sql";
+import { flashcardLapseCount } from "@/features/flashcards/struggling-filter";
 import { getFolderPathMapForUser } from "@/features/folders/queries";
 import { LIMITS } from "@/lib/config/limits";
 
@@ -107,7 +108,7 @@ function activeTriageRows(userId: string, cardIds: string[]) {
       and(
         eq(flashcard.userId, userId),
         inArray(flashcard.id, cardIds),
-        activeFlashcardFilter(),
+        triageableFilter(),
       ),
     );
 }
@@ -130,14 +131,25 @@ const triageColumns = {
   frontText: flashcard.frontText,
   backText: flashcard.backText,
   folderId: flashcard.folderId,
-  lapseCount: flashcard.lapseCount,
+  lapseCount: flashcardLapseCount(),
   speakFront: flashcard.speakFront,
   updatedAt: flashcard.updatedAt,
 };
 
-type TriageRow = {
-  [Key in keyof typeof triageColumns]: (typeof flashcard.$inferSelect)[Key];
-};
+type TriageRow = Pick<
+  typeof flashcard.$inferSelect,
+  "id" | "frontText" | "backText" | "folderId" | "speakFront" | "updatedAt"
+> & { lapseCount: number };
+
+/**
+ * Cards triage may judge or merge: active, and with one front, back, and
+ * schedule, which a cloze or a picture does not have.
+ *
+ * @example db.select().from(flashcard).where(triageableFilter());
+ */
+export function triageableFilter(): SQL {
+  return and(activeFlashcardFilter(), eq(flashcard.type, "basic")) as SQL;
+}
 
 // Deck-IDF similarity narrows the library to genuine look-alikes per batch card
 // across both front and back faces, preventing repeated question frames ("O que
@@ -186,7 +198,7 @@ async function getDuplicateCandidates(
     .where(
       and(
         eq(flashcard.userId, userId),
-        activeFlashcardFilter(),
+        triageableFilter(),
         notInArray(flashcard.id, batchIds),
         inArray(flashcard.id, rawCandidateIds),
       ),
@@ -280,7 +292,7 @@ async function readRawCandidateIds(
         SELECT ${flashcard.id} AS id
         FROM ${flashcard}
         WHERE ${flashcard.userId} = ${userId}
-          AND ${activeFlashcardFilter()}
+          AND ${triageableFilter()}
           AND ${notInArray(flashcard.id, batchIds)}
           AND (${combinedFilter})
         ORDER BY (${frontMatches} * 2 + ${backMatches}) DESC

@@ -73,6 +73,7 @@ function DialogProbe({
         {testDocumentHtml(currentValues.front)}
       </output>
       <output data-testid="back">{testDocumentHtml(currentValues.back)}</output>
+      <output data-testid="type">{currentValues.type}</output>
       <output data-testid="folderId">{currentValues.folderId}</output>
       <output data-testid="duplicate">
         {dialog.isDuplicateFront ? "true" : "false"}
@@ -99,6 +100,21 @@ function DialogProbe({
         type="button"
         data-testid="close"
         onClick={() => void dialog.handleOpenChange(false)}
+      />
+      <button
+        type="button"
+        data-testid="choose-cloze"
+        onClick={() => dialog.handleTypeChange("cloze")}
+      />
+      <button
+        type="button"
+        data-testid="keep-editing"
+        onClick={dialog.handleKeepEditing}
+      />
+      <button
+        type="button"
+        data-testid="confirm-discard"
+        onClick={dialog.handleDiscardChanges}
       />
       <button
         type="button"
@@ -163,6 +179,8 @@ describe("useFlashcardDialogState", () => {
           open
           values={{
             folderId: "deck-1",
+            type: "basic",
+            occlusion: null,
             front: testDocument("<p>Front A</p>"),
             back: testDocument("<p>Back A</p>"),
           }}
@@ -176,6 +194,8 @@ describe("useFlashcardDialogState", () => {
           open
           values={{
             folderId: "deck-2",
+            type: "basic",
+            occlusion: null,
             front: testDocument("<p>Front B</p>"),
             back: testDocument("<p>Back B</p>"),
           }}
@@ -199,6 +219,8 @@ describe("useFlashcardDialogState", () => {
             open
             values={{
               folderId: "deck-1",
+              type: "basic",
+              occlusion: null,
               front: testDocument("<p>Front</p>"),
               back: testDocument("<p>Back</p>"),
             }}
@@ -210,6 +232,8 @@ describe("useFlashcardDialogState", () => {
       await act(async () => getByTestId(container, "submit").click());
       expect(onSubmitAction).toHaveBeenCalledWith({
         folderId: "deck-1",
+        type: "basic",
+        occlusion: null,
         front: testDocument("<p>Revised front</p>"),
         back: testDocument("<p>Back</p>"),
       });
@@ -233,6 +257,8 @@ describe("useFlashcardDialogState", () => {
             open
             values={{
               folderId: "deck-1",
+              type: "basic",
+              occlusion: null,
               front: testDocument("<p>Front</p>"),
               back: testDocument("<p>Back</p>"),
             }}
@@ -264,6 +290,8 @@ describe("useFlashcardDialogState", () => {
             open
             values={{
               folderId: "deck-1",
+              type: "basic",
+              occlusion: null,
               front: testDocument(""),
               back: testDocument("<p>Back</p>"),
             }}
@@ -314,6 +342,8 @@ describe("useFlashcardDialogState", () => {
           open
           values={{
             folderId: "deck-1",
+            type: "basic",
+            occlusion: null,
             front: testDocument("<p>Front</p>"),
             back: testDocument("<p>Back</p>"),
           }}
@@ -337,11 +367,13 @@ describe("useFlashcardDialogState", () => {
           open
           values={{
             folderId: "deck-1",
+            type: "basic",
+            occlusion: null,
             front: testDocument("<p>Front A</p>"),
             back: testDocument("<p>Back A</p>"),
           }}
           getSuccessValues={(currentValues, options) => ({
-            folderId: currentValues.folderId,
+            ...currentValues,
             front: options.keepFrontAfterSubmit
               ? currentValues.front
               : testDocument(""),
@@ -368,11 +400,13 @@ describe("useFlashcardDialogState", () => {
           open
           values={{
             folderId: "deck-1",
+            type: "basic",
+            occlusion: null,
             front: testDocument("<p>Front A</p>"),
             back: testDocument("<p>Back A</p>"),
           }}
           getSuccessValues={(currentValues, options) => ({
-            folderId: currentValues.folderId,
+            ...currentValues,
             front: options.keepFrontAfterSubmit
               ? currentValues.front
               : testDocument(""),
@@ -403,11 +437,13 @@ describe("useFlashcardDialogState", () => {
           open
           values={{
             folderId: "deck-1",
+            type: "basic",
+            occlusion: null,
             front: testDocument("<p>Front A</p>"),
             back: testDocument("<p>Back A</p>"),
           }}
           getSuccessValues={(currentValues, options) => ({
-            folderId: currentValues.folderId,
+            ...currentValues,
             front: options.keepFrontAfterSubmit
               ? currentValues.front
               : testDocument(""),
@@ -431,6 +467,63 @@ describe("useFlashcardDialogState", () => {
     expect(getByTestId(container, "back").textContent).toBe("<p>Back A</p>");
   });
 
+  describe("choosing another card type", () => {
+    const empty = {
+      folderId: "deck-1",
+      type: "basic" as const,
+      occlusion: null,
+      front: testDocument(""),
+      back: testDocument(""),
+    };
+    const click = (testId: string) =>
+      act(async () => getByTestId(container, testId).click());
+    const shown = () =>
+      Object.fromEntries(
+        ["type", "front", "folderId", "discard"].map((testId) => [
+          testId,
+          getByTestId(container, testId).textContent,
+        ]),
+      );
+
+    it("switches right away while nothing is written", async () => {
+      await act(async () => root.render(<TestHarness open values={empty} />));
+
+      await click("choose-cloze");
+
+      expect(shown()).toMatchObject({ type: "cloze", discard: "false" });
+    });
+
+    it("asks before discarding a draft, and keeps it unless told to", async () => {
+      const onOpenChange = vi.fn();
+      const draft = {
+        type: "basic",
+        front: "<p>Revised front</p>",
+        folderId: "deck-1",
+      };
+      await act(async () =>
+        root.render(
+          <TestHarness open values={empty} onOpenChange={onOpenChange} />,
+        ),
+      );
+      await click("edit-front");
+
+      await click("choose-cloze");
+      expect(shown()).toEqual({ ...draft, discard: "true" });
+      await click("keep-editing");
+      expect(shown()).toEqual({ ...draft, discard: "false" });
+
+      await click("choose-cloze");
+      await click("confirm-discard");
+      expect(shown()).toEqual({
+        type: "cloze",
+        front: "",
+        folderId: "deck-1",
+        discard: "false",
+      });
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+  });
+
   it("blocks saving and registers beforeunload while chat edits await review", async () => {
     chatEdits.pending = true;
     const onSubmitAction = vi.fn();
@@ -442,6 +535,8 @@ describe("useFlashcardDialogState", () => {
           onSubmitAction={onSubmitAction}
           values={{
             folderId: "deck-1",
+            type: "basic",
+            occlusion: null,
             front: testDocument("<p>Front</p>"),
             back: testDocument("<p>Back</p>"),
           }}
@@ -468,6 +563,8 @@ describe("useFlashcardDialogState", () => {
           onOpenChange={onOpenChange}
           values={{
             folderId: "deck-1",
+            type: "basic",
+            occlusion: null,
             front: testDocument("<p>Front A</p>"),
             back: testDocument("<p>Back A</p>"),
           }}
@@ -498,6 +595,8 @@ describe("useFlashcardDialogState", () => {
           onOpenChange={onOpenChange}
           values={{
             folderId: "deck-1",
+            type: "basic",
+            occlusion: null,
             front: testDocument("<p>Drafted front</p>"),
             back: testDocument("<p>Drafted back</p>"),
           }}

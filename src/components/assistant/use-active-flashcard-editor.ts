@@ -23,6 +23,8 @@ interface ActiveFlashcardEditorOptions<TValues extends FlashcardFormValues> {
   form: UseFormReturn<TValues>;
   enabled: boolean;
   resetVersion?: number | string;
+  /** The highest question number a saved card ever had. */
+  lastPart?: number;
   folders?: FolderOption[];
   /** The folder list is still loading; folder suggestions need it. */
   foldersLoading?: boolean;
@@ -60,6 +62,7 @@ export function useActiveFlashcardEditor<TValues extends FlashcardFormValues>(
       const revision = nextRevision(
         documentSnapshot([
           values.id,
+          values.type,
           values.front,
           values.back,
           values.folderId,
@@ -69,6 +72,7 @@ export function useActiveFlashcardEditor<TValues extends FlashcardFormValues>(
       return {
         sessionId,
         revision,
+        type: values.type,
         front: values.front,
         back: values.back,
         folderPath:
@@ -87,6 +91,7 @@ export function useActiveFlashcardEditor<TValues extends FlashcardFormValues>(
     return workspaceRef.current.register({
       sessionId,
       snapshot,
+      lastPart: () => optionsRef.current.lastPart ?? 0,
       available: () => {
         const { blocked, foldersLoading } = optionsRef.current;
         return (

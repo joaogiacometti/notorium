@@ -51,8 +51,8 @@ describe("getFlashcardsManageOrderBy", () => {
       sql.join(getFlashcardsManageOrderBy("", "%%", "struggling"), sql`, `),
     );
 
-    expect(query.sql).toBe(
-      '"flashcard"."lapse_count" desc, "flashcard"."updated_at" desc',
+    expect(query.sql).toMatch(
+      /max\("flashcard_schedule"\."lapse_count"\)[\s\S]* desc, "flashcard"\."updated_at" desc$/,
     );
   });
 });

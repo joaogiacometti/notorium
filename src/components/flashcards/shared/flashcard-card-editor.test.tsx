@@ -54,6 +54,8 @@ function Harness() {
   const form = useForm<FlashcardFormValues>({
     defaultValues: {
       folderId: "",
+      type: "basic",
+      occlusion: null,
       front: testDocument(""),
       back: testDocument(""),
     },

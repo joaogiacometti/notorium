@@ -1136,6 +1136,17 @@ html[data-quiz-step]::view-transition-group(quiz-question) {
   color: var(--intent-warning-text);
 }
 
+/* Cloze blanks: the asked one in review, every one while its author edits. */
+.tiptap-content [data-cloze],
+.tiptap-cloze .tiptap [data-cloze] {
+  @apply rounded-sm bg-secondary px-1 font-semibold text-secondary-foreground;
+  box-decoration-break: clone;
+}
+
+.tiptap-cloze .tiptap sup {
+  @apply ml-0.5 text-[0.65em] font-bold tabular-nums text-muted-foreground;
+}
+
 [data-search-highlight="true"] {
   background-color: var(--intent-warning-bg);
   color: var(--intent-warning-text);

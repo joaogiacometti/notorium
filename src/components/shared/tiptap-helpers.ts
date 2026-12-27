@@ -65,6 +65,33 @@ export function handleEditorPaste({
   return false;
 }
 
+/**
+ * Upload one image and return its address, or null after telling the user why
+ * it failed.
+ *
+ * @example const src = await uploadImageFile(file, "flashcards");
+ */
+export async function uploadImageFile(
+  file: File,
+  context: EditorImageUploadContext,
+): Promise<string | null> {
+  if (file.size > LIMITS.attachmentMaxBytes) {
+    toast.error(
+      getActionErrorMessage("limits.attachmentSizeLimit", {
+        max: LIMITS.attachmentMaxBytes,
+      }),
+    );
+    return null;
+  }
+  const namedFile = new File([file], getPastedImageFileName(file), {
+    type: file.type,
+  });
+  const result = await uploadAttachmentImage(namedFile, context);
+  if (result.success) return result.url;
+  toast.error(resolveActionErrorMessage(result));
+  return null;
+}
+
 export async function uploadPastedImage(
   editor: Editor,
   file: File,
@@ -73,26 +100,8 @@ export async function uploadPastedImage(
 ) {
   tracker?.start();
   try {
-    if (file.size > LIMITS.attachmentMaxBytes) {
-      toast.error(
-        getActionErrorMessage("limits.attachmentSizeLimit", {
-          max: LIMITS.attachmentMaxBytes,
-        }),
-      );
-      return;
-    }
-
-    const namedFile = new File([file], getPastedImageFileName(file), {
-      type: file.type,
-    });
-    const result = await uploadAttachmentImage(namedFile, context);
-
-    if (!result.success) {
-      toast.error(resolveActionErrorMessage(result));
-      return;
-    }
-
-    insertImage(editor, result.url);
+    const src = await uploadImageFile(file, context);
+    if (src) insertImage(editor, src);
   } finally {
     tracker?.finish();
   }

@@ -12,7 +12,12 @@ import {
 import { getDb } from "@/db/index";
 import { flashcard, folder } from "@/db/schema";
 import { activeFlashcardFilter } from "@/features/flashcards/active-filter";
-import { buildStrugglingFlashcardFilter } from "@/features/flashcards/struggling-filter";
+import { flashcardTitle } from "@/features/flashcards/parts";
+import { flashcardLastPart } from "@/features/flashcards/schedules";
+import {
+  buildStrugglingFlashcardFilter,
+  flashcardLapseCount,
+} from "@/features/flashcards/struggling-filter";
 import type {
   FlashcardContentItem,
   FlashcardDetailEntity,
@@ -70,7 +75,7 @@ const manageFilterRules: Record<FlashcardManageFilter, ManageFilterRule> = {
         activeFlashcardFilter(),
         buildStrugglingFlashcardFilter(userId),
       ) as SQL,
-    leadingOrderBy: [desc(flashcard.lapseCount)],
+    leadingOrderBy: [desc(flashcardLapseCount())],
   },
   archived: {
     condition: () => isNotNull(flashcard.archivedAt),
@@ -195,8 +200,10 @@ export async function getFlashcardsManagePageForUser(
           updatedAt: flashcard.updatedAt,
           studyLaterAt: flashcard.studyLaterAt,
           archivedAt: flashcard.archivedAt,
-          lapseCount: flashcard.lapseCount,
+          lapseCount: flashcardLapseCount(),
+          type: flashcard.type,
           front: flashcard.front,
+          occlusion: flashcard.occlusion,
           folderName: folder.name,
         })
         .from(flashcard)
@@ -225,15 +232,9 @@ export async function getFlashcardsManagePageForUser(
     ]);
 
   return {
-    items: itemRows.map((row) => ({
-      id: row.id,
-      folderId: row.folderId,
-      updatedAt: row.updatedAt,
-      studyLaterAt: row.studyLaterAt,
-      archivedAt: row.archivedAt,
-      lapseCount: row.lapseCount,
-      front: row.front,
-      folderName: row.folderName,
+    items: itemRows.map(({ occlusion, ...row }) => ({
+      ...row,
+      front: flashcardTitle({ front: row.front, occlusion }),
       folderPath:
         (row.folderId ? folderPathMap.get(row.folderId) : undefined) ??
         row.folderName,
@@ -293,7 +294,11 @@ export async function getFlashcardDetailByIdForUser(
   flashcardId: string,
 ): Promise<FlashcardDetailEntity | null> {
   const results = await getDb()
-    .select({ flashcard, folderName: folder.name })
+    .select({
+      flashcard,
+      lastPart: flashcardLastPart(),
+      folderName: folder.name,
+    })
     .from(flashcard)
     .innerJoin(folder, eq(flashcard.folderId, folder.id))
     .where(and(eq(flashcard.id, flashcardId), eq(flashcard.userId, userId)))
@@ -312,22 +317,10 @@ export async function getFlashcardDetailByIdForUser(
   );
   return {
     ...result.flashcard,
+    lastPart: result.lastPart,
     folderName: result.folderName,
     folderPath: folderPath || result.folderName,
   };
-}
-
-export async function getFlashcardRecordForUser(
-  userId: string,
-  flashcardId: string,
-): Promise<Pick<FlashcardEntity, "id" | "folderId"> | null> {
-  const results = await getDb()
-    .select({ id: flashcard.id, folderId: flashcard.folderId })
-    .from(flashcard)
-    .where(and(eq(flashcard.id, flashcardId), eq(flashcard.userId, userId)))
-    .limit(1);
-
-  return results[0] ?? null;
 }
 
 export async function getFlashcardRecordsForUser(
@@ -400,8 +393,10 @@ export async function getFlashcardContentsForUser(
     getDb()
       .select({
         id: flashcard.id,
+        type: flashcard.type,
         front: flashcard.front,
         back: flashcard.back,
+        occlusion: flashcard.occlusion,
         folderName: folder.name,
         folderId: flashcard.folderId,
       })

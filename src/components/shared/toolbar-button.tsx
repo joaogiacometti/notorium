@@ -1,6 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { IconComponent } from "@/components/shared/icon-component";
+import { moveToolbarFocus } from "@/components/shared/toolbar-focus";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -8,9 +10,32 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { shortcutLabel } from "@/lib/shortcuts/format";
+import { labelWithShortcut } from "@/lib/shortcuts/format";
 import { useIsMac } from "@/lib/shortcuts/use-is-mac";
 import { cn } from "@/lib/utils";
+
+/**
+ * A drawing surface's row of `ToolbarButton`s, which the arrow keys move
+ * through. The caller styles what it sits on.
+ *
+ * @example <Toolbar label="Picture" className="border-b"><ToolbarButton … /></Toolbar>
+ */
+export function Toolbar({
+  label,
+  className,
+  children,
+}: Readonly<{ label: string; className?: string; children: ReactNode }>) {
+  return (
+    <div
+      role="toolbar"
+      aria-label={label}
+      onKeyDown={moveToolbarFocus}
+      className={cn("flex items-center gap-0.5", className)}
+    >
+      {children}
+    </div>
+  );
+}
 
 interface ToolbarButtonProps {
   icon: IconComponent;
@@ -43,7 +68,6 @@ export function ToolbarButton({
   onClick,
 }: Readonly<ToolbarButtonProps>) {
   const isMac = useIsMac();
-  const shortcut = shortcutId && shortcutLabel(shortcutId, isMac);
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -68,7 +92,7 @@ export function ToolbarButton({
         </Button>
       </TooltipTrigger>
       <TooltipContent>
-        {shortcut ? `${label} (${shortcut})` : label}
+        {labelWithShortcut(label, shortcutId, isMac)}
       </TooltipContent>
     </Tooltip>
   );

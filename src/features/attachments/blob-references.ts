@@ -2,12 +2,18 @@ import "server-only";
 
 import { getDb } from "@/db/index";
 import { file, flashcard, note } from "@/db/schema";
-import { getInternalAttachmentPathnames } from "@/lib/editor/document-content";
+import { flashcardImageSources } from "@/features/flashcards/parts";
+import {
+  documentImageSources,
+  internalAttachmentPathnames,
+} from "@/lib/editor/document-content";
 
 async function collectNotePathnames(): Promise<string[]> {
   const rows = await getDb().select({ content: note.content }).from(note);
 
-  return rows.flatMap((row) => getInternalAttachmentPathnames(row.content));
+  return internalAttachmentPathnames(
+    rows.flatMap((row) => documentImageSources(row.content)),
+  );
 }
 
 async function collectFlashcardPathnames(): Promise<string[]> {
@@ -15,18 +21,11 @@ async function collectFlashcardPathnames(): Promise<string[]> {
     .select({
       front: flashcard.front,
       back: flashcard.back,
+      occlusion: flashcard.occlusion,
     })
     .from(flashcard);
 
-  const pathnames: string[] = [];
-  for (const row of rows) {
-    pathnames.push(
-      ...getInternalAttachmentPathnames(row.front),
-      ...getInternalAttachmentPathnames(row.back),
-    );
-  }
-
-  return pathnames;
+  return internalAttachmentPathnames(rows.flatMap(flashcardImageSources));
 }
 
 async function collectFilePathnames(): Promise<string[]> {

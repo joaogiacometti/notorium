@@ -20,7 +20,6 @@ import {
   Position,
   useReactFlow,
 } from "@xyflow/react";
-import type { ReactNode } from "react";
 import { CONCEPT_TINTS } from "@/components/concept-maps/concept-map-colors";
 import type {
   ConceptMapAction,
@@ -34,10 +33,10 @@ import {
 import { CONCEPT_ICONS } from "@/components/shared/concept-icons";
 import { NotoMark } from "@/components/shared/noto";
 import {
+  Toolbar,
   ToolbarButton,
   ToolbarDivider,
 } from "@/components/shared/toolbar-button";
-import { moveToolbarFocus } from "@/components/shared/toolbar-focus";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -73,21 +72,8 @@ export function viewGlide(): { duration: number } {
   };
 }
 
-function Toolbar({
-  label,
-  children,
-}: Readonly<{ label: string; children: ReactNode }>) {
-  return (
-    <div
-      role="toolbar"
-      aria-label={label}
-      onKeyDown={moveToolbarFocus}
-      className="flex items-center gap-0.5 rounded-lg border bg-card p-1 shadow-md motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-150"
-    >
-      {children}
-    </div>
-  );
-}
+const FLOATING_TOOLBAR =
+  "rounded-lg border bg-card p-1 shadow-md motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-150";
 
 interface MapControlsProps {
   state: ConceptMapState;
@@ -137,7 +123,7 @@ export function MapDock({
 >) {
   const flow = useReactFlow();
   return (
-    <Toolbar label="Map">
+    <Toolbar label="Map" className={FLOATING_TOOLBAR}>
       <ToolbarButton
         label="Select"
         icon={CursorIcon}
@@ -195,7 +181,7 @@ export function LinkingPrompt({
   dispatch,
 }: Readonly<Pick<MapControlsProps, "dispatch">>) {
   return (
-    <Toolbar label="New link">
+    <Toolbar label="New link" className={FLOATING_TOOLBAR}>
       <p role="status" className="px-2 text-sm">
         Choose the concept to link to
       </p>
@@ -228,7 +214,7 @@ export function SelectionToolbar({
   const isOneConcept = onlyId !== null && conceptIds.length === 1;
 
   const toolbar = (
-    <Toolbar label="Selection">
+    <Toolbar label="Selection" className={FLOATING_TOOLBAR}>
       {onlyId ? (
         <ToolbarButton
           label={isOneConcept ? "Edit concept" : "Edit link"}

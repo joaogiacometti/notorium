@@ -40,6 +40,10 @@ const baseHandlers = {
 function makeCard(): FlashcardReviewEntity {
   return {
     id: "card-1",
+    part: 1,
+    lastPart: 1,
+    type: "basic",
+    occlusion: null,
     front: testDocument("<p>Front</p>"),
     back: testDocument("<p>Back</p>"),
     state: "new",
@@ -159,6 +163,7 @@ describe("ReviewSessionScreen", () => {
         {
           front: testDocument("<p>Front</p>"),
           back: testDocument("<p>Back</p>"),
+          occlusion: null,
           folderPath: "Biology",
         },
       ]),

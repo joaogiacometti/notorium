@@ -19,6 +19,7 @@ const openCard = {
   draft: {
     sessionId: "eval-session",
     revision: 0,
+    type: "basic" as const,
     front,
     back,
     folderPath: "CS",

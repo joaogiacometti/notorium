@@ -233,7 +233,7 @@ describe("FlashcardReviewSession exit navigation", () => {
   });
 
   it("confirms saved reviews with a toast when exiting mid-session", async () => {
-    reviewFlashcardMock.mockResolvedValue(savedReview("card-1"));
+    reviewFlashcardMock.mockResolvedValue(savedReview());
     await openReviewFrom("/home", {
       cards: [makeCard("card-1"), makeCard("card-2")],
     });
@@ -246,7 +246,7 @@ describe("FlashcardReviewSession exit navigation", () => {
   });
 
   it("confirms saved reviews when exiting from a paused refill failure", async () => {
-    reviewFlashcardMock.mockResolvedValue(savedReview("card-1"));
+    reviewFlashcardMock.mockResolvedValue(savedReview());
     getFlashcardReviewStateMock.mockRejectedValue(new Error("Offline"));
     await openReviewFrom("/home", {
       cards: [makeCard("card-1")],
@@ -279,7 +279,7 @@ describe("FlashcardReviewSession exit navigation", () => {
     expect(router.backCalls).toBe(0);
 
     await act(async () => {
-      save.resolve(savedReview("card-1"));
+      save.resolve(savedReview());
       await save.promise;
     });
 

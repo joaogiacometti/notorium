@@ -59,6 +59,14 @@ export const LIMITS = {
 
   flashcardFrontMax: 1000,
   flashcardBackMax: 4000,
+  // Blanks in one cloze card, or hidden areas on one picture. Each is reviewed
+  // on its own, so this also bounds how many reviews one card can create.
+  flashcardPartsMax: 50,
+  // The highest number of a blank or area. A deleted one's number is never used
+  // again, so this leaves far more numbers than a card can ask at once.
+  flashcardPartNumberMax: 999,
+  // Boxes that hide one area of a picture together, e.g. a label printed twice.
+  occlusionBoxesPerAreaMax: 20,
   // Ids per GET /api/flashcards/contents request. 100 UUIDs keep the query
   // string near 4 KB, well under proxy URL limits; the client splits larger
   // copy selections into several requests.
