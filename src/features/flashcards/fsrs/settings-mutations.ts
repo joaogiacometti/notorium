@@ -144,21 +144,21 @@ export async function optimizeFsrsParametersForUser(
 
     const logs = await getFlashcardReviewLogsForOptimization(userId, tx);
 
-    let weights: number[] | null;
+    let optimized: Awaited<ReturnType<typeof optimizeFsrsParameters>>;
     try {
-      weights = await optimizeFsrsParameters(logs);
+      optimized = await optimizeFsrsParameters(logs);
     } catch {
       return actionError("flashcards.fsrsOptimization.unavailable");
     }
 
-    if (!weights) {
+    if (!optimized) {
       return actionError("flashcards.fsrsOptimization.notEnoughHistory");
     }
 
     if (
       !isFsrsSchedulerSettingsValid({
         desiredRetention: settings.desiredRetention,
-        weights,
+        weights: optimized.weights,
       })
     ) {
       return actionError("flashcards.fsrsOptimization.invalidResult");
@@ -168,15 +168,15 @@ export async function optimizeFsrsParametersForUser(
     await tx
       .update(flashcardSchedulerSettings)
       .set({
-        weights: serializeFsrsWeights(weights),
-        optimizedReviewCount: logs.length,
+        weights: serializeFsrsWeights(optimized.weights),
+        optimizedReviewCount: optimized.reviewCount,
         lastOptimizedAt: optimizedAt,
       })
       .where(settingsFilter);
 
     return {
       success: true,
-      optimizedReviewCount: logs.length,
+      optimizedReviewCount: optimized.reviewCount,
       lastOptimizedAt: optimizedAt,
     };
   });

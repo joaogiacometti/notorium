@@ -49,6 +49,8 @@ function mapRatingToBindingRating(
 }
 
 const millisecondsPerDay = 24 * 60 * 60 * 1000;
+// Matches fsrs-rs's default sequence cap (1024 reviews after the last reset).
+const maxOptimizationReviewsPerHistory = 1024;
 
 // FSRS-7 trains on fractional days between actual review times; the first
 // review of a history has no elapsed time.
@@ -63,6 +65,31 @@ function getElapsedDays(cardLogs: FlashcardReviewLogEntity[]): number[] {
         )
       : 0;
   });
+}
+
+function compareLogsChronologically(
+  left: FlashcardReviewLogEntity,
+  right: FlashcardReviewLogEntity,
+): number {
+  return (
+    left.reviewedAt.getTime() - right.reviewedAt.getTime() ||
+    left.createdAt.getTime() - right.createdAt.getTime()
+  );
+}
+
+// Follow upstream fsrs-rs / Anki: when a card is reset, ignore logs before the
+// latest reset so stale or discarded history does not skew parameter tuning.
+// A review starting from "new" is the card's first, ever or since a reset.
+function trimToLatestLifecycle(
+  cardLogs: FlashcardReviewLogEntity[],
+): FlashcardReviewLogEntity[] {
+  const start = Math.max(
+    0,
+    cardLogs.findLastIndex(
+      (log) => log.previousSchedulingState?.state === "new",
+    ),
+  );
+  return cardLogs.slice(start, start + maxOptimizationReviewsPerHistory);
 }
 
 // Each question of a card is one memory, so its reviews form one history.
@@ -81,19 +108,11 @@ function groupLogsByCard(logs: FlashcardReviewLogEntity[]) {
   }
 
   return [...logsByQuestion.values()].map((cardLogs) =>
-    [...cardLogs].sort(
-      (left, right) => left.reviewedAt.getTime() - right.reviewedAt.getTime(),
-    ),
+    trimToLatestLifecycle([...cardLogs].sort(compareLogsChronologically)),
   );
 }
 
-async function buildTrainingSet(logs: FlashcardReviewLogEntity[]) {
-  const cardHistories = groupLogsByCard(logs);
-
-  if (cardHistories.length === 0) {
-    return [];
-  }
-
+async function buildTrainingSet(cardHistories: FlashcardReviewLogEntity[][]) {
   const { FSRSBindingItem, FSRSBindingReview } = await getFsrsBindingModule();
   const trainingSet: FsrsBindingItemInstance[] = [];
 
@@ -126,21 +145,25 @@ async function buildTrainingSet(logs: FlashcardReviewLogEntity[]) {
 
 export async function optimizeFsrsParameters(
   logs: FlashcardReviewLogEntity[],
-): Promise<number[] | null> {
-  if (logs.length < minimumOptimizationReviewCount) {
+): Promise<{ weights: number[]; reviewCount: number } | null> {
+  const cardHistories = groupLogsByCard(logs);
+  const reviewCount = cardHistories.flat().length;
+  if (reviewCount < minimumOptimizationReviewCount) {
     return null;
   }
 
-  const trainingSet = await buildTrainingSet(logs);
+  const trainingSet = await buildTrainingSet(cardHistories);
 
   if (trainingSet.length === 0) {
     return null;
   }
 
   const { computeParameters } = await getFsrsBindingModule();
-  return await computeParameters(trainingSet, {
+  const weights = await computeParameters(trainingSet, {
     modelVersion: "FSRS-7",
     enableShortTerm: true,
     timeout: 10_000,
   });
+
+  return { weights, reviewCount };
 }

@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { flashcard, flashcardSchedule } from "@/db/schema";
+import { flashcard, flashcardReviewLog, flashcardSchedule } from "@/db/schema";
 import { scheduledFlashcard } from "@/features/flashcard-review/due-filter";
 import { schedulingColumns } from "@/features/flashcard-review/queries";
 import { schedulingOf } from "@/features/flashcard-review/state";
@@ -86,15 +86,34 @@ export async function mergeFlashcardsForUser(
         updateFlashcardContent(writer, userId, kept.id, folderId, data.card),
       ),
     );
-    await tx
-      .update(flashcardSchedule)
-      .set(schedulingOf(mostAdvancedScheduling(rows)))
-      .where(
-        and(
-          eq(flashcardSchedule.flashcardId, kept.id),
-          eq(flashcardSchedule.userId, userId),
-        ),
-      );
+    // `kept` goes first so ties keep its own schedule and review history.
+    const strongest = mostAdvancedScheduling([kept, ...rows]);
+    if (strongest.id !== kept.id) {
+      await tx
+        .update(flashcardSchedule)
+        .set(schedulingOf(strongest))
+        .where(
+          and(
+            eq(flashcardSchedule.flashcardId, kept.id),
+            eq(flashcardSchedule.userId, userId),
+          ),
+        );
+      // Keep the adopted schedule's review history on the kept card so future
+      // grades continue one unbroken FSRS history, and park the kept card's
+      // prior logs under the deleted duplicate's id so no activity is lost.
+      await tx
+        .update(flashcardReviewLog)
+        .set({
+          flashcardId: sql`case when ${flashcardReviewLog.flashcardId} = ${kept.id} then ${strongest.id} else ${kept.id} end`,
+          updatedAt: sql`${flashcardReviewLog.updatedAt}`,
+        })
+        .where(
+          and(
+            eq(flashcardReviewLog.userId, userId),
+            inArray(flashcardReviewLog.flashcardId, [kept.id, strongest.id]),
+          ),
+        );
+    }
     if (saved.folderId !== kept.folderId) {
       await assertFolderRoom(tx, userId, [saved.folderId]);
     }

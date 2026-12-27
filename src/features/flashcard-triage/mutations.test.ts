@@ -5,6 +5,7 @@ import { clozeDocument } from "@/test/cloze";
 import { testDocument } from "@/test/document";
 import {
   FakeFlashcardTable,
+  fakeReviewLogTable,
   storedCard as stored,
 } from "@/test/fake-flashcard-table";
 
@@ -13,7 +14,11 @@ const table = new FakeFlashcardTable();
 vi.mock("@/db/index", () => ({ getDb: () => table }));
 vi.mock("@/db/schema", () => {
   const columns = new Proxy({}, { get: (_target, key) => String(key) });
-  return { flashcard: columns, flashcardSchedule: columns };
+  return {
+    flashcard: columns,
+    flashcardSchedule: columns,
+    flashcardReviewLog: fakeReviewLogTable,
+  };
 });
 vi.mock("@/features/flashcard-review/due-filter", () => ({
   scheduledFlashcard: () => ({}),
@@ -61,18 +66,37 @@ async function mutations() {
 describe("mergeFlashcardsForUser", () => {
   beforeEach(() => {
     table.cards = [];
+    table.reviewLogs = [];
   });
 
   it("gives the kept card the merged content and the group's strongest memory, and deletes the rest", async () => {
     table.cards = [
-      stored({ id: "clear", front: "Explain TCP." }),
+      stored({
+        id: "clear",
+        front: "Explain TCP.",
+        stability: "2.0",
+        reviewCount: 1,
+        state: "review",
+      }),
       stored({ id: "old", stability: "42.5", reviewCount: 9, state: "review" }),
+      stored({
+        id: "other-dup",
+        stability: "5.0",
+        reviewCount: 3,
+        state: "review",
+      }),
+    ];
+    table.reviewLogs = [
+      { id: "log-clear-1", flashcardId: "clear" },
+      { id: "log-old-1", flashcardId: "old" },
+      { id: "log-old-2", flashcardId: "old" },
+      { id: "log-other-1", flashcardId: "other-dup" },
     ];
     const { mergeFlashcardsForUser } = await mutations();
 
     const result = await mergeFlashcardsForUser("user-1", {
       keepId: "clear",
-      duplicateIds: ["old"],
+      duplicateIds: ["old", "other-dup"],
       card: card("What does TCP guarantee?"),
     });
 
@@ -85,6 +109,77 @@ describe("mergeFlashcardsForUser", () => {
         reviewCount: 9,
         state: "review",
       }),
+    ]);
+    // The strongest card's history moves onto the kept card so future reviews
+    // continue it, while the kept card's prior logs stay preserved separately.
+    expect(table.reviewLogs).toEqual([
+      { id: "log-clear-1", flashcardId: "old" },
+      { id: "log-old-1", flashcardId: "clear" },
+      { id: "log-old-2", flashcardId: "clear" },
+      { id: "log-other-1", flashcardId: "other-dup" },
+    ]);
+  });
+
+  it("leaves review logs untouched when the kept card already has the strongest memory", async () => {
+    table.cards = [
+      stored({
+        id: "clear",
+        stability: "50.0",
+        reviewCount: 12,
+        state: "review",
+      }),
+      stored({ id: "dup", stability: "3.0", reviewCount: 2, state: "review" }),
+    ];
+    table.reviewLogs = [
+      { id: "log-clear-1", flashcardId: "clear" },
+      { id: "log-dup-1", flashcardId: "dup" },
+    ];
+    const { mergeFlashcardsForUser } = await mutations();
+
+    const result = await mergeFlashcardsForUser("user-1", {
+      keepId: "clear",
+      duplicateIds: ["dup"],
+      card: card("What does TCP guarantee?"),
+    });
+
+    expect(result.success).toBe(true);
+    expect(table.reviewLogs).toEqual([
+      { id: "log-clear-1", flashcardId: "clear" },
+      { id: "log-dup-1", flashcardId: "dup" },
+    ]);
+  });
+
+  it("keeps the kept card's schedule and logs on a tie even if a duplicate comes first", async () => {
+    table.cards = [
+      stored({
+        id: "dup",
+        stability: "10.0",
+        reviewCount: 4,
+        state: "review",
+      }),
+      stored({
+        id: "clear",
+        stability: "10.0",
+        reviewCount: 4,
+        state: "review",
+      }),
+    ];
+    table.reviewLogs = [
+      { id: "log-dup-1", flashcardId: "dup" },
+      { id: "log-clear-1", flashcardId: "clear" },
+    ];
+    const { mergeFlashcardsForUser } = await mutations();
+
+    const result = await mergeFlashcardsForUser("user-1", {
+      keepId: "clear",
+      duplicateIds: ["dup"],
+      card: card("What does TCP guarantee?"),
+    });
+
+    expect(result.success).toBe(true);
+    expect(table.reviewLogs).toEqual([
+      { id: "log-dup-1", flashcardId: "dup" },
+      { id: "log-clear-1", flashcardId: "clear" },
     ]);
   });
 

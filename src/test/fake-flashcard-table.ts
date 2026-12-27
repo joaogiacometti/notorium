@@ -12,6 +12,11 @@ export interface StoredCard {
   state: string;
 }
 
+export interface StoredReviewLog {
+  id: string;
+  flashcardId: string;
+}
+
 /** Which rows a query names: the conditions the mutations combine. */
 export interface Condition {
   id?: string[];
@@ -22,6 +27,13 @@ export interface Condition {
 
 export class UniqueViolation extends Error {}
 
+/** Stands in for the review log's schema, telling its updates from the cards'. */
+export const fakeReviewLogTable = {
+  flashcardId: "flashcardId",
+  userId: "userId",
+  updatedAt: "updatedAt",
+};
+
 /**
  * A tiny in-memory flashcard table behind the query-builder calls these
  * mutations make. Transactions roll back on a throw, as Postgres does, and
@@ -29,14 +41,17 @@ export class UniqueViolation extends Error {}
  */
 export class FakeFlashcardTable {
   cards: StoredCard[] = [];
+  reviewLogs: StoredReviewLog[] = [];
   private nextId = 1;
 
   async transaction<T>(run: (tx: this) => Promise<T>): Promise<T> {
-    const snapshot = structuredClone(this.cards);
+    const cardsSnapshot = structuredClone(this.cards);
+    const logsSnapshot = structuredClone(this.reviewLogs);
     try {
       return await run(this);
     } catch (error) {
-      this.cards = snapshot;
+      this.cards = cardsSnapshot;
+      this.reviewLogs = logsSnapshot;
       throw error;
     }
   }
@@ -71,7 +86,28 @@ export class FakeFlashcardTable {
     return { from: () => ({ where, innerJoin: () => ({ where }) }) };
   }
 
-  update() {
+  update(table?: unknown) {
+    return table === fakeReviewLogTable
+      ? this.updateReviewLogs()
+      : this.updateCards();
+  }
+
+  // Runs `case when flashcard_id = a then b else c end`.
+  private updateReviewLogs() {
+    return {
+      set: (values: { flashcardId: { values: string[] } }) => ({
+        where: async (condition: Condition) => {
+          const [, from, to, otherwise] = values.flashcardId.values;
+          for (const log of this.reviewLogs) {
+            if (!condition.flashcardId?.includes(log.flashcardId)) continue;
+            log.flashcardId = log.flashcardId === from ? to : otherwise;
+          }
+        },
+      }),
+    };
+  }
+
+  updateCards() {
     return {
       set: (values: Partial<StoredCard> & { archivedAt?: Date }) => ({
         where: (condition: Condition) => {
@@ -211,7 +247,7 @@ export const fakeFlashcardWrites = {
     { front }: Pick<StoredCard, "front">,
   ) => {
     const [card] = await writer
-      .update()
+      .updateCards()
       .set({ folderId, front })
       .where({ id: [id] })
       .returning();
@@ -233,7 +269,7 @@ export const fakeDrizzle = {
     column === "userId" ? {} : { [column]: [value] },
   inArray: (column: string, values: string[]) => ({ [column]: values }),
   count: () => "count",
-  sql: () => "unchanged",
+  sql: (_strings: TemplateStringsArray, ...values: unknown[]) => ({ values }),
 };
 
 /**

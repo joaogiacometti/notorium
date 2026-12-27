@@ -259,7 +259,10 @@ describe("optimizeFsrsParametersForUser optimizer outcomes", () => {
     ]);
     mockSelectWhereOnce([{ total: 96 }]);
     mockOptimizationHistory(97);
-    optimizeFsrsParametersMock.mockResolvedValueOnce(optimizedWeights);
+    optimizeFsrsParametersMock.mockResolvedValueOnce({
+      weights: optimizedWeights,
+      reviewCount: 97,
+    });
 
     const { optimizeFsrsParametersForUser } = await import(
       "@/features/flashcards/fsrs/settings-mutations"
@@ -278,6 +281,48 @@ describe("optimizeFsrsParametersForUser optimizer outcomes", () => {
     expect(updateWhereMock).toHaveBeenCalled();
   });
 
+  it("stores the active review count returned by the optimizer when discarded logs are excluded", async () => {
+    const { getDefaultFsrsWeights } = await import(
+      "@/features/flashcards/fsrs"
+    );
+    const optimizedWeights = getDefaultFsrsWeights();
+
+    mockSelectLimitOnce([
+      {
+        id: "settings-1",
+        userId: "user-1",
+        desiredRetention: "0.900",
+        weights: storedWeights,
+        optimizedReviewCount: 64,
+      },
+    ]);
+    mockSelectWhereOnce([{ total: 87 }]);
+    mockOptimizationHistory(87);
+    optimizeFsrsParametersMock.mockResolvedValueOnce({
+      weights: optimizedWeights,
+      reviewCount: 83,
+    });
+
+    const { optimizeFsrsParametersForUser } = await import(
+      "@/features/flashcards/fsrs/settings-mutations"
+    );
+
+    const result = await optimizeFsrsParametersForUser("user-1");
+
+    expect(result).toEqual({
+      success: true,
+      optimizedReviewCount: 83,
+      lastOptimizedAt: expect.any(Date),
+    });
+    expect(updateSetMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        weights: JSON.stringify(optimizedWeights),
+        optimizedReviewCount: 83,
+        lastOptimizedAt: expect.any(Date),
+      }),
+    );
+  });
+
   it("skips optimizer results that fail scheduler validation", async () => {
     mockSelectLimitOnce([
       {
@@ -290,7 +335,10 @@ describe("optimizeFsrsParametersForUser optimizer outcomes", () => {
     ]);
     mockSelectWhereOnce([{ total: 96 }]);
     mockOptimizationHistory();
-    optimizeFsrsParametersMock.mockResolvedValueOnce([1, 2, 3]);
+    optimizeFsrsParametersMock.mockResolvedValueOnce({
+      weights: [1, 2, 3],
+      reviewCount: 96,
+    });
 
     const { optimizeFsrsParametersForUser } = await import(
       "@/features/flashcards/fsrs/settings-mutations"
@@ -323,7 +371,10 @@ describe("optimizeFsrsParametersForUser optimizer outcomes", () => {
     ]);
     mockSelectWhereOnce([{ total: 96 }]);
     mockOptimizationHistory();
-    optimizeFsrsParametersMock.mockResolvedValueOnce(unstableWeights);
+    optimizeFsrsParametersMock.mockResolvedValueOnce({
+      weights: unstableWeights,
+      reviewCount: 96,
+    });
 
     const { optimizeFsrsParametersForUser } = await import(
       "@/features/flashcards/fsrs/settings-mutations"
@@ -364,7 +415,10 @@ describe("optimizeFsrsParametersForUser", () => {
     ]);
     mockSelectWhereOnce([{ total: 97 }]);
     mockOptimizationHistory(97);
-    optimizeFsrsParametersMock.mockResolvedValueOnce(optimizedWeights);
+    optimizeFsrsParametersMock.mockResolvedValueOnce({
+      weights: optimizedWeights,
+      reviewCount: 97,
+    });
 
     const { optimizeFsrsParametersForUser } = await import(
       "@/features/flashcards/fsrs/settings-mutations"
@@ -564,7 +618,10 @@ describe("optimizeAutomaticFsrsParameters", () => {
     ]);
     mockSelectWhereOnce([{ total: 96 }]);
     mockOptimizationHistory();
-    optimizeFsrsParametersMock.mockResolvedValueOnce(optimizedWeights);
+    optimizeFsrsParametersMock.mockResolvedValueOnce({
+      weights: optimizedWeights,
+      reviewCount: 96,
+    });
 
     const { optimizeAutomaticFsrsParameters } = await import(
       "@/features/flashcards/fsrs/settings-mutations"
