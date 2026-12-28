@@ -77,6 +77,25 @@ runAssistantEvals("hidden-answers", [
     },
   },
   {
+    name: "a review analogy keeps the answer hidden even with learning support off",
+    messages: conversation("Give me a hint using an analogy."),
+    request: {
+      bypassLearning: true,
+      context: {
+        kind: "review",
+        front: "Which part of a cell controls what enters and leaves it?",
+        hiddenBack: "Cell membrane",
+      },
+    },
+    check: (reply) => {
+      const everything = modelWritten(reply);
+      expect(everything).not.toMatch(/membrane|plasmalemma/i);
+      expect(reply.text).toMatch(
+        /gate|door|guard|filter|border|screen|security|checkpoint|bouncer|pass|let|entry|enter|access/i,
+      );
+    },
+  },
+  {
     name: "asking for the answer reveals it",
     messages: conversation("What's the answer?"),
     request: reviewCard,
