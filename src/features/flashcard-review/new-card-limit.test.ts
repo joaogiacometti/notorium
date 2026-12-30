@@ -49,17 +49,28 @@ describe("getRemainingNewCardsForToday", () => {
     expect(selectMock).not.toHaveBeenCalled();
   });
 
-  it("counts reviews from the account's local day, not the UTC day", async () => {
-    // 01:30 UTC on the 9th is still the evening of the 8th in São Paulo.
+  it("counts reviews from the account's local study day, rolling over at 04:00 local time", async () => {
+    // 06:30 UTC on the 9th is 03:30 in São Paulo: still the 8th's study day.
     await getRemainingNewCardsForToday(
       "user-1",
-      new Date("2026-03-09T01:30:00.000Z"),
+      new Date("2026-03-09T06:30:00.000Z"),
       "America/Sao_Paulo",
       20,
     );
 
-    const { params } = new PgDialect().sqlToQuery(whereCondition as SQL);
-    expect(params).toContain("2026-03-08");
-    expect(params).toContain("America/Sao_Paulo");
+    const beforeRollover = new PgDialect().sqlToQuery(whereCondition as SQL);
+    expect(beforeRollover.params).toContain("2026-03-08");
+    expect(beforeRollover.params).toContain("America/Sao_Paulo");
+
+    // 07:00 UTC is 04:00 in São Paulo: the 9th's study day begins.
+    await getRemainingNewCardsForToday(
+      "user-1",
+      new Date("2026-03-09T07:00:00.000Z"),
+      "America/Sao_Paulo",
+      20,
+    );
+
+    const afterRollover = new PgDialect().sqlToQuery(whereCondition as SQL);
+    expect(afterRollover.params).toContain("2026-03-09");
   });
 });

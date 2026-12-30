@@ -2,8 +2,10 @@ import {
   and,
   eq,
   gt,
+  gte,
   inArray,
   isNull,
+  lt,
   lte,
   ne,
   not,
@@ -18,8 +20,11 @@ import {
   LEARN_AHEAD_WINDOW_MS,
 } from "@/features/flashcard-review/constants";
 import { localReviewDay } from "@/features/flashcard-review/local-review-day";
+import {
+  getStudyDayBounds,
+  type StudyDayBounds,
+} from "@/features/flashcard-review/study-day";
 import { activeFlashcardFilter } from "@/features/flashcards/active-filter";
-import { calendarDay } from "@/lib/dates/format";
 
 // Another question of the same card.
 const sibling = alias(flashcardSchedule, "sibling");
@@ -37,10 +42,45 @@ type ScheduleTable = typeof flashcardSchedule | typeof sibling;
  *   .where(and(eq(flashcardSchedule.userId, id), buildDueAtFilter(new Date(), "UTC")));
  */
 export function buildDueAtFilter(now: Date, timeZone: string): SQL<unknown> {
+  const bounds = getStudyDayBounds(now, timeZone);
   return and(
     activeFlashcardFilter(),
-    scheduleDueFilter(flashcardSchedule, now),
-    not(waitsForSiblingFilter(now, timeZone)),
+    scheduleDueFilter(flashcardSchedule, now, bounds),
+    not(waitsForSiblingFilter(now, timeZone, bounds)),
+  ) as SQL<unknown>;
+}
+
+/**
+ * Upper bound on `dueAt` covering every card due now (including interday cards
+ * due before the next 04:00 rollover and learning cards inside learn-ahead) as
+ * well as learning cards returning later in the same study day.
+ */
+export function studyDayScanCutoff(now: Date, timeZone: string): Date {
+  const aheadCutoff = now.getTime() + LEARN_AHEAD_WINDOW_MS;
+  const nextDayStart = getStudyDayBounds(now, timeZone).end.getTime();
+  return new Date(Math.max(aheadCutoff, nextDayStart));
+}
+
+/**
+ * Learning/relearning cards reviewed today that leave the current session
+ * because their next step is past the 20-minute learn-ahead window, yet still
+ * falls before the next 04:00 study-day rollover.
+ */
+export function buildLearningLaterTodayFilter(
+  now: Date,
+  timeZone: string,
+): SQL<unknown> {
+  const bounds = getStudyDayBounds(now, timeZone);
+  const aheadCutoff = new Date(now.getTime() + LEARN_AHEAD_WINDOW_MS);
+  return and(
+    activeFlashcardFilter(),
+    inArray(flashcardSchedule.state, LEARN_AHEAD_STATES),
+    gt(flashcardSchedule.dueAt, aheadCutoff),
+    lt(flashcardSchedule.dueAt, bounds.end),
+    or(
+      isNull(flashcardSchedule.lastReviewedAt),
+      gte(flashcardSchedule.lastReviewedAt, bounds.start),
+    ),
   ) as SQL<unknown>;
 }
 
@@ -54,15 +94,41 @@ export function scheduledFlashcard(): SQL {
 
 /**
  * SQL twin of `isCardDueWithLearnAhead`, including learning cards inside the
- * learn-ahead window. The outer `dueAt <= cutoff` bound is implied by both
- * branches; stating it lets Postgres range-scan the (userId, dueAt) index
- * instead of the OR.
+ * learn-ahead window and started cards from earlier study days due before the
+ * next 04:00 rollover. The outer `dueAt <= maxCutoff` bound is implied by all
+ * three branches; stating it lets Postgres range-scan the (userId, dueAt)
+ * index instead of scanning the OR.
  */
-function scheduleDueFilter(schedule: ScheduleTable, now: Date): SQL {
+function scheduleDueFilter(
+  schedule: ScheduleTable,
+  now: Date,
+  bounds: StudyDayBounds,
+): SQL {
   const aheadCutoff = new Date(now.getTime() + LEARN_AHEAD_WINDOW_MS);
+  const maxCutoff = new Date(
+    Math.max(aheadCutoff.getTime(), bounds.end.getTime()),
+  );
   return and(
-    lte(schedule.dueAt, aheadCutoff),
-    or(lte(schedule.dueAt, now), inArray(schedule.state, LEARN_AHEAD_STATES)),
+    lte(schedule.dueAt, maxCutoff),
+    or(
+      lte(schedule.dueAt, now),
+      and(
+        lte(schedule.dueAt, aheadCutoff),
+        inArray(schedule.state, LEARN_AHEAD_STATES),
+      ),
+      interdayDueFilter(schedule, bounds),
+    ),
+  ) as SQL;
+}
+
+function interdayDueFilter(
+  schedule: ScheduleTable,
+  bounds: StudyDayBounds,
+): SQL {
+  return and(
+    ne(schedule.state, "new"),
+    lt(schedule.lastReviewedAt, bounds.start),
+    lt(schedule.dueAt, bounds.end),
   ) as SQL;
 }
 
@@ -70,7 +136,11 @@ function scheduleDueFilter(schedule: ScheduleTable, now: Date): SQL {
 // reviewed today or is due ahead of it. Seeing one would jog the memory of the
 // next, and FSRS would take the easy answer for a lasting memory. One in
 // learning never waits, since its steps are minutes long.
-function waitsForSiblingFilter(now: Date, timeZone: string): SQL {
+function waitsForSiblingFilter(
+  now: Date,
+  timeZone: string,
+  bounds: StudyDayBounds,
+): SQL {
   return sql`(
     ${partsTakeTurnsFilter()}
     and ${not(inArray(flashcardSchedule.state, LEARN_AHEAD_STATES))}
@@ -80,9 +150,9 @@ function waitsForSiblingFilter(now: Date, timeZone: string): SQL {
         and ${ne(sibling.part, flashcardSchedule.part)}
         and ${isNull(sibling.removedAt)}
         and (
-          ${localReviewDay(sibling.lastReviewedAt, timeZone)} = ${calendarDay(now, timeZone)}
+          ${localReviewDay(sibling.lastReviewedAt, timeZone)} = ${bounds.day}
           or (
-            ${scheduleDueFilter(sibling, now)}
+            ${scheduleDueFilter(sibling, now, bounds)}
             and ${turnOrder(sibling)} < ${turnOrder(flashcardSchedule)}
           )
         )
@@ -119,17 +189,28 @@ export function newFlashcardFilter(): SQL<unknown> {
 }
 
 /**
- * Review-queue sort term after `studyLaterLastOrder`: started cards due now
- * (0), then new cards (1), then learning cards inside the learn-ahead window
- * (2), so started cards are never crowded out by new ones and a short
- * learning step is only shown early when nothing else is left. Mirrors
- * `orderReviewQueue` on the client.
+ * Review-queue sort term after `studyLaterLastOrder`: started cards due now or
+ * due today from an earlier study day (0), then new cards (1), then same-day
+ * learning cards inside the learn-ahead window (2), so started cards are never
+ * crowded out by new ones and a short learning step is only shown early when
+ * nothing else is left. Mirrors `orderReviewQueue` on the client.
  *
  * @example
- * .orderBy(studyLaterLastOrder(), reviewQueueGroupOrder(now), asc(flashcardSchedule.dueAt))
+ * .orderBy(studyLaterLastOrder(), reviewQueueGroupOrder(now, "UTC"), asc(flashcardSchedule.dueAt))
  */
-export function reviewQueueGroupOrder(now: Date): SQL<number> {
-  return sql<number>`case when ${newFlashcardFilter()} then 1 when ${gt(flashcardSchedule.dueAt, now)} then 2 else 0 end`;
+export function reviewQueueGroupOrder(
+  now: Date,
+  timeZone = "UTC",
+): SQL<number> {
+  const bounds = getStudyDayBounds(now, timeZone);
+  return sql<number>`case when ${newFlashcardFilter()} then 1 when ${and(
+    inArray(flashcardSchedule.state, LEARN_AHEAD_STATES),
+    gt(flashcardSchedule.dueAt, now),
+    or(
+      isNull(flashcardSchedule.lastReviewedAt),
+      gte(flashcardSchedule.lastReviewedAt, bounds.start),
+    ),
+  )} then 2 else 0 end`;
 }
 
 /**
@@ -138,12 +219,12 @@ export function reviewQueueGroupOrder(now: Date): SQL<number> {
  * across the session instead of coming back to back.
  *
  * @example
- * .orderBy(studyLaterLastOrder(), reviewQueueGroupOrder(now), ...spreadSiblingsOrder(now))
+ * .orderBy(studyLaterLastOrder(), reviewQueueGroupOrder(now, "UTC"), ...spreadSiblingsOrder(now, "UTC"))
  */
-export function spreadSiblingsOrder(now: Date): SQL[] {
+export function spreadSiblingsOrder(now: Date, timeZone = "UTC"): SQL[] {
   const { flashcardId, dueAt, part } = flashcardSchedule;
   return [
-    sql`row_number() over (partition by ${flashcardId} order by ${reviewQueueGroupOrder(now)}, ${dueAt}, ${part})`,
+    sql`row_number() over (partition by ${flashcardId} order by ${reviewQueueGroupOrder(now, timeZone)}, ${dueAt}, ${part})`,
     sql`${dueAt}`,
     sql`${flashcard.createdAt}`,
     sql`${part}`,

@@ -36,6 +36,7 @@ export default async function ReviewPage({
       initialState={initialState}
       folders={folders}
       folderId={scopedFolderId}
+      timeZone={session.user.timeZone}
     />
   );
 }

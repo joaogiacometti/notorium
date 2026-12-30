@@ -10,6 +10,7 @@ import { AsyncButtonContent } from "@/components/shared/async-button-content";
 import { Noto } from "@/components/shared/noto";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { LEARN_AHEAD_WINDOW_MS } from "@/features/flashcard-review/constants";
 import {
   gradeLabels,
   type ReviewGrade,
@@ -22,12 +23,42 @@ interface ReviewSessionEndProps {
   reviewCount: number;
   recoveredCards: number;
   gradeCounts?: Record<ReviewGrade, number>;
+  learningLaterTodayCount?: number;
+  nextLearningDueAt?: Date | null;
   onRetry?: () => void;
   isLoadingMoreCards: boolean;
   exiting: boolean;
   canUndoReview: boolean;
   onUndoReview: () => void;
   onExit: () => void;
+}
+
+function formatLearningReturnDelay(nextDueAt: Date, now: Date): string {
+  // Learning cards become available again once they enter the learn-ahead
+  // window, matching when Home and the sidebar count them as due.
+  const readyInMs = nextDueAt.getTime() - LEARN_AHEAD_WINDOW_MS - now.getTime();
+  const minutes = Math.max(1, Math.ceil(readyInMs / 60_000));
+  if (minutes < 60) {
+    return minutes === 1 ? "in 1 minute" : `in ${minutes} minutes`;
+  }
+  const hours = Math.round(minutes / 60);
+  return hours === 1 ? "in about 1 hour" : `in about ${hours} hours`;
+}
+
+function formatLearningLaterNote(
+  count: number,
+  nextDueAt: Date | null | undefined,
+  now: Date,
+): string {
+  const delay = nextDueAt ? formatLearningReturnDelay(nextDueAt, now) : null;
+  if (count === 1) {
+    return delay
+      ? `1 learning card returns later today, ${delay}.`
+      : "1 learning card returns later today.";
+  }
+  return delay
+    ? `${count} learning cards return later today, starting ${delay}.`
+    : `${count} learning cards return later today.`;
 }
 
 /**
@@ -42,6 +73,8 @@ export function ReviewSessionEnd({
   reviewCount,
   recoveredCards,
   gradeCounts,
+  learningLaterTodayCount = 0,
+  nextLearningDueAt,
   onRetry,
   isLoadingMoreCards,
   exiting,
@@ -49,6 +82,15 @@ export function ReviewSessionEnd({
   onUndoReview,
   onExit,
 }: Readonly<ReviewSessionEndProps>) {
+  const hasLearningLater = learningLaterTodayCount > 0;
+  const learningLaterNote = hasLearningLater
+    ? formatLearningLaterNote(
+        learningLaterTodayCount,
+        nextLearningDueAt,
+        new Date(),
+      )
+    : null;
+
   return (
     <div className="relative flex min-h-svh flex-col bg-background">
       {canUndoReview ? (
@@ -99,7 +141,7 @@ export function ReviewSessionEnd({
             className="mb-4 w-56 max-w-full motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:duration-200"
           />
           <h1 className="mb-2 text-3xl font-extrabold tracking-tight">
-            All caught up
+            {hasLearningLater ? "All caught up for now" : "All caught up"}
           </h1>
           <p role="status" className="mb-6 max-w-sm text-muted-foreground">
             {reviewCount > 0 ? (
@@ -107,12 +149,22 @@ export function ReviewSessionEnd({
                 <span className="block font-semibold text-foreground">
                   {reviewCount} {reviewCount === 1 ? "review" : "reviews"} done.
                 </span>
-                {recoveredCards
-                  ? `You recalled ${recoveredCards} tricky ${recoveredCards === 1 ? "card" : "cards"} on a later try.`
-                  : null}
+                {recoveredCards ? (
+                  <span className="block">
+                    You recalled {recoveredCards} tricky{" "}
+                    {recoveredCards === 1 ? "card" : "cards"} on a later try.
+                  </span>
+                ) : null}
+                {learningLaterNote ? (
+                  <span suppressHydrationWarning className="mt-1 block">
+                    {learningLaterNote}
+                  </span>
+                ) : null}
               </>
             ) : (
-              "No cards are due here right now."
+              <span suppressHydrationWarning>
+                {learningLaterNote ?? "No cards are due here right now."}
+              </span>
             )}
           </p>
           {reviewCount > 0 && gradeCounts ? (

@@ -3,7 +3,12 @@ import { getFlashcardReviewStateForUser } from "@/features/flashcard-review/quer
 
 interface ReviewRows {
   cards: Array<{ id: string; part: number; folderId: string }>;
-  counts: { dueStarted: number; dueNew: number };
+  counts: {
+    dueStarted: number;
+    dueNew: number;
+    learningLaterTodayCount?: number;
+    nextLearningDueAt?: Date | null;
+  };
 }
 
 const rows = vi.hoisted(() => ({ current: undefined as unknown }));
@@ -67,6 +72,29 @@ describe("getFlashcardReviewStateForUser", () => {
       ],
       summary: { dueCount: 1 },
       scheduler: { desiredRetention: "0.9", weights: [["w", 1]] },
+    });
+  });
+
+  it("includes learning cards returning later in the same study day in the summary", async () => {
+    const nextLearningDueAt = new Date("2026-04-12T15:38:00.000Z");
+    rows.current = {
+      cards: [],
+      counts: {
+        dueStarted: 0,
+        dueNew: 0,
+        learningLaterTodayCount: 2,
+        nextLearningDueAt,
+      },
+    } satisfies ReviewRows;
+
+    const state = await getFlashcardReviewStateForUser("user-1", "UTC", {
+      folderId: "deck-1",
+    });
+
+    expect(state.summary).toEqual({
+      dueCount: 0,
+      learningLaterTodayCount: 2,
+      nextLearningDueAt,
     });
   });
 });

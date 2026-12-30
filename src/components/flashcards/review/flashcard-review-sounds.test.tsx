@@ -9,6 +9,7 @@ import {
 } from "@/components/flashcards/review/flashcard-review-client-test-support";
 import { FlashcardReviewSession } from "@/components/flashcards/review/flashcard-review-session";
 import { QueryProvider } from "@/components/shared/query-provider";
+import { fetchFlashcardReviewState } from "@/lib/read-api/flashcards";
 
 const { playStudySoundMock, unlockStudyAudioMock } = vi.hoisted(() => ({
   playStudySoundMock: vi.fn(),
@@ -86,6 +87,9 @@ describe("FlashcardReviewSession sound cues", () => {
     playStudySoundMock.mockReset();
     unlockStudyAudioMock.mockReset();
     vi.mocked(reviewFlashcard).mockReset();
+    vi.mocked(fetchFlashcardReviewState).mockResolvedValue(
+      makeReviewState(0, []),
+    );
   });
 
   afterEach(() => {

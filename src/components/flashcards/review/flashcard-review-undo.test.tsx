@@ -81,6 +81,7 @@ describe("undoing a review", () => {
 
   beforeEach(() => {
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.mocked(fetchFlashcardReviewState).mockResolvedValue(makeReviewState(0));
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);

@@ -1,12 +1,14 @@
-import { and, eq, inArray, not, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, lte, not, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { flashcard, flashcardSchedule, folder } from "@/db/schema";
 import {
   buildDueAtFilter,
+  buildLearningLaterTodayFilter,
   newFlashcardFilter,
   reviewQueueGroupOrder,
   scheduledFlashcard,
   spreadSiblingsOrder,
+  studyDayScanCutoff,
   studyLaterLastOrder,
 } from "@/features/flashcard-review/due-filter";
 import { getRemainingNewCardsForToday } from "@/features/flashcard-review/new-card-limit";
@@ -67,6 +69,20 @@ export interface GetDueFlashcardsOptions {
   limit?: number;
 }
 
+function parseNullableUtcTimestamp(value: unknown): Date | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (value instanceof Date) {
+    return value;
+  }
+  const raw = String(value).trim();
+  const hasZone = raw.endsWith("Z") || /[+-]\d{2}:?\d{2}$/.test(raw);
+  const iso = hasZone ? raw.replace(" ", "T") : `${raw.replace(" ", "T")}Z`;
+  const parsed = new Date(iso);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 async function getScopedFilters(
   userId: string,
   options: Pick<GetDueFlashcardsOptions, "folderId" | "folderIds"> = {},
@@ -103,6 +119,7 @@ function buildQueueableFilter(
   scopeFilters: SQL<unknown>[],
   dueFilter: SQL<unknown>,
   now: Date,
+  timeZone: string,
   newCardAllowance: number,
 ): SQL<unknown> {
   if (newCardAllowance <= 0) {
@@ -117,7 +134,7 @@ function buildQueueableFilter(
     .from(flashcardSchedule)
     .innerJoin(flashcard, scheduledFlashcard())
     .where(and(...scopeFilters, dueFilter, newFlashcardFilter()))
-    .orderBy(studyLaterLastOrder(), ...spreadSiblingsOrder(now))
+    .orderBy(studyLaterLastOrder(), ...spreadSiblingsOrder(now, timeZone))
     .limit(newCardAllowance);
 
   return and(
@@ -134,6 +151,7 @@ async function selectDueFlashcards(
   queueableFilter: SQL<unknown>,
   folderPathMap: Map<string, string>,
   now: Date,
+  timeZone: string,
   limit: number,
 ): Promise<FlashcardReviewEntity[]> {
   const rows = await getDb()
@@ -144,8 +162,8 @@ async function selectDueFlashcards(
     .where(queueableFilter)
     .orderBy(
       studyLaterLastOrder(),
-      reviewQueueGroupOrder(now),
-      ...spreadSiblingsOrder(now),
+      reviewQueueGroupOrder(now, timeZone),
+      ...spreadSiblingsOrder(now, timeZone),
     )
     .limit(limit);
 
@@ -158,27 +176,44 @@ async function selectDueFlashcards(
 async function countScopedFlashcards(
   scopeFilters: SQL<unknown>[],
   dueFilter: SQL<unknown>,
+  learningLaterFilter: SQL<unknown>,
+  scanCutoff: Date,
   newCardAllowance: number,
 ): Promise<FlashcardReviewSummary> {
   const rows = await getDb()
     .select({
       dueStarted:
-        sql<number>`count(*) filter (where not ${newFlashcardFilter()})`.mapWith(
+        sql<number>`count(*) filter (where not ${newFlashcardFilter()} and ${dueFilter})`.mapWith(
           Number,
         ),
       dueNew:
-        sql<number>`count(*) filter (where ${newFlashcardFilter()})`.mapWith(
+        sql<number>`count(*) filter (where ${newFlashcardFilter()} and ${dueFilter})`.mapWith(
           Number,
+        ),
+      learningLaterTodayCount:
+        sql<number>`count(*) filter (where ${learningLaterFilter})`.mapWith(
+          Number,
+        ),
+      nextLearningDueAt:
+        sql<Date | null>`min(${flashcardSchedule.dueAt}) filter (where ${learningLaterFilter})`.mapWith(
+          parseNullableUtcTimestamp,
         ),
     })
     .from(flashcardSchedule)
     .innerJoin(flashcard, scheduledFlashcard())
-    .where(and(...scopeFilters, dueFilter));
+    .where(and(...scopeFilters, lte(flashcardSchedule.dueAt, scanCutoff)));
 
   const row = rows[0];
+  const learningLaterTodayCount = row?.learningLaterTodayCount ?? 0;
+  const nextLearningDueAt =
+    learningLaterTodayCount > 0 ? (row?.nextLearningDueAt ?? null) : null;
+
   return {
     dueCount:
       (row?.dueStarted ?? 0) + Math.min(row?.dueNew ?? 0, newCardAllowance),
+    ...(learningLaterTodayCount > 0
+      ? { learningLaterTodayCount, nextLearningDueAt }
+      : {}),
   };
 }
 
@@ -208,14 +243,29 @@ export async function getFlashcardReviewStateForUser(
     settings.newCardsPerDay,
   );
   const dueFilter = buildDueAtFilter(now, timeZone);
+  const learningLaterFilter = buildLearningLaterTodayFilter(now, timeZone);
+  const scanCutoff = studyDayScanCutoff(now, timeZone);
   const [cards, summary] = await Promise.all([
     selectDueFlashcards(
-      buildQueueableFilter(scopeFilters, dueFilter, now, newCardAllowance),
+      buildQueueableFilter(
+        scopeFilters,
+        dueFilter,
+        now,
+        timeZone,
+        newCardAllowance,
+      ),
       folderPathMap,
       now,
+      timeZone,
       resolveDueLimit(options.limit),
     ),
-    countScopedFlashcards(scopeFilters, dueFilter, newCardAllowance),
+    countScopedFlashcards(
+      scopeFilters,
+      dueFilter,
+      learningLaterFilter,
+      scanCutoff,
+      newCardAllowance,
+    ),
   ]);
 
   return {

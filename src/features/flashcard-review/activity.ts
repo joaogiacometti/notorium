@@ -2,7 +2,7 @@ import { and, count, eq, gte, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { flashcardReviewLog } from "@/db/schema";
 import { localReviewDay } from "@/features/flashcard-review/local-review-day";
-import { calendarDay } from "@/lib/dates/format";
+import { studyDay } from "@/features/flashcard-review/study-day";
 
 const dayMs = 86_400_000;
 const historyLength = 28;
@@ -45,11 +45,11 @@ export async function getReviewActivityForUser(
         // Bound the index scan conservatively. The calendar drops any extra days.
         gte(
           flashcardReviewLog.reviewedAt,
-          new Date(now.getTime() - (historyLength + 1) * dayMs),
+          new Date(now.getTime() - (historyLength + 2) * dayMs),
         ),
         lte(flashcardReviewLog.reviewedAt, now),
       ),
     )
     .groupBy(sql`1`);
-  return reviewCalendar(calendarDay(now, timeZone), rows);
+  return reviewCalendar(studyDay(now, timeZone), rows);
 }

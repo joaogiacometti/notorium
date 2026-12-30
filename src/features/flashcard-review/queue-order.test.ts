@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { orderReviewQueue } from "@/features/flashcard-review/queue-order";
 import {
   applyReviewedFlashcardToState,
   mergeFlashcardReviewStates,
-  orderReviewQueue,
   setFlashcardStudyLaterInState,
 } from "@/features/flashcard-review/state";
 import type { FlashcardReviewState } from "@/features/flashcard-review/types";
@@ -178,5 +178,28 @@ describe("review queue order", () => {
     const next = mergeFlashcardReviewStates(current, incoming, now);
 
     expect(ids(next)).toEqual(["a", "c", "b"]);
+  });
+
+  it("puts an earlier-day review card due later today ahead of new cards", () => {
+    const now = new Date("2026-03-07T10:00:00.000Z");
+    const cards = [
+      makeReviewCard("new-1", new Date("2026-03-01T00:00:00.000Z")),
+      makeReviewCard("review-1", new Date("2026-03-07T10:20:00.000Z"), {
+        state: "review",
+        lastReviewedAt: new Date("2026-03-06T10:20:00.000Z"),
+        reviewCount: 2,
+      }),
+      makeReviewCard("learn-ahead", new Date("2026-03-07T10:10:00.000Z"), {
+        state: "learning",
+        lastReviewedAt: new Date("2026-03-07T09:59:00.000Z"),
+        reviewCount: 1,
+      }),
+    ];
+
+    expect(orderReviewQueue(cards, now, "UTC").map((card) => card.id)).toEqual([
+      "review-1",
+      "new-1",
+      "learn-ahead",
+    ]);
   });
 });

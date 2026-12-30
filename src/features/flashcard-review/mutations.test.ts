@@ -178,6 +178,58 @@ describe("reviewFlashcardForUser", () => {
     expect(transactionMock).not.toHaveBeenCalled();
   });
 
+  it("accepts an earlier-day review card whose dueAt falls later in the same study day", async () => {
+    const now = new Date("2026-03-13T10:00:00.000Z");
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    getReviewableFlashcardForUserMock.mockResolvedValueOnce({
+      id: "flashcard-1",
+      part: 1,
+      folderId: "folder-1",
+      state: "review",
+      dueAt: new Date("2026-03-13T10:20:00.000Z"),
+      lastReviewedAt: new Date("2026-03-12T10:20:00.000Z"),
+      stability: "1.0000",
+      stabilityFast: "1.0000",
+      difficulty: "5.0000",
+      intervalDays: 1,
+      learningStep: 0,
+      reviewCount: 1,
+      lapseCount: 0,
+    });
+    scheduleFlashcardReviewMock.mockReturnValueOnce({
+      state: "review",
+      dueAt: new Date("2026-03-16T10:00:00.000Z"),
+      stability: "3.0000",
+      stabilityFast: "2.5000",
+      difficulty: "5.0000",
+      intervalDays: 3,
+      learningStep: 0,
+      lastReviewedAt: now,
+      reviewCount: 2,
+      lapseCount: 0,
+      updatedAt: now,
+    });
+    transactionMock.mockImplementationOnce(async (callback) =>
+      callback({ update: updateMock, insert: insertMock }),
+    );
+    returningMock.mockResolvedValueOnce([
+      { id: "flashcard-1", folderId: "folder-1", reviewCount: 2 },
+    ]);
+
+    const { reviewFlashcardForUser } = await import(
+      "@/features/flashcard-review/mutations"
+    );
+    const result = await reviewFlashcardForUser(
+      "user-1",
+      { id: "flashcard-1", part: 1, grade: "good" },
+      "UTC",
+    );
+
+    expect(result.success).toBe(true);
+    vi.useRealTimers();
+  });
+
   it("persists the updated schedule and review log together", async () => {
     const now = new Date("2026-03-13T12:00:00.000Z");
     vi.useFakeTimers();

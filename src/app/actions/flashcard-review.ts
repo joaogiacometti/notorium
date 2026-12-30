@@ -14,7 +14,11 @@ import {
   type UndoFlashcardReviewForm,
   undoFlashcardReviewSchema,
 } from "@/features/flashcard-review/validation";
-import { runValidatedUserAction } from "@/lib/server/action-runner";
+import { requireSession } from "@/lib/auth/auth";
+import {
+  runValidatedAction,
+  runValidatedUserAction,
+} from "@/lib/server/action-runner";
 
 // Grades and undo deliberately skip `revalidateAppShell`; the review client
 // refreshes the sidebar once the session settles. See
@@ -22,12 +26,15 @@ import { runValidatedUserAction } from "@/lib/server/action-runner";
 export async function reviewFlashcard(
   data: ReviewFlashcardForm,
 ): Promise<ReviewFlashcardResult> {
-  return runValidatedUserAction(
+  return runValidatedAction(
     "flashcard-review.reviewFlashcard",
     reviewFlashcardSchema,
     data,
     "flashcards.review.invalidData",
-    async (userId, parsedData) => reviewFlashcardForUser(userId, parsedData),
+    async (parsedData) => {
+      const { user } = await requireSession();
+      return reviewFlashcardForUser(user.id, parsedData, user.timeZone);
+    },
   );
 }
 

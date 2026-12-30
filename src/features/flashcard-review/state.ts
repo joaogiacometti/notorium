@@ -1,12 +1,20 @@
 import {
   isCardDueWithLearnAhead,
+  isLearningDueLaterToday,
   LEARN_AHEAD_STATES,
 } from "@/features/flashcard-review/constants";
+import {
+  insertCardInQueue,
+  orderReviewQueue,
+  withAddedLearningLaterToday,
+} from "@/features/flashcard-review/queue-order";
+import { getStudyDayBounds } from "@/features/flashcard-review/study-day";
 import type {
   FlashcardReviewEntity,
   FlashcardReviewSchedulerSettings,
   FlashcardReviewScheduling,
   FlashcardReviewState,
+  FlashcardReviewSummary,
 } from "@/features/flashcard-review/types";
 import {
   type ReviewGrade,
@@ -41,73 +49,13 @@ export function reviewCardKey(card: { id: string; part: number }): string {
   return `${card.id}:${card.part}`;
 }
 
-function countDueCards(cards: FlashcardReviewEntity[], now: Date): number {
-  return cards.filter((card) => isCardDueWithLearnAhead(card, now)).length;
-}
-
-function isStudyLater(card: FlashcardReviewEntity): boolean {
-  return card.studyLaterAt !== null;
-}
-
-// Queue groups in order: started cards due now, new cards, learning cards
-// shown ahead of time; then the same three for study-later cards. Mirrors the
-// server's `studyLaterLastOrder` and `reviewQueueGroupOrder`.
-function queueGroup(card: FlashcardReviewEntity, now: Date): number {
-  let group = 0;
-  if (card.state === "new") {
-    group = 1;
-  } else if (card.dueAt.getTime() > now.getTime()) {
-    group = 2;
-  }
-  return (isStudyLater(card) ? 3 : 0) + group;
-}
-
-function shouldQueueBefore(
-  card: FlashcardReviewEntity,
-  candidate: FlashcardReviewEntity,
-  now: Date,
-): boolean {
-  const cardGroup = queueGroup(card, now);
-  const candidateGroup = queueGroup(candidate, now);
-  if (cardGroup !== candidateGroup) {
-    return candidateGroup > cardGroup;
-  }
-
-  return candidate.dueAt.getTime() > card.dueAt.getTime();
-}
-
-function insertCardInQueue(
-  cards: FlashcardReviewEntity[],
-  card: FlashcardReviewEntity,
-  now: Date,
-): FlashcardReviewEntity[] {
-  const nextCards = [...cards];
-  const insertIndex = nextCards.findIndex((candidate) =>
-    shouldQueueBefore(card, candidate, now),
-  );
-
-  if (insertIndex === -1) {
-    nextCards.push(card);
-    return nextCards;
-  }
-
-  nextCards.splice(insertIndex, 0, card);
-  return nextCards;
-}
-
-/**
- * Stable sort into queue groups: started cards due now, new cards, learning
- * cards shown ahead of time, then study-later cards, matching the server's
- * review-queue sort. Order within a group is kept.
- *
- * @example
- * const cards = orderReviewQueue([...current.cards, ...incoming.cards], new Date());
- */
-export function orderReviewQueue(
+function countDueCards(
   cards: FlashcardReviewEntity[],
   now: Date,
-): FlashcardReviewEntity[] {
-  return [...cards].sort((a, b) => queueGroup(a, now) - queueGroup(b, now));
+  timeZone: string,
+): number {
+  return cards.filter((card) => isCardDueWithLearnAhead(card, now, timeZone))
+    .length;
 }
 
 /**
@@ -147,20 +95,29 @@ export function applyReviewedFlashcardToState(
   state: FlashcardReviewState,
   graded: FlashcardReviewEntity,
   now: Date = new Date(),
+  timeZone = "UTC",
 ): FlashcardReviewState {
   const remainingCards = state.cards.filter((card) => !refersTo(graded, card));
+  const bounds = getStudyDayBounds(now, timeZone);
 
-  if (isCardDueWithLearnAhead(graded, now)) {
+  if (isCardDueWithLearnAhead(graded, now, timeZone)) {
     return {
       ...state,
-      cards: insertCardInQueue(remainingCards, graded, now),
+      cards: insertCardInQueue(remainingCards, graded, now, bounds),
     };
   }
+
+  const baseSummary: FlashcardReviewSummary = {
+    ...state.summary,
+    dueCount: Math.max(0, state.summary.dueCount - 1),
+  };
 
   return {
     ...state,
     cards: remainingCards,
-    summary: { dueCount: Math.max(0, state.summary.dueCount - 1) },
+    summary: isLearningDueLaterToday(graded, now, timeZone)
+      ? withAddedLearningLaterToday(baseSummary, [graded.dueAt])
+      : baseSummary,
   };
 }
 
@@ -168,6 +125,7 @@ export function mergeFlashcardReviewStates(
   current: FlashcardReviewState,
   incoming: FlashcardReviewState,
   now: Date,
+  timeZone = "UTC",
 ): FlashcardReviewState {
   if (current.cards.length === 0) {
     return {
@@ -176,7 +134,7 @@ export function mergeFlashcardReviewStates(
         ...incoming.summary,
         dueCount: Math.max(
           incoming.summary.dueCount,
-          countDueCards(incoming.cards, now),
+          countDueCards(incoming.cards, now, timeZone),
         ),
       },
     };
@@ -194,10 +152,10 @@ export function mergeFlashcardReviewStates(
     cards.push(card);
   }
 
-  const actualDueCount = countDueCards(cards, now);
+  const actualDueCount = countDueCards(cards, now, timeZone);
 
   return {
-    cards: orderReviewQueue(cards, now),
+    cards: orderReviewQueue(cards, now, timeZone),
     summary: {
       ...incoming.summary,
       dueCount: Math.max(incoming.summary.dueCount, actualDueCount),
@@ -277,7 +235,10 @@ export function updateFlashcardInReviewState(
   return {
     ...state,
     cards,
-    summary: { dueCount: Math.max(0, state.summary.dueCount - removed) },
+    summary: {
+      ...state.summary,
+      dueCount: Math.max(0, state.summary.dueCount - removed),
+    },
   };
 }
 
@@ -331,6 +292,7 @@ export function removeFlashcardsFromReviewState(
     ...state,
     cards,
     summary: {
+      ...state.summary,
       dueCount: Math.max(0, state.summary.dueCount - removedCount),
     },
   };
@@ -437,6 +399,7 @@ export function restoreFlashcardToFront(
     ...state,
     cards: [card, ...others],
     summary: {
+      ...state.summary,
       dueCount: state.summary.dueCount + returned,
     },
   };
@@ -462,11 +425,18 @@ export function undoGradeLocally(
   });
 }
 
+export interface UnsavedLearningLater {
+  card: ReviewCardRef;
+  dueAt: Date;
+}
+
 /**
  * Lay the local queue over a fetched state for cards with a write the server
  * may not have reflected: one that left the queue (graded, archived) stays
  * out, and one still queued (an undone archive) stays in, ahead of its queue
- * group.
+ * group. Unsaved cards scheduled for later today are added to the returning
+ * summary only when the server's batch still listed them as due (meaning the
+ * save had not committed yet, avoiding double-counting).
  *
  * @example
  * const fresh = keepUnsavedFlashcards(fetched, current.cards, [gradedCard], new Date());
@@ -476,14 +446,27 @@ export function keepUnsavedFlashcards(
   queue: FlashcardReviewEntity[],
   written: readonly ReviewCardRef[],
   now: Date,
+  timeZone = "UTC",
+  unsavedLearningLater: readonly UnsavedLearningLater[] = [],
 ): FlashcardReviewState {
   const saved = removeFlashcardsFromReviewState(fetched, written);
   const unsaved = queue.filter((card) =>
     written.some((ref) => refersTo(ref, card)),
   );
+  const unreflectedReturningDueAt = unsavedLearningLater
+    .filter(({ card }) =>
+      fetched.cards.some((queued) => refersTo(card, queued)),
+    )
+    .map(({ dueAt }) => dueAt);
   return {
     ...saved,
-    cards: orderReviewQueue([...unsaved, ...saved.cards], now),
-    summary: { dueCount: saved.summary.dueCount + unsaved.length },
+    cards: orderReviewQueue([...unsaved, ...saved.cards], now, timeZone),
+    summary: withAddedLearningLaterToday(
+      {
+        ...saved.summary,
+        dueCount: saved.summary.dueCount + unsaved.length,
+      },
+      unreflectedReturningDueAt,
+    ),
   };
 }

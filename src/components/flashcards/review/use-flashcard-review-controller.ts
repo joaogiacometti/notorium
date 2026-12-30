@@ -13,6 +13,7 @@ import { useReviewArchive } from "@/components/flashcards/review/use-review-arch
 import { useReviewStudyLater } from "@/components/flashcards/review/use-review-study-later";
 import { useReviewUndo } from "@/components/flashcards/review/use-review-undo";
 import { useUnsavedReviewWrites } from "@/components/flashcards/review/use-unsaved-review-writes";
+import { isLearningDueLaterToday } from "@/features/flashcard-review/constants";
 import {
   applyReviewedFlashcardToState,
   gradeFlashcardLocally,
@@ -49,6 +50,7 @@ const refusedGradeErrors: ReadonlySet<string> = new Set([
 interface UseFlashcardReviewControllerParams {
   initialState: FlashcardReviewState;
   folderId?: string;
+  timeZone?: string;
   resetCardViewState: () => void;
   onWriteError?: () => void;
 }
@@ -68,6 +70,7 @@ interface UseFlashcardReviewControllerParams {
 export function useFlashcardReviewController({
   initialState,
   folderId,
+  timeZone = "UTC",
   resetCardViewState,
   onWriteError,
 }: UseFlashcardReviewControllerParams) {
@@ -80,6 +83,7 @@ export function useFlashcardReviewController({
   } | null>(null);
   const unsavedWrites = useUnsavedReviewWrites({
     folderId,
+    timeZone,
     readReviewState,
     // A refill fetched while grades were still saving drops those cards, so
     // the batch can come back without new ones. Once every save has landed the
@@ -89,6 +93,10 @@ export function useFlashcardReviewController({
   const latestReviewIdByCardRef = useRef(new Map<string, string>());
   const isRefillingRef = useRef(false);
   const [isRefilling, setIsRefilling] = useState(false);
+  // Before showing "All caught up", verify with the server that no learning
+  // card entered the learn-ahead window or rolled over during the session.
+  const needsEndCheckRef = useRef(false);
+  const [needsEndCheck, setNeedsEndCheck] = useState(false);
   const reviewUndo = useReviewUndo({
     runWrite: unsavedWrites.run,
     onUndo: ({ review, card }) => {
@@ -96,6 +104,7 @@ export function useFlashcardReviewController({
       latestReviewIdByCardRef.current.delete(reviewCardKey(card));
       sessionReviews.remove(review.id);
       setLastRating(null);
+      clearEndCheck();
       commitReviewState(undoGradeLocally(reviewStateRef.current, card));
       resetCardViewState();
     },
@@ -124,6 +133,17 @@ export function useFlashcardReviewController({
     return reviewStateRef.current;
   }
 
+  function clearEndCheck() {
+    needsEndCheckRef.current = false;
+    setNeedsEndCheck(false);
+  }
+
+  function requestEndCheck() {
+    needsEndCheckRef.current = true;
+    setNeedsEndCheck(true);
+    void refillReviewState();
+  }
+
   function commitReviewState(nextState: FlashcardReviewState) {
     reviewStateRef.current = nextState;
     setReviewState(nextState);
@@ -133,6 +153,9 @@ export function useFlashcardReviewController({
     const [shown] = reviewStateRef.current.cards;
     const [next] = nextState.cards;
 
+    if (nextState.cards.length > 0) {
+      clearEndCheck();
+    }
     commitReviewState(nextState);
 
     if (shown?.id !== next?.id || shown?.part !== next?.part) {
@@ -144,17 +167,24 @@ export function useFlashcardReviewController({
     if (isRefillingRef.current) {
       return;
     }
+    const checkingEndAtStart = needsEndCheckRef.current;
     isRefillingRef.current = true;
     setIsRefilling(true);
+    let succeeded = false;
 
     try {
       const nextState = await unsavedWrites.fetchReviewState();
+      succeeded = true;
 
+      if (checkingEndAtStart) {
+        clearEndCheck();
+      }
       commitReviewState(
         mergeFlashcardReviewStates(
           reviewStateRef.current,
           nextState,
           new Date(),
+          timeZone,
         ),
       );
     } catch {
@@ -166,9 +196,12 @@ export function useFlashcardReviewController({
     } finally {
       isRefillingRef.current = false;
       setIsRefilling(false);
-      if (
-        shouldRefillFlashcardReviewState(reviewStateRef.current) &&
-        retryCount < 3
+      if (succeeded && !checkingEndAtStart && needsEndCheckRef.current) {
+        void refillReviewState(0);
+      } else if (
+        retryCount < 3 &&
+        (shouldRefillFlashcardReviewState(reviewStateRef.current) ||
+          needsEndCheckRef.current)
       ) {
         void refillReviewState(retryCount + 1);
       }
@@ -203,6 +236,7 @@ export function useFlashcardReviewController({
   async function reloadWithoutCard(card: ReviewCardRef) {
     try {
       const nextState = await unsavedWrites.fetchReviewState();
+      clearEndCheck();
       commitReviewState(nextState);
     } catch {
       commitReviewState(
@@ -240,7 +274,7 @@ export function useFlashcardReviewController({
 
     reviewUndo.forget(currentCard.id);
     archiveReviewCard(currentCard);
-    refillIfShort();
+    checkQueueAfterAdvance();
   }
 
   function handleGrade(grade: ReviewGrade) {
@@ -251,25 +285,37 @@ export function useFlashcardReviewController({
     // Advance immediately from the locally scheduled card; the server result
     // replaces it once the background save lands.
     const reviewedAt = new Date();
+    const graded = gradeFlashcardLocally(
+      currentCard,
+      grade,
+      reviewStateRef.current.scheduler,
+      reviewedAt,
+    );
     const nextState = applyReviewedFlashcardToState(
       reviewStateRef.current,
-      gradeFlashcardLocally(
-        currentCard,
-        grade,
-        reviewStateRef.current.scheduler,
-        reviewedAt,
-      ),
+      graded,
       reviewedAt,
+      timeZone,
     );
 
     commitReviewState(nextState);
     resetCardViewState();
-    saveGrade(currentCard, grade);
+    saveGrade(
+      currentCard,
+      grade,
+      isLearningDueLaterToday(graded, reviewedAt, timeZone)
+        ? graded.dueAt
+        : undefined,
+    );
 
-    refillIfShort();
+    checkQueueAfterAdvance();
   }
 
-  function saveGrade(gradedCard: FlashcardReviewEntity, grade: ReviewGrade) {
+  function saveGrade(
+    gradedCard: FlashcardReviewEntity,
+    grade: ReviewGrade,
+    learningLaterDueAt?: Date,
+  ) {
     const clientReviewId = crypto.randomUUID();
     const cardKey = reviewCardKey(gradedCard);
     const { id, part } = gradedCard;
@@ -286,17 +332,30 @@ export function useFlashcardReviewController({
 
     // Server Actions run one at a time per client, so background saves still
     // reach the server in grading order.
-    const saved = unsavedWrites.run({ id, part }, async () => {
-      const result = await reviewFlashcard({
-        id,
-        part,
-        grade,
-        clientReviewId,
-      }).catch(() => null);
-      applySavedGrade(gradedCard, clientReviewId, result);
-      return result?.success === true;
-    });
+    const saved = unsavedWrites.run(
+      { id, part },
+      async () => {
+        const result = await reviewFlashcard({
+          id,
+          part,
+          grade,
+          clientReviewId,
+        }).catch(() => null);
+        applySavedGrade(gradedCard, clientReviewId, result);
+        return result?.success === true;
+      },
+      { learningLaterDueAt },
+    );
     reviewUndo.add({ review, card: gradedCard, saved });
+  }
+
+  function checkQueueAfterAdvance() {
+    const state = reviewStateRef.current;
+    if (state.cards.length === 0 && state.summary.dueCount === 0) {
+      requestEndCheck();
+      return;
+    }
+    refillIfShort();
   }
 
   function refillIfShort() {
@@ -327,6 +386,9 @@ export function useFlashcardReviewController({
           : "Could not save the review. Please try again.",
       );
       const refused = result && refusedGradeErrors.has(result.errorCode);
+      if (!refused) {
+        clearEndCheck();
+      }
       commitReturnedReviewState(
         refused
           ? removeFlashcardsFromReviewState(reviewStateRef.current, [
@@ -347,6 +409,10 @@ export function useFlashcardReviewController({
     );
   }
 
+  const needsMoreCards =
+    reviewState.cards.length === 0 &&
+    (reviewState.summary.dueCount > 0 || needsEndCheck);
+
   return {
     reviewState,
     currentCard,
@@ -358,17 +424,17 @@ export function useFlashcardReviewController({
     gradeCounts: currentCard ? undefined : countGrades(sessionReviews.reviews),
     lastRating,
     retryRefill:
-      !currentCard && reviewState.summary.dueCount > 0 && !isRefilling
+      needsMoreCards && !isRefilling
         ? () => void refillReviewState()
         : undefined,
     hasPendingWrites: unsavedWrites.pendingCount > 0,
     canUndoReview: reviewUndo.canUndo,
-    // More cards are due than are queued and a refill or save is still in
-    // flight, so an empty queue does not mean the session is done.
+    // More cards are due (or the session-end re-check is still running), so
+    // an empty queue does not mean the session is done.
     isLoadingMoreCards:
-      reviewState.cards.length === 0 &&
-      reviewState.summary.dueCount > 0 &&
-      (isRefilling || unsavedWrites.pendingCount > 0),
+      needsMoreCards &&
+      (isRefilling ||
+        (reviewState.summary.dueCount > 0 && unsavedWrites.pendingCount > 0)),
     handleGrade,
     handleToggleStudyLater,
     handleArchive,

@@ -172,6 +172,7 @@ describe("FlashcardReviewSession", () => {
   beforeEach(() => {
     router = new FakeAppRouter();
     appRouterStandIn.current = router;
+    getFlashcardReviewStateMock.mockResolvedValue(makeReviewState(0, []));
     window.sessionStorage.clear();
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     container = document.createElement("div");
@@ -617,6 +618,42 @@ describe("FlashcardReviewSession", () => {
     });
 
     await waitForReact(() => expect(currentCardId()).toBe("card-2"));
+  });
+
+  it("checks the server before ending and continues if a card became due during the session", async () => {
+    const endCheck = createDeferred<FlashcardReviewState>();
+    reviewFlashcardMock.mockResolvedValue(savedReview());
+    getFlashcardReviewStateMock.mockReturnValue(endCheck.promise);
+    await renderSession(makeReviewState(1, [makeReviewCard("card-1")]));
+
+    await clickButton("Grade good");
+
+    expect(currentCardId()).toBeUndefined();
+    expect(isLoadingMoreCards()).toBe(true);
+    expect(getFlashcardReviewStateMock).toHaveBeenCalledOnce();
+
+    await act(async () => {
+      endCheck.resolve(makeReviewState(1, [makeReviewCard("newly-due")]));
+      await endCheck.promise;
+    });
+
+    expect(currentCardId()).toBe("newly-due");
+    expect(isLoadingMoreCards()).toBe(false);
+  });
+
+  it("offers retry instead of claiming all caught up when the end-of-session check fails", async () => {
+    reviewFlashcardMock.mockResolvedValue(savedReview());
+    getFlashcardReviewStateMock.mockRejectedValue(new TypeError("offline"));
+    await renderSession(makeReviewState(1, [makeReviewCard("card-1")]));
+
+    await clickButton("Grade good");
+
+    await waitForReact(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Could not load more cards. Please try again.",
+      ),
+    );
+    expect(document.body.textContent).toContain("Retry");
   });
 
   async function renderSession(

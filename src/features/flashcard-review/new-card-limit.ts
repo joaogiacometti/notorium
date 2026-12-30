@@ -2,17 +2,17 @@ import { and, count, eq, gte, sql } from "drizzle-orm";
 import { getDb } from "@/db/index";
 import { flashcardReviewLog } from "@/db/schema";
 import { localReviewDay } from "@/features/flashcard-review/local-review-day";
+import { studyDay } from "@/features/flashcard-review/study-day";
 import { readFsrsSettings } from "@/features/flashcards/fsrs/settings-queries";
-import { calendarDay } from "@/lib/dates/format";
 
-// A local calendar day always lies within the two days before `now`, whatever
+// A local study day always lies within the two days before `now`, whatever
 // the offset or DST shift, so this bound lets the (userId, reviewedAt) index
 // narrow the scan before the exact local-day match.
 const localDayScanMs = 2 * 24 * 60 * 60 * 1000;
 
 /**
  * How many more new cards the user may start today. A card counts once its
- * first grade is logged on the account's local day; undoing that grade
+ * first grade is logged on the account's local study day; undoing that grade
  * deletes the log entry, which returns the slot.
  *
  * @example
@@ -39,7 +39,7 @@ export async function getRemainingNewCardsForToday(
           new Date(now.getTime() - localDayScanMs),
         ),
         sql`${flashcardReviewLog.previousSchedulingState}->>'state' = 'new'`,
-        sql`${localReviewDay(flashcardReviewLog.reviewedAt, timeZone)} = ${calendarDay(now, timeZone)}`,
+        sql`${localReviewDay(flashcardReviewLog.reviewedAt, timeZone)} = ${studyDay(now, timeZone)}`,
       ),
     );
 

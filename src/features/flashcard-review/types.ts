@@ -72,6 +72,10 @@ export type FlashcardReviewEntity = Pick<
 
 export interface FlashcardReviewSummary {
   dueCount: number;
+  /** Learning/relearning cards due later in the current study day, outside learn-ahead. */
+  learningLaterTodayCount?: number;
+  /** Earliest `dueAt` among those returning learning cards. */
+  nextLearningDueAt?: Date | null;
 }
 
 export interface FlashcardReviewSchedulerSettings {

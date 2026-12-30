@@ -224,6 +224,36 @@ describe("ReviewSessionScreen", () => {
     ).toContain("1Again");
   });
 
+  it("mentions learning cards returning later today when the queue empties", async () => {
+    const now = new Date("2026-04-12T10:02:00.000Z");
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+
+    await renderReviewSessionScreen({
+      currentCard: null,
+      reviewCount: 3,
+      learningLaterTodayCount: 1,
+      nextLearningDueAt: new Date("2026-04-12T10:40:00.000Z"),
+    });
+
+    expect(container.textContent).toContain("All caught up for now");
+    expect(container.textContent).toContain(
+      "1 learning card returns later today, in 18 minutes.",
+    );
+
+    await renderReviewSessionScreen({
+      currentCard: null,
+      reviewCount: 0,
+      learningLaterTodayCount: 3,
+      nextLearningDueAt: new Date("2026-04-12T13:20:00.000Z"),
+    });
+
+    expect(container.textContent).toContain("All caught up for now");
+    expect(container.textContent).toContain(
+      "3 learning cards return later today, starting in about 3 hours.",
+    );
+  });
+
   it("keeps the summary while exit waits for saves to land", async () => {
     await renderReviewSessionScreen({
       currentCard: null,

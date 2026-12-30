@@ -12,7 +12,7 @@ Update this file only when intent changes or a verification gap is resolved. Mov
 
 ## Review and Persistence
 
-- User-facing calendar dates and daily review limits use the account time zone, defaulting to UTC. Changing it preserves recorded instants and scheduled due times.
+- User-facing study days, daily review limits, and review activity use the account time zone, defaulting to UTC, and roll over at 04:00 local time. Changing the time zone preserves recorded instants and scheduled due times. Started cards reviewed on an earlier study day become due for the whole study day (without altering stored exact due times); same-day learning cards follow exact timestamps with a 20-minute learn-ahead window.
 - Deleting a card or folder preserves historical review activity and FSRS optimization input. Undoing the latest regular grade restores its prior scheduling state and removes that grade's history entry.
 - Grading shows no next-interval preview: the user rates recall from memory alone, never from where each grade would schedule the card. Decided on 2026-12-09.
 - A flashcard is content; each question it asks (a basic card's one, a cloze's blanks, a picture's covered areas) has its own schedule and history. Archiving, resetting, deleting, and study-later marks act on the whole card. An edit keeps the progress of the questions that stay and starts an added one as new. A removed one stops being asked; its number is never given to another, so its progress is there if it returns.
@@ -22,7 +22,7 @@ Update this file only when intent changes or a verification gap is resolved. Mov
 - Scheduler optimization changes tuning, not existing card progress or due dates.
 - Triage covers basic cards only and only suggests; each archive, merge, or rewrite is the user's write, saved whole or not at all. Cards created together, from a triage split or an assistant proposal, are saved all or none. A merge saves the card the user reviewed in place of one duplicate, gives it the strongest scheduling state in the group so progress is not lost, and deletes the others like any card deletion. A rewrite creates its new cards and archives the card they replace.
 - New cards count against the account's daily limit once first graded on its local day; undoing that grade returns the slot. Review queues, due counts, and sidebar badges cap due new cards at the remaining allowance. Sessions show started cards due now, then new cards, then learning cards ahead of time.
-- Grades, archives, and undoing either save in the background: the next card, the returned card, and the session summary show without waiting for them. A failed grade returns the card for retry, unless the server refuses it because the card is gone, archived, or no longer due. Leaving waits for pending saves; queue refill must not report completion prematurely or reintroduce an already graded card.
+- Grades, archives, and undoing either save in the background: the next card, the returned card, and the session summary show without waiting for them. A failed grade returns the card for retry, unless the server refuses it because the card is gone, archived, or no longer due. Leaving waits for pending saves; queue refill and session-end checks must not report completion prematurely (or disagree with Home/sidebar due counts) or reintroduce an already graded card.
 
 **Coverage to strengthen:** real card/subtree deletion with retained logs, optimization without progress changes, and struggling-card recovery against actual review histories rather than SQL-parameter assertions alone.
 

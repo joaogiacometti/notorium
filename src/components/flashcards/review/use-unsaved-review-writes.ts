@@ -13,9 +13,15 @@ import { fetchFlashcardReviewState } from "@/lib/read-api/flashcards";
 
 interface UseUnsavedReviewWritesOptions {
   folderId: string | undefined;
+  timeZone: string;
   readReviewState: () => FlashcardReviewState;
   /** Called each time the last unsaved write lands. */
   onSettled: () => void;
+}
+
+interface PendingReviewWrite {
+  card: ReviewCardRef;
+  learningLaterDueAt?: Date;
 }
 
 /**
@@ -26,18 +32,19 @@ interface UseUnsavedReviewWritesOptions {
  * the app shell and flashcard caches refresh once on exit.
  *
  * @example
- * const unsavedWrites = useUnsavedReviewWrites({ folderId, readReviewState, onSettled: refill });
+ * const unsavedWrites = useUnsavedReviewWrites({ folderId, timeZone: "UTC", readReviewState, onSettled: refill });
  * await unsavedWrites.run(card, () => save(card));
  * const nextState = await unsavedWrites.fetchReviewState();
  */
 export function useUnsavedReviewWrites({
   folderId,
+  timeZone,
   readReviewState,
   onSettled,
 }: UseUnsavedReviewWritesOptions) {
   // One entry per in-flight save, as a card can have several; every write is
   // logged in order so a fetch can tell which ones it may not reflect yet.
-  const savingRef = useRef(new Set<{ card: ReviewCardRef }>());
+  const savingRef = useRef(new Set<PendingReviewWrite>());
   const writtenCardsRef = useRef<ReviewCardRef[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const trackShellWrite = useAppShellRefreshAfterReview();
@@ -46,9 +53,16 @@ export function useUnsavedReviewWrites({
   // would be lost silently; ask the browser to confirm first.
   useBeforeUnload(pendingCount > 0);
 
-  function run<T>(card: ReviewCardRef, write: () => Promise<T>): Promise<T> {
+  function run<T>(
+    card: ReviewCardRef,
+    write: () => Promise<T>,
+    options?: { learningLaterDueAt?: Date },
+  ): Promise<T> {
     const saving = savingRef.current;
-    const entry = { card };
+    const entry: PendingReviewWrite = {
+      card,
+      learningLaterDueAt: options?.learningLaterDueAt,
+    };
     saving.add(entry);
     writtenCardsRef.current.push(card);
     setPendingCount(saving.size);
@@ -69,16 +83,26 @@ export function useUnsavedReviewWrites({
   // local queue decides those.
   async function fetchReviewState(): Promise<FlashcardReviewState> {
     const writtenCountAtStart = writtenCardsRef.current.length;
-    const savingAtStart = [...savingRef.current].map((entry) => entry.card);
+    const savingAtStart = [...savingRef.current];
     const fetchedState = await fetchFlashcardReviewState({
       folderId,
       limit: LIMITS.reviewDueLimitDefault,
     });
+    const unsavedLearningLater = savingAtStart.flatMap((entry) =>
+      entry.learningLaterDueAt
+        ? [{ card: entry.card, dueAt: entry.learningLaterDueAt }]
+        : [],
+    );
     return keepUnsavedFlashcards(
       fetchedState,
       readReviewState().cards,
-      [...savingAtStart, ...writtenCardsRef.current.slice(writtenCountAtStart)],
+      [
+        ...savingAtStart.map((entry) => entry.card),
+        ...writtenCardsRef.current.slice(writtenCountAtStart),
+      ],
       new Date(),
+      timeZone,
+      unsavedLearningLater,
     );
   }
 

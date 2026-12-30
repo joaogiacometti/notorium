@@ -53,6 +53,8 @@ interface ReviewSessionScreenProps {
   recoveredCards: number;
   /** Reviews per grade this session, once no card is left. */
   gradeCounts?: Record<ReviewGrade, number>;
+  learningLaterTodayCount?: number;
+  nextLearningDueAt?: Date | null;
   lastRating?: { id: string; grade: ReviewGrade } | null;
   onRetry?: () => void;
   isLoadingMoreCards?: boolean;
@@ -85,6 +87,8 @@ export function ReviewSessionScreen(props: Readonly<ReviewSessionScreenProps>) {
         reviewCount={props.reviewCount}
         recoveredCards={props.recoveredCards}
         gradeCounts={props.gradeCounts}
+        learningLaterTodayCount={props.learningLaterTodayCount}
+        nextLearningDueAt={props.nextLearningDueAt}
         onRetry={props.onRetry}
         isLoadingMoreCards={props.isLoadingMoreCards ?? false}
         exiting={props.exiting ?? false}

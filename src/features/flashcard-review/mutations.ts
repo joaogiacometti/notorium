@@ -103,6 +103,7 @@ async function applyFlashcardReviewForUser(
   userId: string,
   data: ReviewFlashcardForm,
   reviewedAt: Date,
+  timeZone: string,
 ): Promise<ReviewFlashcardResult> {
   // Independent reads: run them together so a grade waits on one round-trip.
   const [alreadyApplied, settings, existingCard] = await Promise.all([
@@ -122,7 +123,7 @@ async function applyFlashcardReviewForUser(
     return actionError("flashcards.review.archived");
   }
 
-  if (!isCardDueWithLearnAhead(existingCard, reviewedAt)) {
+  if (!isCardDueWithLearnAhead(existingCard, reviewedAt, timeZone)) {
     return actionError("flashcards.review.notDue");
   }
 
@@ -271,6 +272,7 @@ export async function undoFlashcardReviewForUser(
 export async function reviewFlashcardForUser(
   userId: string,
   data: ReviewFlashcardForm,
+  timeZone = "UTC",
 ): Promise<ReviewFlashcardResult> {
-  return applyFlashcardReviewForUser(userId, data, new Date());
+  return applyFlashcardReviewForUser(userId, data, new Date(), timeZone);
 }

@@ -25,6 +25,7 @@ interface FlashcardReviewSessionProps {
   initialState: FlashcardReviewState;
   folders: Array<FolderEntity | FolderOption>;
   folderId?: string;
+  timeZone?: string;
 }
 
 /**
@@ -39,6 +40,7 @@ export function FlashcardReviewSession({
   initialState,
   folders,
   folderId,
+  timeZone = "UTC",
 }: Readonly<FlashcardReviewSessionProps>) {
   const router = useRouter();
   const getReviewExitTarget = useReviewExitTarget();
@@ -65,6 +67,7 @@ export function FlashcardReviewSession({
   const controller = useFlashcardReviewController({
     initialState,
     folderId,
+    timeZone,
     resetCardViewState,
     onWriteError: () => setExitRequested(false),
   });
@@ -187,6 +190,8 @@ export function FlashcardReviewSession({
         reviewCount={reviewCount}
         recoveredCards={controller.recoveredCards}
         gradeCounts={controller.gradeCounts}
+        learningLaterTodayCount={reviewState.summary.learningLaterTodayCount}
+        nextLearningDueAt={reviewState.summary.nextLearningDueAt}
         lastRating={controller.lastRating}
         onRetry={controller.retryRefill}
         isLoadingMoreCards={isLoadingMoreCards}

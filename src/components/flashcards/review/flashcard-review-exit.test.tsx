@@ -162,6 +162,7 @@ describe("FlashcardReviewSession exit navigation", () => {
   beforeEach(() => {
     router = new FakeNavigationRouter();
     routerStandIn.current = router;
+    getFlashcardReviewStateMock.mockResolvedValue(makeReviewState(0, []));
     window.sessionStorage.clear();
     (globalThis as ReactActEnvironmentGlobal).IS_REACT_ACT_ENVIRONMENT = true;
     container = document.createElement("div");

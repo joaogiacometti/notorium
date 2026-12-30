@@ -85,8 +85,9 @@ describe("applyReviewedFlashcardToState", () => {
     ]);
   });
 
-  it("drops a learning card scheduled beyond the 20-min window and decrements due count", () => {
+  it("drops a learning card scheduled beyond the 20-min window and records it as returning later today", () => {
     const now = new Date("2026-03-07T12:00:00.000Z");
+    const returningAt = new Date("2026-03-07T12:38:00.000Z");
     const state = makeReviewState(
       [makeReviewCard("card-1", new Date("2026-03-07T11:00:00.000Z"))],
       1,
@@ -94,16 +95,21 @@ describe("applyReviewedFlashcardToState", () => {
 
     const nextState = applyReviewedFlashcardToState(
       state,
-      makeReviewCard("card-1", new Date("2026-03-07T12:21:00.000Z"), {
+      makeReviewCard("card-1", returningAt, {
         state: "learning",
         learningStep: 0,
+        lastReviewedAt: now,
         reviewCount: 1,
       }),
       now,
     );
 
     expect(nextState.cards).toEqual([]);
-    expect(nextState.summary.dueCount).toBe(0);
+    expect(nextState.summary).toEqual({
+      dueCount: 0,
+      learningLaterTodayCount: 1,
+      nextLearningDueAt: returningAt,
+    });
   });
 
   it("re-inserts the reviewed card when it remains due immediately", () => {
@@ -444,9 +450,38 @@ describe("isCardDueWithLearnAhead", () => {
     expect(isCardDueWithLearnAhead(card, now)).toBe(false);
   });
 
-  it("returns false for a review card with dueAt in the future even within 20 min", () => {
+  it("returns true for an interday review card reviewed yesterday whose dueAt is later today", () => {
+    const card = makeReviewCard("c", new Date("2026-03-07T18:30:00.000Z"), {
+      state: "review",
+      lastReviewedAt: new Date("2026-03-06T18:30:00.000Z"),
+    });
+    expect(isCardDueWithLearnAhead(card, now)).toBe(true);
+  });
+
+  it("returns false for an interday review card due on the next study day", () => {
+    const card = makeReviewCard("c", new Date("2026-03-08T04:00:00.000Z"), {
+      state: "review",
+      lastReviewedAt: new Date("2026-03-06T12:00:00.000Z"),
+    });
+    expect(isCardDueWithLearnAhead(card, now)).toBe(false);
+  });
+
+  it("returns false for a review card just graded today even on a 25-hour DST fall-back day", () => {
+    // Oct 31 04:30 EDT (+24h = Nov 1 03:30 EST, still before Nov 1 04:00 EST).
+    const reviewedAt = new Date("2026-10-31T08:30:00.000Z");
+    const card = makeReviewCard("c", new Date("2026-11-01T08:30:00.000Z"), {
+      state: "review",
+      lastReviewedAt: reviewedAt,
+    });
+    expect(isCardDueWithLearnAhead(card, reviewedAt, "America/New_York")).toBe(
+      false,
+    );
+  });
+
+  it("returns false for a review card with dueAt in the future when reviewed today", () => {
     const card = makeReviewCard("c", new Date(now.getTime() + 10 * 60 * 1000), {
       state: "review",
+      lastReviewedAt: now,
     });
     expect(isCardDueWithLearnAhead(card, now)).toBe(false);
   });
@@ -693,5 +728,54 @@ describe("keepUnsavedFlashcards", () => {
     );
 
     expect(next.cards.map((card) => card.id)).toEqual(["b", "again"]);
+  });
+
+  it("merges unsaved returning learning cards into the fetched summary without double-counting", () => {
+    const now = new Date("2026-03-07T12:00:00.000Z");
+    const returningAt = new Date("2026-03-07T12:38:00.000Z");
+    const unsaved = [{ card: { id: "graded", part: 1 }, dueAt: returningAt }];
+
+    // Save had not committed when the server was read: card is still in `cards`.
+    const beforeSave = keepUnsavedFlashcards(
+      {
+        cards: [makeReviewCard("graded", now)],
+        summary: { dueCount: 1 },
+        scheduler: testReviewScheduler,
+      },
+      [],
+      [{ id: "graded", part: 1 }],
+      now,
+      "UTC",
+      unsaved,
+    );
+    expect(beforeSave.summary).toEqual({
+      dueCount: 0,
+      learningLaterTodayCount: 1,
+      nextLearningDueAt: returningAt,
+    });
+
+    // Save already committed before the server was read: card left `cards` and
+    // is already counted in `fetched.summary`.
+    const afterSave = keepUnsavedFlashcards(
+      {
+        cards: [],
+        summary: {
+          dueCount: 0,
+          learningLaterTodayCount: 1,
+          nextLearningDueAt: returningAt,
+        },
+        scheduler: testReviewScheduler,
+      },
+      [],
+      [{ id: "graded", part: 1 }],
+      now,
+      "UTC",
+      unsaved,
+    );
+    expect(afterSave.summary).toEqual({
+      dueCount: 0,
+      learningLaterTodayCount: 1,
+      nextLearningDueAt: returningAt,
+    });
   });
 });
