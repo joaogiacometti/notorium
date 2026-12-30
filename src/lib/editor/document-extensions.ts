@@ -101,6 +101,7 @@ export function buildDocumentExtensions(
       heading: { levels: [...HEADING_LEVELS] },
       code: false,
       codeBlock: false,
+      dropcursor: { color: "var(--primary)", width: 2 },
       orderedList: false,
       trailingNode: options.editable ? {} : false,
       link: {

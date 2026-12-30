@@ -1233,7 +1233,52 @@ html[data-quiz-step]::view-transition-group(quiz-question) {
   content: attr(data-placeholder);
 }
 
+/* Override ProseMirror's stock black 20px gap cursor so clicking or arrowing
+   between block nodes (tables, code blocks, images) shows a themed full-width
+   insertion bar centered in the 12px block gap without shifting layout. */
+.tiptap-wrapper .tiptap .ProseMirror-gapcursor {
+  position: relative;
+  height: 0;
+}
+
+.tiptap-wrapper .tiptap .ProseMirror-gapcursor::after {
+  inset-inline: 0;
+  top: -7px;
+  width: auto;
+  height: 2px;
+  border-top: 0;
+  border-radius: 9999px;
+  background-color: var(--primary);
+  animation: none;
+}
+
+.tiptap-wrapper .tiptap .ProseMirror-gapcursor:first-child::after {
+  top: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tiptap-wrapper .tiptap .ProseMirror-gapcursor::after {
+    animation: tiptap-gapcursor-pulse 1.2s ease-in-out infinite;
+  }
+
+  @keyframes tiptap-gapcursor-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.25;
+    }
+  }
+}
+
 /* Table styles */
+/* Tiptap's TableView wraps every table in `.tableWrapper`, which takes over
+   block spacing because the inner `table` is always its only child. */
+:is(.tiptap-content, .tiptap-wrapper .tiptap) .tableWrapper {
+  @apply mb-3 last:mb-0;
+}
+
 .tiptap-content table,
 .tiptap-wrapper .tiptap table {
   @apply mb-3 w-full border-collapse overflow-hidden rounded-md last:mb-0;

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { getReviewSessionHref } from "@/lib/navigation/detail-page-back-link";
 import { expect, test } from "./support/authenticated-test";
 import { getPrefixedValue } from "./support/data";
@@ -105,6 +105,71 @@ test("a returning card settles in without overflowing the card", async ({
     );
     await page.getByRole("menuitem", { name: "Undo last review" }).click();
     expect(await overflow).toBe(0);
+  } finally {
+    await clearUserFoldersByNames(e2eUser.userId, [folderName]);
+  }
+});
+
+test("keeps consecutive tables separated in review and inline editing", async ({
+  page,
+  e2eUser,
+}) => {
+  const folderName = getPrefixedValue("review-session", "tables");
+  const front = "Compare table layouts";
+  const back =
+    "<table><tbody><tr><th><p>Left</p></th></tr><tr><td><p>A</p></td></tr></tbody></table>" +
+    "<table><tbody><tr><th><p>Right</p></th></tr><tr><td><p>B</p></td></tr></tbody></table>" +
+    "<p>After tables</p>";
+  try {
+    const folder = await createFolder(e2eUser.userId, folderName);
+    await createFlashcardForFolder(e2eUser.userId, folder.id, front, back);
+    await page.goto(getReviewSessionHref(folder.id));
+    await expect(page.getByText(front, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Show answer" }).click();
+
+    const boxOf = async (locator: Locator) => {
+      await expect(locator).toBeVisible();
+      const box = await locator.boundingBox();
+      if (!box) throw new Error("Missing element bounding box");
+      return box;
+    };
+
+    const expectSeparatedTables = async () => {
+      const tables = page.locator("table");
+      await expect(tables).toHaveCount(2);
+      const [first, second, after] = await Promise.all([
+        boxOf(tables.nth(0)),
+        boxOf(tables.nth(1)),
+        boxOf(page.getByText("After tables", { exact: true })),
+      ]);
+      expect(second.y - (first.y + first.height)).toBeGreaterThanOrEqual(8);
+      expect(after.y - (second.y + second.height)).toBeGreaterThanOrEqual(8);
+      return { first, second };
+    };
+
+    await expectSeparatedTables();
+
+    await page.getByRole("button", { name: "Open review actions" }).click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+    await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+    const { first, second } = await expectSeparatedTables();
+
+    await page.mouse.click(
+      first.x + first.width / 2,
+      (first.y + first.height + second.y) / 2,
+    );
+    const gapCursor = page.locator(
+      ".ProseMirror-focused .ProseMirror-gapcursor",
+    );
+    await expect(gapCursor).toHaveCount(1);
+    const secondAfterClick = await boxOf(page.locator("table").nth(1));
+    expect(secondAfterClick.y).toBeCloseTo(second.y, 1);
+    const gapWidth = await gapCursor.evaluate(
+      (el) => el.getBoundingClientRect().width,
+    );
+    expect(gapWidth).toBeCloseTo(first.width, 0);
+    await page.keyboard.type("Between");
+    await expect(page.getByText("Between", { exact: true })).toBeVisible();
   } finally {
     await clearUserFoldersByNames(e2eUser.userId, [folderName]);
   }
