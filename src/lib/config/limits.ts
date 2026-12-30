@@ -38,6 +38,8 @@ export const LIMITS = {
   quizPromptMaxChars: 300_000,
   quizSourceNotesMax: 500,
   quizSourcePdfsMax: 20,
+  quizSourceEpubsMax: 10,
+  quizFocusMaxChars: 300,
   quizQuestionMaxChars: 2000,
   quizOptionMaxChars: 500,
   quizOptionFeedbackMaxChars: 500,
@@ -48,6 +50,7 @@ export const LIMITS = {
   // worked result, not an essay.
   quizWrittenAnswerMaxChars: 3000,
   quizGradeFeedbackMaxChars: 1500,
+  quizPreviousTriesMax: 5,
 
   conceptMapTitleMax: 200,
   // Far more than one readable map holds; bounds each autosave's body.
@@ -169,6 +172,9 @@ export const AI_LIMITS = {
   // The review's share of the generation time; a slow review is skipped
   // rather than failing a quiz that already passed its checks.
   quizReviewTimeoutMs: 100_000,
+  // Targeted repair rewrites only the questions review flagged.
+  quizRepairMaxOutputTokens: 12000,
+  quizRepairTimeoutMs: 70_000,
   // One grade with the medium-effort thinking grading uses.
   quizGradeMaxOutputTokens: 6000,
 } as const;

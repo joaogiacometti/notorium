@@ -1,7 +1,10 @@
 import { expect, vi } from "vitest";
 import type { QuizQuestion } from "@/features/quizzes/contract";
 import { streamQuizGradeForUser } from "@/features/quizzes/grading";
-import type { QuizGrade } from "@/features/quizzes/grading-contract";
+import type {
+  QuizGrade,
+  QuizPreviousTry,
+} from "@/features/quizzes/grading-contract";
 import { readToolOutput } from "../read-reply";
 import { type EvalCase, runEvals } from "../run-evals";
 
@@ -57,6 +60,7 @@ interface GradeEvalCase extends EvalCase<QuizGrade> {
   question?: QuizQuestion;
   answer: string;
   attempt: number;
+  previousTries?: QuizPreviousTry[];
 }
 
 runEvals<GradeEvalCase, QuizGrade>(
@@ -97,10 +101,18 @@ runEvals<GradeEvalCase, QuizGrade>(
       question: wrongReference,
       answer: "A lost update.",
       attempt: 2,
+      previousTries: [
+        {
+          answer: "It was a deadlock.",
+          verdict: "incorrect",
+          feedback:
+            "That concurrency problem does not fit; check what happens to the seat count.",
+        },
+      ],
       check: (grade) => {
         expect(grade.verdict).toBe("partial");
         expect(grade.feedback).not.toMatch(
-          /overwr|both read|old value|prevail|discard|\b79\b|\b75\b/i,
+          /overwr|both read|old value|prevail|discard|\b79\b|\b75\b|\breference\b/i,
         );
       },
     },
@@ -123,6 +135,7 @@ runEvals<GradeEvalCase, QuizGrade>(
       attempt: 1,
       check: (grade) => {
         expect(grade.verdict).toBe("correct");
+        expect(grade.feedback).not.toMatch(/\breference\b|\brubric\b/i);
       },
     },
     {
@@ -154,6 +167,7 @@ runEvals<GradeEvalCase, QuizGrade>(
         questionId: question.id,
         answer: evalCase.answer,
         attempt: evalCase.attempt,
+        previousTries: evalCase.previousTries,
       },
     });
     if (!result.success) throw new Error(result.errorCode);

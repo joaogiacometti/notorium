@@ -512,11 +512,22 @@ describe("QuizPlayer", () => {
       await act(async () => button("Check again").click());
 
       expect(
-        grader.requests.map(({ answer, attempt }) => [answer, attempt]),
+        grader.requests.map(({ answer, attempt, previousTries }) => [
+          answer,
+          attempt,
+          previousTries?.length ?? 0,
+        ]),
       ).toEqual([
-        ["It is a number.", 1],
-        ["It is a letter.", 2],
-        ["It begins the alphabet.", 3],
+        ["It is a number.", 1, 0],
+        ["It is a letter.", 2, 1],
+        ["It begins the alphabet.", 3, 2],
+      ]);
+      expect(grader.requests[1]?.previousTries).toEqual([
+        {
+          answer: "It is a number.",
+          verdict: "incorrect",
+          feedback: "Think about the alphabet.",
+        },
       ]);
       expect(container.textContent).toContain("MODEL-ANSWER");
       expect(container.textContent).toContain("Right: it comes first.");
@@ -559,6 +570,18 @@ describe("QuizPlayer", () => {
       expect(answerBox().value).toBe("It is first.");
       expect(answerBox().readOnly).toBe(false);
       expect(button("Check").disabled).toBe(false);
+    });
+
+    it("shows a live math preview while typing dollar-delimited LaTeX", async () => {
+      await renderPlayer([written]);
+
+      await write("Plain answer");
+      expect(container.querySelector('[aria-label="Math preview"]')).toBeNull();
+
+      await write("Slope is $2x$");
+      expect(
+        container.querySelector('[aria-label="Math preview"]'),
+      ).not.toBeNull();
     });
   });
 });

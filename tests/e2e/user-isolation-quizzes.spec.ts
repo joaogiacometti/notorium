@@ -71,7 +71,11 @@ test("quiz sources, generation and quiz pages refuse another user's folder, note
       `/api/folders/${foreign.folderId}/quiz-sources`,
     );
     expect(foreignSources.status()).toBe(200);
-    expect(await foreignSources.json()).toEqual({ notes: [], pdfs: [] });
+    expect(await foreignSources.json()).toEqual({
+      notes: [],
+      pdfs: [],
+      epubs: [],
+    });
 
     const before = await snapshotBothUsers(isolation);
     const pdfText = "Text the browser read from the PDF.";

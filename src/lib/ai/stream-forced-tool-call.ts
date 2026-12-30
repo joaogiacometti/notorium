@@ -18,6 +18,7 @@ export async function streamForcedToolCall({
   maxOutputTokens,
   toolName,
   tool,
+  maxModelSteps = 1,
   abortSignal,
 }: {
   adjustSettings?: (settings: ResolvedAiSettings) => ResolvedAiSettings;
@@ -27,6 +28,7 @@ export async function streamForcedToolCall({
   maxOutputTokens: number;
   toolName: string;
   tool: Tool;
+  maxModelSteps?: number;
   abortSignal?: AbortSignal;
 }) {
   const response = await streamChatResponse({
@@ -37,6 +39,7 @@ export async function streamForcedToolCall({
     maxOutputTokens,
     tools: { [toolName]: tool },
     toolChoice: { type: "tool", toolName },
+    maxModelSteps,
     stopAfterTools: [toolName],
     abortSignal,
   });

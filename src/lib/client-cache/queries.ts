@@ -26,8 +26,11 @@ export const libraryKeys = {
   folderDeletionSummary: (folderId: string) =>
     ["folder-deletion-summary", folderId] as const,
   quizSources: (folderId: string) => ["quiz-sources", folderId] as const,
-  /** A stored PDF never changes, so its URL keys its text for good. */
-  quizPdfText: (url: string) => ["quiz-pdf-text", url] as const,
+  /** A stored PDF never changes, so its URL and page range key its text for good. */
+  quizPdfText: (url: string, rangeKey = "all") =>
+    ["quiz-pdf-text", url, rangeKey] as const,
+  /** A stored EPUB never changes, so its URL keys its text for good. */
+  quizEpubText: (url: string) => ["quiz-epub-text", url] as const,
   documents: ["folder-documents"] as const,
   folderDocuments: (folderId: string) =>
     ["folder-documents", folderId] as const,

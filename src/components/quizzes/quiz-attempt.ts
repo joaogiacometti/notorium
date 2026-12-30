@@ -3,7 +3,10 @@ import type {
   QuizQuestion,
   QuizVerdict,
 } from "@/features/quizzes/contract";
-import type { QuizGrade } from "@/features/quizzes/grading-contract";
+import type {
+  QuizGrade,
+  QuizPreviousTry,
+} from "@/features/quizzes/grading-contract";
 
 /**
  * Per question id: the stored option index chosen, or the text written so
@@ -12,14 +15,16 @@ import type { QuizGrade } from "@/features/quizzes/grading-contract";
 export type QuizAnswers = Readonly<Record<string, number | string>>;
 
 /**
- * A written answer's latest grade with the text it judged. Tries go on until
- * one is correct or the user shows the answer; the first try's verdict is
- * what scores.
+ * A written answer's latest grade with the text it judged and prior tries
+ * so later hints advance without repeating earlier feedback. Tries go on
+ * until one is correct or the user shows the answer; the first try's verdict
+ * is what scores.
  */
 export interface QuizAnswerGrade extends QuizGrade {
   answer: string;
   firstVerdict: QuizVerdict;
   tries: number;
+  history?: readonly QuizPreviousTry[];
 }
 
 /** The latest grade of each written answer, by question id. */

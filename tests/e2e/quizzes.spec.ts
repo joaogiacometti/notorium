@@ -212,7 +212,7 @@ test("a written answer keeps getting hints until the user shows the answer, and 
       page.getByText("Ice is less dense than liquid water."),
     ).toBeVisible();
     await expect(answer).not.toBeEditable();
-    // The browser sends only what the student wrote; the server owns the rubric.
+    // The browser sends only the student's answers and prior hints; the server owns the rubric.
     expect(grader.requests).toEqual([
       {
         intent: "grade-quiz-answer",
@@ -227,6 +227,13 @@ test("a written answer keeps getting hints until the user shows the answer, and 
         questionId: saved.questions[0].id,
         answer: "It is less dense than water.",
         attempt: 2,
+        previousTries: [
+          {
+            answer: "It is lighter than water.",
+            verdict: "partial",
+            feedback: "What holds its molecules apart?",
+          },
+        ],
       },
     ]);
 

@@ -105,7 +105,7 @@ export function buildAssistantTools(
     }),
     proposeFlashcards: tool({
       description:
-        "Propose new flashcards. They appear in chat, where the user keeps or leaves out each card, edits it, and creates the ones kept. Use it for every request for new cards, whether from the conversation, open material, or a topic, and to correct cards proposed earlier, whatever editor is open; proposeFlashcardEdits changes only the card open in the editor. Write the cards by the flashcards guide, loaded in an earlier step with loadGuide (not in parallel). Send every card in one call, with a folder chosen from listFolders. Only created outcomes mean a card was saved; dismissed and skipped cards were not.",
+        "Propose new flashcards only when the user asks to create cards (including confirming an offer or correcting cards proposed earlier). Never call it when the user is only asking whether a card exists, searching their library, or asking a question—answer in chat instead. Proposed cards appear in chat, where the user keeps or leaves out each card, edits it, and creates the ones kept. Use it for every request for new cards, whether from the conversation, open material, or a topic, whatever editor is open; proposeFlashcardEdits changes only the card open in the editor. Write the cards by the flashcards guide, loaded in an earlier step with loadGuide (not in parallel). Send every card in one call, with a folder chosen from listFolders. Only created outcomes mean a card was saved; dismissed and skipped cards were not.",
       inputSchema: guardEditSchema(flashcardProposalInputSchema, [
         flashcardsGuideLoaded,
         (input) => findFlashcardProposalProblems(input, { review, draft }),
@@ -114,7 +114,7 @@ export function buildAssistantTools(
     }),
     searchLibrary: tool({
       description:
-        "Search the user's library only when asked to find their own material, at most once per reply. Keyword matching ignores case and accents and tolerates small typos; it matches words, not meaning. Returns short excerpts, already linked in chat: summarize them briefly as excerpts of longer documents, leaving the links to the chat. No hits means these terms did not match, not proof the topic is absent. Read-only; no review is needed.",
+        "Search the user's library when asked to find their material or whether they have a note or card on a topic, and only then, at most once per reply. Keyword matching ignores case and accents and tolerates small typos; it matches words, not meaning. Returns short excerpts, already linked in chat: answer the user's question in chat and summarize relevant hits briefly as excerpts of longer documents, leaving the links to the chat. No hits—or no matching hit—means these terms did not match, not proof the topic is absent and not a request to create cards. Read-only; no review is needed.",
       inputSchema: librarySearchInputSchema,
       outputSchema: librarySearchOutputSchema,
       execute: (input) => reads.searchLibrary(input),

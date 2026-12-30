@@ -89,10 +89,12 @@ describe("POST /api/quizzes/generate", () => {
       quizId: "quiz-1",
       folderId: "folder-1",
     });
-    // A request from before the format picker gets the model-picked format.
+    // A request from before newer pickers gets defaults.
     expect(generateQuizForUserMock).toHaveBeenCalledWith("user-1", {
       ...validBody,
+      epubs: [],
       format: "auto",
+      difficulty: "balanced",
     });
     expect(afterMock).toHaveBeenCalledWith(expect.any(Promise));
     expect(revalidateAppShellMock).toHaveBeenCalledOnce();

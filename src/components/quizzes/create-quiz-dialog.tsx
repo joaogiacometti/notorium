@@ -3,12 +3,16 @@
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { startQuizGeneration } from "@/components/quizzes/quiz-generation-store";
+import { QuizSourceList } from "@/components/quizzes/quiz-source-list";
 import {
-  QuizSourceList,
+  type FileRead,
+  type PdfPageRangeInput,
+  parsePdfPageRange,
+  quizEpubTextQuery,
   quizPdfTextQuery,
   summarizeQuizMaterial,
-  toPdfRead,
-} from "@/components/quizzes/quiz-source-list";
+  toFileRead,
+} from "@/components/quizzes/quiz-source-material";
 import { FolderSelect } from "@/components/shared/folder-select";
 import { FormDialogFooter } from "@/components/shared/form-dialog-footer";
 import { useGlobalSearch } from "@/components/shared/global-search-context";
@@ -22,20 +26,25 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FieldGroup } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import type { FolderOption } from "@/features/folders/types";
 import {
+  DEFAULT_QUIZ_DIFFICULTY,
   DEFAULT_QUIZ_FORMAT,
   DEFAULT_QUIZ_LENGTH,
+  QUIZ_DIFFICULTY_OPTIONS,
   QUIZ_FORMAT_OPTIONS,
   QUIZ_LENGTH_OPTIONS,
   QUIZ_LENGTHS,
+  type QuizDifficulty,
   type QuizFormat,
   type QuizLength,
 } from "@/features/quizzes/contract";
 import type { QuizSources } from "@/features/quizzes/types";
 import { quizSourcesQuery } from "@/lib/client-cache/queries";
+import { LIMITS } from "@/lib/config/limits";
 import { useGuardedRouter } from "@/lib/navigation/use-leave-guard";
 
 const LENGTH_LABELS = {
@@ -61,6 +70,16 @@ const FORMAT_OPTIONS = QUIZ_FORMAT_OPTIONS.map((value) => ({
   ...FORMAT_LABELS[value],
 }));
 
+const DIFFICULTY_LABELS = {
+  balanced: { label: "Balanced", hint: "Core ideas and application" },
+  challenging: { label: "Challenging", hint: "Exam-level problems" },
+} as const satisfies Record<QuizDifficulty, { label: string; hint: string }>;
+
+const DIFFICULTY_OPTIONS = QUIZ_DIFFICULTY_OPTIONS.map((value) => ({
+  value,
+  ...DIFFICULTY_LABELS[value],
+}));
+
 interface CreateQuizDialogProps {
   folderId?: string;
   /** When set, the dialog shows a folder picker preselected to `folderId`. */
@@ -70,8 +89,9 @@ interface CreateQuizDialogProps {
 }
 
 /**
- * Picks the notes, PDFs, length, and format of a new quiz, then closes while the quiz
- * generates in the background (see `startQuizGeneration`).
+ * Picks the notes, PDFs, books, length, format, difficulty, and optional focus
+ * of a new quiz, then closes while the quiz generates in the background (see
+ * `startQuizGeneration`).
  *
  * @example {target ? <CreateQuizDialog folderId={target.folderId} onClose={clear} /> : null}
  */
@@ -130,7 +150,12 @@ export function CreateQuizDialog({
         </div>
       );
     }
-    if (!sources.data.notes.length && !sources.data.pdfs.length) {
+    const epubs = sources.data.epubs ?? [];
+    if (
+      !sources.data.notes.length &&
+      !sources.data.pdfs.length &&
+      !epubs.length
+    ) {
       return <QuizNeedsMaterial folderId={activeFolderId} onClose={onClose} />;
     }
     return (
@@ -150,7 +175,7 @@ export function CreateQuizDialog({
         if (!nextOpen) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Create quiz</DialogTitle>
           <DialogDescription>
@@ -186,8 +211,8 @@ function QuizNeedsMaterial({
       <h3 className="text-lg font-bold">What should we quiz you on?</h3>
       <p className="max-w-xs text-sm text-muted-foreground">
         {folderId
-          ? "Add a note or PDF to this folder, then come back to make your quiz."
-          : "Start with a note or a PDF. You can create your first folder as you go."}
+          ? "Add a note, PDF, or book to this folder, then come back to make your quiz."
+          : "Start with a note, PDF, or book. You can create your first folder as you go."}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         <Button type="button" onClick={() => start("note")}>
@@ -214,16 +239,27 @@ function CreateQuizForm({
 }: Readonly<CreateQuizFormProps>) {
   const router = useGuardedRouter();
   const queryClient = useQueryClient();
-  // Notes start selected; PDFs start clear, since checking one reads it.
+  const epubs = sources.epubs ?? [];
+  // Notes start selected; files start clear, since checking one reads it.
   // When there are only notes (and more than one), start collapsed under "Use all".
   const [useAll, setUseAll] = useState(
-    () => sources.pdfs.length === 0 && sources.notes.length > 1,
+    () =>
+      sources.pdfs.length === 0 &&
+      epubs.length === 0 &&
+      sources.notes.length > 1,
   );
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(sources.notes.map((note) => note.id)),
   );
+  const [pdfRanges, setPdfRanges] = useState<Record<string, PdfPageRangeInput>>(
+    {},
+  );
   const [length, setLength] = useState<QuizLength>(DEFAULT_QUIZ_LENGTH);
   const [format, setFormat] = useState<QuizFormat>(DEFAULT_QUIZ_FORMAT);
+  const [difficulty, setDifficulty] = useState<QuizDifficulty>(
+    DEFAULT_QUIZ_DIFFICULTY,
+  );
+  const [focus, setFocus] = useState("");
   // The form opens on the cached list while a fresh one loads, so the dialog
   // shows at once. When the fresh list differs, keep the picks that still
   // exist and select what is new the way a fresh form would.
@@ -239,13 +275,30 @@ function CreateQuizForm({
     );
   }
   const selectedPdfs = sources.pdfs.filter((pdf) => selected.has(pdf.id));
+  const selectedEpubs = epubs.filter((epub) => selected.has(epub.id));
+  const parsedPdfRanges = selectedPdfs.map((pdf) => ({
+    pdf,
+    parsed: parsePdfPageRange(pdfRanges[pdf.id]),
+  }));
+  const hasInvalidRange = parsedPdfRanges.some(({ parsed }) => !parsed.valid);
+  const fileQueries = [
+    ...parsedPdfRanges.flatMap(({ pdf, parsed }) =>
+      parsed.valid
+        ? [{ id: pdf.id, options: quizPdfTextQuery(pdf.url, parsed) }]
+        : [],
+    ),
+    ...selectedEpubs.map((epub) => ({
+      id: epub.id,
+      options: quizEpubTextQuery(epub.url),
+    })),
+  ];
   const reads = useQueries({
-    queries: selectedPdfs.map((pdf) => quizPdfTextQuery(pdf.url)),
-    combine: (results) => results.map(toPdfRead),
+    queries: fileQueries.map((entry) => entry.options),
+    combine: (results) => results.map(toFileRead),
   });
-  const pdfReads = new Map(
-    selectedPdfs.map((pdf, index) => [
-      pdf.id,
+  const fileReads = new Map<string, FileRead>(
+    fileQueries.map((entry, index) => [
+      entry.id,
       reads[index] ?? { status: "reading" as const },
     ]),
   );
@@ -257,12 +310,19 @@ function CreateQuizForm({
         new Set([
           ...sources.notes.map((note) => note.id),
           ...sources.pdfs.map((pdf) => pdf.id),
+          ...epubs.map((epub) => epub.id),
         ]),
       );
     }
   }
 
-  const material = summarizeQuizMaterial(sources, selected, pdfReads);
+  const material = summarizeQuizMaterial(
+    sources,
+    selected,
+    fileReads,
+    hasInvalidRange,
+  );
+  const trimmedFocus = focus.trim();
 
   return (
     <form
@@ -274,8 +334,11 @@ function CreateQuizForm({
             folderId,
             noteIds: material.noteIds,
             pdfs: material.pdfs,
+            epubs: material.epubs,
             length,
             format,
+            difficulty,
+            ...(trimmedFocus ? { focus: trimmedFocus } : {}),
           },
           {
             queryClient,
@@ -293,7 +356,11 @@ function CreateQuizForm({
           useAll={useAll}
           onUseAllChange={handleUseAllChange}
           onSelectedChange={setSelected}
-          pdfReads={pdfReads}
+          fileReads={fileReads}
+          pdfRanges={pdfRanges}
+          onPdfRangeChange={(id, next) =>
+            setPdfRanges((current) => ({ ...current, [id]: next }))
+          }
           material={material}
         />
         <SegmentedPicker
@@ -308,6 +375,22 @@ function CreateQuizForm({
           value={format}
           onChange={setFormat}
         />
+        <SegmentedPicker
+          legend="Difficulty"
+          options={DIFFICULTY_OPTIONS}
+          value={difficulty}
+          onChange={setDifficulty}
+        />
+        <Field>
+          <FieldLabel htmlFor="quiz-focus">Focus (optional)</FieldLabel>
+          <Input
+            id="quiz-focus"
+            value={focus}
+            maxLength={LIMITS.quizFocusMaxChars}
+            placeholder="e.g. calculations, derivations, edge cases…"
+            onChange={(event) => setFocus(event.target.value)}
+          />
+        </Field>
         <FormDialogFooter
           pending={false}
           idleLabel="Generate quiz"
@@ -321,7 +404,7 @@ function CreateQuizForm({
 /**
  * The selection after the source list refreshes: picks that no longer exist
  * drop out, new notes join as notes start selected, and under "Use all" new
- * PDFs join too.
+ * files join too.
  *
  * @example refreshSelection(selected, { before: cached, after: fresh, useAll: false });
  */
@@ -331,12 +414,19 @@ function refreshSelection(
 ): Set<string> {
   const { before, after, useAll } = lists;
   const known = new Set(
-    [...before.notes, ...before.pdfs].map((item) => item.id),
+    [...before.notes, ...before.pdfs, ...(before.epubs ?? [])].map(
+      (item) => item.id,
+    ),
   );
   const current = new Set(
-    [...after.notes, ...after.pdfs].map((item) => item.id),
+    [...after.notes, ...after.pdfs, ...(after.epubs ?? [])].map(
+      (item) => item.id,
+    ),
   );
-  const added = [...after.notes, ...(useAll ? after.pdfs : [])]
+  const added = [
+    ...after.notes,
+    ...(useAll ? [...after.pdfs, ...(after.epubs ?? [])] : []),
+  ]
     .map((item) => item.id)
     .filter((id) => !known.has(id));
   return new Set([...[...selected].filter((id) => current.has(id)), ...added]);

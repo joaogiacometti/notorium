@@ -39,6 +39,7 @@ import type {
   QuizQuestion,
   ShortAnswerQuestion,
 } from "@/features/quizzes/contract";
+import { splitDollarMath } from "@/lib/math/dollar-math";
 import { getStatusToneClasses } from "@/lib/ui/status-tones";
 import { cn } from "@/lib/utils";
 
@@ -401,6 +402,9 @@ function WrittenResult({
   }
   const { label, classes } = outcomeStyle(grade.verdict);
   const retried = grade.tries > 1;
+  const answerHasMath = splitDollarMath(grade.answer).some(
+    (part) => part.kind === "math",
+  );
   return (
     <>
       <div
@@ -414,7 +418,13 @@ function WrittenResult({
           Your answer · {label}
           {retried ? ` after ${grade.tries} tries` : null}
         </p>
-        <p className="whitespace-pre-wrap text-foreground">{grade.answer}</p>
+        {answerHasMath ? (
+          <div className="text-foreground">
+            <AssistantRichReply text={grade.answer} />
+          </div>
+        ) : (
+          <p className="whitespace-pre-wrap text-foreground">{grade.answer}</p>
+        )}
         <div className="text-muted-foreground">
           <AssistantRichReply text={grade.feedback} />
         </div>

@@ -56,22 +56,22 @@ export async function getQuizByIdForUser(
 }
 
 /**
- * The notes and PDFs a quiz in `folderId` can be generated from: the
+ * The notes, PDFs, and EPUBs a quiz in `folderId` can be generated from: the
  * folder's and its subfolders', each with its folder's path below this one,
  * unordered (the picker orders them). Reads note text length, never content.
  * Empty when the folder is not the user's.
  *
  * @example
- * const { notes, pdfs } = await getQuizSourcesForUser(userId, folderId);
+ * const { notes, pdfs, epubs } = await getQuizSourcesForUser(userId, folderId);
  */
 export async function getQuizSourcesForUser(
   userId: string,
   folderId: string,
 ): Promise<QuizSources> {
   const folderIds = await getDescendantFolderIds(userId, folderId);
-  if (folderIds.length === 0) return { notes: [], pdfs: [] };
+  if (folderIds.length === 0) return { notes: [], pdfs: [], epubs: [] };
 
-  const [notes, pdfs, paths] = await Promise.all([
+  const [notes, files, paths] = await Promise.all([
     getDb()
       .select({
         id: note.id,
@@ -87,6 +87,7 @@ export async function getQuizSourcesForUser(
       .select({
         id: file.id,
         title: file.title,
+        type: file.type,
         folderId: file.folderId,
         blobPathname: file.blobPathname,
       })
@@ -94,7 +95,7 @@ export async function getQuizSourcesForUser(
       .where(
         and(
           eq(file.userId, userId),
-          eq(file.type, "pdf"),
+          inArray(file.type, ["pdf", "epub"]),
           inArray(file.folderId, folderIds),
         ),
       ),
@@ -108,37 +109,46 @@ export async function getQuizSourcesForUser(
       : (paths.get(sourceFolderId) ?? "").slice(rootPrefix.length);
   }
 
+  const toSourceFile = (row: (typeof files)[number]) => ({
+    id: row.id,
+    title: row.title,
+    subPath: subPathOf(row.folderId),
+    url: getAttachmentReadUrl(row.blobPathname),
+  });
+
   return {
     notes: notes.map(({ folderId: noteFolderId, ...row }) => ({
       ...row,
       subPath: subPathOf(noteFolderId),
     })),
-    pdfs: pdfs.map((row) => ({
-      id: row.id,
-      title: row.title,
-      subPath: subPathOf(row.folderId),
-      url: getAttachmentReadUrl(row.blobPathname),
-    })),
+    pdfs: files.filter((row) => row.type === "pdf").map(toSourceFile),
+    epubs: files.filter((row) => row.type === "epub").map(toSourceFile),
   };
 }
 
 /**
- * The selected notes and PDFs a generation reads, limited to the user's in
- * the folder's subtree. Ids outside it are left out, so a caller compares
- * counts. PDFs come back as titles only: their text comes from the request.
+ * The selected notes, PDFs, and EPUBs a generation reads, limited to the
+ * user's in the folder's subtree. Ids outside it are left out, so a caller
+ * compares counts. Files come back as titles only: their text comes from the
+ * request.
  *
  * @example
- * const { notes, pdfs } = await getQuizMaterialForUser(userId, folderId, { noteIds, pdfIds });
+ * const { notes, pdfs, epubs } = await getQuizMaterialForUser(userId, folderId, { noteIds, pdfIds, epubIds });
  */
 export async function getQuizMaterialForUser(
   userId: string,
   folderId: string,
-  ids: { noteIds: readonly string[]; pdfIds: readonly string[] },
+  ids: {
+    noteIds: readonly string[];
+    pdfIds: readonly string[];
+    epubIds?: readonly string[];
+  },
 ) {
   const folderIds = await getDescendantFolderIds(userId, folderId);
-  if (folderIds.length === 0) return { notes: [], pdfs: [] };
+  if (folderIds.length === 0) return { notes: [], pdfs: [], epubs: [] };
+  const epubIds = ids.epubIds ?? [];
 
-  const [notes, pdfs] = await Promise.all([
+  const [notes, pdfs, epubs] = await Promise.all([
     ids.noteIds.length === 0
       ? []
       : getDb()
@@ -173,6 +183,19 @@ export async function getQuizMaterialForUser(
               inArray(file.folderId, folderIds),
             ),
           ),
+    epubIds.length === 0
+      ? []
+      : getDb()
+          .select({ id: file.id, title: file.title })
+          .from(file)
+          .where(
+            and(
+              eq(file.userId, userId),
+              eq(file.type, "epub"),
+              inArray(file.id, [...epubIds]),
+              inArray(file.folderId, folderIds),
+            ),
+          ),
   ]);
-  return { notes, pdfs };
+  return { notes, pdfs, epubs };
 }

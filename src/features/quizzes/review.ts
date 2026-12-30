@@ -34,18 +34,19 @@ const reviewSchema = z.object({
       problems: z
         .array(z.string())
         .describe(
-          "Problems that would mislead or unfairly grade a student, one sentence each saying what to fix; empty when the question is sound.",
+          "Problems that would mislead, unfairly grade, or make a question trivially guessable, one sentence each saying what to fix; empty when the question is sound.",
         ),
     }),
   ),
 });
 
 /**
- * Checks a generated quiz with a second model call that answers each
- * question before seeing its key, so a wrong key, an unanswerable stem, or a
- * rubric that asks for something else is caught before saving. Returns the
- * problems by question index; a review that fails or times out finds none,
- * since the quiz already passed its other checks.
+ * Checks a generated quiz (or a subset of repaired questions) with a second
+ * model call that answers each question before seeing its key, so a wrong
+ * key, weak word-flip distractors, an unanswerable stem, or a rubric mismatch
+ * is caught before saving. Returns problems by 0-based index into `questions`;
+ * a review that fails or times out returns an empty map so already-valid items
+ * are not lost.
  *
  * @example const problems = await reviewQuiz(settings, material, questions, signal);
  */
@@ -56,6 +57,7 @@ export async function reviewQuiz(
   abortSignal: AbortSignal,
 ): Promise<Map<number, string[]>> {
   const problems = new Map<number, string[]>();
+  if (questions.length === 0 || abortSignal.aborted) return problems;
   try {
     await generateText({
       // Solving the questions, math included, needs thinking.

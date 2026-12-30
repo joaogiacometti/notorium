@@ -9,6 +9,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import type { ShortAnswerQuestion } from "@/features/quizzes/contract";
 import { LIMITS } from "@/lib/config/limits";
+import { splitDollarMath } from "@/lib/math/dollar-math";
 
 interface QuizWrittenQuestionViewProps {
   question: ShortAnswerQuestion;
@@ -40,6 +41,8 @@ export function QuizWrittenQuestionView({
   onChange,
 }: Readonly<QuizWrittenQuestionViewProps>) {
   const answerId = `quiz-answer-${question.id}`;
+  const hasMath =
+    !closed && splitDollarMath(answer).some((part) => part.kind === "math");
   return (
     <QuizQuestionSection question={question}>
       <Field>
@@ -58,6 +61,17 @@ export function QuizWrittenQuestionView({
           onChange={(event) => onChange(event.target.value)}
         />
       </Field>
+      {hasMath ? (
+        <output
+          aria-label="Math preview"
+          className="block space-y-1 rounded-lg border bg-muted/30 px-3.5 py-2.5 text-sm"
+        >
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            Preview
+          </p>
+          <AssistantRichReply text={answer} />
+        </output>
+      ) : null}
       {grade ? <WrittenGradeFeedback grade={grade} closed={closed} /> : null}
       {closed ? <WrittenAnswerKey question={question} /> : null}
     </QuizQuestionSection>

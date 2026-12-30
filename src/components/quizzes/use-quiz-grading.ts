@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { QuizGrades } from "@/components/quizzes/quiz-attempt";
 import type { QuizVerdict } from "@/features/quizzes/contract";
+import type { QuizPreviousTry } from "@/features/quizzes/grading-contract";
 import { readAssistantErrorMessage } from "@/lib/ai/chat-error";
+import { LIMITS } from "@/lib/config/limits";
 import { fetchQuizGrade } from "@/lib/read-api/quiz-grade";
 
 /**
@@ -28,28 +30,43 @@ export function useQuizGrading(
   }, []);
 
   async function grade(id: string, answer: string) {
-    const attempt = (grades[id]?.tries ?? 0) + 1;
+    const prior = grades[id];
+    const attempt = (prior?.tries ?? 0) + 1;
+    const previousTries = triesOf(prior);
     const controller = new AbortController();
     requests.current.get(id)?.abort();
     requests.current.set(id, controller);
     setGrading((current) => ({ ...current, [id]: true }));
     try {
       const result = await fetchQuizGrade(
-        { quizId, questionId: id, answer, attempt },
+        {
+          quizId,
+          questionId: id,
+          answer,
+          attempt,
+          ...(previousTries.length > 0 ? { previousTries } : {}),
+        },
         controller.signal,
       );
       if (controller.signal.aborted) {
         return;
       }
-      setGrades((current) => ({
-        ...current,
-        [id]: {
-          ...result,
-          answer,
-          firstVerdict: current[id]?.firstVerdict ?? result.verdict,
-          tries: attempt,
-        },
-      }));
+      setGrades((current) => {
+        const currentPrior = current[id];
+        return {
+          ...current,
+          [id]: {
+            ...result,
+            answer,
+            firstVerdict: currentPrior?.firstVerdict ?? result.verdict,
+            tries: attempt,
+            history: [
+              ...triesOf(currentPrior),
+              { answer, verdict: result.verdict, feedback: result.feedback },
+            ].slice(-LIMITS.quizPreviousTriesMax),
+          },
+        };
+      });
       onGraded?.(result.verdict);
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -77,6 +94,19 @@ export function useQuizGrading(
   }
 
   return { grades, grading, grade, cancel, reset };
+}
+
+function triesOf(grade: QuizGrades[string] | undefined): QuizPreviousTry[] {
+  if (!grade) return [];
+  return (
+    grade.history ?? [
+      {
+        answer: grade.answer,
+        verdict: grade.verdict,
+        feedback: grade.feedback,
+      },
+    ]
+  ).slice(-LIMITS.quizPreviousTriesMax);
 }
 
 function abortAll(requests: Map<string, AbortController>) {

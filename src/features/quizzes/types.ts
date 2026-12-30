@@ -19,11 +19,11 @@ export interface QuizSourceNote {
   chars: number;
 }
 
-/** A PDF the quiz form offers as material; the browser reads its text. */
-export interface QuizSourcePdf {
+/** A PDF or EPUB file the quiz form offers as material; the browser reads its text. */
+export interface QuizSourceFile {
   id: string;
   title: string;
-  /** `::`-joined path of the PDF's folder below the quiz's; "" for the folder itself. */
+  /** `::`-joined path of the file's folder below the quiz's; "" for the folder itself. */
   subPath: string;
   /** Same-origin URL of the stored file. */
   url: string;
@@ -32,7 +32,8 @@ export interface QuizSourcePdf {
 /** Everything in a folder's subtree a quiz can be generated from. */
 export interface QuizSources {
   notes: QuizSourceNote[];
-  pdfs: QuizSourcePdf[];
+  pdfs: QuizSourceFile[];
+  epubs?: QuizSourceFile[];
 }
 
 export type GenerateQuizResult = ActionResult<{

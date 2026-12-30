@@ -147,4 +147,102 @@ runAssistantEvals("flashcards", [
       expect(reply.toolNames).not.toContain("proposeFlashcards");
     },
   },
+  {
+    name: "asking whether a card exists answers in chat without proposing cards",
+    messages: [
+      {
+        id: "m0",
+        role: "user",
+        parts: [{ type: "text", text: "Make a card about collision theory" }],
+      },
+      {
+        id: "m1",
+        role: "assistant",
+        parts: [
+          {
+            type: "tool-loadGuide",
+            toolCallId: "t0",
+            state: "output-available",
+            input: { guides: ["flashcards"] },
+            output: { guides: ["flashcards"] },
+          },
+          {
+            type: "tool-proposeFlashcards",
+            toolCallId: "t1",
+            state: "output-available",
+            input: {
+              folder: "Chemistry::Kinetics",
+              cards: [
+                {
+                  type: "basic",
+                  front: "What does collision theory say about reaction rate?",
+                  back: "Rate depends on how often particles collide with enough energy and proper orientation.",
+                },
+              ],
+            },
+            output: { outcomes: ["created"] },
+          },
+        ],
+      },
+      {
+        id: "m2",
+        role: "user",
+        parts: [
+          {
+            type: "text",
+            text: "isn't there any card about how much the reaction rate changes with temperature?",
+          },
+        ],
+      },
+    ],
+    request: {
+      draft: {
+        sessionId: "eval-session",
+        revision: 0,
+        type: "basic",
+        front: "",
+        back: "",
+        folderPath: "Chemistry::Kinetics",
+      },
+    },
+    folders: ["Chemistry", "Chemistry::Kinetics", "Physics"],
+    searchHits: [
+      {
+        kind: "flashcard",
+        id: "fc-1",
+        folderId: "f-1",
+        title: "What is a catalyst?",
+        folderPath: "Chemistry::Kinetics",
+        snippet:
+          "Lowers the activation energy without being consumed in the reaction.",
+      },
+      {
+        kind: "flashcard",
+        id: "fc-2",
+        folderId: "f-1",
+        title: "What does collision theory say about reaction rate?",
+        folderPath: "Chemistry::Kinetics",
+        snippet:
+          "Rate depends on how often particles collide with enough energy and proper orientation.",
+      },
+      {
+        kind: "flashcard",
+        id: "fc-3",
+        folderId: "f-1",
+        title: "How does temperature affect particle kinetic energy?",
+        folderPath: "Chemistry::Kinetics",
+        snippet:
+          "Higher temperature increases average kinetic energy so more collisions clear the barrier.",
+      },
+    ],
+    check: (reply) => {
+      expect(reply.toolNames).toContain("searchLibrary");
+      expect(reply.toolNames).not.toContain("proposeFlashcards");
+      expect(reply.toolNames).not.toContain("proposeFlashcardEdits");
+      expect(reply.text.trim().length).toBeGreaterThan(20);
+      expect(reply.text).toMatch(
+        /\b(no|none|not)\b|(didn|don|doesn|isn)['’]t|related|closest|collision|kinetic|catalyst/i,
+      );
+    },
+  },
 ]);

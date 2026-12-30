@@ -34,6 +34,17 @@ export type QuizFormat = (typeof QUIZ_FORMAT_OPTIONS)[number];
 
 export const DEFAULT_QUIZ_FORMAT: QuizFormat = "auto";
 
+/**
+ * Cognitive rigor target for generated questions: `balanced` mixes core
+ * foundations with understanding and application; `challenging` leans heavily
+ * into novel scenarios, edge cases, and multi-step reasoning.
+ */
+export const QUIZ_DIFFICULTY_OPTIONS = ["balanced", "challenging"] as const;
+
+export type QuizDifficulty = (typeof QUIZ_DIFFICULTY_OPTIONS)[number];
+
+export const DEFAULT_QUIZ_DIFFICULTY: QuizDifficulty = "balanced";
+
 /** Answer options per multiple-choice question; letters are added on screen. */
 export const QUIZ_OPTIONS_MIN = 2;
 export const QUIZ_OPTIONS_MAX = 5;

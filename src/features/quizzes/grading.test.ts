@@ -152,4 +152,41 @@ describe("quiz answer grading", () => {
     });
     expect(getAiModelMock).not.toHaveBeenCalled();
   });
+
+  it("passes prior attempts and hints to the grader on retries", async () => {
+    const model = createFakeToolCallModel("gradeAnswer", {
+      workedAnswer: "Ice is less dense than liquid water.",
+      keyPointJudgments: ["met", "unmet"],
+      wrongClaim: false,
+      referenceIssue: false,
+      feedback: "Good start on density. Think about molecular structure.",
+    });
+    getAiModelMock.mockReturnValue(model);
+    const { streamQuizGradeForUser } = await import(
+      "@/features/quizzes/grading"
+    );
+
+    const result = await streamQuizGradeForUser({
+      userId: "user-1",
+      request: {
+        quizId: "quiz-1",
+        questionId: written.id,
+        answer: "Ice is less dense.",
+        attempt: 2,
+        previousTries: [
+          {
+            answer: "It is lighter.",
+            verdict: "incorrect",
+            feedback: "Compare the density of solid and liquid water.",
+          },
+        ],
+      },
+    });
+    if (!result.success) throw new Error("Expected a grade stream");
+    await result.response.text();
+
+    const prompt = JSON.stringify(model.doStreamCalls[0]?.prompt);
+    expect(prompt).toContain("<previous_tries");
+    expect(prompt).toContain("Compare the density of solid and liquid water.");
+  });
 });

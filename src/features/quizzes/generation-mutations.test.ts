@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { QuizFormat, QuizQuestion } from "@/features/quizzes/contract";
+import type {
+  QuizDifficulty,
+  QuizFormat,
+  QuizQuestion,
+} from "@/features/quizzes/contract";
 import { LIMITS } from "@/lib/config/limits";
 import { createFakeGeneratedToolCallsModel } from "@/test/fake-streaming-model";
 
@@ -13,11 +17,13 @@ const material = vi.hoisted(() => ({
     blank: boolean;
   }>,
   pdfs: [] as Array<{ id: string; title: string }>,
+  epubs: [] as Array<{ id: string; title: string }>,
   calls: [] as Array<{
     userId: string;
     folderId: string;
     noteIds: string[];
     pdfIds: string[];
+    epubIds?: string[];
   }>,
 }));
 const saved = vi.hoisted(() => ({
@@ -42,12 +48,14 @@ vi.mock("@/features/quizzes/queries", () => ({
   getQuizMaterialForUser: async (
     userId: string,
     folderId: string,
-    ids: { noteIds: string[]; pdfIds: string[] },
+    ids: { noteIds: string[]; pdfIds: string[]; epubIds?: string[] },
   ) => {
     material.calls.push({ userId, folderId, ...ids });
+    const epubIds = ids.epubIds ?? [];
     return {
       notes: material.notes.filter((note) => ids.noteIds.includes(note.id)),
       pdfs: material.pdfs.filter((pdf) => ids.pdfIds.includes(pdf.id)),
+      epubs: material.epubs.filter((epub) => epubIds.includes(epub.id)),
     };
   },
 }));
@@ -123,18 +131,28 @@ function review(
   ]);
 }
 
-// The quiz call gets the generator; the review call after it, the reviewer.
+// Queue models in call order: generator, reviewer, optional repairer, optional re-reviewer.
 function useModels(
   generator: ReturnType<typeof createFakeGeneratedToolCallsModel>,
   reviewer = review(),
+  ...rest: Array<ReturnType<typeof createFakeGeneratedToolCallsModel>>
 ) {
-  getAiModelMock.mockReturnValueOnce(generator).mockReturnValue(reviewer);
+  let chain = getAiModelMock
+    .mockReturnValueOnce(generator)
+    .mockReturnValueOnce(reviewer);
+  for (const next of rest) chain = chain.mockReturnValueOnce(next);
+  chain.mockReturnValue(review());
 }
 
 async function generate(
   noteIds = ["note-1"],
   pdfs: Array<{ id: string; text: string }> = [],
   format: QuizFormat = "auto",
+  extra: {
+    epubs?: Array<{ id: string; text: string }>;
+    difficulty?: QuizDifficulty;
+    focus?: string;
+  } = {},
 ) {
   const { generateQuizForUser } = await import(
     "@/features/quizzes/generation-mutations"
@@ -143,18 +161,23 @@ async function generate(
     folderId: "folder-1",
     noteIds,
     pdfs,
+    epubs: extra.epubs ?? [],
     length: "short",
     format,
+    difficulty: extra.difficulty ?? "balanced",
+    focus: extra.focus,
   });
 }
 
 describe("generateQuizForUser", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    getAiModelMock.mockReset();
     material.notes = [
       paragraphNote("note-1", "Power rule", "d/dx x^n = n x^(n-1)"),
     ];
     material.pdfs = [{ id: "pdf-1", title: "Lecture 3" }];
+    material.epubs = [{ id: "epub-1", title: "Calculus Textbook" }];
     material.calls = [];
     saved.quizzes = [];
   });
@@ -178,6 +201,7 @@ describe("generateQuizForUser", () => {
         folderId: "folder-1",
         noteIds: ["note-1"],
         pdfIds: [],
+        epubIds: [],
       },
     ]);
     expect(saved.quizzes).toHaveLength(1);
@@ -432,16 +456,24 @@ describe("generateQuizForUser", () => {
     expect(retry).toContain("all/none of the above");
   });
 
-  it("sends questions an independent review flags back once, answering blind, and saves the fix", async () => {
+  it("repairs only flagged questions in a targeted call and re-verifies the fixes", async () => {
     const generator = createFakeGeneratedToolCallsModel("submitQuiz", [
       modelQuiz(5),
-      modelQuiz(6),
     ]);
     const reviewer = review([
       { question: 2, chosenOption: 2 },
       { question: 4, problems: ["The stem gives the answer away."] },
     ]);
-    useModels(generator, reviewer);
+    const repairer = createFakeGeneratedToolCallsModel("submitRepairs", [
+      {
+        replacements: [
+          { number: 2, question: modelQuestion(10) },
+          { number: 4, question: modelQuestion(11) },
+        ],
+      },
+    ]);
+    const reReviewer = review([]);
+    useModels(generator, reviewer, repairer, reReviewer);
 
     const result = await generate();
 
@@ -449,20 +481,59 @@ describe("generateQuizForUser", () => {
     const reviewPrompt = JSON.stringify(reviewer.doGenerateCalls[0]?.prompt);
     expect(reviewPrompt).toContain("What is the derivative of $x^3$?");
     expect(reviewPrompt).not.toMatch(/correctOption|correctIndex/);
-    const retry = JSON.stringify(generator.doGenerateCalls[1]?.prompt);
-    expect(retry).toContain("Question 2:");
-    expect(retry).toContain("$0$");
-    expect(retry).toContain("Question 4: The stem gives the answer away.");
-    expect(reviewer.doGenerateCalls).toHaveLength(1);
-    expect(saved.quizzes[0]?.questions).toHaveLength(6);
+    const repairPrompt = JSON.stringify(repairer.doGenerateCalls[0]?.prompt);
+    expect(repairPrompt).toContain("$0$");
+    expect(repairPrompt).toContain("The stem gives the answer away.");
+    expect(repairPrompt).toContain("What is the derivative of $x^2$?");
+    expect(generator.doGenerateCalls).toHaveLength(1);
+    expect(reReviewer.doGenerateCalls).toHaveLength(1);
+    expect(saved.quizzes[0]?.questions).toHaveLength(5);
+    expect(saved.quizzes[0]?.questions[0]?.prompt).toBe(
+      "What is the derivative of $x^2$?",
+    );
+    expect(saved.quizzes[0]?.questions[1]?.prompt).toBe(
+      "What is the derivative of $x^12$?",
+    );
+    expect(saved.quizzes[0]?.questions[3]?.prompt).toBe(
+      "What is the derivative of $x^13$?",
+    );
   });
 
-  it("keeps the reviewed quiz without its flagged questions when the rewrite fails", async () => {
-    const invalid = modelQuiz(5);
-    invalid.questions[0] = { ...modelQuestion(0), correctOption: 7 };
+  it("drops repaired questions that still fail re-verification while keeping sound ones", async () => {
+    const generator = createFakeGeneratedToolCallsModel("submitQuiz", [
+      modelQuiz(6),
+    ]);
+    const reviewer = review([{ question: 1, chosenOption: 3 }]);
+    const repairer = createFakeGeneratedToolCallsModel("submitRepairs", [
+      { replacements: [{ number: 1, question: modelQuestion(10) }] },
+    ]);
+    const reReviewer = review([
+      { question: 1, problems: ["Still ambiguous."] },
+    ]);
+    useModels(generator, reviewer, repairer, reReviewer);
+
+    const result = await generate();
+
+    expect(result).toMatchObject({ success: true });
+    expect(saved.quizzes[0]?.questions).toHaveLength(5);
+    expect(saved.quizzes[0]?.questions[0]?.prompt).toBe(
+      "What is the derivative of $x^3$?",
+    );
+  });
+
+  it("keeps the reviewed quiz without its flagged questions when targeted repair fails", async () => {
+    const invalidRepair = {
+      replacements: [
+        { number: 1, question: { ...modelQuestion(10), correctOption: 7 } },
+      ],
+    };
     useModels(
-      createFakeGeneratedToolCallsModel("submitQuiz", [modelQuiz(6), invalid]),
+      createFakeGeneratedToolCallsModel("submitQuiz", [modelQuiz(6)]),
       review([{ question: 1, chosenOption: 3 }]),
+      createFakeGeneratedToolCallsModel("submitRepairs", [
+        invalidRepair,
+        invalidRepair,
+      ]),
     );
 
     const result = await generate();
@@ -472,6 +543,58 @@ describe("generateQuizForUser", () => {
     expect(saved.quizzes[0]?.questions[0]?.prompt).toBe(
       "What is the derivative of $x^3$?",
     );
+  });
+
+  it("rejects all-recall quizzes and challenging quizzes without enough higher-order items", async () => {
+    const allRecall = {
+      ...modelQuiz(5),
+      questions: Array.from({ length: 5 }, (_, index) => ({
+        ...modelQuestion(index),
+        level: "recall",
+      })),
+    };
+    const model = createFakeGeneratedToolCallsModel("submitQuiz", [
+      allRecall,
+      modelQuiz(5),
+    ]);
+    useModels(model);
+
+    const result = await generate(["note-1"], [], "auto", {
+      difficulty: "challenging",
+      focus: "derivations",
+    });
+
+    expect(result).toMatchObject({ success: true });
+    expect(model.doGenerateCalls).toHaveLength(2);
+    expect(JSON.stringify(model.doGenerateCalls[0]?.prompt)).toContain(
+      "challenging exam rigor",
+    );
+    expect(JSON.stringify(model.doGenerateCalls[0]?.prompt)).toContain(
+      "derivations",
+    );
+    expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain(
+      "Every question is tagged `recall`",
+    );
+  });
+
+  it("generates from EPUBs in the folder subtree and refuses foreign EPUBs", async () => {
+    const model = createFakeGeneratedToolCallsModel("submitQuiz", [
+      modelQuiz(5),
+    ]);
+    useModels(model);
+
+    const ok = await generate([], [], "auto", {
+      epubs: [{ id: "epub-1", text: "Chapter 1: Limits and continuity." }],
+    });
+    expect(ok).toMatchObject({ success: true });
+    expect(JSON.stringify(model.doGenerateCalls[0]?.prompt)).toContain(
+      "Calculus Textbook",
+    );
+
+    const refused = await generate([], [], "auto", {
+      epubs: [{ id: "epub-elsewhere", text: "Other book." }],
+    });
+    expect(refused).toMatchObject({ errorCode: "quizzes.materialChanged" });
   });
 
   it("saves the quiz when the review itself fails", async () => {

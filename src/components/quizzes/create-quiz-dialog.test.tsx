@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useFolderBusyLabel } from "@/components/folders/tree/folder-busy-store";
 import { CreateQuizDialog } from "@/components/quizzes/create-quiz-dialog";
 import { GlobalSearchProvider } from "@/components/shared/global-search-context";
-import type { GenerateQuizResult } from "@/features/quizzes/types";
+import type { GenerateQuizResult, QuizSources } from "@/features/quizzes/types";
 import { quizSourcesQuery } from "@/lib/client-cache/queries";
 import { LIMITS } from "@/lib/config/limits";
 import { waitForReact } from "@/test/wait-for-react";
@@ -17,6 +17,11 @@ const generation = vi.hoisted(() => ({
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 const pdfReads = vi.hoisted(() => ({
+  calls: [] as Array<{ url: string; range?: { from?: number; to?: number } }>,
+  urls: [] as string[],
+  resolve: null as ((text: string) => void) | null,
+}));
+const epubReads = vi.hoisted(() => ({
   urls: [] as string[],
   resolve: null as ((text: string) => void) | null,
 }));
@@ -28,7 +33,8 @@ const sourcesFixture = vi.hoisted(() => ({
       { id: "n2", title: "Series", subPath: "P1", chars: 200 },
     ],
     pdfs: [{ id: "p1", title: "Lecture 3", subPath: "", url: "/files/p1" }],
-  },
+    epubs: [],
+  } as QuizSources,
   requestedFolders: [] as string[],
   /** When set, a read waits until the test calls `release`. */
   hold: false,
@@ -50,10 +56,23 @@ vi.mock("@/lib/read-api/quizzes", () => ({
 }));
 // pdf.js does not run in jsdom: a named fake reads a PDF when the test says.
 vi.mock("@/components/pdfs/pdf-document-text", () => ({
-  extractPdfText: (url: string) => {
+  extractPdfText: (
+    url: string,
+    _maxChars: number,
+    range?: { from?: number; to?: number },
+  ) => {
     pdfReads.urls.push(url);
+    pdfReads.calls.push({ url, range });
     return new Promise<string>((resolve) => {
       pdfReads.resolve = resolve;
+    });
+  },
+}));
+vi.mock("@/components/epubs/epub-document-text", () => ({
+  extractEpubText: (url: string) => {
+    epubReads.urls.push(url);
+    return new Promise<string>((resolve) => {
+      epubReads.resolve = resolve;
     });
   },
 }));
@@ -118,6 +137,7 @@ describe("CreateQuizDialog", () => {
         { id: "n2", title: "Series", subPath: "P1", chars: 200 },
       ],
       pdfs: [{ id: "p1", title: "Lecture 3", subPath: "", url: "/files/p1" }],
+      epubs: [],
     };
     sourcesFixture.requestedFolders = [];
     sourcesFixture.hold = false;
@@ -125,7 +145,10 @@ describe("CreateQuizDialog", () => {
     generation.requests = [];
     generation.resolve = null;
     pdfReads.urls = [];
+    pdfReads.calls = [];
     pdfReads.resolve = null;
+    epubReads.urls = [];
+    epubReads.resolve = null;
     vi.clearAllMocks();
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -180,8 +203,10 @@ describe("CreateQuizDialog", () => {
         folderId: "f1",
         noteIds: ["n1", "n2"],
         pdfs: [],
+        epubs: [],
         length: "medium",
         format: "auto",
+        difficulty: "balanced",
       },
     ]);
     expect(probe()).toBe("busy");
@@ -458,9 +483,86 @@ describe("CreateQuizDialog", () => {
       folderId: "f1",
       noteIds: ["n1", "n2"],
       pdfs: [{ id: "p1", text: "The chain rule." }],
+      epubs: [],
       length: "medium",
       format: "auto",
+      difficulty: "balanced",
     });
     await completeGeneration();
+  });
+
+  it("sends difficulty, focus, PDF page range, and EPUB text when chosen", async () => {
+    sourcesFixture.current = {
+      notes: [],
+      pdfs: [{ id: "p1", title: "Textbook", subPath: "", url: "/files/p1" }],
+      epubs: [{ id: "e1", title: "Guidebook", subPath: "", url: "/files/e1" }],
+    };
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <CreateQuizDialog folderId="f-rich" onClose={onClose} />
+        </QueryClientProvider>,
+      );
+    });
+    await waitForReact(() => checkbox("Textbook"));
+
+    await act(async () => checkbox("Textbook").click());
+    await waitForReact(() => expect(pdfReads.urls).toEqual(["/files/p1"]));
+    await act(async () => pdfReads.resolve?.("Whole book."));
+
+    const startInput = document.querySelector<HTMLInputElement>(
+      'input[aria-label="Start page for Textbook"]',
+    );
+    const endInput = document.querySelector<HTMLInputElement>(
+      'input[aria-label="End page for Textbook"]',
+    );
+    expect(startInput).not.toBeNull();
+    expect(endInput).not.toBeNull();
+
+    const setValue = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set;
+    await act(async () => {
+      setValue?.call(startInput, "10");
+      startInput?.dispatchEvent(new Event("input", { bubbles: true }));
+      setValue?.call(endInput, "20");
+      endInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await waitForReact(() =>
+      expect(pdfReads.calls.at(-1)).toEqual({
+        url: "/files/p1",
+        range: { from: 10, to: 20 },
+      }),
+    );
+    await act(async () => pdfReads.resolve?.("Chapter 2."));
+
+    await act(async () => checkbox("Guidebook").click());
+    await waitForReact(() => expect(epubReads.urls).toEqual(["/files/e1"]));
+    await act(async () => epubReads.resolve?.("Book chapter."));
+
+    await act(async () => toggle("Challenging").click());
+    const focusInput = document.getElementById("quiz-focus");
+    await act(async () => {
+      setValue?.call(focusInput, "derivations");
+      focusInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    await waitForReact(() =>
+      expect(button("Generate quiz").disabled).toBe(false),
+    );
+    await act(async () => button("Generate quiz").click());
+
+    expect(generation.requests[0]).toEqual({
+      folderId: "f-rich",
+      noteIds: [],
+      pdfs: [{ id: "p1", text: "Chapter 2." }],
+      epubs: [{ id: "e1", text: "Book chapter." }],
+      length: "medium",
+      format: "auto",
+      difficulty: "challenging",
+      focus: "derivations",
+    });
+    await completeGeneration("f-rich");
   });
 });

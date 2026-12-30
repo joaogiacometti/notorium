@@ -25,6 +25,7 @@ vi.mock("@/features/quizzes/queries", () => ({
   ) => ({
     notes: [],
     pdfs: ids.pdfIds.map((id) => ({ id, title: saved.pdfTitle })),
+    epubs: [],
   }),
 }));
 
@@ -215,8 +216,10 @@ runEvals<QuizEvalCase, GeneratedQuiz>(
       folderId: "eval-folder",
       noteIds: [],
       pdfs: [{ id: "eval-pdf", text: evalCase.pdfText }],
+      epubs: [],
       length: "short",
       format: evalCase.format ?? "auto",
+      difficulty: "balanced",
       title: "",
     });
     if (!result.success || !saved.questions)
