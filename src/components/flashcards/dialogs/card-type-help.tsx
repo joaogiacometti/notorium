@@ -66,7 +66,7 @@ export function CardTypeHelp({ type }: Readonly<{ type: FlashcardType }>) {
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        align="start"
+        align="end"
         aria-label={title}
         className="w-88 max-w-[calc(100vw-2rem)] p-4"
       >

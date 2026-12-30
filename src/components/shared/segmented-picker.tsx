@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -8,14 +8,11 @@ import { cn } from "@/lib/utils";
  */
 export function SegmentedPicker<T extends string>({
   legend,
-  help,
   options,
   value,
   onChange,
 }: Readonly<{
   legend: string;
-  /** A button beside the legend that explains the options. */
-  help?: ReactNode;
   options: ReadonlyArray<{ value: T; label: string; hint?: string }>;
   value: T;
   onChange: (value: T) => void;
@@ -23,12 +20,9 @@ export function SegmentedPicker<T extends string>({
   const legendId = useId();
   return (
     <fieldset aria-labelledby={legendId}>
-      <div className="mb-2 flex h-5 items-center gap-1">
-        <span id={legendId} className="text-sm font-medium">
-          {legend}
-        </span>
-        {help}
-      </div>
+      <span id={legendId} className="mb-2 block text-sm leading-5 font-medium">
+        {legend}
+      </span>
       <div className="grid grid-cols-[repeat(3,minmax(min-content,1fr))] gap-2">
         {options.map((option) => {
           const selected = option.value === value;

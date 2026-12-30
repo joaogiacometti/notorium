@@ -8,9 +8,13 @@ import { SimilarFlashcardsNotice } from "@/components/flashcards/dialogs/similar
 import { FlashcardCardEditor } from "@/components/flashcards/shared/flashcard-card-editor";
 import { FlashcardFolderField } from "@/components/flashcards/shared/flashcard-folder-field";
 import { AsyncButtonContent } from "@/components/shared/async-button-content";
-import { SegmentedPicker } from "@/components/shared/segmented-picker";
+import {
+  OptionSelect,
+  type SelectOption,
+} from "@/components/shared/option-select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldLabel } from "@/components/ui/field";
 import {
   FLASHCARD_SIDES,
   type FlashcardType,
@@ -53,10 +57,7 @@ export interface SubmitLabels {
   saved: string;
 }
 
-const CARD_TYPES: ReadonlyArray<{
-  value: FlashcardType;
-  label: string;
-}> = [
+const CARD_TYPES: readonly SelectOption<FlashcardType>[] = [
   { value: "basic", label: "Basic" },
   { value: "cloze", label: "Cloze" },
   { value: "image_occlusion", label: "Image occlusion" },
@@ -120,31 +121,41 @@ export function CreateFlashcardForm({
         inert={isSubmitting}
         className="@container flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 sm:px-6"
       >
-        {/* Side by side beside a picture, which needs the height. */}
         <div
           className={cn(
-            "grid shrink-0 gap-4",
-            onTypeChange && "@2xl:grid-cols-2",
+            "grid shrink-0 items-start gap-4",
+            onTypeChange && "@md:grid-cols-[minmax(0,1fr)_12rem]",
           )}
         >
-          <FlashcardFolderField
-            disabled={isSubmitting}
-            form={form}
-            id={`${formId}-folder`}
-            folders={folders}
-            foldersLoading={foldersLoading}
-            onCreateFolder={onCreateFolder}
-            review={review}
-            reviewDisabled={isSubmitting || isImageUploading}
-          />
-          {onTypeChange ? (
-            <SegmentedPicker
-              legend="Type"
-              help={<CardTypeHelp type={type} />}
-              options={CARD_TYPES}
-              value={type}
-              onChange={onTypeChange}
+          <div className="min-w-0">
+            <FlashcardFolderField
+              disabled={isSubmitting}
+              form={form}
+              id={`${formId}-folder`}
+              folders={folders}
+              foldersLoading={foldersLoading}
+              onCreateFolder={onCreateFolder}
+              review={review}
+              reviewDisabled={isSubmitting || isImageUploading}
             />
+          </div>
+          {onTypeChange ? (
+            <Field>
+              <div className="flex items-center gap-1">
+                <FieldLabel htmlFor={`${formId}-type`}>Type</FieldLabel>
+                <span className="-my-1 inline-flex">
+                  <CardTypeHelp type={type} />
+                </span>
+              </div>
+              <OptionSelect
+                id={`${formId}-type`}
+                value={type}
+                options={CARD_TYPES}
+                disabled={isSubmitting}
+                className="w-full"
+                onValueChange={onTypeChange}
+              />
+            </Field>
           ) : null}
         </div>
         <FlashcardCardEditor

@@ -143,12 +143,26 @@ describe("CreateFlashcardForm", () => {
         (label) => label.textContent,
       ),
     });
-    const choose = (label: string) =>
-      act(async () =>
-        Array.from(container.querySelectorAll("button"))
-          .find(({ textContent }) => textContent?.startsWith(label))
-          ?.click(),
+    const choose = async (label: string) => {
+      const trigger = container.querySelector<HTMLElement>(
+        "#form-create-flashcard-type",
       );
+      await act(async () => {
+        trigger?.focus();
+        trigger?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+        );
+      });
+      const option = Array.from(
+        document.querySelectorAll<HTMLElement>('[role="option"]'),
+      ).find((item) => item.textContent === label);
+      await act(async () => {
+        option?.focus();
+        option?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+        );
+      });
+    };
 
     expect(fields()).toEqual({
       editors: ["front", "back"],

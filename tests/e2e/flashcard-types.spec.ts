@@ -175,7 +175,8 @@ async function startCard(page: Page, folder: string, type: string) {
   const dialog = page.getByRole("dialog", { name: "Create flashcard" });
   await dialog.getByRole("button", { name: "Folder" }).click();
   await page.getByRole("option", { name: folder }).click();
-  await dialog.getByRole("button", { name: type, exact: true }).click();
+  await dialog.getByRole("combobox", { name: "Type" }).click();
+  await page.getByRole("option", { name: type, exact: true }).click();
   return dialog;
 }
 

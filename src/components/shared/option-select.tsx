@@ -15,16 +15,18 @@ export interface SelectOption<T extends string> {
   icon?: IconComponent;
 }
 
-interface OptionSelectProps<T extends string> {
+type OptionSelectProps<T extends string> = {
   value: T;
   options: readonly SelectOption<T>[];
   onValueChange: (value: T) => void;
-  "aria-label": string;
   size?: "sm" | "default";
   disabled?: boolean;
   /** Trigger classes, such as a width. */
   className?: string;
-}
+} & (
+  | { id: string; "aria-label"?: string }
+  | { id?: undefined; "aria-label": string }
+);
 
 /**
  * Pick-one dropdown whose trigger shows the chosen option from the first
@@ -35,6 +37,7 @@ interface OptionSelectProps<T extends string> {
  * <OptionSelect aria-label="Rows" value="25" options={[{ value: "25", label: "25" }]} onValueChange={setRows} />
  */
 export function OptionSelect<T extends string>({
+  id,
   value,
   options,
   onValueChange,
@@ -54,7 +57,12 @@ export function OptionSelect<T extends string>({
       }}
       disabled={disabled}
     >
-      <SelectTrigger size={size} className={className} aria-label={ariaLabel}>
+      <SelectTrigger
+        id={id}
+        size={size}
+        className={className}
+        aria-label={ariaLabel}
+      >
         <SelectValue>
           {selected ? <OptionContent option={selected} /> : null}
         </SelectValue>
